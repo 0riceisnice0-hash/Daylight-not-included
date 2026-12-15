@@ -1,7 +1,5 @@
 {
- "failed": [
-  "walk_no_ledges"
- ],
+ "failed": [],
  "results": {
   "bounds": {
    "ok": true,
@@ -108,7 +106,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23887,
+   "cells": 23907,
    "x": [
     -6593,
     3257
@@ -128,20 +126,9 @@
    "examples": []
   },
   "walk_no_ledges": {
-   "ok": false,
-   "drop_cells": 2,
-   "examples": [
-    [
-     -6443,
-     -2044,
-     239
-    ],
-    [
-     -6443,
-     -2094,
-     252
-    ]
-   ]
+   "ok": true,
+   "drop_cells": 0,
+   "examples": []
   },
   "key_places_reachable": {
    "ok": true,
