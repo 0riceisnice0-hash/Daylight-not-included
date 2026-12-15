@@ -708,6 +708,71 @@ void UDNIStorySubsystem::DebugSkipStep()
 	}
 }
 
+int32 UDNIStorySubsystem::RunTutorialSelfTest()
+{
+	UDNIFarmState* State = Farm();
+	if (!State)
+	{
+		UE_LOG(LogDNI, Error, TEXT("TutorialSelfTest: no farm state"));
+		return 1;
+	}
+	int32 Failures = 0;
+	TutorialStep = 0;
+	StepSeconds = 0.f;
+	int32 Steps = 0;
+	while (const FDNIStoryGoal* Step = CurrentTutorialGoal())
+	{
+		++Steps;
+		const FName Id = Step->Id;
+		const FDNIStoryTest& T = Step->Done;
+		const int32 Before = TutorialStep;
+		bool bDriven = true;
+		if (T.Kind == TEXT("milestone"))
+		{
+			State->Reach(T.Name);
+		}
+		else if (T.Kind == TEXT("count"))
+		{
+			State->Count(T.Name, FMath::Max(1, T.AtLeast - State->GetCounter(T.Name)));
+		}
+		else if (T.Kind == TEXT("money"))
+		{
+			State->AddMoney(FMath::Max(0, T.AtLeast - State->GetMoney()));
+		}
+		else if (T.Kind == TEXT("wait"))
+		{
+			StepSeconds = float(T.AtLeast) + 1.f;
+		}
+		else if (T.Kind == TEXT("read"))
+		{
+			Read.Add(T.Name);
+		}
+		else
+		{
+			bDriven = false;  // needs real actors (beds in a box, fed beds, items in the bag)
+		}
+		Refresh();
+		const bool bAdvanced = TutorialStep > Before;
+		if (!bDriven)
+		{
+			UE_LOG(LogDNI, Display, TEXT("TutorialSelfTest: %s waits on '%s' (needs world actors, not driven here)"), *Id.ToString(), *T.Kind);
+			DebugSkipStep();
+		}
+		else if (!bAdvanced)
+		{
+			UE_LOG(LogDNI, Error, TEXT("TutorialSelfTest FAIL: %s did not advance after %s:%s>=%d"), *Id.ToString(), *T.Kind, *T.Name.ToString(), T.AtLeast);
+			++Failures;
+			DebugSkipStep();
+		}
+		else
+		{
+			UE_LOG(LogDNI, Display, TEXT("TutorialSelfTest ok: %s advanced on %s:%s>=%d"), *Id.ToString(), *T.Kind, *T.Name.ToString(), T.AtLeast);
+		}
+	}
+	UE_LOG(LogDNI, Display, TEXT("TutorialSelfTest %s: %d steps, %d failures"), Failures ? TEXT("FAILED") : TEXT("PASSED"), Steps, Failures);
+	return Failures;
+}
+
 void UDNIStorySubsystem::MarkRead(FName Note)
 {
 	if (!Read.Contains(Note))
@@ -816,6 +881,14 @@ namespace
 			UE_LOG(LogDNI, Display, TEXT("Story: step=%s guide=%s tutorial=%d money=%d rep=%d level=%d orders=%d goal='%s'"),
 				*Story->GetTutorialStepId().ToString(), *Story->GetGuideId().ToString(), Story->IsTutorialActive() ? 1 : 0, Farm->GetMoney(),
 				Story->GetReputation(), Story->GetReputationLevel(), Story->NumOrdersDone(), Goals.IsEmpty() ? TEXT("") : *Goals[0].Text.ToString());
+		}));
+	FAutoConsoleCommandWithWorld GDNIStoryTest(TEXT("dni.Story.TutorialSelfTest"), TEXT("Drive every tutorial step through its counters; logs PASSED or FAILED."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			if (UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(World))
+			{
+				Story->RunTutorialSelfTest();
+			}
 		}));
 }
 

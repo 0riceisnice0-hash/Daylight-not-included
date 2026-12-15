@@ -81,6 +81,8 @@ public:
 	bool IsTutorialActive() const;
 	/** Testing aid (dni.Story Skip): moves on one tutorial step. */
 	void DebugSkipStep();
+	/** dni.Story.TutorialSelfTest: drives every tutorial step by firing the counters it waits on; returns the number of failures. */
+	int32 RunTutorialSelfTest();
 	/** The green box to show in the world (UDNITutorial reads it). */
 	FName GetGuideId() const;
 	/** First goal listed; null when there is none. */
