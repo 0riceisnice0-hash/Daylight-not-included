@@ -185,7 +185,14 @@ void UDNIFarmerBody::TickComponent(float DeltaTime, ELevelTick TickType, FActorC
 
 void UDNIFarmerBody::Pose(float DeltaTime)
 {
-	IdleTime += DeltaTime;
+	// Walk and jog cycles are made for a slower pace than the game runs at: stretch time by the speed actually travelled so feet do not slide.
+	float Rate = 1.f;
+	if (const AActor* Owner = GetOwner(); Owner && (Idle->Name == TEXT("Jog") || Idle->Name == TEXT("Crouch_Jog")))
+	{
+		const float Authored = Idle->Name == TEXT("Jog") ? 290.f : 190.f;
+		Rate = FMath::Clamp(static_cast<float>(Owner->GetVelocity().Size2D()) / Authored, 0.6f, 2.2f);
+	}
+	IdleTime += DeltaTime * Rate;
 	DNIFarmerMotion::FSwitches Switches;
 	DNIFarmerMotion::Sample(*Motion, *Idle, IdleTime, Local, &Switches);
 	if (Shot)
