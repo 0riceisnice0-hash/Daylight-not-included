@@ -13,6 +13,7 @@
 #include "Home/DNIHomeSubsystem.h"
 #include "Core/DNITypes.h"
 #include "Crops/DNICropBed.h"
+#include "Player/DNIPlayerController.h"
 #include "Crops/DNICropDefs.h"
 #include "Crops/DNICropPlant.h"
 #include "Engine/HitResult.h"
