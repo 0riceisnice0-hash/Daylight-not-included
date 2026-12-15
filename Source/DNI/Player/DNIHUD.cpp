@@ -54,7 +54,7 @@ namespace
 				return;
 			}
 			const FString& Name = Args[0];
-			const bool bPlayScreen = Name == TEXT("smoke") || Name == TEXT("build") || Name == TEXT("upgrades") || Name == TEXT("pause") || Name == TEXT("controls") || Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
+			const bool bPlayScreen = Name == TEXT("journal") || Name == TEXT("photo") || Name == TEXT("smoke") || Name == TEXT("build") || Name == TEXT("upgrades") || Name == TEXT("pause") || Name == TEXT("controls") || Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
 			if (bPlayScreen && HUD->IsInMainMenu())
 			{
 				HUD->BeginPlaying();	// these belong to play, so leave the menu first
@@ -65,6 +65,8 @@ namespace
 			else if (Name == TEXT("shop")) { HUD->OpenShop(ADNIProduceLift::Get(World)); }
 			else if (Name == TEXT("board")) { HUD->OpenBoard(); }
 			else if (Name == TEXT("smoke")) { HUD->SmokeScreens(); }
+			else if (Name == TEXT("journal")) { HUD->CloseScreen(); HUD->OpenJournal(); }
+			else if (Name == TEXT("photo")) { HUD->TogglePhotoMode(); }
 			else if (Name == TEXT("upgrades")) { HUD->OpenUpgrades(); }
 			else if (Name == TEXT("build")) { HUD->CloseScreen(); HUD->OpenBuildMenu(); }
 			else if (Name == TEXT("pause")) { HUD->CloseScreen(); HUD->OpenPause(); }
@@ -234,7 +236,7 @@ bool ADNIHUD::ShowsPlayLayer() const
 {
 	const UGameInstance* Game = GetGameInstance();
 	const UDNISettingsSubsystem* Settings = Game ? Game->GetSubsystem<UDNISettingsSubsystem>() : nullptr;
-	return bPlaying && !bInMainMenu && Screen == EDNIScreen::None && !(Settings && Settings->IsMenuOpen());
+	return bPlaying && !bInMainMenu && !bPhotoMode && Screen == EDNIScreen::None && !(Settings && Settings->IsMenuOpen());
 }
 
 // ---------------------------------------------------------------- screens
@@ -326,6 +328,7 @@ int32 ADNIHUD::SmokeScreens()
 	Cases.Add({ TEXT("bag"), EDNIScreen::Bag, [this] { ToggleBag(); } });
 	Cases.Add({ TEXT("build"), EDNIScreen::BuildMenu, [this] { OpenBuildMenu(); } });
 	Cases.Add({ TEXT("upgrades"), EDNIScreen::Upgrades, [this] { OpenUpgrades(); } });
+	Cases.Add({ TEXT("journal"), EDNIScreen::Journal, [this] { OpenJournal(); } });
 	Cases.Add({ TEXT("pause"), EDNIScreen::Pause, [this] { OpenPause(); } });
 	Cases.Add({ TEXT("controls"), EDNIScreen::Controls, [this] { OpenControls(); } });
 	Cases.Add({ TEXT("board"), EDNIScreen::Board, [this] { OpenBoard(); } });
@@ -385,6 +388,35 @@ void ADNIHUD::OpenUpgrades()
 	if (!bInMainMenu)
 	{
 		Show(EDNIScreen::Upgrades, SNew(SDNIUpgrades).HUD(this));
+	}
+}
+
+void ADNIHUD::OpenJournal()
+{
+	if (bInMainMenu)
+	{
+		return;
+	}
+	if (Screen == EDNIScreen::Journal)
+	{
+		CloseScreen();
+	}
+	else if (Screen == EDNIScreen::None)
+	{
+		Show(EDNIScreen::Journal, SNew(SDNIJournal).HUD(this));
+	}
+}
+
+void ADNIHUD::TogglePhotoMode()
+{
+	if (bInMainMenu || Screen != EDNIScreen::None)
+	{
+		return;
+	}
+	bPhotoMode = !bPhotoMode;
+	if (bPhotoMode)
+	{
+		Notify(LOCTEXT("PhotoOn", "Photo mode: HUD hidden. F12 to come back."));
 	}
 }
 

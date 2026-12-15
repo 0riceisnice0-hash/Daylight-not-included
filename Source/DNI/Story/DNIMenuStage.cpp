@@ -43,8 +43,8 @@ ADNIMenuStage::ADNIMenuStage()
 		Light->SetVisibility(false);
 		return Light;
 	};
-	Key = MakeLight(TEXT("Key"), 450.f, FLinearColor(1.f, 0.86f, 0.66f));
-	Rim = MakeLight(TEXT("Rim"), 380.f, FLinearColor(0.62f, 0.78f, 1.f));
+	Key = MakeLight(TEXT("Key"), 300.f, FLinearColor(1.f, 0.78f, 0.52f));
+	Rim = MakeLight(TEXT("Rim"), 170.f, FLinearColor(1.f, 0.62f, 0.34f));
 }
 
 void ADNIMenuStage::BeginPlay()
