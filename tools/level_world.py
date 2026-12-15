@@ -4,14 +4,28 @@ import os, sys
 
 class _L:
     """Plain copy of Source/DNI/Core/DNILayout3.h (UE's python has no numpy, so Art/cave3/layout.py cannot be imported here). Art/cave3/check.py compares the header with layout.py."""
-    MIRROR = (-10300.0, 2150.0, 6842.0)
+    MIRROR = (-3080.0, 2150.0, 2673.2)
     SUNSPOT = (1550.0, 2150.0, 0.0)
     START = (1700.0, 1950.0, 0.0)
     START_YAW, START_PITCH = 180.0, 22.0
     HUT = (2950.0, 1950.0, 0.0)
 
 
+def _vec(text, name):
+    import re
+    m = re.search(name + r"\(\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*,\s*(-?[\d.]+)f?\s*\)", text)
+    return tuple(float(g) for g in m.groups()) if m else None
+
+
 def _layout(ctx):
+    """The header is the one source: read the anchors from it, keep the plain copy as a fallback."""
+    try:
+        here = os.path.dirname(os.path.abspath(__file__)); text = open(os.path.join(os.path.dirname(here), "Source", "DNI", "Core", "DNILayout3.h"), encoding="utf-8").read()
+        for attr, name in (("MIRROR", "PerfectMirror"), ("SUNSPOT", "SunspotCentre"), ("START", "PlayerStart"), ("HUT", "HutPos")):
+            v = _vec(text, name)
+            if v: setattr(_L, attr, v)
+    except Exception as exc:
+        ctx.note(f"level_world: could not read DNILayout3.h, using the built-in copy: {exc}")
     return _L
 
 

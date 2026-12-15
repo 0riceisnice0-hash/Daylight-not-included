@@ -19,3 +19,6 @@ Unreal pictures, then more rock character (bay shapes, overhangs above 4 m), far
 
 ## 20:25 rock pass
 Alcoves up to 3.3 m deep into the walls (z 3-26 m), softer fine noise. Exported and check.py passes (failures []). Backing slab not done. Previous known-good build.py kept as Art/cave3/build_vault_ok.py.
+
+## 20:45 downhill entrance
+Stairs/parapet removed; natural lumpy slope (SM_Hollow_Ramp now the rough slope + rock lip). Slope foot to daylight mouth 38 m; mirror (-3080,2150,2673.2); SurfaceZ 2200 outside ground; one optional timber frame. check.py: failures []. Not yet seen in Unreal. Rollback files: Art/cave3/*_pre_downhill.*
