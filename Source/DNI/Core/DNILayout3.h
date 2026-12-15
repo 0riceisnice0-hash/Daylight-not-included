@@ -46,8 +46,8 @@ namespace DNIHollow
 
 	// ---------------------------------------------------------------- player start: by the Sunspot, looking UP the slope at the mirror
 	inline const FVector PlayerStart(1700.f, 1950.f, 0.f);   // feet. Eye is at +165.
-	inline constexpr float PlayerStartYaw = 180.f;           // facing -X
-	inline constexpr float PlayerStartPitch = 22.f;          // look up the tunnel
+	inline constexpr float PlayerStartYaw = 177.6f;         // facing the mirror at the daylight mouth
+	inline constexpr float PlayerStartPitch = 27.f;          // look up the slope to the mirror
 
 	// ---------------------------------------------------------------- the hall
 	inline const FVector HallMin(-6600.f, -3400.f, 0.f);    // floor rectangle of the whole hall (walls stand just outside it)
