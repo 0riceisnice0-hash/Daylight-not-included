@@ -1,4 +1,4 @@
-# MACHINES status (Beta 2, 15 Dec, 23:36)
+# MACHINES status (Beta 2, 15 Dec, 23:52)
 
 ## Done and verified
 - **Big fix, PR #80 (23:26) + #83 (23:35):** machines did NOT tick in a real game. BUILDER's base started buildables without ticking and
@@ -6,7 +6,10 @@
   self-tests missed it because they step machines by hand (`Simulate`). Now ADNIMachine sets BUILDER's `bKeepsTicking` and
   `bGhostTicks` (BUILDER PRs #81, #82), and the Composter sets `bKeepsTicking`. PR #80 also made every generator part ignore LightBeam
   (the base and cabinet caught 0.26 of the beam before the panel's light box) and moved the demo battery out of the beam.
-  **Not yet seen working in game**: picture request `07 machines ticking` filed for INTEGRATOR (needs main 3431c03 or later).
+  **Seen working in game (INTEGRATOR's rendered batch `07 machines ticking`, DLL 653b7e1):** demo generator light 0.88, 88.4 W;
+  DNIHarvester_0 picking, 8 picked onto the belt; network 88 W made, 16 W used, batteries charging (6%). DNIHarvester_1 at
+  (2350,1550) is unplugged on purpose (the no-power icon demo). I checked `gen_in_beam.png` (lit panel facing the beam, pylon cables
+  live) and `harvester_close.png` (arm mid-pick, tomatoes on the belt) in `Screenshots/_agents/MACHINES/07 machines ticking`.
 - `dni.Machines.LampTest` (PR #68): real-time test, grow lamp alone must ripen a tomato in the rules' time, an unlit control bed must
   not grow. **23:38 headless run on the fixed DLL: 3 of 3 pass**: tomato under the lamp, no beam, ripened in 8.0 s at growth speed 8
   (rules: 7.5 s, i.e. 60 s at normal speed); control bed growth 0.000. Same run: self-test 25 of 25.
