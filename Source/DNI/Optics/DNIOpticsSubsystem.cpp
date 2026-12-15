@@ -718,11 +718,11 @@ void UDNIOpticsSubsystem::Trace()
 			Params.AddIgnoredActor(Emitter);
 			if (const ADNISunSource* Sun = Cast<ADNISunSource>(Emitter))
 			{
-				for (const TWeakObjectPtr<AActor>& Part : Sun->GetHousing())
+				for (const TWeakObjectPtr<UPrimitiveComponent>& Part : Sun->GetHousing())
 				{
-					if (const AActor* Actor = Part.Get())
+					if (const UPrimitiveComponent* Component = Part.Get())
 					{
-						Params.AddIgnoredActor(Actor);
+						Params.AddIgnoredComponent(Component);
 					}
 				}
 			}

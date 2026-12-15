@@ -1,6 +1,7 @@
 #include "Optics/DNISunSource.h"
 
 #include "Components/SceneComponent.h"
+#include "Components/PrimitiveComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "Optics/DNIOpticsMath.h"
@@ -73,29 +74,50 @@ void ADNISunSource::BeginPlay()
 	}
 }
 
-void ADNISunSource::FindHousing()
+const TArray<TWeakObjectPtr<UPrimitiveComponent>>& ADNISunSource::GetHousing() const
 {
-	// The light leaves from the Perfect Mirror's face, so the mirror itself (any small actor around the source) must not stop it.
+	const UWorld* World = GetWorld();
+	const double Now = World ? World->GetTimeSeconds() : 0.0;
+	if (HousingTime < 0.0 || Now - HousingTime > 2.0 || Now < HousingTime)
+	{
+		FindHousing();
+	}
+	return Housing;
+}
+
+void ADNISunSource::FindHousing() const
+{
+	// The light leaves from the Perfect Mirror's face, so the mirror itself (any small part around the source) must not stop it.
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	HousingTime = World->GetTimeSeconds();
+	const int32 Before = Housing.Num();
 	Housing.Reset();
 	TArray<FOverlapResult> Overlaps;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNISunHousing), false, this);
-	GetWorld()->OverlapMultiByObjectType(Overlaps, GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects),
+	World->OverlapMultiByObjectType(Overlaps, GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects),
 		FCollisionShape::MakeSphere(BeamRadius + 60.f), Params);
+	FString Names;
 	for (const FOverlapResult& Overlap : Overlaps)
 	{
-		AActor* Actor = Overlap.GetActor();
-		if (!Actor || Housing.Contains(Actor))
+		UPrimitiveComponent* Component = Overlap.GetComponent();
+		if (!Component || Housing.Contains(Component))
 		{
 			continue;
 		}
-		// Only props: never the rock or ground the source stands in.
-		FVector Origin, Extent;
-		Actor->GetActorBounds(true, Origin, Extent);
-		if (Extent.Size() < 400.0)
+		// Only small parts: never the rock, the ground or a plateau mesh the source stands in.
+		if (Component->Bounds.BoxExtent.Size() < 450.0)
 		{
-			Housing.Add(Actor);
-			UE_LOG(LogTemp, Log, TEXT("DNISunSource: rays pass through %s"), *Actor->GetName());
+			Housing.Add(Component);
+			Names += FString::Printf(TEXT(" %s.%s"), *GetNameSafe(Component->GetOwner()), *Component->GetName());
 		}
+	}
+	if (Housing.Num() != Before)
+	{
+		UE_LOG(LogDNI, Log, TEXT("DNISunSource %s: rays pass through%s"), *GetName(), Names.IsEmpty() ? TEXT(" nothing") : *Names);
 	}
 }
 
