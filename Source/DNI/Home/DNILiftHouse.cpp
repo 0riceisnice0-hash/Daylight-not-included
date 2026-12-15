@@ -21,8 +21,8 @@ ADNILiftHouse::ADNILiftHouse()
 	House->SetMobility(EComponentMobility::Movable);
 	Wheel->SetMobility(EComponentMobility::Movable);
 	Wheel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Wheel->SetRelativeLocation(FVector(0.f, 0.f, 235.f));
-	Wheel->SetRelativeScale3D(FVector(2.8f));
+	Wheel->SetRelativeLocation(FVector(0.f, 0.f, 185.f));
+	Wheel->SetRelativeScale3D(FVector(2.2f));
 }
 
 void ADNILiftHouse::Tick(float Dt)

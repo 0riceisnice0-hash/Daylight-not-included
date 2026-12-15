@@ -42,10 +42,11 @@ void ADNILiftHeadframe::BeginPlay()
 {
 	Super::BeginPlay();
 	// Find the roof above the shaft; the collar hangs from it, and the high pulley turns inside it.
-	float RoofZ = 3400.f;
+	float RoofZ = DNIHollow::HomeZoneHeight;
 	FHitResult Hit;
 	FCollisionQueryParams Q(SCENE_QUERY_STAT(LiftRoof), false, this);
-	const FVector From = GetActorLocation() + FVector(0.f, 0.f, 400.f);
+	// Trace beside the shaft (it is open to the yard above), so the collar hangs from the home roof's underside.
+	const FVector From = GetActorLocation() + FVector(ShaftWidth * 0.5f + 60.f, 0.f, 400.f);
 	if (GetWorld()->LineTraceSingleByChannel(Hit, From, From + FVector(0.f, 0.f, 9000.f), ECC_Visibility, Q))
 	{
 		RoofZ = Hit.ImpactPoint.Z - GetActorLocation().Z;
