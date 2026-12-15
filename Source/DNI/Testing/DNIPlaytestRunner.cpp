@@ -1586,9 +1586,13 @@ void FDNIPlaytestRunner::StepNewGame()
 		const FVector At = Feet();
 		Report.Value(TEXT("feet"), At);
 		Report.Check(TEXT("standing"), Body->GetCharacterMovement()->IsMovingOnGround(), TEXT("the movement component is walking on ground"));
-		const double FromStart = FVector::Dist2D(At, DNICavern::PlayerStart);
-		Report.Check(TEXT("at_player_start"), FromStart < 60.0, FString::Printf(TEXT("%.0f cm from the contract's start"), FromStart));
-		Report.Check(TEXT("starting_kit"), Carried(DNIItems::HandMirror) == 1 && Carried(DNIItems::WateringCan) == 1 && Carried(DNIItems::TomatoSeed) == 3 && Money() == 0,
+		if (!bBeta2)	// the Hollow's start is checked in its own step 2
+		{
+			const double FromStart = FVector::Dist2D(At, DNICavern::PlayerStart);
+			Report.Check(TEXT("at_player_start"), FromStart < 60.0, FString::Printf(TEXT("%.0f cm from the contract's start"), FromStart));
+		}
+		// Beta 2 starts with 30 coins (DNIStorySubsystem StartCoins); Beta 1 with none.
+		Report.Check(TEXT("starting_kit"), Carried(DNIItems::HandMirror) == 1 && Carried(DNIItems::WateringCan) == 1 && Carried(DNIItems::TomatoSeed) == 3 && Money() == (bBeta2 ? 30 : 0),
 			FString::Printf(TEXT("mirror %d, can %d, seeds %d, money %d"), Carried(DNIItems::HandMirror), Carried(DNIItems::WateringCan), Carried(DNIItems::TomatoSeed), Money()));
 		Report.Check(TEXT("can_is_full"), Body->GetWaterFraction() > 0.99f, FString::Printf(TEXT("%.2f"), Body->GetWaterFraction()));
 	});
@@ -2021,7 +2025,7 @@ void FDNIPlaytestRunner::StepSaveAndReload()
 	Wait(1.0);
 	Shot(TEXT("menu_with_continue"));
 	Click(ContinueText);
-	Do(TEXT("the farm loads"), 60.0, [this]() { return Saves()->IsPlaying() && Body.IsValid() && Bed.IsValid(); });
+	Do(TEXT("the farm loads"), 60.0, [this]() { return Saves()->IsPlaying() && Body.IsValid() && (Bed.IsValid() || bBeta2); });
 	Wait(0.5);
 	Once(TEXT("compare"), [this, Grown]()
 	{
@@ -2074,7 +2078,7 @@ void FDNIPlaytestRunner::StepAfterClose()
 		}
 	});
 	Click(ContinueText);
-	Do(TEXT("the farm loads"), 60.0, [this]() { return Saves()->IsPlaying() && Body.IsValid() && Bed.IsValid(); });
+	Do(TEXT("the farm loads"), 60.0, [this]() { return Saves()->IsPlaying() && Body.IsValid() && (Bed.IsValid() || bBeta2); });
 	Wait(0.5);
 	Once(TEXT("compare"), [this, Before]()
 	{
