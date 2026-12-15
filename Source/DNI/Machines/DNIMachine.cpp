@@ -1,4 +1,5 @@
 #include "Machines/DNIMachine.h"
+#include "Core/DNITypes.h"
 
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
