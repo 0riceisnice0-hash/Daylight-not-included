@@ -64,6 +64,7 @@ protected:
 	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
 	virtual void ApplyAim() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	virtual void ApplyMeshes() override;
@@ -72,6 +73,16 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<USceneComponent> PitchPivot;
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<UStaticMeshComponent> Yoke;
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<UStaticMeshComponent> Panel;
+
+	/** FACTORYART's glass quad (SM_Opt_MirrorGlass); empty with the older art. */
+	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<UStaticMeshComponent> GlassMesh;
+
+	/** FACTORYART's mirror is 62 cm glass; scaled so the glass (87 cm) catches a whole 45 cm beam. */
+	static constexpr double ArtScale = 1.4;
+	/** The frame shows the mirror tier; swapped when an upgrade is bought. */
+	void OnUpgradesChanged();
+	int32 ShownTier = -1;
+	FDelegateHandle UpgradesHandle;
 
 	/** What light actually hits, so the optics do not depend on the art's collision. */
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<UBoxComponent> Glass;
