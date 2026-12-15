@@ -425,6 +425,13 @@ Stone = lerp(Stone, Stone * float3(0.80, 0.88, 0.86), Damp * 0.35);
 float Edge = min(min(P.x + 6600.0, 3300.0 - P.x), min(P.y + 3400.0, 2450.0 - P.y));
 float MossAmount = (1.0 - smoothstep(60.0, 420.0, Edge + 220.0 * Patch)) * smoothstep(-0.6, 0.4, Patch + 0.3 * Drift) * (1.0 - Worn);
 Stone = lerp(Stone, lerp(float3(0.070, 0.150, 0.055), float3(0.120, 0.215, 0.075), saturate(Patch * 0.5 + 0.5)), MossAmount * 0.8);
+// The rubble margin (WORLD's vertex colour): B = moss patches, a darker R = damp hollows and puddles. The flat buildable floor has neither.
+float MarginMoss = smoothstep(0.15, 0.7, Paint.b);
+float3 MarginGreen = lerp(float3(0.060, 0.135, 0.048), float3(0.125, 0.220, 0.075), saturate(N4 * 1.4));
+Stone = lerp(Stone, MarginGreen, MarginMoss * 0.85);
+float MarginDamp = (1.0 - smoothstep(0.35, 0.9, Paint.r)) * (1.0 - MarginMoss);
+Stone = lerp(Stone, Stone * float3(0.55, 0.72, 0.78), MarginDamp * 0.8);
+Damp = max(Damp, MarginDamp);
 // Near the walls the ground is slightly darker and damper.
 Stone *= lerp(float3(0.74, 0.84, 0.82), float3(1, 1, 1), smoothstep(0.0, 750.0, Edge));
 
@@ -446,8 +453,9 @@ float2 InHome = step(HomeMin.xy, P) * step(P, HomeMax.xy);
 float Home = InHome.x * InHome.y;
 Stone = lerp(Stone, float3(0.36, 0.10, 0.08), Home * GridOn * 0.45);
 
-Roughness = lerp(lerp(0.93, 0.62, Damp), 0.78, Bleach);
-Occlusion = 1.0;
+Roughness = lerp(lerp(0.93, 0.42, Damp), 0.78, Bleach);
+Roughness = lerp(Roughness, 0.98, MarginMoss);
+Occlusion = lerp(0.55, 1.0, Paint.r);
 Emissive = Glow;
 // Flat floor: only a whisper of bump from the earth grain.
 WorldNormal = normalize(lerp(float3(0, 0, 1), N, 0.5));
@@ -1058,8 +1066,12 @@ def hollow_materials(kit):
         grain = node(floor, unreal.MaterialExpressionTextureSample, -1300, 700, texture=dirt, sampler_type=kinds.SAMPLERTYPE_COLOR,
                      sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
         link(scale, "", grain, "")
+        paint = node(floor, unreal.MaterialExpressionVertexColor, -900, -350)
+        joined = node(floor, unreal.MaterialExpressionAppendVector, -700, -350)
+        link(paint, "", joined, "A")
+        link(paint, "A", joined, "B")
         pins = [("WorldPos", where, ""), ("Normal", node(floor, unreal.MaterialExpressionVertexNormalWS, -900, -500), ""),
-                ("DirtZ", grain, "RGB")]
+                ("DirtZ", grain, "RGB"), ("Paint", joined, "")]
         y = 0
         for name in ("GridOn", "GridRadius"):
             pins.append((name, collection(floor, name, y), ""))
