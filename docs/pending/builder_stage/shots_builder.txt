@@ -1,5 +1,5 @@
-# BUILDER pictures on Hollow_Try. Showcase: belt ramps up and bridges a cross belt on auto supports, comes down into the sell chute;
-# second line: crate -> merger (side-fed by a crate) -> splitter -> three crates. Then the ghost green/red/orange with the grid, a bed drag.
+# BUILDER pictures on Hollow_Try (DNILayout3 / DNIHollow). Showcase by the sell chute (2300,1250): belt ramps up, bridges a cross belt on
+# auto supports, comes down into the chute; crate -> merger (side crate) -> splitter -> three crates. Then ghosts and a bed drag.
 exec dni.Factory.Showcase
 wait 6
 view builder_bridge_side 1250 700 330   1650 1250 110
@@ -11,8 +11,8 @@ wait 4
 view builder_items_moving 1350 950 240   1650 1250 120
 exec dni.Factory.Money 5000
 exec dni.Factory.Hold Conveyor
-exec dni.Factory.Aim 12 16 0
-stand 1250 2000 0   1250 1650 0
+exec dni.Factory.Aim 13 17 0
+stand 1300 2050 0   1350 1700 0
 wait 1.5
 shot builder_ghost_green
 exec dni.Factory.Aim 25 16 0
@@ -20,17 +20,17 @@ stand 2050 2050 0   2500 1650 0
 wait 1.5
 shot builder_ghost_red_homezone
 exec dni.Factory.Money 0
-exec dni.Factory.Aim 12 16 0
-stand 1250 2000 0   1250 1650 0
+exec dni.Factory.Aim 13 17 0
+stand 1300 2050 0   1350 1700 0
 wait 1.5
 shot builder_ghost_orange_cannot_afford
 exec dni.Factory.Money 5000
 exec dni.Factory.Hold CropBed
-exec dni.Factory.Aim 4 16 0
-stand 650 2150 0   650 1650 0
+exec dni.Factory.Aim 4 13 0
+stand 650 750 0   650 1350 0
 wait 1
 press LeftMouseButton
-exec dni.Factory.Aim 9 16 0
+exec dni.Factory.Aim 9 13 0
 wait 1.5
 shot builder_bed_drag_ghost
 release LeftMouseButton
@@ -39,6 +39,8 @@ shot builder_bed_drag_built
 exec dni.Factory.Aim off
 exec dni.Factory.Hold none
 exec dni.Factory.SelfTest
-wait 30
+wait 25
 exec dni.Factory.Bench 1200
 wait 20
+exec dni.Factory.Clear
+wait 1
