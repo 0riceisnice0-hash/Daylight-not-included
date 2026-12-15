@@ -344,6 +344,16 @@ void FDNIPlaytestRunner::B2StepBeds()
 			}
 			WalkTo(TEXT("beside the green box"), B2StandBeside(Index, 260.0), 20.0, true);
 			LookAt(TEXT("the cell"), [this, Index]() { return B2CellFloor(Index); }, 0.6);
+			Wait(0.5);
+			Once(TEXT("what the ghost says"), [this, Index]()
+			{
+				// Bed 2 never fitted at 22:13 and 22:34: keep what the placement said, for BUILDER.
+				const UDNIPlacementComponent* Placement = Body->FindComponentByClass<UDNIPlacementComponent>();
+				Report.Note(Placement ? FString::Printf(TEXT("bed %d: chosen %s, placing %d, ghost %s, note \"%s\", cell floor (%.0f, %.0f)"), Index,
+					*Placement->GetChosen().ToString(), Placement->IsPlacing() ? 1 : 0,
+					Placement->IsGhostValid() ? TEXT("valid") : Placement->IsGhostVisible() ? TEXT("blocked") : TEXT("not shown"),
+					*Placement->GetNote().ToString(), B2CellFloor(Index).X, B2CellFloor(Index).Y) : FString(TEXT("no placement component")));
+			});
 			Do(TEXT("the ghost fits"), 5.0, [this]()
 			{
 				const UDNIPlacementComponent* Placement = Body->FindComponentByClass<UDNIPlacementComponent>();
@@ -541,7 +551,19 @@ void FDNIPlaytestRunner::B2StepBuyMirror()
 				return;
 			}
 		}
-		AbortStep(TEXT("no standing room anywhere in front of the lift (DNIHollow::LiftPos)"));
+		// Say what the walking grid saw there (height of the ground found, free after the connected-to-player pass).
+		FString Seen;
+		for (const FVector2D& Offset : Offsets)
+		{
+			FIntPoint C;
+			const FVector2D At = FVector2D(DNIHollow::LiftPos) + Offset;
+			if (CellOf(At, C))
+			{
+				const int32 i = C.Y * GridSize.X + C.X;
+				Seen += FString::Printf(TEXT(" (%.0f,%.0f): z %.0f free %d;"), At.X, At.Y, GridHeight[i], GridFree[i]);
+			}
+		}
+		AbortStep(TEXT("no standing room anywhere in front of the lift (DNIHollow::LiftPos):") + Seen);
 	});
 	LookAt(TEXT("the lift"), []() { return DNIHollow::LiftPos + FVector(0.0, 0.0, 110.0); }, 2.0);
 	Wait(0.3);
