@@ -17,3 +17,6 @@
 
 ## Waiting on
 INTEGRATOR (level build), BUILDER/MACHINES (feedback on sockets), HOME (chute face).
+
+## Update (wave 2)
+Added wear/grime vertex colours, M_Fac_Paint/M_Fac_Steel (anti-bloom), Rug, and 10 wave-2 meshes (see docs/design/FACTORYART.md). 79 FBX exported, contact sheet and icons rendered and viewed in Blender. NOT yet seen in engine; request pictures via Saved/shot_requests/FACTORYART.txt after the next combined build.

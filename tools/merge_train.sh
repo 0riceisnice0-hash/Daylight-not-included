@@ -23,7 +23,7 @@ export GIT_TERMINAL_PROMPT=0
 
 note() { echo "$(date +%H:%M:%S) $*" | tee -a Saved/train/history.txt; }
 status() { printf 'state=%s\nresult=%s\nhead=%s\nwhen=%s\nincluded=%s\nleft_out=%s\nlast_green=%s\nlast_green_time=%s\n' \
-  "$1" "$RESULT" "$HEAD" "$(date +%H:%M:%S)" "$INCLUDED" "$LEFT_OUT" "$LAST_GREEN" "$LAST_GREEN_TIME" > Saved/train/status.tmp &&
+  "$1" "$RESULT" "$HEAD" "$(date +%H:%M:%S)" "$(echo $INCLUDED | tr ' ()' ',:_')" "$(echo $LEFT_OUT | tr ' (),' ',:__')" "$LAST_GREEN" "$LAST_GREEN_TIME" > Saved/train/status.tmp &&
   mv -f Saved/train/status.tmp Saved/train/status.txt; }
 prfile() { echo "Saved/train/pr/$1.txt"; }
 
@@ -52,7 +52,7 @@ publish() {
 }
 
 RESULT=none; HEAD=; INCLUDED=; LEFT_OUT=; LAST_GREEN=; LAST_GREEN_TIME=; built=""; pending_publish=""
-[ -f Saved/train/status.txt ] && { LAST_GREEN=$(grep ^last_green= Saved/train/status.txt | cut -d= -f2); LAST_GREEN_TIME=$(grep ^last_green_time= Saved/train/status.txt | cut -d= -f2); }
+[ -f Saved/train/status.txt ] && { LAST_GREEN=$(grep ^last_green= Saved/train/status.txt | cut -d= -f2 | tr -d "'"); LAST_GREEN_TIME=$(grep ^last_green_time= Saved/train/status.txt | cut -d= -f2 | tr -d "'"); }
 status idle
 [ -d "$INT/.git" ] || [ -f "$INT/.git" ] || git worktree add --detach "$INT" main >/dev/null 2>&1
 

@@ -161,7 +161,7 @@ def sculpt(V, T, col, pinned):
     d = np.where(ramp & (np.abs(y - RAMPY[0]) < 1), d * .35 * sstep(zr - z, 0, 600), d)                                      # the ramp's retaining face stops short of its top edge
     flute = (ramp & (np.abs(y - RAMPY[0]) < 1)) * (24 * np.abs(np.sin(x / 95. + 2 * vnoise(V, 400, 15))) * sstep(zr - z, 0, 200) * sstep(z, 0, 120))
     mag = (55 * (vnoise(V, 500, 16) * .4 + .6) + 56 * np.clip(vnoise(V, 420, 32) - .3, 0, 1)) * (1 - sstep(z, 0, 170)) * sstep(z, 0.5, 40)                       # rocky skirting with boulders, only in the 100 cm margin beside the buildable floor
-    dc = np.minimum.reduce([np.hypot(x - X0, y - Y0), np.hypot(x - X0, y - YW), np.hypot(x - X1, y - Y0)]); cin = 55 * sstep(700 - dc, 0, 500) * (1 - sstep(z, 1200, 3500)) * sstep(z, 0.5, 40)   # far corners are rounded off by a rock column
+    dc = np.hypot(x - X0, y - Y0); cin = 55 * sstep(700 - dc, 0, 500) * (1 - sstep(z, 1200, 3500)) * sstep(z, 0.5, 40)   # far corners are rounded off by a rock column
     toe = -np.minimum(mag + cin, 95) * (1 - (x > 2250) * sstep(y, 600, 900)) * (~((np.abs(y - RAMPY[1]) < 1) | (np.abs(y - RAMPY[0]) < 1)))
     d = np.where(pinned, 0, d + flute + toe); D = V - N * d[:, None]
     ao = np.clip(.92 - .5 * (np.maximum(d, 0) / 300) - .3 * np.clip(1 - z / 260, 0, 1) - .12 * roofness, .2, 1) * (1 - .4 * sstep(-x, 1500, 6600))      # darker towards the far end

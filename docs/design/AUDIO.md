@@ -34,3 +34,8 @@ A->PulseActivity(0.2f);  A->PlayMusic("Music.Lantern");  A->SetDuck(0.3f);   // 
 **Automatic:** cave bed, drips, wind, resonance (`Amb.*`), music `Music.Hearth` (starts 4 s after the world begins), `Music.Lantern`. Music ducks as actions happen and its second layer fades in.
 
 Existing code that calls `DNIArt::Sound("S_...")` directly keeps working; new code should use names.
+
+## Adaptive behaviour (automatic, nothing to call)
+- `GetFactorySize()` 0..1 comes from the loop emitters registered (about 60 belts, 0.12 per harvester, 0.10 per generator, 0.04 per sprinkler). Belt hum goes from 1 to 3 voices and gets louder as it grows; the music layer fades in with it; past 0.6 the music crossfades from Hearth to Lantern once.
+- First minute is quiet: music starts at 8 s with a 12 s fade at half level, easing to full by 2 min; ambience bed ramps up over 90 s; wind waits for 40 s.
+- The first `Plant.Wake` in a world is followed 0.35 s later by `Plant.FirstLight` (rising music-box chime). Callers do nothing extra.

@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 filters = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 import f3lib
 import f3_belts
-for mod in ("f3_machines", "f3_optics", "f3_structures", "f3_decor", "f3_wave2"):
+for mod in ("f3_machines", "f3_optics", "f3_structures", "f3_decor", "f3_wave2", "f3_wave3"):
     try: __import__(mod)
     except ModuleNotFoundError as e:
         if e.name != mod: raise

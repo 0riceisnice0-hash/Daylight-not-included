@@ -1,8 +1,5 @@
 {
- "failed": [
-  "floor_flat",
-  "walk_headroom_190"
- ],
+ "failed": [],
  "results": {
   "bounds": {
    "ok": true,
@@ -28,10 +25,10 @@
    ]
   },
   "floor_flat": {
-   "ok": false,
+   "ok": true,
    "samples": 19588,
    "max_abs_z_cm": 0.0,
-   "clear_3m": 19574,
+   "clear_3m": 19588,
    "area_m2": 4897.0
   },
   "farm_floor_size": {
@@ -109,7 +106,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23675,
+   "cells": 23680,
    "x": [
     -6543,
     3257
@@ -124,35 +121,9 @@
    ]
   },
   "walk_headroom_190": {
-   "ok": false,
-   "bad": 5,
-   "examples": [
-    [
-     3257,
-     -3144,
-     0
-    ],
-    [
-     3257,
-     -3194,
-     0
-    ],
-    [
-     3257,
-     -3244,
-     0
-    ],
-    [
-     3257,
-     -3294,
-     0
-    ],
-    [
-     -6293,
-     1656,
-     0
-    ]
-   ]
+   "ok": true,
+   "bad": 0,
+   "examples": []
   },
   "walk_no_ledges": {
    "ok": true,

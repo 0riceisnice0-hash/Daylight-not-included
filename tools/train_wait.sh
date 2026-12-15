@@ -5,7 +5,7 @@
 cd "$(dirname "$0")/.." || exit 1
 t0=$(date +%s); seen_compiling=0
 while true; do
-  st=$(grep ^state= Saved/train/status.txt | cut -d= -f2)
+  st=$(grep ^state= Saved/train/status.txt | cut -d= -f2 | tr -d "'")
   [ "$st" = compiling ] && seen_compiling=1
   if [ $seen_compiling -eq 1 ] && [ "$st" = idle ]; then break; fi
   # nothing to compile (main unchanged): the last result stands
@@ -14,8 +14,8 @@ while true; do
   sleep 5
 done
 cp -f Saved/train/last_compile.log Saved/compile.log 2>/dev/null
-r=$(grep ^result= Saved/train/status.txt | cut -d= -f2)
-if [ "$r" = green ]; then echo "Result: Succeeded (merge train, $(grep ^when= Saved/train/status.txt | cut -d= -f2))"; exit 0; fi
+r=$(grep ^result= Saved/train/status.txt | cut -d= -f2 | tr -d "'")
+if [ "$r" = green ]; then echo "Result: Succeeded (merge train, $(grep ^when= Saved/train/status.txt | cut -d= -f2 | tr -d "'"))"; exit 0; fi
 grep -iE "error" Saved/train/last_compile.log | sed 's#\\#/#g; s#D:/DNI_train/##I' | sort -u | cut -c1-320 | head -40
-echo "Result: Failed (merge train). The main project keeps the last green DLL ($(grep ^last_green_time= Saved/train/status.txt | cut -d= -f2))."
+echo "Result: Failed (merge train). The main project keeps the last green DLL ($(grep ^last_green_time= Saved/train/status.txt | cut -d= -f2 | tr -d "'"))."
 exit 6

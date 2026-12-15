@@ -64,3 +64,7 @@ BeltStraight, BeltTurn, BeltRamp, BeltMerger, BeltSplitter, BeltSupport, Storage
 ## Needs
 - INTEGRATOR: nothing more than the build already does (areas include factory3); materials via `ue_import.py`.
 - BUILDER/MACHINES: confirm belt z 30 and the support split; MACHINES the longer arm.
+
+## Wave 2 (Process V4) meshes, Art/factory3/f3_wave2.py
+Suggested item ids: CompostBin, RainBarrel, Trellis, HangingLantern, Signpost, FarmSign, CatBed, BeltLamp, BeltSorter, MirrorMotor.
+Meshes: SM_Decor_CompostBin, SM_Decor_RainBarrel (tap socket), SM_Decor_Trellis, SM_Decor_HangingLantern(+_Glow), SM_Decor_Signpost, SM_Decor_FarmSign, SM_Decor_CatBed, SM_Decor_BeltLamp(+_Glow), SM_Belt_Sorter (in -X, match out +X, other out +Y, dial pivot (0,0,86)), SM_Mac_MirrorMotor (spindle pivot (0,0,30)). Icons: Art/export/factory3/icons/T_Icon_<Item>.png. Sockets/pivots are in manifest.json. Blender-checked only, not yet seen in engine.
