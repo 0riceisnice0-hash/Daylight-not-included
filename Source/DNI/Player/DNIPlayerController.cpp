@@ -75,14 +75,6 @@ namespace DNIControl
 	template <class T> bool UsesHeight(T*, ...) { return false; }
 	template <class T> auto AdjustHeight(T* P, int32 D, int) -> decltype(P->AdjustHeight(D)) { return P->AdjustHeight(D); }
 	template <class T> bool AdjustHeight(T*, int32, ...) { return false; }
-	template <class T> auto BeginCopy(T* P, int) -> decltype(P->BeginCopy()) { return P->BeginCopy(); }
-	template <class T> bool BeginCopy(T*, ...) { return false; }
-	template <class T> auto BeginPaste(T* P, int) -> decltype(P->BeginPaste()) { return P->BeginPaste(); }
-	template <class T> bool BeginPaste(T*, ...) { return false; }
-	template <class T> auto Copying(const T* P, int) -> decltype(P->IsCopying()) { return P->IsCopying(); }
-	template <class T> bool Copying(const T*, ...) { return false; }
-	template <class T> auto Pasting(const T* P, int) -> decltype(P->IsPasting()) { return P->IsPasting(); }
-	template <class T> bool Pasting(const T*, ...) { return false; }
 	template <class T> auto CanDig(const T* P, int) -> decltype(P->CanDigUp()) { return P->CanDigUp(); }
 	template <class T> bool CanDig(const T* P, ...) { return P->IsPlanted() && P->GetRipeFruitCount() == 0; }
 	template <class T, class F> auto Dig(T* P, F* By, int) -> decltype(P->DigUp(By)) { return P->DigUp(By); }
@@ -612,7 +604,7 @@ void ADNIPlayerController::HandleCopy()
 	{
 		// X, not C: C is crouch.
 		Farmer->GetPlacement()->StopBuilding();
-		DNIControl::BeginCopy(Farmer->GetPlacement(), 0);
+		Farmer->GetPlacement()->BeginCopy();
 	}
 }
 
@@ -621,7 +613,7 @@ void ADNIPlayerController::HandlePaste()
 	const ADNICharacter* Farmer = GetFarmer();
 	if (Farmer && !IsBlocked() && !IsAdjusting())
 	{
-		DNIControl::BeginPaste(Farmer->GetPlacement(), 0);
+		Farmer->GetPlacement()->BeginPaste();
 	}
 }
 
@@ -1156,9 +1148,9 @@ void ADNIPlayerController::UpdateHints()
 			Held.bWarn = !Held.Note.IsEmpty() && !Farmer->GetPlacement()->IsGhostValid();
 			if (Farmer->GetPlacement()->IsGhostValid())
 			{
-				Say(KeyLeft, DNIControl::Copying(Farmer->GetPlacement(), 0) ? LOCTEXT("HintCopy", "Drag to copy an area") : LOCTEXT("HintPlace", "Place"));
+				Say(KeyLeft, Farmer->GetPlacement()->IsCopying() ? LOCTEXT("HintCopy", "Drag to copy an area") : LOCTEXT("HintPlace", "Place"));
 			}
-			if (DNIControl::Pasting(Farmer->GetPlacement(), 0))
+			if (Farmer->GetPlacement()->IsPasting())
 			{
 				Say(LOCTEXT("KeyR", "R"), LOCTEXT("HintPaste", "Rotate, click to build all"));
 			}
