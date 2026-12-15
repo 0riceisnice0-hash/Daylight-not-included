@@ -20,6 +20,7 @@
 #include "Machines/DNISolarGenerator.h"
 #include "Machines/DNISprinkler.h"
 #include "Misc/FileHelper.h"
+#include "TimerManager.h"
 #include "Misc/Paths.h"
 #include "Core/DNITypes.h"
 #include "Core/DNILayout3.h"
@@ -400,6 +401,78 @@ namespace
 			Spot.X, Spot.Y, BedCell.X, BedCell.Y, Mirror ? TEXT("") : TEXT(" (no mirror class!)"));
 	}
 
+	/** Real-time test (the light solver and the plants tick on their own): a tomato under a powered grow lamp, far from any beam, must
+	 *  ripen in about the time the crop rules say for half a beam; a control bed 6 cells away, with no lamp, must not grow. */
+	void LampTest(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || !World->GetSubsystem<UDNIPowerSubsystem>())
+		{
+			return;
+		}
+		Clear(World);
+		const FIntPoint L = Args.Num() >= 2 && Args[0].IsNumeric() ? Origin(World, Args) : FIntPoint(-40, -40);
+		const float Speed = 8.f;
+		IConsoleVariable* GrowthSpeed = IConsoleManager::Get().FindConsoleVariable(TEXT("dni.Crop.GrowthSpeed"));
+		const float OldSpeed = GrowthSpeed ? GrowthSpeed->GetFloat() : 1.f;
+		if (GrowthSpeed)
+		{
+			GrowthSpeed->Set(Speed, ECVF_SetByCode);
+		}
+		ADNISolarGenerator* Gen = SpawnAt<ADNISolarGenerator>(World, CornerAt(L + FIntPoint(-3, -1)));
+		Gen->SetTestLight(1.f);
+		SpawnAt<ADNIGrowLamp>(World, CellAt(L));
+		// Two tomato beds at growth 0, wet, on real light ("-1" = no debug light): one under the lamp, one 6 cells away.
+		const FVector LitAt = CellAt(L + FIntPoint(1, 0));
+		const FVector DarkAt = CellAt(L + FIntPoint(6, 0));
+		GEngine->Exec(World, *FString::Printf(TEXT("DNI.Crop.Bed Tomato %.0f %.0f 0 0 -1 1"), LitAt.X, LitAt.Y));
+		GEngine->Exec(World, *FString::Printf(TEXT("DNI.Crop.Bed Tomato %.0f %.0f 0 0 -1 1"), DarkAt.X, DarkAt.Y));
+		const float Expected = DNIMachineLinks::SecondsToRipen(TEXT("Tomato"), ADNIGrowLamp::LightPerCell) / Speed;
+		const float Limit = Expected * 1.5f + 6.f;
+		struct FState { double Start = 0.0; float Ripe = -1.f; FTimerHandle Handle; };
+		TSharedRef<FState> State = MakeShared<FState>();
+		State->Start = World->GetTimeSeconds();
+		TWeakObjectPtr<UWorld> WeakWorld(World);
+		UE_LOG(LogDNI, Display, TEXT("dni.Machines.LampTest: lamp at cell (%d, %d); half a beam should ripen a tomato in %.1f s at growth speed %.0f"), L.X, L.Y, Expected, Speed);
+		World->GetTimerManager().SetTimer(State->Handle, FTimerDelegate::CreateLambda([WeakWorld, State, L, Expected, Limit, GrowthSpeed, OldSpeed]()
+		{
+			UWorld* W = WeakWorld.Get();
+			if (!W)
+			{
+				return;
+			}
+			AActor* Lit = DNIMachineLinks::FindBed(W, FIntVector(L.X + 1, L.Y, 0));
+			AActor* Dark = DNIMachineLinks::FindBed(W, FIntVector(L.X + 6, L.Y, 0));
+			const float Elapsed = static_cast<float>(W->GetTimeSeconds() - State->Start);
+			const float LitGrowth = DNIMachineLinks::GetGrowth(Lit);
+			if (State->Ripe < 0.f && LitGrowth >= 1.f)
+			{
+				State->Ripe = Elapsed;
+			}
+			if (State->Ripe < 0.f && Elapsed < Limit)
+			{
+				return;
+			}
+			W->GetTimerManager().ClearTimer(State->Handle);
+			if (GrowthSpeed)
+			{
+				GrowthSpeed->Set(OldSpeed, ECVF_SetByCode);
+			}
+			FReport R;
+			R.Check(Lit != nullptr && Dark != nullptr, TEXT("both test beds exist"));
+			R.Check(State->Ripe > 0.f && State->Ripe <= Limit,
+				FString::Printf(TEXT("tomato under the powered grow lamp (no beam) ripened in %.1f s (rules say %.1f s for half a beam; limit %.1f s)"),
+					State->Ripe, Expected, Limit));
+			const float DarkGrowth = DNIMachineLinks::GetGrowth(Dark);
+			R.Check(DarkGrowth >= 0.f && DarkGrowth < 0.02f, FString::Printf(TEXT("control tomato with no lamp did not grow (growth %.3f after %.1f s)"), DarkGrowth, Elapsed));
+			R.Note(FString::Printf(TEXT("light: lamp bed %.0f%%, control bed %.0f%% of enough"), DNIMachineLinks::GetLightPercent(Lit), DNIMachineLinks::GetLightPercent(Dark)));
+			R.Lines.Insert(FString::Printf(TEXT("MACHINES grow-lamp test: %d passed, %d failed (%s)"), R.Passed, R.Failed, *FDateTime::Now().ToString()), 0);
+			const FString Text = FString::Join(R.Lines, TEXT("\n")) + TEXT("\n");
+			FFileHelper::SaveStringToFile(Text, *(FPaths::ProjectSavedDir() / TEXT("machines_lamptest.txt")));
+			UE_LOG(LogDNI, Display, TEXT("%s"), *Text);
+			Clear(W);
+		}), 0.5f, true);
+	}
+
 	void Bench(const TArray<FString>& Args, UWorld* World)
 	{
 		UDNIPowerSubsystem* Power = World ? World->GetSubsystem<UDNIPowerSubsystem>() : nullptr;
@@ -488,6 +561,9 @@ namespace
 	FAutoConsoleCommandWithWorldAndArgs MotorDemoCommand(TEXT("dni.Machines.MotorDemo"),
 		TEXT("dni.Machines.MotorDemo: a mirror on the Sunspot with a mirror motor turning its beam onto a bed."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { MotorDemo(Args, World); }));
+	FAutoConsoleCommandWithWorldAndArgs LampTestCommand(TEXT("dni.Machines.LampTest"),
+		TEXT("dni.Machines.LampTest [x y]: real-time check that a grow lamp alone ripens a tomato and a bed without it does not. Writes Saved/machines_lamptest.txt."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { LampTest(Args, World); }));
 	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Machines.Clear"), TEXT("Removes what dni.Machines.SelfTest or Demo built."),
 		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World) { if (World) { Clear(World); } }));
 	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Machines.Bench"),
