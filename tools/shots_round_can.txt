@@ -1,0 +1,17 @@
+# Role 4: the can hand, level view then looking down to pour (Beta 1.1)
+stand 880 -305 0   1880 -305 165
+press Two
+release Two
+wait 1
+shot can_level_carry
+press LeftMouseButton
+wait 1
+shot can_level_pour
+release LeftMouseButton
+wait 2
+stand 880 -305 0   1000 -305 45
+wait 1
+press LeftMouseButton
+wait 1
+shot play_pouring
+release LeftMouseButton

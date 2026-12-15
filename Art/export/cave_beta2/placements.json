@@ -1,0 +1,293 @@
+{
+ "convention": "Unreal cm. rotation = FRotator degrees. scale = per axis.",
+ "props": [
+  {
+   "asset": "SM_Prop_PowerPost",
+   "location": [
+    -1872.3,
+    120,
+    0.7
+   ],
+   "rotation": {
+    "yaw": 0,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_ElecBox",
+   "location": [
+    -1857.3,
+    120,
+    120.6
+   ],
+   "rotation": {
+    "yaw": 0,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_WorkLamp",
+   "location": [
+    -1840.4,
+    260,
+    -0.4
+   ],
+   "rotation": {
+    "yaw": -30,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_Crate",
+   "location": [
+    -1839.9,
+    -60,
+    -1.2
+   ],
+   "rotation": {
+    "yaw": 6,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_Toolbox",
+   "location": [
+    -1839.9,
+    -60,
+    60.8
+   ],
+   "rotation": {
+    "yaw": -8,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_Stool",
+   "location": [
+    -1823.4,
+    -190,
+    -1.0
+   ],
+   "rotation": {
+    "yaw": 20,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_Pallet",
+   "location": [
+    -1772.2,
+    -420,
+    -1.9
+   ],
+   "rotation": {
+    "yaw": 4,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_HarvestCrate",
+   "location": [
+    -1768.9,
+    -444,
+    10.0
+   ],
+   "rotation": {
+    "yaw": 6,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_HarvestCrate",
+   "location": [
+    -1775.7,
+    -396,
+    10.2
+   ],
+   "rotation": {
+    "yaw": 0,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_HarvestCrate",
+   "location": [
+    -1774.2,
+    -420,
+    40.1
+   ],
+   "rotation": {
+    "yaw": 12,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_Barrel",
+   "location": [
+    -1782.0,
+    -580,
+    -0.9
+   ],
+   "rotation": {
+    "yaw": -25,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_Pallet",
+   "location": [
+    -1745.8,
+    -780,
+    -1.6
+   ],
+   "rotation": {
+    "yaw": 92,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_SoilBag",
+   "location": [
+    -1745.2,
+    -795,
+    10.3
+   ],
+   "rotation": {
+    "yaw": 6,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_SoilBag",
+   "location": [
+    -1744.9,
+    -756,
+    10.4
+   ],
+   "rotation": {
+    "yaw": 2,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_SoilBag",
+   "location": [
+    -1746.0,
+    -775,
+    26.4
+   ],
+   "rotation": {
+    "yaw": 12,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "asset": "SM_Prop_SoldSign",
+   "location": [
+    -760,
+    -700,
+    -4.2
+   ],
+   "rotation": {
+    "yaw": -60,
+    "pitch": 0.0,
+    "roll": 0.0
+   },
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ]
+  }
+ ]
+}

@@ -1,0 +1,26 @@
+diff -ruN a/Source/DNI/Story/DNIMenuStage.cpp b/Source/DNI/Story/DNIMenuStage.cpp
+--- a/Source/DNI/Story/DNIMenuStage.cpp	2026-12-15 00:37:04.455499000 +0000
++++ b/Source/DNI/Story/DNIMenuStage.cpp	2026-12-15 00:37:04.569594300 +0000
+@@ -43,8 +43,8 @@
+ 		Light->SetVisibility(false);
+ 		return Light;
+ 	};
+-	Key = MakeLight(TEXT("Key"), 900.f, FLinearColor(1.f, 0.86f, 0.66f));
+-	Rim = MakeLight(TEXT("Rim"), 700.f, FLinearColor(0.62f, 0.78f, 1.f));
++	Key = MakeLight(TEXT("Key"), 450.f, FLinearColor(1.f, 0.86f, 0.66f));
++	Rim = MakeLight(TEXT("Rim"), 380.f, FLinearColor(0.62f, 0.78f, 1.f));
+ }
+ 
+ void ADNIMenuStage::BeginPlay()
+@@ -136,8 +136,9 @@
+ 	const FVector Forward = Front.GetUnitAxis(EAxis::X);
+ 	const FVector Across = Front.GetUnitAxis(EAxis::Y);
+ 	// The panel covers the left of the screen, so the farmer stands right of centre: aim past his own right hand.
+-	const FVector Eye = Feet + Forward * 395.f + FVector(0.f, 0.f, 104.f);
+-	const FVector Look = Feet + FVector(0.f, 0.f, 78.f) + Across * 42.f;
++	// Astra's farmer is taller than the first one: hat to knees in frame.
++	const FVector Eye = Feet + Forward * 430.f + FVector(0.f, 0.f, 112.f);
++	const FVector Look = Feet + FVector(0.f, 0.f, 98.f) + Across * 46.f;
+ 	SetActorLocationAndRotation(Eye, (Look - Eye).Rotation());
+ 	Farmer->SetActorRotation(FRotator(0.f, FarmerFacing + Turn, 0.f));
+ 	Farmer->SetLookTarget(Eye);

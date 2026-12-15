@@ -1,0 +1,26 @@
+# Local snapshots only (no remote). Whitelist: code, config, tools, docs, art scripts.
+/*
+!/.gitignore
+!/Source/
+!/Config/
+!/tools/
+!/docs/
+!/Art/
+!/CLAUDE.md
+!/DaylightNotIncluded.uproject
+/docs/transcripts/**/raw/
+/docs/pending/**/*.png
+/Art/character_astra/
+/Art/**/*.fbx
+/Art/**/*.blend
+/Art/**/*.blend1
+/Art/**/*.png
+/Art/**/*.jpg
+/Art/**/*.exr
+/Art/**/*.wav
+/Art/**/*.mp4
+/Art/**/*.glb
+/Art/**/*.bin
+/Art/previews/
+__pycache__/
+*.pyc

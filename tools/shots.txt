@@ -1,0 +1,17 @@
+# Pictures taken by tools/shots.sh. One command per line:
+#   view <name> <camera x y z> <look at x y z>     no interface in the picture
+#   shot <name>                                    the player's own view, with interface
+#   exec <console command>
+#   stand <feet x y z> <look at x y z>          puts the player there (pictures only)
+#   press <key> / release <key>                a key the player controller gets, e.g. One, E, LeftMouseButton
+#   wait <seconds>
+view 01_start        -900 250 165     300 -300 120
+view 02_shaft        -900 250 165     900 -700 1500
+view 03_lookout_far  1500 1150 485    5200 -200 200
+view 04_lookout_side 1500 1150 485    4200 3000 900
+view 05_bridge       1800 300 165     4500 -1500 300
+view 06_back_at_farm 3400 300 225     200 -200 400
+view 07_patch        700 -900 165     300 -300 0
+view 08_drip_pool    -500 650 165     -250 1050 0
+view 09_lift         300 700 165      -500 -900 150
+shot 10_player

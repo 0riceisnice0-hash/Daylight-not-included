@@ -1,0 +1,1 @@
+{ "units": "Unreal cm, X forward, Y right, Z up", "player_start": [-560,40,0], "mirror_pivot": [-150,-180,150], "opening_centre": [600,-380,560], "bed_centre": [250,80,0], "bed_size": [110,360,45], "plant_count": 6, "plant_spacing": 55, "sun_beam_radius": 34, "mirror_half": [55,45] }

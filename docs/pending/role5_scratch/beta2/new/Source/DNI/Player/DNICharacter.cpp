@@ -1,0 +1,556 @@
+#include "Player/DNICharacter.h"
+
+#include "Camera/CameraComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "CollisionQueryParams.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Core/DNILayout2.h"
+#include "Core/DNITypes.h"
+#include "Crops/DNICropBed.h"
+#include "Crops/DNICropPlant.h"
+#include "Engine/HitResult.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Factory/DNIPlacementComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "Optics/DNIHandMirrorComponent.h"
+#include "Player/DNIArt.h"
+#include "Sound/SoundBase.h"
+
+namespace DNIBody
+{
+	constexpr float CapsuleRadius = 26.f;
+	constexpr float CapsuleHalfHeight = 84.f;
+	constexpr float StepSmoothTime = 0.08f;
+	constexpr float MaxStepLag = 35.f;
+
+	/** In camera space. The mirror stays right of the crosshair so its own back never hides where the light goes. */
+	const FVector MirrorAt(59.0, 46.0, -23.0);
+	const FVector MirrorAtSteady(58.0, 52.0, -29.0);
+	/** Away from the light it hangs lower, out of the way of the view. It still catches light there, and comes up when it does. */
+	const FVector MirrorIdleShift(0.0, 5.0, -15.0);
+	const FVector MirrorGripAt(-6.0, -13.0, -2.0);
+	const FVector CanAt(58.0, 28.0, -17.0);
+	const FVector CanAtPouring(58.0, 20.0, -9.0);
+	constexpr double CanHandleHeight = 35.0;
+	const FVector CanRoseAt(34.0, 0.0, 31.0);
+	constexpr double LoweredBy = 46.0;
+
+	constexpr int32 StreamDrops = 30;
+	constexpr int32 SplashDrops = 8;
+	constexpr double PourReach = 260.0;
+}
+
+ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer)
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	GetCapsuleComponent()->InitCapsuleSize(DNIBody::CapsuleRadius, DNIBody::CapsuleHalfHeight);
+	// Light passes through the player: standing in the shaft is the job, not an obstacle to it.
+	GetCapsuleComponent()->SetCollisionResponseToChannel(DNI_LightBeam, ECR_Ignore);
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	BaseEyeHeight = EyeHeight - DNIBody::CapsuleHalfHeight;
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(GetCapsuleComponent());
+	Camera->SetRelativeLocation(FVector(0.f, 0.f, BaseEyeHeight));
+	Camera->bUsePawnControlRotation = true;
+	Camera->SetFieldOfView(85.f);
+
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	Move->MaxWalkSpeed = WalkSpeed;
+	Move->MaxAcceleration = 1400.f;
+	Move->BrakingDecelerationWalking = 1300.f;
+	Move->GroundFriction = 6.f;
+	Move->BrakingFrictionFactor = 1.f;
+	Move->MaxStepHeight = 38.f;
+	Move->SetWalkableFloorAngle(52.f);
+	// A hop of about 75 cm, a little quicker to land than to rise.
+	Move->JumpZVelocity = 430.f;
+	Move->GravityScale = 1.25f;
+	Move->AirControl = 0.35f;
+
+	Inventory = CreateDefaultSubobject<UDNIInventoryComponent>(TEXT("Inventory"));
+	Placement = CreateDefaultSubobject<UDNIPlacementComponent>(TEXT("Placement"));
+	Arms = CreateDefaultSubobject<UDNIFarmerArms>(TEXT("Arms"));
+	Arms->SetupAttachment(Camera);
+
+	const auto MakeMesh = [this](const TCHAR* Name, USceneComponent* Parent)
+	{
+		UStaticMeshComponent* Made = CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		Made->SetupAttachment(Parent);
+		Made->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Made->SetCastShadow(false);
+		Made->SetVisibility(false);
+		return Made;
+	};
+	const auto MakeGrip = [this](const TCHAR* Name, USceneComponent* Parent, const FVector& At, const FVector& Fingers, const FVector& BackOfHand)
+	{
+		USceneComponent* Grip = CreateDefaultSubobject<USceneComponent>(Name);
+		Grip->SetupAttachment(Parent);
+		Grip->SetRelativeLocationAndRotation(At, FRotationMatrix::MakeFromXZ(Fingers, BackOfHand).Rotator());
+		return Grip;
+	};
+
+	HandMirror = CreateDefaultSubobject<UDNIHandMirrorComponent>(TEXT("HandMirror"));
+	HandMirror->SetupAttachment(GetCapsuleComponent());
+	MirrorMesh = MakeMesh(TEXT("MirrorMesh"), HandMirror);
+	// An upright bar across the back, held like the strap of a shield.
+	MirrorGrip = MakeGrip(TEXT("MirrorGrip"), HandMirror, DNIBody::MirrorGripAt, FVector::ForwardVector, FVector::RightVector);
+
+	CanPivot = CreateDefaultSubobject<USceneComponent>(TEXT("CanPivot"));
+	CanPivot->SetupAttachment(Camera);
+	CanMesh = MakeMesh(TEXT("CanMesh"), CanPivot);
+	CanMesh->SetRelativeLocation(FVector(0.0, 0.0, -DNIBody::CanHandleHeight));
+	CanGrip = MakeGrip(TEXT("CanGrip"), CanPivot, FVector::ZeroVector, -FVector::RightVector, FVector::UpVector);
+	CanRose = CreateDefaultSubobject<USceneComponent>(TEXT("CanRose"));
+	CanRose->SetupAttachment(CanMesh);
+	CanRose->SetRelativeLocation(DNIBody::CanRoseAt);
+
+	Stream = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Stream"));
+	Stream->SetupAttachment(GetCapsuleComponent());
+	Stream->SetUsingAbsoluteLocation(true);
+	Stream->SetUsingAbsoluteRotation(true);
+	Stream->SetUsingAbsoluteScale(true);
+	Stream->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Stream->SetCastShadow(false);
+	Stream->SetVisibility(false);
+
+	PalmMesh = MakeMesh(TEXT("PalmMesh"), Camera);
+}
+
+void ADNICharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
+	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z);
+	// The view offset must see this frame's step, not last frame's.
+	AddTickPrerequisiteComponent(GetCharacterMovement());
+
+	if (UStaticMesh* Art = DNIArt::Mesh(TEXT("SM_Tool_HandMirror")))
+	{
+		MirrorMesh->SetStaticMesh(Art);
+		if (UMaterialInterface* Glass = DNIArt::Material(TEXT("M_DNI_Mirror"), TEXT("Light/")))
+		{
+			const int32 Slot = MirrorMesh->GetMaterialIndex(TEXT("M_Glass_Mirror"));
+			if (Slot != INDEX_NONE)
+			{
+				MirrorMesh->SetMaterial(Slot, Glass);
+			}
+		}
+	}
+	else
+	{
+		MirrorMesh->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
+		MirrorMesh->SetRelativeRotation(FRotator(90.0, 0.0, 0.0));
+		MirrorMesh->SetRelativeLocation(FVector(-1.5, 0.0, 0.0));
+		MirrorMesh->SetRelativeScale3D(FVector(HandMirror->GlassHalfSize.Y / 50.0, HandMirror->GlassHalfSize.X / 50.0, 0.02));
+	}
+	if (UStaticMesh* Art = DNIArt::Mesh(TEXT("SM_Tool_WateringCan")))
+	{
+		CanMesh->SetStaticMesh(Art);
+	}
+	else if (UStaticMesh* Old = DNIArt::Mesh(TEXT("SM_Prop_WateringCan")))
+	{
+		CanMesh->SetStaticMesh(Old);
+	}
+	else
+	{
+		CanMesh->SetStaticMesh(DNIArt::Shape(TEXT("Cone")));
+		CanMesh->SetRelativeScale3D(FVector(0.24));
+		CanMesh->SetRelativeLocation(FVector(0.0, 0.0, -22.0));
+	}
+	Stream->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
+	if (UMaterialInterface* Drop = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
+	{
+		Stream->SetMaterial(0, Drop);
+	}
+	for (int32 i = 0; i < DNIBody::StreamDrops + DNIBody::SplashDrops; ++i)
+	{
+		Stream->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.0001)), true);
+	}
+	GiveStartingKit();
+}
+
+void ADNICharacter::GiveStartingKit()
+{
+	// A loaded farm replaces the whole bag afterwards.
+	Inventory->Add(DNIItems::HandMirror);
+	Inventory->Add(DNIItems::WateringCan);
+	Inventory->Add(DNIItems::TomatoSeed, 3);
+	Water = 1.f;
+}
+
+void ADNICharacter::SaveState(FArchive& Ar)
+{
+	int32 Version = 1;
+	Ar << Version << Water;
+	Water = FMath::Clamp(Water, 0.f, 1.f);
+}
+
+// ---------------------------------------------------------------- walking
+
+void ADNICharacter::SetRunning(bool bRun)
+{
+	bRunning = bRun;
+	GetCharacterMovement()->MaxWalkSpeed = bHandsBusy ? BusyWalkSpeed : bRunning ? RunSpeed : WalkSpeed;
+}
+
+void ADNICharacter::SetHandsBusy(bool bBusy)
+{
+	bHandsBusy = bBusy;
+	if (bBusy)
+	{
+		ReleaseUse();
+	}
+	Placement->SetAllowed(!bBusy);
+	SetRunning(bRunning);
+}
+
+void ADNICharacter::ReturnToTerrace()
+{
+	ReleaseUse();
+	GetCharacterMovement()->StopMovementImmediately();
+	const FRotator Facing(0.0, 0.0, 0.0);
+	SetActorLocationAndRotation(DNICavern::PlayerStart + FVector(0.0, 0.0, DNIBody::CapsuleHalfHeight + 8.0), Facing, false, nullptr, ETeleportType::TeleportPhysics);
+	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z);
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->SetControlRotation(Facing);
+		if (PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.9f, FLinearColor::Black);
+		}
+	}
+}
+
+void ADNICharacter::FellOutOfWorld(const UDamageType& DamageType)
+{
+	ReturnToTerrace();
+}
+
+void ADNICharacter::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+
+	const double Feet = GetActorLocation().Z - DNIBody::CapsuleHalfHeight;
+	if (Feet < LowestFeet || GetActorLocation().X > FurthestX)
+	{
+		ReturnToTerrace();
+	}
+
+	const float BodyZ = static_cast<float>(GetActorLocation().Z);
+	const bool bOnGround = GetCharacterMovement()->IsMovingOnGround();
+	// Only steps are smoothed. In the air the view goes exactly where the body goes.
+	SmoothedBodyZ += (BodyZ - SmoothedBodyZ) * (1.f - FMath::Exp(-DeltaSeconds / (bOnGround ? DNIBody::StepSmoothTime : 0.015f)));
+	SmoothedBodyZ = FMath::Clamp(SmoothedBodyZ, BodyZ - DNIBody::MaxStepLag, BodyZ + DNIBody::MaxStepLag);
+	Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeHeight - DNIBody::CapsuleHalfHeight + SmoothedBodyZ - BodyZ));
+
+	if (bOnGround)
+	{
+		const float Moved = static_cast<float>(GetVelocity().Size2D()) * DeltaSeconds;
+		DistanceSinceStep += Moved;
+		BobClock += Moved / StrideLength;
+		if (DistanceSinceStep >= StrideLength)
+		{
+			DistanceSinceStep = 0.f;
+			if (FootstepSound)
+			{
+				UGameplayStatics::PlaySoundAtLocation(this, FootstepSound, GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight));
+			}
+		}
+	}
+	UpdateTool(DeltaSeconds);
+}
+
+// ---------------------------------------------------------------- tools
+
+EDNIHeldTool ADNICharacter::ToolFor(const FDNIStack& Stack) const
+{
+	const FDNIItemDef* Def = Stack.IsEmpty() ? nullptr : DNIItems::Find(Stack.Item);
+	if (!Def)
+	{
+		return EDNIHeldTool::Nothing;
+	}
+	switch (Def->Kind)
+	{
+	case EDNIItemKind::Tool: return Def->Id == DNIItems::HandMirror ? EDNIHeldTool::HandMirror : EDNIHeldTool::WateringCan;
+	case EDNIItemKind::Seed: return EDNIHeldTool::Seed;
+	case EDNIItemKind::Produce: return EDNIHeldTool::Produce;
+	case EDNIItemKind::Buildable: return EDNIHeldTool::Buildable;
+	default: return EDNIHeldTool::Nothing;
+	}
+}
+
+float ADNICharacter::GetHandMirrorLight() const
+{
+	return HandMirror->GetReceivedPower();
+}
+
+bool ADNICharacter::PressUse()
+{
+	if (bHandsBusy)
+	{
+		return false;
+	}
+	bUsing = true;
+	if (Tool == EDNIHeldTool::Buildable)
+	{
+		const bool bPlaced = Placement->PressPlace();
+		if (bPlaced)
+		{
+			PlayHandMotion(EDNIHandMotion::Place);
+		}
+		return bPlaced;
+	}
+	return false;
+}
+
+void ADNICharacter::ReleaseUse()
+{
+	bUsing = false;
+	Placement->ReleasePlace();
+}
+
+void ADNICharacter::RefillCan()
+{
+	if (Inventory->CountOf(DNIItems::WateringCan) > 0 && Water < 1.f)
+	{
+		Water = 1.f;
+		PlayHandMotion(EDNIHandMotion::Press);
+		if (RefillSound)
+		{
+			UGameplayStatics::PlaySoundAtLocation(this, RefillSound, GetActorLocation());
+		}
+	}
+}
+
+void ADNICharacter::PlayHandMotion(EDNIHandMotion Motion)
+{
+	Arms->PlayMotion(Motion);
+}
+
+void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
+{
+	if (Tool == EDNIHeldTool::HandMirror)
+	{
+		HandMirror->SetRaised(false);
+	}
+	Tool = NewTool;
+	Raised = 0.f;
+	Tip = 0.f;
+	TargetDistance = 600.0;
+	MirrorMesh->SetVisibility(Tool == EDNIHeldTool::HandMirror);
+	CanMesh->SetVisibility(Tool == EDNIHeldTool::WateringCan);
+
+	const bool bInPalm = Tool == EDNIHeldTool::Seed || Tool == EDNIHeldTool::Produce;
+	PalmMesh->SetVisibility(bInPalm);
+	if (bInPalm)
+	{
+		const bool bSeed = Tool == EDNIHeldTool::Seed;
+		UStaticMesh* Art = DNIArt::Mesh(bSeed ? TEXT("SM_Tool_SeedPacket") : TEXT("SM_Tomato_Fruit"));
+		PalmMesh->SetStaticMesh(Art ? Art : DNIArt::Shape(bSeed ? TEXT("Cube") : TEXT("Sphere")));
+		PalmMesh->SetRelativeScale3D(Art ? FVector::OneVector : bSeed ? FVector(0.01, 0.07, 0.10) : FVector(0.08));
+		if (Art && !bSeed)
+		{
+			PalmMesh->SetScalarParameterValueOnMaterials(TEXT("Ripeness"), 1.f);
+		}
+		if (USceneComponent* Palm = Arms->GetPalm(true))
+		{
+			PalmMesh->AttachToComponent(Palm, FAttachmentTransformRules::KeepRelativeTransform);
+		}
+		PalmMesh->SetRelativeLocation(bSeed ? FVector::ZeroVector : FVector(0.0, 0.0, 9.0));
+	}
+
+	switch (Tool)
+	{
+	case EDNIHeldTool::HandMirror: Arms->SetRight(true, EDNIHandPose::Grip, MirrorGrip); break;
+	case EDNIHeldTool::WateringCan: Arms->SetRight(true, EDNIHandPose::Grip, CanGrip); break;
+	case EDNIHeldTool::Seed: Arms->SetRight(true, EDNIHandPose::Pinch); break;
+	case EDNIHeldTool::Produce: Arms->SetRight(true, EDNIHandPose::Flat); break;
+	default: Arms->SetRight(false); break;
+	}
+	Arms->SetLeft(false);
+}
+
+void ADNICharacter::UpdateTool(float DeltaSeconds)
+{
+	const EDNIHeldTool Wanted = bHandsBusy ? EDNIHeldTool::Nothing : ToolFor(Inventory->GetHeld());
+	if (Wanted != Tool)
+	{
+		ShowTool(Wanted);
+	}
+	Raised = FMath::Min(1.f, Raised + DeltaSeconds / 0.22f);
+	Steady += ((bSteady ? 1.f : 0.f) - Steady) * (1.f - FMath::Exp(-DeltaSeconds / 0.08f));
+
+	if (Tool == EDNIHeldTool::HandMirror)
+	{
+		UpdateHandMirror();
+	}
+	UpdatePouring(DeltaSeconds);
+}
+
+void ADNICharacter::UpdateHandMirror()
+{
+	const FVector Eye = Camera->GetComponentLocation();
+	const FQuat View = GetControlRotation().Quaternion();
+	const FVector Forward = View.GetForwardVector();
+
+	// The light goes to whatever is under the crosshair: looking is aiming.
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIHandMirrorAim), true, this);
+	const double MaxRange = 13000.0;
+	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Forward * MaxRange, DNI_LightBeam, Params);
+	// Never nearer than arm's length plus a bit, or the wrist would have to fold back on itself.
+	const double Distance = FMath::Max(bHit ? static_cast<double>(Hit.Distance) : MaxRange, 160.0);
+	// Only the depth is eased, so crossing an edge slides the light instead of jerking it; direction is never delayed.
+	TargetDistance = FMath::Exp(FMath::Lerp(FMath::Loge(TargetDistance), FMath::Loge(Distance), 1.0 - FMath::Exp(-GetWorld()->GetDeltaSeconds() / 0.05)));
+
+	const double Ease = Raised * Raised * (3.0 - 2.0 * Raised);
+	FVector At = FMath::Lerp(DNIBody::MirrorAt, DNIBody::MirrorAtSteady, static_cast<double>(Steady));
+	// Quick up, slow down, so skimming the edge of the shaft does not make it bob.
+	const float WantReady = HandMirror->IsLit() ? 1.f : 0.f;
+	Ready += (WantReady - Ready) * (1.f - FMath::Exp(-GetWorld()->GetDeltaSeconds() / (WantReady > Ready ? 0.14f : 1.1f)));
+	At += DNIBody::MirrorIdleShift * static_cast<double>(1.f - Ready);
+	At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
+
+	HandMirror->SetRaised(Raised > 0.5f);
+	const FVector Location = Eye + View.RotateVector(At);
+	if (HandMirror->IsRaised())
+	{
+		HandMirror->Hold(Location, Eye + Forward * TargetDistance, View.GetUpVector());
+	}
+	else
+	{
+		HandMirror->SetWorldLocationAndRotation(Location, View);
+	}
+}
+
+void ADNICharacter::UpdatePouring(float DeltaSeconds)
+{
+	const bool bHoldingCan = Tool == EDNIHeldTool::WateringCan;
+	const bool bWants = bHoldingCan && bUsing && Water > 0.f;
+	Tip += ((bWants ? 1.f : 0.f) - Tip) * (1.f - FMath::Exp(-DeltaSeconds / 0.09f));
+	bPouring = bWants && Tip > 0.7f;
+
+	if (bHoldingCan)
+	{
+		const double Ease = Raised * Raised * (3.0 - 2.0 * Raised);
+		FVector At = FMath::Lerp(DNIBody::CanAt, DNIBody::CanAtPouring, static_cast<double>(Tip));
+		At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
+		// A full can swings a little as you walk.
+		const double Swing = FMath::Min(GetVelocity().Size2D() / WalkSpeed, 1.5) * FMath::Sin(BobClock * UE_DOUBLE_PI);
+		At += FVector(0.0, 0.5, 0.0) * Swing;
+		CanPivot->SetRelativeLocationAndRotation(At, FRotator(-38.0 * Tip + 2.5 * Swing * (1.0 - Tip), -10.0 * (1.0 - Tip), 0.0));
+	}
+	if (!bPouring && StreamTail >= 1.f)
+	{
+		if (Stream->IsVisible())
+		{
+			Stream->SetVisibility(false);
+		}
+		return;
+	}
+
+	const FVector From = CanRose->GetComponentLocation();
+	if (bPouring)
+	{
+		Water = FMath::Max(0.f, Water - DeltaSeconds / FMath::Max(CanSeconds, 0.1f));
+
+		const FVector Eye = Camera->GetComponentLocation();
+		const FVector Forward = GetControlRotation().Vector();
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIPour), false, this);
+		FVector To = Eye + Forward * DNIBody::PourReach;
+		ADNICropPlant* Plant = nullptr;
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, To, ECC_Visibility, Params))
+		{
+			To = Hit.ImpactPoint;
+			Plant = Cast<ADNICropPlant>(Hit.GetActor());
+		}
+		else if (GetWorld()->LineTraceSingleByChannel(Hit, To, To - FVector(0.0, 0.0, 400.0), ECC_Visibility, Params))
+		{
+			To = Hit.ImpactPoint;
+			Plant = Cast<ADNICropPlant>(Hit.GetActor());
+		}
+		if (Plant)
+		{
+			// Looking anywhere at a plant or its spot waters its roots. Judging the soil behind the leaves is no fun.
+			const FVector Foot = Plant->GetActorLocation();
+			To = Foot + FVector(Hit.ImpactPoint.X - Foot.X, Hit.ImpactPoint.Y - Foot.Y, 0.0) * 0.4;
+		}
+		StreamTo = StreamHead > 0.f ? FMath::Lerp(StreamTo, To, 1.0 - FMath::Exp(-DeltaSeconds / 0.07)) : To;
+
+		// Soil gets wet when the water gets there, not when the can tips.
+		const float Soak = SoakPerSecond * DeltaSeconds;
+		if (StreamHead >= 1.f && Plant)
+		{
+			Plant->AddWater(Soak);
+		}
+		else if (StreamHead >= 1.f)
+		{
+			for (TActorIterator<ADNICropBed> It(GetWorld()); It; ++It)
+			{
+				It->AddWaterAt(StreamTo, Soak);
+			}
+		}
+	}
+	DrawStream(From, StreamTo, DeltaSeconds);
+}
+
+void ADNICharacter::DrawStream(const FVector& From, const FVector& To, float DeltaSeconds)
+{
+	const float Travel = DeltaSeconds / 0.28f;
+	if (bPouring)
+	{
+		StreamTail = 0.f;
+		StreamHead = FMath::Min(1.f, StreamHead + Travel);
+	}
+	else
+	{
+		StreamTail = FMath::Min(1.f, StreamTail + Travel);
+		if (StreamTail >= 1.f)
+		{
+			StreamHead = 0.f;
+		}
+	}
+	StreamClock += DeltaSeconds;
+	Stream->SetVisibility(true);
+
+	// Water leaves level and falls faster and faster.
+	const auto Along = [&](double T) { return FVector(FMath::Lerp(From.X, To.X, T), FMath::Lerp(From.Y, To.Y, T), FMath::Lerp(From.Z, To.Z, T * T)); };
+	const FVector Across = FVector::CrossProduct(FVector::UpVector, (To - From).GetSafeNormal2D());
+	const int32 Total = Stream->GetInstanceCount();
+	for (int32 i = 0; i < Total; ++i)
+	{
+		FTransform Drop(FQuat::Identity, From, FVector(0.0001));
+		if (i < DNIBody::StreamDrops)
+		{
+			const double T = FMath::Frac(i / static_cast<double>(DNIBody::StreamDrops) + StreamClock / 0.28);
+			if (T < StreamHead && T > StreamTail)
+			{
+				const double Fan = ((i * 5) % 7 - 3) / 3.0;
+				const FVector At = Along(T) + Across * Fan * (1.6 + 5.5 * T);
+				const FVector Fall = (Along(FMath::Min(T + 0.04, 1.04)) - Along(T)).GetSafeNormal();
+				Drop.SetLocation(At);
+				Drop.SetRotation(FRotationMatrix::MakeFromZ(Fall).ToQuat());
+				Drop.SetScale3D(FVector(0.011, 0.011, 0.045 + 0.05 * T));
+			}
+		}
+		else if (StreamHead >= 1.f && StreamTail <= 0.f)
+		{
+			const int32 k = i - DNIBody::StreamDrops;
+			const double T = FMath::Frac(StreamClock / 0.26 + k * 0.618);
+			const double Turn = k * 2.4 + FMath::FloorToDouble(StreamClock / 0.26 + k * 0.618) * 1.9;
+			Drop.SetLocation(To + FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0.0) * (2.0 + 9.0 * T) + FVector(0.0, 0.0, 22.0 * T * (1.0 - T)));
+			Drop.SetScale3D(FVector(0.016 * (1.0 - T) + 0.0001));
+		}
+		Stream->UpdateInstanceTransform(i, Drop, true, i == Total - 1, true);
+	}
+}

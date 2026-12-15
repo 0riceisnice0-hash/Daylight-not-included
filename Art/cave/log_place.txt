@@ -1,0 +1,17 @@
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+CHECK placed 23
+Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)
+
+Blender quit

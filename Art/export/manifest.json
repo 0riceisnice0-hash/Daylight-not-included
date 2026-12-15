@@ -1,0 +1,1014 @@
+{
+ "assets": [
+  {
+   "name": "SM_Cave_Backing",
+   "file": "SM_Cave_Backing.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "none",
+   "tris": 9999,
+   "bounds_min": [
+    -913.1,
+    -650.4,
+    -360.1
+   ],
+   "bounds_max": [
+    781.1,
+    606.0,
+    760.6
+   ],
+   "note": "Closed thick slab behind the skin: light blocker, never seen from inside. Cast shadows, no collision needed."
+  },
+  {
+   "name": "SM_Cave_Ceiling_Bed",
+   "file": "SM_Cave_Ceiling_Bed.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 29730,
+   "bounds_min": [
+    30.1,
+    -519.8,
+    190.5
+   ],
+   "bounds_max": [
+    665.0,
+    405.7,
+    623.9
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Ceiling_Entrance",
+   "file": "SM_Cave_Ceiling_Entrance.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 9667,
+   "bounds_min": [
+    -709.0,
+    -420.0,
+    187.8
+   ],
+   "bounds_max": [
+    -323.6,
+    242.8,
+    306.2
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Ceiling_Mid",
+   "file": "SM_Cave_Ceiling_Mid.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 17170,
+   "bounds_min": [
+    -341.2,
+    -401.2,
+    194.1
+   ],
+   "bounds_max": [
+    50.9,
+    440.1,
+    468.8
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Floor",
+   "file": "SM_Cave_Floor.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Dirt"
+   ],
+   "collision": "complex",
+   "tris": 9000,
+   "bounds_min": [
+    -800.0,
+    -640.0,
+    -3.2
+   ],
+   "bounds_max": [
+    768.0,
+    592.0,
+    22.6
+   ],
+   "note": "World-scale tiling UVs, 1 tile = 200 cm."
+  },
+  {
+   "name": "SM_Cave_Greenery",
+   "file": "SM_Cave_Greenery.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_Grass"
+   ],
+   "collision": "none",
+   "tris": 9240,
+   "bounds_min": [
+    547.8,
+    -541.1,
+    476.9
+   ],
+   "bounds_max": [
+    781.9,
+    -240.2,
+    683.8
+   ],
+   "note": "Grass sill and ivy round the opening; real back faces"
+  },
+  {
+   "name": "SM_Cave_Opening",
+   "file": "SM_Cave_Opening.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 24128,
+   "bounds_min": [
+    215.8,
+    -609.5,
+    290.5
+   ],
+   "bounds_max": [
+    809.2,
+    -111.3,
+    800.3
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Rubble",
+   "file": "SM_Cave_Rubble.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 17784,
+   "bounds_min": [
+    -702.1,
+    -504.9,
+    -8.0
+   ],
+   "bounds_max": [
+    636.9,
+    466.5,
+    37.9
+   ],
+   "note": "Loose stones where floor meets wall."
+  },
+  {
+   "name": "SM_Cave_Wall_Back",
+   "file": "SM_Cave_Wall_Back.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 17688,
+   "bounds_min": [
+    404.6,
+    -342.1,
+    -39.4
+   ],
+   "bounds_max": [
+    661.2,
+    460.3,
+    207.0
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Wall_Entrance",
+   "file": "SM_Cave_Wall_Entrance.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 26350,
+   "bounds_min": [
+    -803.0,
+    -485.7,
+    -39.5
+   ],
+   "bounds_max": [
+    -318.0,
+    309.8,
+    210.4
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Wall_Left",
+   "file": "SM_Cave_Wall_Left.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 22273,
+   "bounds_min": [
+    -342.6,
+    -544.3,
+    -39.5
+   ],
+   "bounds_max": [
+    635.6,
+    -218.3,
+    208.8
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_Cave_Wall_Right",
+   "file": "SM_Cave_Wall_Right.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "complex",
+   "tris": 17988,
+   "bounds_min": [
+    -338.8,
+    105.2,
+    -39.4
+   ],
+   "bounds_max": [
+    414.4,
+    494.1,
+    206.5
+   ],
+   "note": "Visible rock skin, single sided. World-scale tiling UVs, 1 tile = 200 cm. Vertex colour R=AO G=up-facing B=convex edge. Cut from one skin; edge vertices and normals match its neighbours."
+  },
+  {
+   "name": "SM_CropBed",
+   "file": "SM_CropBed.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, soil top z=45, plants at x=0",
+   "materials": [
+    "M_Wood",
+    "M_Metal",
+    "M_MetalPainted",
+    "M_Soil"
+   ],
+   "collision": "simple",
+   "tris": 8224,
+   "bounds_min": [
+    -57.0,
+    -182.0,
+    0.0
+   ],
+   "bounds_max": [
+    57.0,
+    186.8,
+    54.1
+   ]
+  },
+  {
+   "name": "SM_Mirror_Base",
+   "file": "SM_Mirror_Base.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, mirror pivot is 150 above",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 4414,
+   "bounds_min": [
+    -54.3,
+    -61.5,
+    0.0
+   ],
+   "bounds_max": [
+    54.3,
+    42.0,
+    81.0
+   ]
+  },
+  {
+   "name": "SM_Mirror_Panel",
+   "file": "SM_Mirror_Panel.fbx",
+   "kind": "prop",
+   "pivot": "mirror pivot (0,0,0); pitches about Y, glass surface is the plane x=0 facing +X",
+   "materials": [
+    "M_Glass_Mirror",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2282,
+   "bounds_min": [
+    -17.3,
+    -59.2,
+    -45.6
+   ],
+   "bounds_max": [
+    4.0,
+    59.2,
+    45.6
+   ],
+   "note": "Glass quad lies exactly on x=0"
+  },
+  {
+   "name": "SM_Mirror_Yoke",
+   "file": "SM_Mirror_Yoke.fbx",
+   "kind": "prop",
+   "pivot": "mirror pivot (0,0,0); yaws about Z",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3060,
+   "bounds_min": [
+    -18.5,
+    -78.0,
+    -68.6
+   ],
+   "bounds_max": [
+    18.5,
+    78.0,
+    10.3
+   ]
+  },
+  {
+   "name": "SM_Outside",
+   "file": "SM_Outside.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Grass",
+    "M_Rock",
+    "M_Village"
+   ],
+   "collision": "none",
+   "tris": 15188,
+   "bounds_min": [
+    710.0,
+    -11205.3,
+    50.7
+   ],
+   "bounds_max": [
+    13100.0,
+    7654.8,
+    7808.5
+   ],
+   "note": "Background only. Movable/sky lit like everything else; no collision"
+  },
+  {
+   "name": "SM_Prop_AcroProp",
+   "file": "SM_Prop_AcroProp.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, 270 tall; scale Z to meet the ceiling",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1300,
+   "bounds_min": [
+    -8.5,
+    -16.0,
+    0.0
+   ],
+   "bounds_max": [
+    8.5,
+    16.0,
+    270.0
+   ]
+  },
+  {
+   "name": "SM_Prop_Barrel",
+   "file": "SM_Prop_Barrel.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2294,
+   "bounds_min": [
+    -35.8,
+    -30.4,
+    0.0
+   ],
+   "bounds_max": [
+    30.4,
+    30.4,
+    91.5
+   ]
+  },
+  {
+   "name": "SM_Prop_Bucket",
+   "file": "SM_Prop_Bucket.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 952,
+   "bounds_min": [
+    -16.2,
+    -17.3,
+    0.0
+   ],
+   "bounds_max": [
+    16.2,
+    17.3,
+    29.0
+   ]
+  },
+  {
+   "name": "SM_Prop_CableRun",
+   "file": "SM_Prop_CableRun.fbx",
+   "kind": "prop",
+   "pivot": "world origin: place at 0,0,0",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 1424,
+   "bounds_min": [
+    -214.5,
+    -297.2,
+    0.5
+   ],
+   "bounds_max": [
+    330.6,
+    216.2,
+    386.9
+   ],
+   "note": "Follows the cave ceiling"
+  },
+  {
+   "name": "SM_Prop_Crate",
+   "file": "SM_Prop_Crate.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 2384,
+   "bounds_min": [
+    -38.1,
+    -38.1,
+    0.1
+   ],
+   "bounds_max": [
+    38.1,
+    38.1,
+    62.3
+   ]
+  },
+  {
+   "name": "SM_Prop_ElecBox",
+   "file": "SM_Prop_ElecBox.fbx",
+   "kind": "prop",
+   "pivot": "back centre, faces +X, wall or post mounted",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1344,
+   "bounds_min": [
+    0.0,
+    -22.1,
+    -37.0
+   ],
+   "bounds_max": [
+    26.5,
+    22.0,
+    37.0
+   ]
+  },
+  {
+   "name": "SM_Prop_Frame",
+   "file": "SM_Prop_Frame.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, spans Y, 250 tall",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 1476,
+   "bounds_min": [
+    -15.0,
+    -116.0,
+    0.0
+   ],
+   "bounds_max": [
+    15.0,
+    116.0,
+    248.8
+   ],
+   "note": "Steel H-posts, timber lintel"
+  },
+  {
+   "name": "SM_Prop_HangingLamp",
+   "file": "SM_Prop_HangingLamp.fbx",
+   "kind": "prop",
+   "pivot": "top of hook, hangs to -Z",
+   "materials": [
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 2068,
+   "bounds_min": [
+    -15.5,
+    -15.2,
+    -56.4
+   ],
+   "bounds_max": [
+    15.5,
+    15.2,
+    0.5
+   ],
+   "note": "Bulb centre at (0,0,-46)"
+  },
+  {
+   "name": "SM_Prop_HarvestCrate",
+   "file": "SM_Prop_HarvestCrate.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 968,
+   "bounds_min": [
+    -30.7,
+    -19.9,
+    0.5
+   ],
+   "bounds_max": [
+    30.7,
+    19.9,
+    29.5
+   ],
+   "note": "Open slatted crate"
+  },
+  {
+   "name": "SM_Prop_Mug",
+   "file": "SM_Prop_Mug.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 560,
+   "bounds_min": [
+    -4.4,
+    -4.4,
+    0.0
+   ],
+   "bounds_max": [
+    4.4,
+    7.7,
+    10.0
+   ]
+  },
+  {
+   "name": "SM_Prop_Pallet",
+   "file": "SM_Prop_Pallet.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 836,
+   "bounds_min": [
+    -60.0,
+    -40.0,
+    0.0
+   ],
+   "bounds_max": [
+    60.0,
+    40.0,
+    12.3
+   ]
+  },
+  {
+   "name": "SM_Prop_PipeRun",
+   "file": "SM_Prop_PipeRun.fbx",
+   "kind": "prop",
+   "pivot": "floor, middle of the run along Y, 300 long",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3464,
+   "bounds_min": [
+    -8.0,
+    -154.5,
+    0.0
+   ],
+   "bounds_max": [
+    24.4,
+    150.0,
+    94.4
+   ],
+   "note": "Two pipes on free-standing legs with a valve"
+  },
+  {
+   "name": "SM_Prop_PowerPost",
+   "file": "SM_Prop_PowerPost.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, faces +X",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 176,
+   "bounds_min": [
+    -15.0,
+    -15.0,
+    0.0
+   ],
+   "bounds_max": [
+    15.0,
+    15.0,
+    173.0
+   ],
+   "note": "Timber post for ElecBox (back of the box at (6,0,125))"
+  },
+  {
+   "name": "SM_Prop_Rake",
+   "file": "SM_Prop_Rake.fbx",
+   "kind": "prop",
+   "pivot": "head, stands along +Z",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 788,
+   "bounds_min": [
+    -2.5,
+    -20.0,
+    6.0
+   ],
+   "bounds_max": [
+    7.5,
+    20.0,
+    141.0
+   ]
+  },
+  {
+   "name": "SM_Prop_Shovel",
+   "file": "SM_Prop_Shovel.fbx",
+   "kind": "prop",
+   "pivot": "blade tip, stands along +Z",
+   "materials": [
+    "M_Metal",
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 708,
+   "bounds_min": [
+    -3.8,
+    -10.4,
+    0.3
+   ],
+   "bounds_max": [
+    1.0,
+    10.4,
+    127.3
+   ]
+  },
+  {
+   "name": "SM_Prop_SoilBag",
+   "file": "SM_Prop_SoilBag.fbx",
+   "kind": "prop",
+   "pivot": "base centre, lies flat",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 638,
+   "bounds_min": [
+    -31.6,
+    -20.0,
+    0.1
+   ],
+   "bounds_max": [
+    31.6,
+    20.0,
+    17.2
+   ]
+  },
+  {
+   "name": "SM_Prop_SoldSign",
+   "file": "SM_Prop_SoldSign.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, reads from -X",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 2580,
+   "bounds_min": [
+    -6.6,
+    -48.0,
+    0.0
+   ],
+   "bounds_max": [
+    6.2,
+    48.0,
+    134.0
+   ]
+  },
+  {
+   "name": "SM_Prop_Stool",
+   "file": "SM_Prop_Stool.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1036,
+   "bounds_min": [
+    -17.0,
+    -16.7,
+    -0.2
+   ],
+   "bounds_max": [
+    17.0,
+    16.7,
+    45.0
+   ]
+  },
+  {
+   "name": "SM_Prop_Toolbox",
+   "file": "SM_Prop_Toolbox.fbx",
+   "kind": "prop",
+   "pivot": "base centre",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 400,
+   "bounds_min": [
+    -24.5,
+    -13.6,
+    0.0
+   ],
+   "bounds_max": [
+    24.5,
+    12.6,
+    29.1
+   ]
+  },
+  {
+   "name": "SM_Prop_Trowel",
+   "file": "SM_Prop_Trowel.fbx",
+   "kind": "prop",
+   "pivot": "centre, lies flat",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 380,
+   "bounds_min": [
+    -19.0,
+    -3.8,
+    0.5
+   ],
+   "bounds_max": [
+    16.2,
+    3.8,
+    5.0
+   ]
+  },
+  {
+   "name": "SM_Prop_WateringCan",
+   "file": "SM_Prop_WateringCan.fbx",
+   "kind": "prop",
+   "pivot": "base centre, spout along +X",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 1504,
+   "bounds_min": [
+    -22.2,
+    -13.0,
+    0.0
+   ],
+   "bounds_max": [
+    37.9,
+    13.0,
+    35.1
+   ]
+  },
+  {
+   "name": "SM_Prop_WorkLamp",
+   "file": "SM_Prop_WorkLamp.fbx",
+   "kind": "prop",
+   "pivot": "base centre, lamp heads face +X",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3088,
+   "bounds_min": [
+    -44.4,
+    -38.3,
+    -1.5
+   ],
+   "bounds_max": [
+    23.2,
+    38.3,
+    151.5
+   ],
+   "note": "Lens centres at (9, +-17, 139); add a light there"
+  },
+  {
+   "name": "SM_Tomato_Fruit",
+   "file": "SM_Tomato_Fruit.fbx",
+   "kind": "plant",
+   "pivot": "stem tip, fruit hangs to -Z",
+   "materials": [
+    "M_Tomato",
+    "M_Stem"
+   ],
+   "collision": "none",
+   "tris": 620,
+   "bounds_min": [
+    -5.4,
+    -5.3,
+    -10.2
+   ],
+   "bounds_max": [
+    5.4,
+    5.3,
+    0.0
+   ]
+  },
+  {
+   "name": "SM_Tomato_S0",
+   "file": "SM_Tomato_S0.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 464,
+   "bounds_min": [
+    -8.3,
+    -8.8,
+    -2.0
+   ],
+   "bounds_max": [
+    7.4,
+    9.8,
+    15.0
+   ],
+   "note": "Leaf backs are real faces"
+  },
+  {
+   "name": "SM_Tomato_S1",
+   "file": "SM_Tomato_S1.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 3660,
+   "bounds_min": [
+    -25.1,
+    -22.4,
+    -3.0
+   ],
+   "bounds_max": [
+    23.3,
+    25.7,
+    41.5
+   ],
+   "note": "Leaf backs are real faces"
+  },
+  {
+   "name": "SM_Tomato_S2",
+   "file": "SM_Tomato_S2.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 6208,
+   "bounds_min": [
+    -34.2,
+    -32.5,
+    -3.1
+   ],
+   "bounds_max": [
+    33.4,
+    32.2,
+    78.1
+   ],
+   "note": "Leaf backs are real faces"
+  },
+  {
+   "name": "SM_Tomato_S3",
+   "file": "SM_Tomato_S3.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 7780,
+   "bounds_min": [
+    -38.6,
+    -37.4,
+    -3.1
+   ],
+   "bounds_max": [
+    37.7,
+    35.8,
+    98.7
+   ],
+   "note": "Leaf backs are real faces"
+  },
+  {
+   "name": "SM_Tomato_Stake",
+   "file": "SM_Tomato_Stake.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 432,
+   "bounds_min": [
+    -2.9,
+    -3.2,
+    -10.0
+   ],
+   "bounds_max": [
+    5.2,
+    3.5,
+    94.0
+   ],
+   "note": "Fixed stake and ties, one per plant, never scaled"
+  }
+ ]
+}

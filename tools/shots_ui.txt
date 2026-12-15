@@ -1,0 +1,22 @@
+# Role 4's screens, in play. The menu and customise pictures come last because leaving them starts a farm.
+shot ui_hud_dark
+exec DNI.Screen bag
+shot ui_bag
+exec DNI.Screen none
+exec DNI.Screen shop
+shot ui_shop
+exec DNI.Screen none
+exec DNI.Screen board
+shot ui_board
+exec DNI.Screen none
+exec DNI.Screen settings
+shot ui_settings
+exec DNI.Screen none
+wait 1
+shot ui_all_closed
+stand -780 -700 0   -780 -930 110
+shot ui_board_in_the_world
+exec DNI.Screen menu
+shot ui_menu
+exec DNI.Screen customise
+shot ui_customise

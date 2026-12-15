@@ -1,0 +1,20 @@
+# Role 1: the aimed beam as the player sees it, at three distances on rock and on the bed, then the dark views.
+stand 319 -401 0   1000 -250 60
+press One
+release One
+wait 2
+shot beam_bed
+stand 319 -401 0   700 -700 0
+wait 1
+shot beam_5m
+stand 319 -401 0   1150 -950 0
+wait 1
+shot beam_10m
+stand 319 -401 0   2400 400 300
+wait 1
+shot beam_20m
+view 02_shaft        -900 250 165     900 -700 1500
+view 03_lookout_far  1500 1150 485    5200 -200 200
+view 04_lookout_side 1500 1150 485    4200 3000 900
+view 05_bridge       1800 300 165     4500 -1500 300
+view 08_drip_pool    -500 650 165     -250 1050 0

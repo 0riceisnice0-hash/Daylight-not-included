@@ -1,0 +1,6 @@
+Role 5's scratch folder copied at end of day 15 Dec. Not live code.
+beta2/backup_004642 = the source as it was before role 3's factory_beta2 + factory_menu_scale landed (undo for those patches).
+beta2/factory_beta2.patch = role 3's patch as landed.
+backup_b2a = source before the Beta 2a changes (now Beta 1).
+line = drafts of the belt line test (live copy: Source/DNI/Testing/DNIPlaytestLine.cpp).
+*.py = one-off edit scripts already applied. Big folders (farmer, ft, p2, pylib, art) were left in temp: reproducible.

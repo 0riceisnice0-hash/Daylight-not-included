@@ -1,0 +1,572 @@
+"""Imports Art/ and assembles /Game/Maps/Cavern. Safe to run again: the level is rebuilt, assets only when their source changed.
+
+Run with tools/build_level.bat. Role 5 owns it; needs a compiled DNI module. Anchors mirror Core/DNILayout2.h.
+"""
+
+import hashlib
+import importlib.util
+import json
+import math
+import os
+import sys
+import traceback
+
+import unreal
+
+ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
+ART = os.path.join(ROOT, "Art")
+EXPORT = os.path.join(ART, "export")
+TEXTURES = os.path.join(ART, "textures")
+CACHE = os.path.join(ROOT, "Saved", "import_cache.json")
+MAP = "/Game/Maps/Cavern"
+BOX = "/Engine/BasicShapes/Cube"
+
+# Bump when this script would build the same source differently.
+MESH_VERSION = 1
+MATERIAL_VERSION = 1
+
+PLAYER_START = (-900, 250, 0)
+CRACK = (1400, -1300, 2600)
+LIGHT_POOL = (300, -300, 0)
+BED = (1000, -250, 0)
+LIFT = (-500, -900, 0)
+DRIP_POOL = (-250, 1050, 0)
+LOOKOUT = (1500, 1150, 320)
+BRIDGE_FROM = (1950, 300, 0)
+BRIDGE_TO = (2650, 300, 60)
+SHAFT_RADIUS = 60
+NOTICE_BOARD = (-780, -930, 0)
+
+assets = unreal.EditorAssetLibrary
+edit = unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+
+problems = []
+notes = []
+
+
+def problem(text):
+    problems.append(text)
+    unreal.log_error("build_level: " + text)
+
+
+def note(text):
+    notes.append(text)
+    unreal.log("build_level: " + text)
+
+
+def read(path):
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def vec(v):
+    return unreal.Vector(float(v[0]), float(v[1]), float(v[2]))
+
+
+def digest(*parts):
+    h = hashlib.md5()
+    for part in parts:
+        if isinstance(part, str) and os.path.isfile(part):
+            with open(part, "rb") as handle:
+                h.update(handle.read())
+        else:
+            h.update(repr(part).encode())
+    return h.hexdigest()
+
+
+# Areas whose files are being rewritten right now: what is already imported is used as it is. E.g. DNI_HOLD=cave
+# An IMPORT_HOLD file in Art/export/<area> does the same.
+HOLD = [a for a in os.environ.get("DNI_HOLD", "").split(",") if a]
+HOLD += [a for a in os.listdir(EXPORT) if os.path.exists(os.path.join(EXPORT, a, "IMPORT_HOLD"))]
+
+
+class Cache:
+    def __init__(self):
+        try:
+            self.known = read(CACHE)
+        except (OSError, ValueError):
+            self.known = {}
+
+    def fresh(self, asset, stamp):
+        return self.known.get(asset) == stamp and assets.does_asset_exist(asset)
+
+    def done(self, asset, stamp):
+        self.known[asset] = stamp
+        os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+        with open(CACHE, "w", encoding="utf-8") as handle:
+            json.dump(self.known, handle, indent=1, sort_keys=True)
+
+
+cache = Cache()
+
+
+def import_file(source, folder, name, options=None):
+    task = unreal.AssetImportTask()
+    for key, value in (("filename", source), ("destination_path", folder), ("destination_name", name),
+                       ("automated", True), ("replace_existing", True), ("save", False)):
+        task.set_editor_property(key, value)
+    if options:
+        task.set_editor_property("options", options)
+    tools.import_asset_tasks([task])
+    return assets.load_asset(f"{folder}/{name}")
+
+
+# ---------------------------------------------------------------- textures and materials
+
+def texture_files():
+    """T_*.png in Art/textures and in any area's own textures folder."""
+    found = {}
+    for folder in [TEXTURES] + [os.path.join(EXPORT, area, "textures") for area in areas()]:
+        for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            stem, ext = os.path.splitext(file)
+            if ext.lower() == ".png" and stem.startswith("T_"):
+                found[stem] = os.path.join(folder, file)
+    return found
+
+
+def import_textures():
+    found = {}
+    for stem, path in texture_files().items():
+        asset = f"/Game/Textures/{stem}"
+        stamp = digest(path)
+        if cache.fresh(asset, stamp):
+            found[stem] = assets.load_asset(asset)
+            continue
+        texture = import_file(path, "/Game/Textures", stem)
+        if texture is None:
+            problem(f"texture {path} did not import")
+            continue
+        kind = stem.rsplit("_", 1)[-1]
+        texture.set_editor_property("srgb", kind not in ("N", "ORM", "H", "M"))
+        compression = {"N": unreal.TextureCompressionSettings.TC_NORMALMAP,
+                       "ORM": unreal.TextureCompressionSettings.TC_MASKS}.get(kind, unreal.TextureCompressionSettings.TC_DEFAULT)
+        texture.set_editor_property("compression_settings", compression)
+        assets.save_loaded_asset(texture, False)
+        cache.done(asset, stamp)
+        note(f"imported texture {stem}")
+        found[stem] = texture
+    return found
+
+
+def new_material(name):
+    path = f"/Game/Materials/{name}"
+    if assets.does_asset_exist(path):
+        material = assets.load_asset(path)
+        edit.delete_all_material_expressions(material)
+    else:
+        material = tools.create_asset(name, "/Game/Materials", unreal.Material, unreal.MaterialFactoryNew())
+    return material
+
+
+def node(material, cls, x, y, **props):
+    made = edit.create_material_expression(material, cls, x, y)
+    for key, value in props.items():
+        made.set_editor_property(key, value)
+    return made
+
+
+def link(a, out, b, pin):
+    if not edit.connect_material_expressions(a, out, b, pin):
+        problem(f"material link failed: {a.get_name()}.{out} -> {b.get_name()}.{pin}")
+
+
+def prop(a, out, target):
+    if not edit.connect_material_property(a, out, target):
+        problem(f"material property link failed: {a.get_name()}.{out} -> {target}")
+
+
+def surface_material(slot, textures, rock_from_role1=False):
+    """One plain material per slot: few shaders, easy to read, cheap on low settings."""
+    material = new_material(slot)
+    short = slot[2:]
+    P = unreal.MaterialProperty
+    sampler = unreal.MaterialSamplerType
+    base = textures.get(f"T_{short}_BC")
+    normal = textures.get(f"T_{short}_N")
+    orm = textures.get(f"T_{short}_ORM")
+
+    if base:
+        colour = node(material, unreal.MaterialExpressionTextureSample, -900, 0, texture=base, sampler_type=sampler.SAMPLERTYPE_COLOR)
+        colour_out = "RGB"
+    else:
+        problem(f"{slot}: no base colour texture")
+        colour = node(material, unreal.MaterialExpressionConstant3Vector, -900, 0, constant=unreal.LinearColor(0.4, 0.4, 0.4, 1))
+        colour_out = ""
+
+    if slot == "M_Tomato":
+        # The texture is the ripe fruit; blend from green through orange as Ripeness rises.
+        ripe = node(material, unreal.MaterialExpressionScalarParameter, -900, -300, parameter_name="Ripeness", default_value=0.0)
+        green = node(material, unreal.MaterialExpressionConstant3Vector, -900, -200, constant=unreal.LinearColor(0.16, 0.36, 0.04, 1))
+        blend = node(material, unreal.MaterialExpressionLinearInterpolate, -500, -100)
+        link(green, "", blend, "A")
+        link(colour, colour_out, blend, "B")
+        link(ripe, "", blend, "Alpha")
+        colour, colour_out = blend, ""
+
+    if slot in ("M_Rock", "M_Dirt") and not rock_from_role1:
+        # The cave skin carries baked occlusion in vertex red: darker crevices at no cost.
+        baked = node(material, unreal.MaterialExpressionVertexColor, -900, -200)
+        shaded = node(material, unreal.MaterialExpressionMultiply, -500, 0)
+        link(colour, colour_out, shaded, "A")
+        link(baked, "R", shaded, "B")
+        colour, colour_out = shaded, ""
+
+    prop(colour, colour_out, P.MP_BASE_COLOR)
+
+    if normal:
+        n = node(material, unreal.MaterialExpressionTextureSample, -900, 350, texture=normal, sampler_type=sampler.SAMPLERTYPE_NORMAL)
+        prop(n, "RGB", P.MP_NORMAL)
+    if orm:
+        o = node(material, unreal.MaterialExpressionTextureSample, -900, 650, texture=orm, sampler_type=sampler.SAMPLERTYPE_MASKS)
+        prop(o, "R", P.MP_AMBIENT_OCCLUSION)
+        prop(o, "G", P.MP_ROUGHNESS)
+        prop(o, "B", P.MP_METALLIC)
+
+    if slot == "M_Leaf":
+        # Leaves glow warm-green when the beam comes through them.
+        material.set_editor_property("two_sided", True)
+        material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+        tint = node(material, unreal.MaterialExpressionConstant3Vector, -700, 900, constant=unreal.LinearColor(0.55, 0.75, 0.12, 1))
+        through = node(material, unreal.MaterialExpressionMultiply, -450, 850)
+        link(colour, colour_out, through, "A")
+        link(tint, "", through, "B")
+        prop(through, "", P.MP_SUBSURFACE_COLOR)
+
+    edit.recompile_material(material)
+    assets.save_loaded_asset(material, False)
+    return material
+
+
+def import_materials(slots, textures, given):
+    files = texture_files()
+    made = {}
+    for slot in slots:
+        if slot in given:
+            made[slot] = assets.load_asset(given[slot])
+            if made[slot] is None:
+                problem(f"{slot}: {given[slot]} does not exist")
+            else:
+                continue
+        asset = f"/Game/Materials/{slot}"
+        sources = [files.get(f"T_{slot[2:]}_{kind}", "") for kind in ("BC", "N", "ORM")]
+        stamp = digest(MATERIAL_VERSION, *sources)
+        if not cache.fresh(asset, stamp):
+            surface_material(slot, textures)
+            cache.done(asset, stamp)
+        made[slot] = assets.load_asset(asset)
+    for material in made.values():
+        # The editor sets these by itself when needed; a packaged game cannot, and shows the grey default instead.
+        missing = [f for f in ("used_with_instanced_static_meshes", "used_with_nanite")
+                   if isinstance(material, unreal.Material) and not material.get_editor_property(f)]
+        for flag in missing:
+            material.set_editor_property(flag, True)
+        if missing:
+            edit.recompile_material(material)
+            assets.save_loaded_asset(material, False)
+    return made
+
+
+# ---------------------------------------------------------------- meshes
+
+# Exported but not yet in the game: never imported until it goes live (then it replaces "cave" and leaves this list).
+NOT_LIVE = [a for a in os.environ.get("DNI_NOT_LIVE", "cave_beta2").split(",") if a]
+
+
+def areas():
+    return sorted(d for d in os.listdir(EXPORT) if not d.startswith(".") and d not in NOT_LIVE
+                  and os.path.isfile(os.path.join(EXPORT, d, "manifest.json")))
+
+
+def read_manifests():
+    """Every mesh of every area, as name -> entry. The v1 room is not part of v2."""
+    found = {}
+    folders = [("v1", EXPORT)] + [(area, os.path.join(EXPORT, area)) for area in areas()]
+    for area, folder in folders:
+        path = os.path.join(folder, "manifest.json")
+        if area == "character" or not os.path.isfile(path):
+            continue  # role 4 imports its own
+        for entry in read(path)["assets"]:
+            if area == "v1" and entry["kind"] == "room":
+                continue
+            entry["area"] = area
+            entry["path"] = os.path.join(folder, entry["file"])
+            if entry["name"] in found and area != "v1" and found[entry["name"]]["area"] != "v1":
+                problem(f"{entry['name']} is exported by both {found[entry['name']]['area']} and {area}")
+            found[entry["name"]] = entry
+    return found
+
+
+def mesh_options():
+    ui = unreal.FbxImportUI()
+    for key, value in (("import_mesh", True), ("import_as_skeletal", False), ("import_materials", False),
+                       ("import_textures", False), ("import_animations", False),
+                       ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)):
+        ui.set_editor_property(key, value)
+    data = ui.static_mesh_import_data
+    data.set_editor_property("combine_meshes", True)
+    data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
+    data.set_editor_property("auto_generate_collision", False)
+    data.set_editor_property("generate_lightmap_u_vs", False)
+    data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+    return ui
+
+
+def check_bounds(mesh, entry):
+    """Catches axis, mirror and scale mistakes between Blender and Unreal."""
+    if "bounds_min" not in entry:
+        return
+    box = mesh.get_bounding_box()
+    got = [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z]
+    want = list(entry["bounds_min"]) + list(entry["bounds_max"])
+    worst = max(abs(a - b) for a, b in zip(got, want))
+    if worst > 3.0:
+        problem(f"{entry['name']} bounds off by {worst:.1f} cm: got {[round(v) for v in got]}, want {[round(v) for v in want]}")
+
+
+SOFT_SLOTS = ("M_Leaf", "M_Glass", "M_Grass", "M_Water")
+
+
+def wants_nanite(entry):
+    if "nanite" in entry:
+        return bool(entry["nanite"])
+    if any(slot.startswith(SOFT_SLOTS) for slot in entry["materials"]):
+        return False
+    return entry["kind"] == "room" or entry.get("tris", 0) > 5000 and entry["kind"] == "prop"
+
+
+def import_mesh(entry, materials):
+    name = entry["name"]
+    asset = f"/Game/Meshes/{name}"
+    if not os.path.isfile(entry["path"]):
+        problem(f"{name}: {entry['path']} is missing")
+        return None
+    stamp = digest(MESH_VERSION, entry["path"], sorted((k, repr(v)) for k, v in entry.items() if k not in ("note", "path")))
+    held = entry["area"] in HOLD
+    mesh = assets.load_asset(asset) if held or cache.fresh(asset, stamp) else None
+    if mesh is None and held:
+        note(f"{name} left out: {entry['area']} is on hold")
+        return None
+    if mesh is None:
+        mesh = import_file(entry["path"], "/Game/Meshes", name, mesh_options())
+        if not isinstance(mesh, unreal.StaticMesh):
+            problem(f"{name} did not import as a static mesh")
+            return None
+        check_bounds(mesh, entry)
+        # Per-triangle collision everywhere: the beam must stop on what the player sees.
+        mesh.get_editor_property("body_setup").set_editor_property(
+            "collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+        settings = mesh.get_editor_property("nanite_settings")  # the mesh editor subsystem does not exist in a commandlet
+        settings.set_editor_property("enabled", wants_nanite(entry))
+        # Collision and the light solver use the fallback, so it keeps its shape.
+        settings.set_editor_property("fallback_target", unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+        settings.set_editor_property("fallback_percent_triangles", float(entry.get("fallback_percent", 25 if entry["kind"] == "room" else 50)) / 100)
+        mesh.set_editor_property("nanite_settings", settings)
+        note(f"imported {name}{' (Nanite)' if wants_nanite(entry) else ''}")
+        changed = True
+    else:
+        changed = False
+    for index, slot in enumerate(mesh.static_materials):
+        wanted = str(slot.material_slot_name)
+        match = next((m for key, m in materials.items() if wanted == key or wanted.startswith(key + ".")), None)
+        if match is None:
+            problem(f"{name}: slot {index} '{wanted}' has no material")
+        elif slot.material_interface != match:
+            mesh.set_material(index, match)
+            changed = True
+    if changed:
+        assets.save_loaded_asset(mesh, False)
+        cache.done(asset, stamp)
+    return mesh
+
+
+# ---------------------------------------------------------------- level
+
+def spawn(cls, location, rotation=None, label=None):
+    actor = actors.spawn_actor_from_class(cls, vec(location), rotation or unreal.Rotator(0, 0, 0))
+    if actor is None:
+        raise RuntimeError(f"could not spawn {cls}")
+    if label:
+        actor.set_actor_label(label)
+    return actor
+
+
+def turn(yaw=0.0, pitch=0.0, roll=0.0):
+    return unreal.Rotator(roll=roll, pitch=pitch, yaw=yaw)
+
+
+def place_mesh(mesh, entry, location, rotation=None, scale=1.0, label=None):
+    actor = spawn(unreal.StaticMeshActor, location, rotation, label or mesh.get_name())
+    component = actor.static_mesh_component
+    component.set_static_mesh(mesh)
+    actor.set_actor_scale3d(unreal.Vector(scale, scale, scale) if isinstance(scale, (int, float)) else vec(scale))
+    component.set_collision_profile_name("NoCollision" if entry.get("collision") == "none" else "BlockAll")
+    if "cast_shadow" in entry:
+        component.set_editor_property("cast_shadow", bool(entry["cast_shadow"]))
+    if entry.get("two_sided_shadow"):
+        component.set_editor_property("cast_shadow_as_two_sided", True)
+    if entry["name"].endswith("_Backing"):
+        component.set_editor_property("affect_dynamic_indirect_lighting", False)
+        component.set_editor_property("affect_distance_field_lighting", False)
+    if "lighting_channels" in entry:
+        on = entry["lighting_channels"]
+        component.set_editor_property("lighting_channels", unreal.LightingChannels(*(on if any(isinstance(v, bool) for v in on) else [i in on for i in range(3)])))
+    return actor
+
+
+def box(label, low, high, pitch=0.0, yaw=0.0):
+    """A grey box between two corners, or centred there and tilted."""
+    size = [h - l for l, h in zip(low, high)]
+    centre = [(h + l) / 2 for l, h in zip(low, high)]
+    actor = spawn(unreal.StaticMeshActor, centre, turn(yaw, pitch), "Grey_" + label)
+    actor.static_mesh_component.set_static_mesh(assets.load_asset(BOX))
+    actor.set_actor_scale3d(unreal.Vector(*(s / 100 for s in size)))
+    actor.static_mesh_component.set_collision_profile_name("BlockAll")
+    return actor
+
+
+def greybox_cavern():
+    """Stands in for role 1's rock: right size, right drop, crack open. Boxes only."""
+    x0, x1, y0, y1 = -1500, 8500, -4500, 4500
+    top = 2600
+    box("Terrace", (x0, y0, -200), (BRIDGE_FROM[0], y1, 0))
+    box("Ledge", (BRIDGE_TO[0], y0, -800), (x1, y1, BRIDGE_TO[2]))
+    for label, low, high in (("WallBack", (x0 - 200, y0, -800), (x0, y1, top)), ("WallFar", (x1, y0, -800), (x1 + 200, y1, top)),
+                             ("WallLeft", (x0, y0 - 200, -800), (x1, y0, top)), ("WallRight", (x0, y1, -800), (x1, y1 + 200, top))):
+        box(label, low, high)
+    hole = 130
+    cx, cy = CRACK[0], CRACK[1]
+    for label, low, high in (("RoofA", (x0, y0, top), (x1, cy - hole, top + 200)), ("RoofB", (x0, cy + hole, top), (x1, y1, top + 200)),
+                             ("RoofC", (x0, cy - hole, top), (cx - hole, cy + hole, top + 200)), ("RoofD", (cx + hole, cy - hole, top), (x1, cy + hole, top + 200))):
+        box(label, low, high)
+    box("Lookout", (LOOKOUT[0] - 200, LOOKOUT[1] - 250, 0), (LOOKOUT[0] + 200, LOOKOUT[1] + 250, LOOKOUT[2]))
+    run, rise = 800, LOOKOUT[2]
+    length = math.hypot(run, rise)
+    pitch = math.degrees(math.atan2(rise, run))
+    mid = (LOOKOUT[0] - 200 - run / 2, LOOKOUT[1], rise / 2 - 10 / math.cos(math.radians(pitch)))
+    box("Ramp", (mid[0] - length / 2, mid[1] - 100, mid[2] - 10), (mid[0] + length / 2, mid[1] + 100, mid[2] + 10), pitch)
+
+
+def place_class(name, location, rotation=None, stand_in=(60, 60, 60)):
+    """The named C++ actor if it exists yet, else a grey box of roughly its size."""
+    cls = getattr(unreal, name, None)
+    if cls is not None:
+        return spawn(cls, location, rotation, name)
+    note(f"{name} does not exist yet; a grey box stands in")
+    half = [s / 2 for s in stand_in]
+    box(name, (location[0] - half[0], location[1] - half[1], location[2]), (location[0] + half[0], location[1] + half[1], location[2] + stand_in[2]))
+    return None
+
+
+def build_map(entries, meshes):
+    if assets.does_asset_exist(MAP):
+        levels.load_level(MAP)
+        for actor in actors.get_all_level_actors():
+            if not isinstance(actor, (unreal.WorldSettings, unreal.Brush)):
+                actors.destroy_actor(actor)
+    else:
+        levels.new_level(MAP)
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    world.get_world_settings().set_editor_property("kill_z", -3000.0)
+
+    rooms = [e for e in entries.values() if e["kind"] == "room" and meshes.get(e["name"])]
+    for entry in rooms:
+        place_mesh(meshes[entry["name"]], entry, (0, 0, 0))
+    note(f"{len(rooms)} cave tiles" if rooms else "no cave tiles yet: box cavern")
+    if not rooms:
+        greybox_cavern()
+
+    count = 0
+    for area in areas():
+        path = os.path.join(EXPORT, area, "placements.json")
+        if not os.path.isfile(path):
+            continue
+        for index, item in enumerate(read(path)["props"]):
+            mesh = meshes.get(item["asset"])
+            if mesh is None:
+                problem(f"{area}/placements.json wants missing mesh {item['asset']}")
+                continue
+            r = item.get("rotation", {})
+            place_mesh(mesh, entries[item["asset"]], item["location"], turn(r.get("yaw", 0), r.get("pitch", 0), r.get("roll", 0)),
+                       item.get("scale", 1), f"{item['asset']}_{index}")
+            count += 1
+    note(f"{count} props")
+
+    sun = spawn(unreal.DNISunSource, CRACK, label="SunSource")
+    sun.set_editor_property("aim_point", vec(LIGHT_POOL))
+    sun.set_editor_property("beam_radius", float(SHAFT_RADIUS))
+    spawn(unreal.DNILightingRig, (0, 0, 0), label="LightingRig")
+
+    if place_class("DNICropBed", BED, stand_in=(110, 360, 45)) is None and meshes.get("SM_CropBed"):
+        place_mesh(meshes["SM_CropBed"], entries["SM_CropBed"], BED)
+    place_class("DNIDripPool", DRIP_POOL, stand_in=(200, 200, 20))
+    place_class("DNIProduceLift", LIFT, stand_in=(160, 160, 220))
+    place_class("DNIFootbridge", BRIDGE_FROM, turn(math.degrees(math.atan2(BRIDGE_TO[1] - BRIDGE_FROM[1], BRIDGE_TO[0] - BRIDGE_FROM[0]))), stand_in=(20, 160, 100))
+    place_class("DNINoticeBoard", NOTICE_BOARD, turn(90), stand_in=(20, 120, 160))
+
+    spawn(unreal.PlayerStart, (PLAYER_START[0], PLAYER_START[1], PLAYER_START[2] + 100), label="PlayerStart")
+    if not levels.save_current_level():
+        problem("the map did not save")
+
+
+# ---------------------------------------------------------------- others' scripts
+
+def run_script(path):
+    """Imports a role's own editor script and calls main(). Returns the module, or None."""
+    if not os.path.isfile(path):
+        return None
+    name = os.path.splitext(os.path.basename(path))[0]
+    sys.path.insert(0, os.path.dirname(path))
+    try:
+        spec = importlib.util.spec_from_file_location(name, path)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+        module.main()
+        return module
+    except Exception:
+        problem(f"{path} failed:\n{traceback.format_exc()}")
+        return None
+
+
+def main():
+    for folder in ("/Game/Textures", "/Game/Materials", "/Game/Meshes", "/Game/Maps"):
+        if not assets.does_directory_exist(folder):
+            assets.make_directory(folder)
+
+    light = run_script(os.path.join(ROOT, "tools", "materials_light.py"))
+    given = {"M_Glass_Mirror": "/Game/Materials/Light/M_DNI_Mirror"}
+    given.update(getattr(light, "ROCK_SLOTS", {}))
+    for script in (("character", "ue_character.py"), ("tools", "materials_tools.py"), ("factory", "import_factory.py")):
+        given.update(getattr(run_script(os.path.join(ART, *script)), "SLOTS", {}))
+
+    entries = read_manifests()
+    slots = sorted({slot for entry in entries.values() for slot in entry["materials"]})
+    textures = import_textures()
+    # Role 3's script makes these itself where a plain surface will not do.
+    given.update({s: f"/Game/Materials/{s}" for s in slots if s.startswith("M_Fac_") and assets.does_asset_exist(f"/Game/Materials/{s}")
+                  and not cache.known.get(f"/Game/Materials/{s}")})
+    materials = import_materials(slots, textures, given)
+    meshes = {name: import_mesh(entry, materials) for name, entry in entries.items()}
+    build_map(entries, meshes)
+    for path in assets.list_assets("/Game/Meshes", recursive=False):
+        name = path.rsplit("/", 1)[-1].split(".")[0]
+        if "cave" not in HOLD and name.startswith(("SM_Cave_", "SM_Cavern_", "SM_Outside")) and name not in entries:
+            assets.delete_asset(path.split(".")[0])
+            cache.known.pop(path.split(".")[0], None)
+            note(f"deleted {name}: no longer exported")
+
+
+status = "ok"
+try:
+    main()
+except Exception:
+    status = "crashed"
+    problem(traceback.format_exc())
+
+os.makedirs(os.path.join(ROOT, "Saved"), exist_ok=True)
+with open(os.path.join(ROOT, "Saved", "build_level.json"), "w", encoding="utf-8") as handle:
+    json.dump({"status": status if status != "ok" or not problems else "problems", "problems": problems, "notes": notes}, handle, indent=1)
+unreal.log(f"build_level: {status}, {len(problems)} problem(s)")

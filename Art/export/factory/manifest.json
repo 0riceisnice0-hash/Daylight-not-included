@@ -1,0 +1,686 @@
+{
+ "assets": [
+  {
+   "name": "SM_Fac_BeltCornerFrame",
+   "file": "SM_Fac_BeltCornerFrame.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2296,
+   "bounds_min": [
+    -39.7,
+    -49.9,
+    0.0
+   ],
+   "bounds_max": [
+    49.9,
+    39.0,
+    33.5
+   ],
+   "note": "fed from -Y, leaves at +X; mirrored in code for the other hand",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_BeltCornerRubber",
+   "file": "SM_Fac_BeltCornerRubber.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 252,
+   "bounds_min": [
+    -29.5,
+    -50.0,
+    31.0
+   ],
+   "bounds_max": [
+    50.0,
+    29.5,
+    34.0
+   ],
+   "note": "flat fan of plates; v = metres along the middle of the belt",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_BeltFrame",
+   "file": "SM_Fac_BeltFrame.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2528,
+   "bounds_min": [
+    -49.7,
+    -39.2,
+    0.0
+   ],
+   "bounds_max": [
+    49.7,
+    39.2,
+    32.2
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_BeltLamp",
+   "file": "SM_Fac_BeltLamp.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Metal",
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 464,
+   "bounds_min": [
+    34.6,
+    -37.9,
+    31.0
+   ],
+   "bounds_max": [
+    41.4,
+    37.9,
+    37.1
+   ],
+   "note": "one lamp each side, near the end the belt runs to",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_BeltRubber",
+   "file": "SM_Fac_BeltRubber.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 168,
+   "bounds_min": [
+    -50.0,
+    -29.5,
+    18.0
+   ],
+   "bounds_max": [
+    50.0,
+    29.5,
+    34.0
+   ],
+   "note": "UV v = metres along the belt; the material scrolls it",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_BridgeBarrier",
+   "file": "SM_Fac_BridgeBarrier.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 2624,
+   "bounds_min": [
+    -17.0,
+    -99.0,
+    0.0
+   ],
+   "bounds_max": [
+    17.0,
+    99.0,
+    106.0
+   ],
+   "note": "stands across the near end until the bridge is bought; read from -X",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_BridgeSection",
+   "file": "SM_Fac_BridgeSection.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1260,
+   "bounds_min": [
+    0.0,
+    -81.5,
+    -16.0
+   ],
+   "bounds_max": [
+    100.0,
+    81.5,
+    94.9
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Crate",
+   "file": "SM_Fac_Crate.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2052,
+   "bounds_min": [
+    -47.4,
+    -51.5,
+    0.0
+   ],
+   "bounds_max": [
+    47.4,
+    51.5,
+    46.0
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Deck",
+   "file": "SM_Fac_Deck.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 4696,
+   "bounds_min": [
+    -99.8,
+    -99.8,
+    -14.1
+   ],
+   "bounds_max": [
+    99.8,
+    99.8,
+    0.6
+   ],
+   "note": "origin is the middle of the top; 200 x 200 x 14",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_DeckStrip",
+   "file": "SM_Fac_DeckStrip.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Strip"
+   ],
+   "collision": "none",
+   "tris": 192,
+   "bounds_min": [
+    -98.0,
+    -98.0,
+    -3.8
+   ],
+   "bounds_max": [
+    98.0,
+    98.0,
+    -1.4
+   ],
+   "note": "cable channel glow, runs to the deck edges so joined decks read as one line",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Foot",
+   "file": "SM_Fac_Foot.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 520,
+   "bounds_min": [
+    -15.5,
+    -15.5,
+    -3.0
+   ],
+   "bounds_max": [
+    15.5,
+    15.5,
+    8.0
+   ],
+   "note": "origin on the ground",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_GhostArrow",
+   "file": "SM_Fac_GhostArrow.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 132,
+   "bounds_min": [
+    -31.0,
+    -27.1,
+    -2.0
+   ],
+   "bounds_max": [
+    22.3,
+    27.1,
+    2.0
+   ],
+   "note": "placement ghost only",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Hopper",
+   "file": "SM_Fac_Hopper.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2012,
+   "bounds_min": [
+    -49.3,
+    -49.3,
+    0.0
+   ],
+   "bounds_max": [
+    61.0,
+    49.3,
+    103.5
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Leg",
+   "file": "SM_Fac_Leg.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 132,
+   "bounds_min": [
+    -6.0,
+    -4.5,
+    -100.0
+   ],
+   "bounds_max": [
+    6.0,
+    4.5,
+    0.0
+   ],
+   "note": "origin at the top, hangs 100 down; scaled in Z to reach the floor",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftBase",
+   "file": "SM_Fac_LiftBase.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 6108,
+   "bounds_min": [
+    -102.0,
+    -102.0,
+    0.0
+   ],
+   "bounds_max": [
+    102.0,
+    102.0,
+    330.0
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftBell",
+   "file": "SM_Fac_LiftBell.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 880,
+   "bounds_min": [
+    -9.6,
+    -9.6,
+    0.0
+   ],
+   "bounds_max": [
+    9.6,
+    9.6,
+    18.0
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftCage",
+   "file": "SM_Fac_LiftCage.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2584,
+   "bounds_min": [
+    -72.5,
+    -56.0,
+    -9.0
+   ],
+   "bounds_max": [
+    72.5,
+    56.0,
+    3700.0
+   ],
+   "note": "origin is the middle of the floor's top; cable reaches far up",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftChute",
+   "file": "SM_Fac_LiftChute.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 1148,
+   "bounds_min": [
+    82.0,
+    -88.0,
+    19.0
+   ],
+   "bounds_max": [
+    102.6,
+    88.0,
+    115.0
+   ],
+   "note": "on the lift's +X side, takes a belt end in either half",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftGate",
+   "file": "SM_Fac_LiftGate.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 1524,
+   "bounds_min": [
+    -72.0,
+    -2.5,
+    15.5
+   ],
+   "bounds_max": [
+    72.0,
+    2.5,
+    42.5
+   ],
+   "note": "slides up once the cage is down",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftRail",
+   "file": "SM_Fac_LiftRail.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 400,
+   "bounds_min": [
+    -81.0,
+    -27.6,
+    0.0
+   ],
+   "bounds_max": [
+    81.0,
+    -6.0,
+    400.0
+   ],
+   "note": "400 of guide rail, repeated up to the roof",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftTray",
+   "file": "SM_Fac_LiftTray.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 436,
+   "bounds_min": [
+    -33.4,
+    -16.4,
+    0.0
+   ],
+   "bounds_max": [
+    33.4,
+    18.3,
+    13.5
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_LiftWheel",
+   "file": "SM_Fac_LiftWheel.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 1276,
+   "bounds_min": [
+    -27.0,
+    -7.0,
+    -27.0
+   ],
+   "bounds_max": [
+    27.0,
+    7.0,
+    27.0
+   ],
+   "note": "turns about Y",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Needle",
+   "file": "SM_Fac_Needle.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 136,
+   "bounds_min": [
+    0.4,
+    -2.4,
+    -2.9
+   ],
+   "bounds_max": [
+    2.2,
+    2.4,
+    10.1
+   ],
+   "note": "turns about X; points up at zero",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Parcel",
+   "file": "SM_Fac_Parcel.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 600,
+   "bounds_min": [
+    -17.3,
+    -14.3,
+    -0.2
+   ],
+   "bounds_max": [
+    17.9,
+    14.3,
+    28.4
+   ],
+   "note": "what a purchase travels in",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_Roller",
+   "file": "SM_Fac_Roller.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 700,
+   "bounds_min": [
+    -5.6,
+    -42.0,
+    -5.5
+   ],
+   "bounds_max": [
+    5.6,
+    42.0,
+    5.5
+   ],
+   "note": "axle along Y through the origin; hubs show outside the frame",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_SeedSack",
+   "file": "SM_Fac_SeedSack.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 836,
+   "bounds_min": [
+    -11.4,
+    -11.1,
+    0.0
+   ],
+   "bounds_max": [
+    12.3,
+    11.1,
+    26.3
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_SolarFace",
+   "file": "SM_Fac_SolarFace.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Solar"
+   ],
+   "collision": "simple",
+   "tris": 2556,
+   "bounds_min": [
+    -29.9,
+    -66.5,
+    67.9
+   ],
+   "bounds_max": [
+    31.6,
+    66.5,
+    165.1
+   ],
+   "note": "130 x 104, leans back 30 degrees, faces +X; cells in M_Fac_Solar",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_SolarLamp",
+   "file": "SM_Fac_SolarLamp.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Fac_Lamp",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 672,
+   "bounds_min": [
+    -35.5,
+    45.5,
+    163.0
+   ],
+   "bounds_max": [
+    -18.5,
+    62.5,
+    182.0
+   ],
+   "note": "in the panel's own frame",
+   "nanite": false
+  },
+  {
+   "name": "SM_Fac_SolarStand",
+   "file": "SM_Fac_SolarStand.fbx",
+   "kind": "factory",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3660,
+   "bounds_min": [
+    -35.0,
+    -40.5,
+    0.0
+   ],
+   "bounds_max": [
+    35.0,
+    40.5,
+    118.8
+   ],
+   "nanite": false
+  }
+ ]
+}

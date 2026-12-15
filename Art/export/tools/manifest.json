@@ -1,0 +1,328 @@
+{
+ "assets": [
+  {
+   "name": "SM_Marker_Drop",
+   "file": "SM_Marker_Drop.fbx",
+   "kind": "prop",
+   "pivot": "centre, faces both ways along X",
+   "materials": [
+    "M_Marker_Water"
+   ],
+   "collision": "none",
+   "tris": 172,
+   "bounds_min": [
+    -0.7,
+    -3.2,
+    -4.6
+   ],
+   "bounds_max": [
+    0.7,
+    3.2,
+    4.7
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Marker_Grow",
+   "file": "SM_Marker_Grow.fbx",
+   "kind": "prop",
+   "pivot": "centre, faces both ways along X",
+   "materials": [
+    "M_Marker_Leaf"
+   ],
+   "collision": "none",
+   "tris": 136,
+   "bounds_min": [
+    -0.7,
+    -3.9,
+    -4.9
+   ],
+   "bounds_max": [
+    0.7,
+    3.9,
+    3.9
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Marker_Ripe",
+   "file": "SM_Marker_Ripe.fbx",
+   "kind": "prop",
+   "pivot": "centre, faces both ways along X",
+   "materials": [
+    "M_Marker_Ripe",
+    "M_Marker_Leaf"
+   ],
+   "collision": "none",
+   "tris": 364,
+   "bounds_min": [
+    -0.7,
+    -4.3,
+    -5.0
+   ],
+   "bounds_max": [
+    0.7,
+    4.3,
+    4.8
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Marker_Sun",
+   "file": "SM_Marker_Sun.fbx",
+   "kind": "prop",
+   "pivot": "centre, faces both ways along X",
+   "materials": [
+    "M_Marker_Sun"
+   ],
+   "collision": "none",
+   "tris": 508,
+   "bounds_min": [
+    -0.7,
+    -5.3,
+    -5.3
+   ],
+   "bounds_max": [
+    0.7,
+    5.3,
+    5.2
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Mount_Base",
+   "file": "SM_Mount_Base.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, mirror pivot is 150 above",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 5382,
+   "bounds_min": [
+    -38.2,
+    -38.2,
+    0.0
+   ],
+   "bounds_max": [
+    38.2,
+    38.2,
+    54.0
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Mount_Panel",
+   "file": "SM_Mount_Panel.fbx",
+   "kind": "prop",
+   "pivot": "mirror pivot (0,0,0); pitches about Y, glass surface is the plane x=3 facing +X",
+   "materials": [
+    "M_Glass_Mirror",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2394,
+   "bounds_min": [
+    -15.1,
+    -69.6,
+    -71.8
+   ],
+   "bounds_max": [
+    6.3,
+    69.6,
+    71.8
+   ],
+   "note": "Glass quad lies exactly on x=3",
+   "nanite": false
+  },
+  {
+   "name": "SM_Mount_Yoke",
+   "file": "SM_Mount_Yoke.fbx",
+   "kind": "prop",
+   "pivot": "mirror pivot (0,0,0); yaws about Z",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2960,
+   "bounds_min": [
+    -19.5,
+    -89.0,
+    -95.6
+   ],
+   "bounds_max": [
+    19.5,
+    89.0,
+    11.5
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_SeedHole",
+   "file": "SM_SeedHole.fbx",
+   "kind": "prop",
+   "pivot": "soil level",
+   "materials": [
+    "M_Soil",
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 232,
+   "bounds_min": [
+    -15.4,
+    -15.9,
+    -3.0
+   ],
+   "bounds_max": [
+    15.4,
+    13.6,
+    16.9
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Splitter_Base",
+   "file": "SM_Splitter_Base.fbx",
+   "kind": "prop",
+   "pivot": "floor centre, pivot is 150 above",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 4300,
+   "bounds_min": [
+    -38.2,
+    -38.2,
+    0.0
+   ],
+   "bounds_max": [
+    38.2,
+    38.2,
+    106.8
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Splitter_Body",
+   "file": "SM_Splitter_Body.fbx",
+   "kind": "prop",
+   "pivot": "pivot (0,0,0); crystal radius 48",
+   "materials": [
+    "M_Splitter_Glass",
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 3440,
+   "bounds_min": [
+    -50.4,
+    -56.0,
+    -45.0
+   ],
+   "bounds_max": [
+    50.4,
+    56.0,
+    52.0
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Splitter_Head",
+   "file": "SM_Splitter_Head.fbx",
+   "kind": "prop",
+   "pivot": "head pivot (0,0,0); beam leaves along +X",
+   "materials": [
+    "M_MetalPainted",
+    "M_Splitter_Glass",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1750,
+   "bounds_min": [
+    -26.5,
+    -15.6,
+    -15.6
+   ],
+   "bounds_max": [
+    16.5,
+    15.6,
+    16.0
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Tool_HandMirror",
+   "file": "SM_Tool_HandMirror.fbx",
+   "kind": "prop",
+   "pivot": "centre of the glass, which is the plane x=0 facing +X",
+   "materials": [
+    "M_Glass_Mirror",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 3124,
+   "bounds_min": [
+    -11.3,
+    -30.2,
+    -38.2
+   ],
+   "bounds_max": [
+    0.9,
+    30.2,
+    38.2
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Tool_SeedPacket",
+   "file": "SM_Tool_SeedPacket.fbx",
+   "kind": "prop",
+   "pivot": "bottom centre, front reads from -X",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 1228,
+   "bounds_min": [
+    -2.0,
+    -4.2,
+    0.1
+   ],
+   "bounds_max": [
+    0.5,
+    4.2,
+    12.5
+   ],
+   "nanite": false
+  },
+  {
+   "name": "SM_Tool_WateringCan",
+   "file": "SM_Tool_WateringCan.fbx",
+   "kind": "prop",
+   "pivot": "base centre, spout along +X, top handle at z=35, rose at (34,0,31)",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 4128,
+   "bounds_min": [
+    -20.9,
+    -13.0,
+    0.0
+   ],
+   "bounds_max": [
+    37.5,
+    13.0,
+    36.3
+   ],
+   "nanite": false
+  }
+ ]
+}

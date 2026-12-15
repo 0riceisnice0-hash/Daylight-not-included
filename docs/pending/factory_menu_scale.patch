@@ -1,0 +1,1577 @@
+diff -ruN a/Art/factory/import_factory.py b/Art/factory/import_factory.py
+--- a/Art/factory/import_factory.py	2026-12-14 23:43:44.743460000 +0000
++++ b/Art/factory/import_factory.py	2026-12-14 23:43:45.364606900 +0000
+@@ -118,8 +118,9 @@
+ def rubber(found):
+     g = Graph("M_Fac_Rubber")
+     uv = g.node(E.MaterialExpressionTextureCoordinate)
+-    # Scroll is in cm, one tile is a metre. Unreal's V runs against the belt, so adding moves the tread forwards.
+-    v = g.mul(g.data("Scroll", 0), g.const(0.01))
++    # One tile is a metre. Unreal's V runs against the belt, so adding moves the tread forwards.
++    # Tread + Speed * Time, see ADNIConveyor::ShowTread: a belt at a steady speed needs no work from the game.
++    v = g.add(g.data("Tread", 0), g.mul(g.data("Speed", 1), g.node(E.MaterialExpressionTime)))
+     moved = g.add(uv, g.node(E.MaterialExpressionAppendVector, {"A": g.const(0.0), "B": v}))
+     kinds = unreal.MaterialSamplerType
+     for kind, sampler in (("BC", kinds.SAMPLERTYPE_COLOR), ("N", kinds.SAMPLERTYPE_NORMAL), ("ORM", kinds.SAMPLERTYPE_MASKS)):
+diff -ruN a/Source/DNI/Factory/DNIBuildSubsystem.cpp b/Source/DNI/Factory/DNIBuildSubsystem.cpp
+--- a/Source/DNI/Factory/DNIBuildSubsystem.cpp	2026-12-14 23:43:44.547148900 +0000
++++ b/Source/DNI/Factory/DNIBuildSubsystem.cpp	2026-12-14 23:43:46.267320200 +0000
+@@ -26,7 +26,17 @@
+ {
+ 	constexpr double MaxLeg = 150.0;
+ 	constexpr double MaxRough = 95.0;
+-	constexpr int32 MaxHistory = 30;
++	constexpr int32 MaxHistory = 100;       // a long drag is many placements
++
++	const struct { FName Item; FName Category; } Menu[] = {
++		{ DNIItems::MirrorMount, TEXT("Light") },
++		{ DNIItems::Splitter, TEXT("Light") },
++		{ DNIItems::Foundation, TEXT("Floor") },
++		{ DNIItems::Conveyor, TEXT("Belts") },
++		{ DNIItems::Hopper, TEXT("Belts") },
++		{ DNIItems::Crate, TEXT("Belts") },
++		{ DNIItems::SolarPanel, TEXT("Power") },
++	};
+ 
+ 	UDNIInventoryComponent* BagOf(const APawn* Player)
+ 	{
+@@ -409,12 +419,75 @@
+ 	return Result;
+ }
+ 
++// ---------------------------------------------------------------- what it costs
++
++FDNIBuildOffer UDNIBuildSubsystem::GetOffer(FName Item, const APawn* Player) const
++{
++	FDNIBuildOffer Offer;
++	Offer.Item = Item;
++	Offer.State = EDNIOffer::Locked;
++	for (const auto& Line : Menu)
++	{
++		Offer.Category = Line.Item == Item ? Line.Category : Offer.Category;
++	}
++	const FDNIItemDef* Def = DNIItems::Find(Item);
++	const UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
++	const UDNIInventoryComponent* Bag = BagOf(Player);
++	if (!Def || !Farm || !Bag || !FindSpec(Item))
++	{
++		return Offer;
++	}
++	Offer.InBag = Bag->CountOf(Item);
++	Offer.Price = Def->Price;
++	if (Offer.InBag > 0)
++	{
++		Offer.State = EDNIOffer::Ready;      // what is already owned can always be put down
++	}
++	else if (Item == DNIItems::MirrorMount && !Farm->Has(DNIMilestones::MountPlaced))
++	{
++		Offer.Why = LOCTEXT("FirstMount", "Buy the first one at the lift");
++	}
++	else if (!Farm->IsForSale(*Def))
++	{
++		Offer.Why = LOCTEXT("NotYet", "Not yet");
++	}
++	else if (Farm->GetMoney() < Def->Price)
++	{
++		Offer.State = EDNIOffer::TooExpensive;
++		Offer.Why = FText::Format(LOCTEXT("Short", "{0} short"), Def->Price - Farm->GetMoney());
++	}
++	else
++	{
++		Offer.State = EDNIOffer::Ready;
++	}
++	return Offer;
++}
++
++TArray<FDNIBuildOffer> UDNIBuildSubsystem::GetOffers(const APawn* Player) const
++{
++	TArray<FDNIBuildOffer> Offers;
++	for (const auto& Line : Menu)
++	{
++		if (DNIItems::IsReleased(Line.Item))
++		{
++			Offers.Add(GetOffer(Line.Item, Player));
++		}
++	}
++	return Offers;
++}
++
+ AActor* UDNIBuildSubsystem::Place(const FDNIPlacement& Where, APawn* Player)
+ {
+ 	const FDNIBuildSpec* Spec = FindSpec(Where.Item);
+ 	const FDNIItemDef* Def = DNIItems::Find(Where.Item);
+ 	UDNIInventoryComponent* Bag = BagOf(Player);
+-	if (!Spec || !Def || !Def->ActorClass || !Bag || !Where.bVisible || !Where.bValid || Bag->CountOf(Where.Item) < 1)
++	if (!Spec || !Def || !Def->ActorClass || !Bag || !Where.bVisible || !Where.bValid)
++	{
++		return nullptr;
++	}
++	const FDNIBuildOffer Offer = GetOffer(Where.Item, Player);
++	UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
++	if (Offer.State != EDNIOffer::Ready || !Farm)
+ 	{
+ 		return nullptr;
+ 	}
+@@ -438,7 +511,13 @@
+ 	{
+ 		return nullptr;
+ 	}
+-	Bag->Remove(Where.Item, 1);
++	// Taken only now that it stands, and exactly once: from the bag or from the purse, never both and never neither.
++	const int32 Paid = Offer.InBag > 0 ? 0 : Offer.Price;
++	if (Offer.InBag > 0 ? !Bag->Remove(Where.Item, 1) : !Farm->Spend(Paid))
++	{
++		Actor->Destroy();
++		return nullptr;
++	}
+ 
+ 	if (Where.Item == DNIItems::Foundation)
+ 	{
+@@ -459,7 +538,7 @@
+ 		Stand->OnPlaced(Player);
+ 	}
+ 
+-	History.Add(Actor);
++	History.Add({ Actor, Paid });
+ 	if (History.Num() > MaxHistory)
+ 	{
+ 		History.RemoveAt(0);
+@@ -468,20 +547,17 @@
+ 	{
+ 		Factory->MarkDirty();
+ 	}
+-	if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
++	Farm->Count(FName(*FString::Printf(TEXT("Placed.%s"), *Where.Item.ToString())));
++	if (Where.Item == DNIItems::MirrorMount)
+ 	{
+-		Farm->Count(FName(*FString::Printf(TEXT("Placed.%s"), *Where.Item.ToString())));
+-		if (Where.Item == DNIItems::MirrorMount)
+-		{
+-			Farm->Reach(DNIMilestones::MountPlaced);
+-		}
++		Farm->Reach(DNIMilestones::MountPlaced);
+ 	}
+ 	DNIFactoryArt::Play(this, Where.Item == DNIItems::Conveyor ? TEXT("S_Fac_PlaceBelt") : TEXT("S_Fac_Place"), At, 0.8f, FMath::FRandRange(0.94f, 1.06f));
+ 	OnBuilt.Broadcast(Where.Item, Actor);
+ 	return Actor;
+ }
+ 
+-bool UDNIBuildSubsystem::FitsInventory(const AActor* Actor, const APawn* Player, TArray<FDNIStack>& Out, FText& Why) const
++bool UDNIBuildSubsystem::FitsInventory(const AActor* Actor, const APawn* Player, bool bWithItem, TArray<FDNIStack>& Out, FText& Why) const
+ {
+ 	const FName Item = ItemFor(Actor);
+ 	const UDNIInventoryComponent* Bag = BagOf(Player);
+@@ -503,10 +579,13 @@
+ 		}
+ 	}
+ 
+-	FDNIStack Self;
+-	Self.Item = Item;
+-	Self.Count = 1;
+-	Out.Add(Self);
++	if (bWithItem)
++	{
++		FDNIStack Self;
++		Self.Item = Item;
++		Self.Count = 1;
++		Out.Add(Self);
++	}
+ 	if (const ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor))
+ 	{
+ 		Buildable->GetContents(Out);
+@@ -549,18 +628,24 @@
+ {
+ 	TArray<FDNIStack> Stacks;
+ 	FText Why;
+-	return FitsInventory(Actor, Player, Stacks, Why) ? LOCTEXT("PickUp", "Pick up") : Why;
++	return FitsInventory(Actor, Player, true, Stacks, Why) ? LOCTEXT("PickUp", "Pick up") : Why;
+ }
+ 
+ bool UDNIBuildSubsystem::PickUp(AActor* Actor, APawn* Player)
+ {
++	return TakeBack(Actor, Player, true);
++}
++
++bool UDNIBuildSubsystem::TakeBack(AActor* Actor, APawn* Player, bool bWithItem)
++{
+ 	if (!IsValid(Actor) || Actor->IsActorBeingDestroyed())
+ 	{
+ 		return false;
+ 	}
+ 	TArray<FDNIStack> Stacks;
+ 	FText Why;
+-	if (!FitsInventory(Actor, Player, Stacks, Why))
++	const FName Item = ItemFor(Actor);
++	if (!FitsInventory(Actor, Player, bWithItem, Stacks, Why))
+ 	{
+ 		DNIFactoryArt::Play(this, TEXT("S_Fac_No"), Actor->GetActorLocation(), 0.5f);
+ 		return false;
+@@ -576,7 +661,7 @@
+ 		Buildable->ClearContents();
+ 	}
+ 	DNIFactoryArt::Play(this, TEXT("S_Fac_PickUp"), Actor->GetActorLocation(), 0.8f, FMath::FRandRange(0.95f, 1.05f));
+-	OnPickedUp.Broadcast(Stacks[0].Item, Actor);
++	OnPickedUp.Broadcast(Item, Actor);
+ 	Actor->Destroy();
+ 	if (UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>())
+ 	{
+@@ -591,31 +676,155 @@
+ 
+ bool UDNIBuildSubsystem::CanUndo() const
+ {
+-	return History.ContainsByPredicate([](const TWeakObjectPtr<AActor>& Entry) { return Entry.IsValid(); });
++	return History.ContainsByPredicate([](const FStep& Step) { return Step.Actor.IsValid(); });
+ }
+ 
+ bool UDNIBuildSubsystem::UndoLast(APawn* Player)
+ {
+ 	while (!History.IsEmpty())
+ 	{
+-		AActor* Last = History.Last().Get();
+-		if (Last)
++		const FStep Step = History.Last();
++		AActor* Last = Step.Actor.Get();
++		if (!Last)
++		{
++			History.Pop();      // picked up by hand since: the item went to the bag and the coins stay spent
++			continue;
++		}
++		if (!TakeBack(Last, Player, Step.Paid == 0))
+ 		{
+-			if (!PickUp(Last, Player))
++			// Nothing need be in view here, so the reason has to be said.
++			TArray<FDNIStack> Stacks;
++			FText Why;
++			FitsInventory(Last, Player, Step.Paid == 0, Stacks, Why);
++			if (ADNIHUD* HUD = ADNIHUD::Get(this))
+ 			{
+-				// Nothing need be in view here, so the reason has to be said.
+-				if (ADNIHUD* HUD = ADNIHUD::Get(this))
++				HUD->Notify(Why);
++			}
++			return false;
++		}
++		History.Pop();
++		if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>(); Farm && Step.Paid > 0)
++		{
++			Farm->AddMoney(Step.Paid);
++		}
++		return true;
++	}
++	return false;
++}
++
++// ---------------------------------------------------------------- an old farm in a new cave
++
++bool UDNIBuildSubsystem::StillStands(AActor* Actor) const
++{
++	const FDNIBuildSpec& Spec = *FindSpec(ItemFor(Actor));
++	const bool bDeck = Spec.Item == DNIItems::Foundation;
++	const FVector At = Actor->GetActorLocation();
++	double High = -UE_BIG_NUMBER;
++	double Low = UE_BIG_NUMBER;
++	const auto Probe = [&](double Reach)
++	{
++		for (int32 X = -2; X <= 2; ++X)
++		{
++			for (int32 Y = -2; Y <= 2; ++Y)
++			{
++				double Z;
++				FVector Normal;
++				if (!FindGround(At + FVector(X * Reach, Y * Reach, 0.0), Z, Normal))
+ 				{
+-					HUD->Notify(GetPickUpHint(Last, Player));
++					return false;
+ 				}
+-				return false;
++				High = FMath::Max(High, Z);
++				Low = FMath::Min(Low, Z);
+ 			}
+-			History.Pop();
+-			return true;
+ 		}
+-		History.Pop();      // picked up by hand since
++		return true;
++	};
++	double Lift = 5.0;
++	if (bDeck)
++	{
++		Lift = 4.0;
++		if (!Probe(48.0) || High > At.Z - 1.0 || At.Z - Low > MaxLeg)
++		{
++			return false;
++		}
++	}
++	else if (const ADNIFoundation* Deck = FindDeck(CellOf(At)); !Deck || FMath::Abs(Deck->GetDeckZ() - At.Z) > 3.0)
++	{
++		if (Spec.Stand == EDNIStand::Deck || !Probe(17.0) || High - Low > 16.0 || FMath::Abs(High - 1.0 - At.Z) > 60.0)
++		{
++			return false;
++		}
++		// The floor is a little higher or lower than it was: stand on it, aim unchanged.
++		Actor->SetActorLocation(FVector(At.X, At.Y, High - 1.0), false, nullptr, ETeleportType::TeleportPhysics);
++		Lift = 16.0;
++	}
++	// A mirror was checked at its own angle when it was placed, so only the middle of its foot counts here.
++	const double Slack = Spec.Size.X >= 45.0 ? 4.0 : 12.0;
++	const FVector Half(Spec.Size.X - Slack, Spec.Size.Y - Slack, (Spec.Size.Z - Lift) * 0.5);
++	return !GetWorld()->OverlapAnyTestByObjectType(Actor->GetActorLocation() + FVector(0.0, 0.0, Lift + Half.Z), FQuat::Identity,
++		FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(DNISettle), false, Actor));
++}
++
++void UDNIBuildSubsystem::SettleAfterLoad(APawn* Player)
++{
++	int32 Moved = 0;
++	// Floors first, so that whatever stood on a lost one is found without its floor in the second round.
++	for (const bool bDecks : { true, false })
++	{
++		TArray<AActor*> Lost;
++		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
++		{
++			if (!It->HasAnyFlags(RF_Transient) && FindSpec(ItemFor(*It)) && It->IsA<ADNIFoundation>() == bDecks && !StillStands(*It))
++			{
++				Lost.Add(*It);
++			}
++		}
++		for (AActor* Actor : Lost)
++		{
++			TArray<FDNIStack> Stacks;
++			FDNIStack& Self = Stacks.AddDefaulted_GetRef();
++			Self.Item = ItemFor(Actor);
++			Self.Count = 1;
++			ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor);
++			if (Buildable)
++			{
++				Buildable->GetContents(Stacks);
++			}
++			UDNIInventoryComponent* Bag = BagOf(Player);
++			ADNIProduceLift* Lift = ADNIProduceLift::Get(this);
++			if (!Bag && !Lift)
++			{
++				UE_LOG(LogDNI, Error, TEXT("Build: %s does not fit any more, but there is nowhere to put it; left standing"), *Actor->GetName());
++				continue;
++			}
++			for (const FDNIStack& Stack : Stacks)
++			{
++				const int32 Left = Stack.Count - (Bag ? Bag->Add(Stack.Item, Stack.Count) : 0);
++				if (Left > 0 && Lift)
++				{
++					Lift->Deliver(Stack.Item, Left);
++				}
++				else if (Left > 0)
++				{
++					UE_LOG(LogDNI, Error, TEXT("Build: no room for %d %s"), Left, *Stack.Item.ToString());
++				}
++			}
++			if (Buildable)
++			{
++				Buildable->ClearContents();
++			}
++			Actor->Destroy();
++			++Moved;
++		}
++	}
++	if (Moved > 0)
++	{
++		UE_LOG(LogDNI, Display, TEXT("Build: %d things no longer fit the cave and were handed back"), Moved);
++		if (ADNIHUD* HUD = ADNIHUD::Get(this))
++		{
++			HUD->Notify(FText::Format(LOCTEXT("Settled", "The cave has changed. {0} {0}|plural(one=thing,other=things) went back to your bag or the lift"), Moved));
++		}
+ 	}
+-	return false;
+ }
+ 
+ #undef LOCTEXT_NAMESPACE
+diff -ruN a/Source/DNI/Factory/DNIBuildSubsystem.h b/Source/DNI/Factory/DNIBuildSubsystem.h
+--- a/Source/DNI/Factory/DNIBuildSubsystem.h	2026-12-14 23:43:44.527370400 +0000
++++ b/Source/DNI/Factory/DNIBuildSubsystem.h	2026-12-14 23:43:45.000531500 +0000
+@@ -34,6 +34,22 @@
+ 	FText Note;
+ };
+ 
++enum class EDNIOffer : uint8 { Ready, TooExpensive, Locked };
++
++/** One line of the build menu. Name and blurb are in DNIItems. */
++struct FDNIBuildOffer
++{
++	FName Item;
++	/** "Light", "Floor", "Belts", "Power". */
++	FName Category;
++	/** Above 0: placing uses these up first and costs nothing. */
++	int32 InBag = 0;
++	int32 Price = 0;
++	EDNIOffer State = EDNIOffer::Ready;
++	/** Why not, when it is not Ready. */
++	FText Why;
++};
++
+ DECLARE_MULTICAST_DELEGATE_TwoParams(FDNIOnBuilt, FName /*Item*/, AActor*);
+ 
+ UCLASS()
+@@ -54,7 +70,12 @@
+ 	/** Where Item would go if the player aims at Aim. Yaw in degrees. */
+ 	FDNIPlacement Evaluate(FName Item, const FHitResult& Aim, float Yaw, const APawn* Player) const;
+ 
+-	/** Takes one Item from the player and builds it. Null if refused. The only way things get built in play. */
++	/** The build menu, in display order, grouped by category. Unreleased items are left out. */
++	TArray<FDNIBuildOffer> GetOffers(const APawn* Player) const;
++	/** What placing one Item would take right now. */
++	FDNIBuildOffer GetOffer(FName Item, const APawn* Player) const;
++
++	/** Takes one Item from the bag, or its price if there is none, and builds it. Null if refused. The only way things get built in play. */
+ 	AActor* Place(const FDNIPlacement& Where, APawn* Player);
+ 
+ 	/** Full value back, contents included; refused if it does not all fit. Mirrors and splitters call this from AltInteract. */
+@@ -62,7 +83,10 @@
+ 	/** For GetAltHint: "Pick up", or why not. */
+ 	FText GetPickUpHint(const AActor* Actor, const APawn* Player) const;
+ 
+-	/** Takes back the newest thing placed this session. */
++	/** After loading: whatever rock, floor or river no longer lets stand goes to the bag with its contents, the rest of it to the lift. */
++	void SettleAfterLoad(APawn* Player);
++
++	/** Undoes the newest placement of this session exactly: the item comes back, or the coins if it was paid for in coins. */
+ 	bool UndoLast(APawn* Player);
+ 	bool CanUndo() const;
+ 
+@@ -78,10 +102,20 @@
+ private:
+ 	/** Rock, machines, people and places to keep clear. Feet is the height the thing stands at. */
+ 	bool IsFree(const FDNIBuildSpec& Spec, const FVector& Feet, double YawDeg, const APawn* Player, FText& Why) const;
+-	bool FitsInventory(const AActor* Actor, const APawn* Player, TArray<FDNIStack>& Out, FText& Why) const;
++	/** Everything the player would get for Actor, and whether it fits. Without bWithItem only the contents: the item itself is refunded. */
++	bool FitsInventory(const AActor* Actor, const APawn* Player, bool bWithItem, TArray<FDNIStack>& Out, FText& Why) const;
++	bool TakeBack(AActor* Actor, APawn* Player, bool bWithItem);
++	bool StillStands(AActor* Actor) const;
+ 	FDNIPlacement EvaluateFoundation(const FHitResult& Aim, const APawn* Player) const;
+ 	bool FindGround(const FVector& At, double& OutZ, FVector& OutNormal) const;
+ 
+ 	TMap<FIntPoint, TWeakObjectPtr<ADNIFoundation>> DeckAt;
+-	TArray<TWeakObjectPtr<AActor>> History;
++
++	struct FStep
++	{
++		TWeakObjectPtr<AActor> Actor;
++		/** Coins this placement took; 0 when it came out of the bag. */
++		int32 Paid = 0;
++	};
++	TArray<FStep> History;
+ };
+diff -ruN a/Source/DNI/Factory/DNIConveyor.cpp b/Source/DNI/Factory/DNIConveyor.cpp
+--- a/Source/DNI/Factory/DNIConveyor.cpp	2026-12-14 23:43:44.558685600 +0000
++++ b/Source/DNI/Factory/DNIConveyor.cpp	2026-12-14 23:43:45.038883400 +0000
+@@ -44,8 +44,8 @@
+ 	SetShape(0);
+ 	// Every belt's scuffs start somewhere else, or the repeat shows.
+ 	const FIntPoint Cell = GetCell();
+-	Scroll = static_cast<float>(FMath::Abs(Cell.X * 37 + Cell.Y * 61) % 100);
+-	Rubber->SetCustomPrimitiveDataFloat(0, Scroll);
++	Tread = (FMath::Abs(Cell.X * 37 + Cell.Y * 61) % 100) / 100.0;
++	ShowTread(0.0);
+ 	Super::BeginPlay();
+ }
+ 
+@@ -174,7 +174,21 @@
+ 	return Local * FTransform(GetActorQuat(), GetActorLocation());
+ }
+ 
+-void ADNIConveyor::Animate(float DeltaTime)
++double ADNIConveyor::TreadNow() const
++{
++	return FMath::Frac(Tread + ShownSpeed * GetWorld()->GetTimeSeconds());
++}
++
++void ADNIConveyor::ShowTread(double MetresPerSecond)
++{
++	const double Now = TreadNow();
++	ShownSpeed = MetresPerSecond;
++	Tread = FMath::Frac(Now - ShownSpeed * GetWorld()->GetTimeSeconds());
++	Rubber->SetCustomPrimitiveDataFloat(0, static_cast<float>(Tread));
++	Rubber->SetCustomPrimitiveDataFloat(1, static_cast<float>(ShownSpeed));
++}
++
++void ADNIConveyor::Animate(float DeltaTime, bool bNear)
+ {
+ 	// 0 = no power, 0.5 = slow, 1 = full speed. The lamp material turns that into a colour.
+ 	const float Share = TargetSpeed / UDNIFactorySubsystem::FullSpeed;
+@@ -184,13 +198,15 @@
+ 		LampShown = Wanted;
+ 		Lamp->SetCustomPrimitiveDataFloat(0, Wanted);
+ 	}
+-	if (Speed <= 0.f)
++	// At a steady speed the material moves the tread by itself and the belt costs nothing here.
++	if (Speed / 100.0 != ShownSpeed)
++	{
++		ShowTread(Speed / 100.0);
++	}
++	if (Speed <= 0.f || !bNear)
+ 	{
+ 		return;
+ 	}
+-	// Wraps at whole metres, which is whole repeats of the tread.
+-	Scroll = FMath::Fmod(Scroll + Speed * DeltaTime, 100.f);
+-	Rubber->SetCustomPrimitiveDataFloat(0, Scroll);
+ 	RollerAngle = FMath::Fmod(RollerAngle + FMath::RadiansToDegrees(Speed * DeltaTime / static_cast<float>(RollerRadius)), 360.f);
+ 	const FQuat Spin(FVector::RightVector, FMath::DegreesToRadians(RollerAngle));
+ 	RollerOut->SetRelativeRotation(Spin);
+@@ -251,6 +267,7 @@
+ {
+ 	int32 Version = 1;
+ 	int32 Num = Items.Num();
++	float Scroll = static_cast<float>(TreadNow() * 100.0);
+ 	Ar << Version << Num << Speed << Scroll;
+ 	if (Ar.IsLoading())
+ 	{
+@@ -267,7 +284,9 @@
+ 	}
+ 	if (Ar.IsLoading())
+ 	{
+-		Rubber->SetCustomPrimitiveDataFloat(0, Scroll);
++		ShownSpeed = 0.0;
++		Tread = FMath::IsFinite(Scroll) ? FMath::Frac(Scroll / 100.0) : 0.0;
++		ShowTread(0.0);
+ 		if (UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>())
+ 		{
+ 			Factory->MarkDirty();
+diff -ruN a/Source/DNI/Factory/DNIConveyor.h b/Source/DNI/Factory/DNIConveyor.h
+--- a/Source/DNI/Factory/DNIConveyor.h	2026-12-14 23:43:44.459236500 +0000
++++ b/Source/DNI/Factory/DNIConveyor.h	2026-12-14 23:43:44.966632400 +0000
+@@ -50,7 +50,7 @@
+ 
+ 	/** 0 straight, -1 / +1 corner fed from the left / right. */
+ 	void SetShape(int8 Corner);
+-	void Animate(float DeltaTime);
++	void Animate(float DeltaTime, bool bNear);
+ 
+ 	const TArray<FDNIBeltItem>& GetItems() const { return Items; }
+ 	bool IsPowered() const { return TargetSpeed > 0.f; }
+@@ -67,6 +67,10 @@
+ 	TWeakObjectPtr<class ADNISolarPanel> PoweredBy;
+ 
+ private:
++	/** Hands the material a new speed without the tread jumping. */
++	void ShowTread(double MetresPerSecond);
++	double TreadNow() const;
++
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Frame;
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Rubber;
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> RollerIn;
+@@ -74,6 +78,8 @@
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Lamp;
+ 	int8 Shape = 2;
+ 	float RollerAngle = 0.f;
+-	float Scroll = 0.f;
++	/** Where the tread stands, in metres, less what the material adds by itself: position = Tread + ShownSpeed * game time. */
++	double Tread = 0.0;
++	double ShownSpeed = 0.0;
+ 	float LampShown = -1.f;
+ };
+diff -ruN a/Source/DNI/Factory/DNIFactoryBench.cpp b/Source/DNI/Factory/DNIFactoryBench.cpp
+--- a/Source/DNI/Factory/DNIFactoryBench.cpp	1970-01-01 00:00:00.000000000 +0000
++++ b/Source/DNI/Factory/DNIFactoryBench.cpp	2026-12-14 23:43:45.103129200 +0000
+@@ -0,0 +1,145 @@
++// Console command dni.Factory.Bench [belts]: how much game-thread time a big factory costs. Builds lines far below the cave,
++// runs them fast-forward and removes them. Run it in a scratch farm: money and milestones are put back, but the story may have reacted. Result: log and Saved/factory_bench.txt.
++#include "CoreMinimal.h"
++
++#if !UE_BUILD_SHIPPING
++
++#include "Core/DNITypes.h"
++#include "Engine/World.h"
++#include "Factory/DNIBuildSubsystem.h"
++#include "Factory/DNIConveyor.h"
++#include "Factory/DNICrate.h"
++#include "Factory/DNIFactorySubsystem.h"
++#include "Factory/DNIFoundation.h"
++#include "Factory/DNISolarPanel.h"
++#include "HAL/FileManager.h"
++#include "HAL/IConsoleManager.h"
++#include "HAL/PlatformTime.h"
++#include "Misc/FileHelper.h"
++#include "Misc/Paths.h"
++#include "Serialization/MemoryReader.h"
++#include "Serialization/MemoryWriter.h"
++#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
++
++namespace
++{
++	void Bench(const TArray<FString>& Args, UWorld* World)
++	{
++		UDNIFactorySubsystem* Factory = World ? World->GetSubsystem<UDNIFactorySubsystem>() : nullptr;
++		UDNIFarmState* Farm = World ? World->GetSubsystem<UDNIFarmState>() : nullptr;
++		if (!Factory || !Farm)
++		{
++			return;
++		}
++		TArray<uint8> Before;
++		{
++			FMemoryWriter Memory(Before);
++			FObjectAndNameAsStringProxyArchive Ar(Memory, false);
++			Farm->SaveState(Ar);
++		}
++		constexpr int32 PerLine = 24;
++		const int32 Lines = FMath::Clamp((Args.IsEmpty() ? 1000 : FCString::Atoi(*Args[0])) / PerLine, 1, 400);
++		const FVector Corner(100000.0, 100000.0, -5000.0);
++		TArray<AActor*> Made;
++		TArray<ADNISolarPanel*> Panels;
++		const auto Spawn = [&](UClass* Class, double X, double Y, double Yaw)
++		{
++			FActorSpawnParameters Params;
++			Params.ObjectFlags |= RF_Transient;      // never saved
++			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
++			AActor* Actor = World->SpawnActor<AActor>(Class, FTransform(FRotator(0.0, Yaw, 0.0), Corner + FVector(X, Y, 0.0)), Params);
++			Made.Add(Actor);
++			return Actor;
++		};
++		double Clock = FPlatformTime::Seconds();
++		int32 Items = 0;
++		for (int32 Line = 0; Line < Lines; ++Line)
++		{
++			const double Y = Line * 200.0;
++			for (int32 i = 0; i <= PerLine / 2; ++i)
++			{
++				Spawn(ADNIFoundation::StaticClass(), i * 200.0 + 100.0, Y + 100.0, 0.0);
++			}
++			for (int32 i = 0; i < PerLine; ++i)
++			{
++				ADNIConveyor* Belt = Cast<ADNIConveyor>(Spawn(ADNIConveyor::StaticClass(), i * 100.0 + 50.0, Y + 50.0, 0.0));
++				for (int32 k = 0; k < 2; ++k, ++Items)
++				{
++					Belt->Enter(DNIItems::Tomato, 0, 30.0 + k * 50.0, static_cast<uint16>(Items * 7919), 0.f);
++				}
++			}
++			Spawn(ADNICrate::StaticClass(), PerLine * 100.0 + 50.0, Y + 50.0, 0.0);
++			for (int32 i = 0; i < PerLine / 12; ++i)
++			{
++				Panels.Add(Cast<ADNISolarPanel>(Spawn(ADNISolarPanel::StaticClass(), i * 1200.0 + 650.0, Y + 150.0, 0.0)));
++			}
++		}
++		const double Build = (FPlatformTime::Seconds() - Clock) * 1000.0;
++
++		FDNIReceivedLight Shine;
++		Shine.Power = FLinearColor(0.5f, 0.5f, 0.5f);
++		const auto Light = [&]()
++		{
++			for (ADNISolarPanel* Panel : Panels)
++			{
++				Panel->ReceiveLight(Shine);
++				Panel->Tick(1.f / 60.f);
++			}
++		};
++		// Up to speed first; the first step also works out every connection, as after each placement.
++		Factory->MarkDirty();
++		Clock = FPlatformTime::Seconds();
++		Factory->Step(1.f / 60.f);
++		const double Connect = (FPlatformTime::Seconds() - Clock) * 1000.0;
++		for (int32 i = 0; i < 120; ++i)
++		{
++			Light();
++			Factory->Step(1.f / 60.f);
++		}
++		// Factory only, then everything a frame does, drawing lists included.
++		double Worst = 0.0;
++		double Sum = 0.0;
++		double All = 0.0;
++		constexpr int32 Frames = 240;
++		for (int32 i = 0; i < Frames; ++i)
++		{
++			Clock = FPlatformTime::Seconds();
++			Factory->Step(1.f / 60.f);
++			const double Took = (FPlatformTime::Seconds() - Clock) * 1000.0;
++			Sum += Took;
++			Worst = FMath::Max(Worst, Took);
++		}
++		for (int32 i = 0; i < Frames; ++i)
++		{
++			Light();
++			Clock = FPlatformTime::Seconds();
++			Factory->Tick(1.f / 60.f);
++			All += (FPlatformTime::Seconds() - Clock) * 1000.0;
++		}
++		const int32 Riding = Factory->CountOnBelts(DNIItems::Tomato);
++		for (AActor* Actor : Made)
++		{
++			if (ADNIBuildable* Thing = Cast<ADNIBuildable>(Actor))
++			{
++				Thing->ClearContents();
++			}
++			Actor->Destroy();
++		}
++		{
++			FMemoryReader Memory(Before);
++			FObjectAndNameAsStringProxyArchive Ar(Memory, false);
++			Farm->SaveState(Ar);
++		}
++		const FString Text = FString::Printf(
++			TEXT("belts %d, items %d at the start and %d at the end, panels %d: building %.0f ms in all, connections %.2f ms per change, movement %.3f ms a frame (worst %.2f), whole factory tick %.3f ms a frame"),
++			Lines * PerLine, Items, Riding, Panels.Num(), Build, Connect, Sum / Frames, Worst, All / Frames);
++		UE_LOG(LogDNI, Display, TEXT("FactoryBench: %s"), *Text);
++		FFileHelper::SaveStringToFile(Text + LINE_TERMINATOR, *(FPaths::ProjectSavedDir() / TEXT("factory_bench.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
++			&IFileManager::Get(), FILEWRITE_Append);
++	}
++
++	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Factory.Bench"), TEXT("dni.Factory.Bench [belts]: times a big factory, then removes it."),
++		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench), ECVF_Cheat);
++}
++
++#endif
+diff -ruN a/Source/DNI/Factory/DNIFactorySelfTest.cpp b/Source/DNI/Factory/DNIFactorySelfTest.cpp
+--- a/Source/DNI/Factory/DNIFactorySelfTest.cpp	2026-12-14 23:43:44.520810100 +0000
++++ b/Source/DNI/Factory/DNIFactorySelfTest.cpp	2026-12-14 23:43:44.997883100 +0000
+@@ -146,6 +146,101 @@
+ 		return All;
+ 	}
+ 
++	/** Coins, bag and undo: whatever the order, nothing is made and nothing is lost. */
++	void TestMoney(FRun& R)
++	{
++		const FName Mount = DNIItems::MirrorMount;
++		const int32 Price = DNIItems::Find(Mount)->Price;
++		R.Bag->Remove(Mount, R.Bag->CountOf(Mount));
++		R.Farm->Spend(R.Farm->GetMoney());
++		R.Farm->Reach(DNIMilestones::MountPlaced);
++		R.Farm->AddMoney(Price * 2 + 5);
++		const auto Is = [&R, Mount](int32 Money, int32 InBag) { return R.Farm->GetMoney() == Money && R.Bag->CountOf(Mount) == InBag; };
++		const auto Now = [&R, Mount]() { return FString::Printf(TEXT(" (%d coins, %d in the bag)"), R.Farm->GetMoney(), R.Bag->CountOf(Mount)); };
++
++		AActor* First = R.Put(Mount, 300.0, -300.0, 0.0);
++		R.Check(First && Is(Price + 5, 0), TEXT("placing without stock costs one price") + Now());
++		R.Put(Mount, 600.0, 100.0, 0.0);
++		R.Check(Is(5, 0), TEXT("and once more") + Now());
++		R.Check(!R.Build->Place(R.Try(Mount, 600.0, 350.0, 0.0), R.Player) && Is(5, 0), TEXT("too poor for a third, nothing taken") + Now());
++		R.Check(R.Build->UndoLast(R.Player) && Is(Price + 5, 0), TEXT("undo of a paid placement gives the coins, not the item") + Now());
++		R.Check(R.Build->PickUp(First, R.Player) && Is(Price + 5, 1), TEXT("F gives the item, not the coins") + Now());
++		R.Build->UndoLast(R.Player);
++		R.Check(Is(Price + 5, 1), TEXT("undo after F refunds nothing again") + Now());
++		R.Put(Mount, 300.0, -300.0, 0.0);
++		R.Check(Is(Price + 5, 0), TEXT("stock goes first, coins untouched") + Now());
++		R.Check(R.Build->UndoLast(R.Player) && Is(Price + 5, 1), TEXT("undo of that gives the item, not coins") + Now());
++
++		// The bag packed with tomatoes: an undo that would give the item has to wait, and may lose nothing.
++		AActor* Waiting = R.Put(Mount, 300.0, -300.0, 0.0);
++		int32 Filled = R.Bag->Add(DNIItems::Tomato, 100000);
++		R.Check(!R.Build->UndoLast(R.Player) && IsValid(Waiting) && Is(Price + 5, 0), TEXT("full bag: undo refused, the mirror stays") + Now());
++		R.Bag->Remove(DNIItems::Tomato, Filled);
++		R.Check(R.Build->UndoLast(R.Player) && Is(Price + 5, 1), TEXT("with room again the same undo works") + Now());
++
++		// Paid at one price, undone at another, bag full: coins need no room, and it is the old price that counts.
++		R.Bag->Remove(Mount, 1);
++		R.Put(Mount, 300.0, -300.0, 0.0);
++		R.Check(Is(5, 0), TEXT("paid again") + Now());
++		Filled = R.Bag->Add(DNIItems::Tomato, 100000);
++		FDNIItemDef* Def = const_cast<FDNIItemDef*>(DNIItems::Find(Mount));
++		Def->Price = Price * 3;
++		const bool bUndone = R.Build->UndoLast(R.Player);
++		Def->Price = Price;
++		R.Bag->Remove(DNIItems::Tomato, Filled);
++		R.Check(bUndone && Is(Price + 5, 0), TEXT("price tripled meanwhile: undo returns what was paid, even with a full bag") + Now());
++	}
++
++	/** A floor that no longer fits hands back everything on it. */
++	void TestSettle(FRun& R)
++	{
++		AActor* Good = R.Put(DNIItems::Foundation, 700.0, 500.0, 0.0);
++		AActor* Deck = R.Put(DNIItems::Foundation, 900.0, 500.0, 0.0);
++		ADNIConveyor* Belt = Deck ? Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, 850.0, 450.0, Deck->GetActorLocation().Z)) : nullptr;
++		if (!Good || !Belt)
++		{
++			return;
++		}
++		Belt->Enter(DNIItems::Tomato, 0, 60.0, 5, 0.f);
++		const int32 Standing = R.Made.Num();
++		const int32 Decks = R.Bag->CountOf(DNIItems::Foundation);
++		const int32 Belts = R.Bag->CountOf(DNIItems::Conveyor);
++		const int32 Fruit = R.Bag->CountOf(DNIItems::Tomato);
++		Deck->AddActorWorldOffset(FVector(0.0, 0.0, -60.0));
++		R.Build->SettleAfterLoad(R.Player);
++		int32 Left = 0;
++		for (const TWeakObjectPtr<AActor>& Entry : R.Made)
++		{
++			Left += Entry.IsValid();
++		}
++		R.Check(R.Bag->CountOf(DNIItems::Foundation) == Decks + 1 && R.Bag->CountOf(DNIItems::Conveyor) == Belts + 1 && R.Bag->CountOf(DNIItems::Tomato) == Fruit + 1,
++			TEXT("a buried floor, its belt and the tomato on it all come back"));
++		R.Check(IsValid(Good), FString::Printf(TEXT("what still fits stays (%d of %d)"), Left, Standing));
++
++		// Undo of something that carries goods hands those over as well, and a floor in use is refused.
++		ADNIConveyor* Again = Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, 650.0, 450.0, Good->GetActorLocation().Z));
++		if (Again)
++		{
++			R.Check(!R.Build->PickUp(Good, R.Player), TEXT("a floor with a belt on it stays"));
++			const int32 HadBelts = R.Bag->CountOf(DNIItems::Conveyor);
++			const int32 HadFruit = R.Bag->CountOf(DNIItems::Tomato);
++			Again->Enter(DNIItems::Tomato, 0, 60.0, 5, 0.f);
++			const int32 Filled = R.Bag->Add(DNIItems::Tomato, 100000);
++			TArray<FDNIStack> Riding;
++			const bool bRefused = !R.Build->UndoLast(R.Player);
++			if (IsValid(Again))
++			{
++				Again->GetContents(Riding);
++			}
++			R.Bag->Remove(DNIItems::Tomato, Filled);
++			R.Check(bRefused && Riding.Num() == 1 && R.Bag->CountOf(DNIItems::Conveyor) == HadBelts && R.Bag->CountOf(DNIItems::Tomato) == HadFruit,
++				TEXT("full bag: undo of a loaded belt refused, belt and tomato stay"));
++			R.Check(R.Build->UndoLast(R.Player) && R.Bag->CountOf(DNIItems::Conveyor) == HadBelts + 1 && R.Bag->CountOf(DNIItems::Tomato) == HadFruit + 1,
++				TEXT("undo of a loaded belt returns the belt and its tomato"));
++		}
++		R.Build->PickUp(Good, R.Player);
++	}
++
+ 	void TestLine(FRun& R)
+ 	{
+ 		// Decks x -400..600, y 400..600: open terrace, clear of bed, pool, lift and shaft.
+@@ -327,6 +422,7 @@
+ 		const TArray<uint8> OldBag = Write([&](FArchive& Ar) { R.Bag->SaveState(Ar); });
+ 		const TArray<uint8> OldFarm = Write([&](FArchive& Ar) { R.Farm->SaveState(Ar); });
+ 
++		TestMoney(R);
+ 		for (const FDNIItemDef& Def : DNIItems::All())
+ 		{
+ 			if (Def.Kind == EDNIItemKind::Buildable)
+@@ -336,6 +432,7 @@
+ 		}
+ 		const int32 BeltsBefore = R.Bag->CountOf(DNIItems::Conveyor);
+ 		const int32 DecksBefore = R.Bag->CountOf(DNIItems::Foundation);
++		TestSettle(R);
+ 		TestLine(R);
+ 		TestLift(R);
+ 
+diff -ruN a/Source/DNI/Factory/DNIFactorySubsystem.cpp b/Source/DNI/Factory/DNIFactorySubsystem.cpp
+--- a/Source/DNI/Factory/DNIFactorySubsystem.cpp	2026-12-14 23:43:44.554586100 +0000
++++ b/Source/DNI/Factory/DNIFactorySubsystem.cpp	2026-12-14 23:43:45.022269200 +0000
+@@ -23,6 +23,8 @@
+ 	/** Where the first item waits when there is nowhere to go, measured from the end of the belt. */
+ 	constexpr double StopShort = 9.0;
+ 	constexpr double SameLevel = 3.0;
++	/** Rollers turn only this close to the eye, cm. Further off nobody can tell, and every moving part costs. */
++	constexpr double RollersSeen = 1800.0;
+ 
+ 	template <typename T>
+ 	void Prune(TArray<TWeakObjectPtr<T>>& List)
+@@ -203,20 +205,29 @@
+ 		}
+ 	}
+ 
+-	TMap<ADNIConveyor*, int32> Depth;
++	// Steps from each belt to the end of its line, every belt worked out once.
++	TMap<const ADNIConveyor*, int32> Depth;
++	Depth.Reserve(Belts.Num());
++	TArray<const ADNIConveyor*> Chain;
+ 	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+ 	{
+ 		ADNIConveyor* Belt = Entry.Get();
+ 		const uint8 Sides = Fed.FindRef(Belt);
+ 		Belt->SetShape(Sides == 2 ? -1 : Sides == 4 ? 1 : 0);
+ 
+-		// Steps to the end of the line. A ring never ends, so stop counting after one lap of everything.
+-		int32 Steps = 0;
+-		for (const ADNIConveyor* At = Belt->Next.Get(); At && Steps < Belts.Num(); At = At->Next.Get())
++		Chain.Reset();
++		const ADNIConveyor* At = Belt;
++		while (At && !Depth.Contains(At))
++		{
++			Depth.Add(At, 0);      // also marks it, so a ring stops where it was entered
++			Chain.Add(At);
++			At = At->Next.Get();
++		}
++		int32 Steps = At ? Depth[At] + 1 : 0;
++		for (int32 i = Chain.Num() - 1; i >= 0; --i)
+ 		{
+-			++Steps;
++			Depth[Chain[i]] = Steps++;
+ 		}
+-		Depth.Add(Belt, Steps);
+ 	}
+ 	// Ends of lines move first, so a queue closes up without gaps opening between belts.
+ 	Belts.StableSort([&Depth](const TWeakObjectPtr<ADNIConveyor>& A, const TWeakObjectPtr<ADNIConveyor>& B) { return Depth[A.Get()] < Depth[B.Get()]; });
+@@ -237,86 +248,116 @@
+ 			}
+ 		}
+ 	}
++	BeltsOn.Reset();
++	for (const TWeakObjectPtr<ADNIConveyor>& Belt : Belts)
++	{
++		if (const ADNIFoundation* Deck = Build ? Build->FindDeck(Belt->GetCell()) : nullptr)
++		{
++			BeltsOn.FindOrAdd(Deck).Add(Belt);
++		}
++	}
+ 	SharePower();
+ }
+ 
+-TArray<TPair<ADNIFoundation*, int32>> UDNIFactorySubsystem::Walk(ADNIFoundation* Start)
++void UDNIFactorySubsystem::BeltsOutwards(ADNIFoundation* Start, const FVector& From, TArray<FWay>& Way, TFunctionRef<bool(ADNIConveyor*, int32)> Visit) const
+ {
+-	TArray<TPair<ADNIFoundation*, int32>> Way;
++	Way.Reset();
+ 	if (!Start)
+ 	{
+-		return Way;
++		return;
+ 	}
+-	TSet<ADNIFoundation*> Seen;
+-	Way.Emplace(Start, INDEX_NONE);
++	TSet<const ADNIFoundation*> Seen;
++	Way.Add({ Start, INDEX_NONE });
+ 	Seen.Add(Start);
+-	for (int32 i = 0; i < Way.Num(); ++i)
++	TArray<TPair<ADNIConveyor*, int32>> Ring;
++	// One ring of foundations at a time.
++	for (int32 First = 0; First < Way.Num();)
+ 	{
+-		for (const TWeakObjectPtr<ADNIFoundation>& Entry : Way[i].Key->Joined)
++		const int32 End = Way.Num();
++		Ring.Reset();
++		for (int32 i = First; i < End; ++i)
+ 		{
+-			ADNIFoundation* Next = Entry.Get();
+-			if (Next && !Seen.Contains(Next))
++			if (const auto* Here = BeltsOn.Find(Way[i].Deck))
+ 			{
+-				Seen.Add(Next);
+-				Way.Emplace(Next, i);
++				for (const TWeakObjectPtr<ADNIConveyor>& Entry : *Here)
++				{
++					if (ADNIConveyor* Belt = Entry.Get())
++					{
++						Ring.Emplace(Belt, i);
++					}
++				}
+ 			}
+ 		}
+-	}
+-	return Way;
+-}
+-
+-TArray<TPair<ADNIConveyor*, int32>> UDNIFactorySubsystem::BeltsNear(const TArray<TPair<ADNIFoundation*, int32>>& Way, const FVector& From) const
+-{
+-	TMap<const ADNIFoundation*, int32> Index;
+-	TArray<int32> Steps;
+-	for (int32 i = 0; i < Way.Num(); ++i)
+-	{
+-		Index.Add(Way[i].Key, i);
+-		Steps.Add(Way[i].Value == INDEX_NONE ? 0 : Steps[Way[i].Value] + 1);
+-	}
+-	TArray<TPair<ADNIConveyor*, int32>> Found;
+-	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
+-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+-	{
+-		ADNIConveyor* Belt = Entry.Get();
+-		const int32* At = Belt && Build ? Index.Find(Build->FindDeck(Belt->GetCell())) : nullptr;
+-		if (At)
++		Ring.Sort([&From](const TPair<ADNIConveyor*, int32>& A, const TPair<ADNIConveyor*, int32>& B)
+ 		{
+-			Found.Emplace(Belt, *At);
+-		}
+-	}
+-	Found.Sort([&](const TPair<ADNIConveyor*, int32>& A, const TPair<ADNIConveyor*, int32>& B)
+-	{
+-		const int32 StepsA = Steps[A.Value];
+-		const int32 StepsB = Steps[B.Value];
+-		if (StepsA != StepsB)
++			// Whole centimetres: belts the same way off must compare equal, whatever the rounding.
++			const int64 DistanceA = FMath::RoundToInt64(FVector::Dist2D(A.Key->GetActorLocation(), From));
++			const int64 DistanceB = FMath::RoundToInt64(FVector::Dist2D(B.Key->GetActorLocation(), From));
++			if (DistanceA != DistanceB)
++			{
++				return DistanceA < DistanceB;
++			}
++			// Any fixed order will do, as long as it is the same one every time.
++			const FIntPoint CellA = A.Key->GetCell();
++			const FIntPoint CellB = B.Key->GetCell();
++			return CellA.X != CellB.X ? CellA.X < CellB.X : CellA.Y < CellB.Y;
++		});
++		for (const TPair<ADNIConveyor*, int32>& Belt : Ring)
+ 		{
+-			return StepsA < StepsB;
++			if (!Visit(Belt.Key, Belt.Value))
++			{
++				return;
++			}
+ 		}
+-		const double DistanceA = FVector::DistSquared2D(A.Key->GetActorLocation(), From);
+-		const double DistanceB = FVector::DistSquared2D(B.Key->GetActorLocation(), From);
+-		if (!FMath::IsNearlyEqual(DistanceA, DistanceB, 1.0))
++		for (int32 i = First; i < End; ++i)
+ 		{
+-			return DistanceA < DistanceB;
++			const ADNIFoundation* Deck = Way[i].Deck;
++			for (const TWeakObjectPtr<ADNIFoundation>& Entry : Deck->Joined)
++			{
++				ADNIFoundation* Next = Entry.Get();
++				if (Next && !Seen.Contains(Next))
++				{
++					Seen.Add(Next);
++					Way.Add({ Next, i });
++				}
++			}
+ 		}
+-		// Any fixed order will do, as long as it is the same one every time.
+-		const FIntPoint CellA = A.Key->GetCell();
+-		const FIntPoint CellB = B.Key->GetCell();
+-		return CellA.X != CellB.X ? CellA.X < CellB.X : CellA.Y < CellB.Y;
+-	});
+-	return Found;
++		First = End;
++	}
+ }
+ 
+ int32 UDNIFactorySubsystem::CountBeltsFor(const FIntPoint& PanelCell, const ADNISolarPanel* Panel) const
+ {
+ 	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
+-	ADNIFoundation* Deck = Build ? Build->FindDeck(PanelCell) : nullptr;
++	const FVector At((PanelCell.X + 0.5) * UDNIBuildSubsystem::Cell, (PanelCell.Y + 0.5) * UDNIBuildSubsystem::Cell, 0.0);
++	TArray<FWay> Way;
+ 	int32 Free = 0;
+-	for (const TPair<ADNIConveyor*, int32>& Belt : BeltsNear(Walk(Deck), FVector((PanelCell.X + 0.5) * UDNIBuildSubsystem::Cell, (PanelCell.Y + 0.5) * UDNIBuildSubsystem::Cell, 0.0)))
++	BeltsOutwards(Build ? Build->FindDeck(PanelCell) : nullptr, At, Way, [&Free, Panel](const ADNIConveyor* Belt, int32)
++	{
++		Free += !Belt->PoweredBy.IsValid() || Belt->PoweredBy == Panel;
++		return Free < BeltsPerPanel;
++	});
++	return Free;
++}
++
++bool UDNIFactorySubsystem::HasPowerChanged() const
++{
++	for (const TWeakObjectPtr<ADNISolarPanel>& Entry : Panels)
+ 	{
+-		Free += !Belt.Key->PoweredBy.IsValid() || Belt.Key->PoweredBy == Panel;
++		const ADNISolarPanel* Panel = Entry.Get();
++		if (!Panel)
++		{
++			continue;
++		}
++		const float Output = Panel->GetOutput();
++		const float Shared = Panel->SharedOutput;
++		// Reaching nothing or full always counts, however small the last step was.
++		if (FMath::Abs(Output - Shared) > 0.01f || (Output > 0.f) != (Shared > 0.f) || (Output >= 1.f) != (Shared >= 1.f))
++		{
++			return true;
++		}
+ 	}
+-	return FMath::Min(Free, BeltsPerPanel);
++	return false;
+ }
+ 
+ void UDNIFactorySubsystem::SharePower()
+@@ -331,6 +372,7 @@
+ 		if (ADNISolarPanel* Panel = Entry.Get())
+ 		{
+ 			Panel->BeltsRun = 0;
++			Panel->SharedOutput = Panel->GetOutput();
+ 			if (Panel->GetOutput() > 0.f)
+ 			{
+ 				Lit.Add(Panel);
+@@ -351,37 +393,32 @@
+ 		}
+ 	}
+ 	TMap<ADNIFoundation*, float> Glow;
++	TArray<FWay> Way;
+ 	for (ADNISolarPanel* Panel : Lit)
+ 	{
+-		const TArray<TPair<ADNIFoundation*, int32>> Way = Walk(Build ? Build->FindDeck(UDNIBuildSubsystem::CellOf(Panel->GetActorLocation())) : nullptr);
+-		if (Way.IsEmpty())
++		ADNIFoundation* Start = Build ? Build->FindDeck(UDNIBuildSubsystem::CellOf(Panel->GetActorLocation())) : nullptr;
++		if (!Start)
+ 		{
+ 			continue;
+ 		}
+ 		const float Output = Panel->GetOutput();
+-		const auto Light = [&](int32 At)
+-		{
+-			for (; At != INDEX_NONE; At = Way[At].Value)
+-			{
+-				float& Shown = Glow.FindOrAdd(Way[At].Key);
+-				Shown = FMath::Max(Shown, Output);
+-			}
+-		};
+-		Light(0);
+-		for (const TPair<ADNIConveyor*, int32>& Belt : BeltsNear(Way, Panel->GetActorLocation()))
++		float& Under = Glow.FindOrAdd(Start);
++		Under = FMath::Max(Under, Output);
++		BeltsOutwards(Start, Panel->GetActorLocation(), Way, [&](ADNIConveyor* Belt, int32 Via)
+ 		{
+-			if (Panel->BeltsRun >= BeltsPerPanel)
+-			{
+-				break;
+-			}
+-			if (!Belt.Key->PoweredBy.IsValid())
++			if (!Belt->PoweredBy.IsValid())
+ 			{
+-				Belt.Key->PoweredBy = Panel;
+-				Belt.Key->TargetSpeed = FullSpeed * Output;
++				Belt->PoweredBy = Panel;
++				Belt->TargetSpeed = FullSpeed * Output;
+ 				++Panel->BeltsRun;
+-				Light(Belt.Value);
++				for (int32 At = Via; At != INDEX_NONE; At = Way[At].Back)
++				{
++					float& Shown = Glow.FindOrAdd(Way[At].Deck);
++					Shown = FMath::Max(Shown, Output);
++				}
+ 			}
+-		}
++			return Panel->BeltsRun < BeltsPerPanel;
++		});
+ 	}
+ 	for (const TWeakObjectPtr<ADNIFoundation>& Entry : Decks)
+ 	{
+@@ -472,7 +509,10 @@
+ 	if (PowerClock > 0.1f)
+ 	{
+ 		PowerClock = 0.f;
+-		SharePower();
++		if (HasPowerChanged())
++		{
++			SharePower();
++		}
+ 	}
+ 	// Small steps, so a hitch cannot push an item through the one in front. After a long freeze, time is simply lost.
+ 	for (float Left = FMath::Min(DeltaTime, 0.5f); Left > 0.f; Left -= MaxStep)
+@@ -487,13 +527,19 @@
+ 	Super::Tick(DeltaTime);
+ 	Step(DeltaTime);
+ 
++	FVector Eye = FVector::ZeroVector;
++	FRotator View;
++	if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController())
++	{
++		Controller->GetPlayerViewPoint(Eye, View);
++	}
+ 	TArray<FTransform> OnBelts;
+ 	bool bRunning = false;
+ 	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+ 	{
+ 		if (ADNIConveyor* Belt = Entry.Get())
+ 		{
+-			Belt->Animate(DeltaTime);
++			Belt->Animate(DeltaTime, FVector::DistSquared(Belt->GetActorLocation(), Eye) < FMath::Square(RollersSeen));
+ 			bRunning |= Belt->Speed > 5.f;
+ 			for (const FDNIBeltItem& Item : Belt->Items)
+ 			{
+diff -ruN a/Source/DNI/Factory/DNIFactorySubsystem.h b/Source/DNI/Factory/DNIFactorySubsystem.h
+--- a/Source/DNI/Factory/DNIFactorySubsystem.h	2026-12-14 23:43:44.451613000 +0000
++++ b/Source/DNI/Factory/DNIFactorySubsystem.h	2026-12-14 23:43:45.063603900 +0000
+@@ -1,94 +1,105 @@
+-// Runs the factory: which belts have power, and every item that rides on one. Machines register themselves.
+-#pragma once
+-
+-#include "Core/DNIGame.h"
+-#include "Subsystems/WorldSubsystem.h"
+-#include "DNIFactorySubsystem.generated.h"
+-
+-class ADNIBeltItems;
+-class ADNIConveyor;
+-class ADNIFoundation;
+-class ADNIHopper;
+-class ADNISolarPanel;
+-class UAudioComponent;
+-
+-UINTERFACE(MinimalAPI)
+-class UDNIItemSink : public UInterface { GENERATED_BODY() };
+-
+-/** The end of a belt: crate or lift. */
+-class IDNIItemSink
+-{
+-	GENERATED_BODY()
+-public:
+-	/** True if a belt leaving FromCell into ToCell ends here. Z is the belt's deck height. */
+-	virtual bool TakesFrom(const FIntPoint& FromCell, const FIntPoint& ToCell, double Z) const = 0;
+-	/** Room for one more right now? */
+-	virtual bool CanTake(FName Item) const = 0;
+-	/** The item is the sink's from here on. At is where it left the belt. */
+-	virtual void Take(FName Item, const FVector& At) = 0;
+-};
+-
+-/**
+- * Power rule, the same sentence the game shows: a lit panel runs the 12 nearest belts on the foundations it is joined to.
+- * The strip round each joined foundation glows while power runs through it.
+- */
+-UCLASS()
+-class UDNIFactorySubsystem : public UTickableWorldSubsystem
+-{
+-	GENERATED_BODY()
+-
+-public:
+-	static constexpr int32 BeltsPerPanel = 12;
+-	/** Belt speed at full power, cm/s. */
+-	static constexpr float FullSpeed = 45.f;
+-	/** Least distance between two items on a belt, cm. */
+-	static constexpr double Spacing = 21.0;
+-
+-	/** Share of full speed for a panel receiving this much light (1 = whole shaft). 0 below 0.10, 1 from 0.30. */
+-	static float SpeedForLight(float Light);
+-
+-	/** Something was built, moved, turned or removed: work out connections again before the next step. */
+-	void MarkDirty() { bDirty = true; }
+-
+-	void Add(AActor* Machine);
+-	void Remove(AActor* Machine);
+-
+-	ADNIConveyor* FindBelt(const FIntPoint& Cell) const;
+-	/** Items on belts anywhere, by kind. Used by the no-soft-lock rule. */
+-	int32 CountOnBelts(FName Item) const;
+-	/** How many belts Panel would run or runs now. */
+-	int32 CountBeltsFor(const FIntPoint& PanelCell, const ADNISolarPanel* Panel) const;
+-
+-	ADNIBeltItems* GetItems();
+-
+-	/** One step of the whole factory. Tick calls it; tests may too. */
+-	void Step(float DeltaTime);
+-
+-	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
+-	virtual void Deinitialize() override;
+-	virtual void Tick(float DeltaTime) override;
+-	virtual TStatId GetStatId() const override;
+-
+-private:
+-	void Rebuild();
+-	void SharePower();
+-	void MoveItems(float DeltaTime);
+-	void UpdateSound(float DeltaTime);
+-	/** Joined foundations from Start outwards, nearest first, with the way back. */
+-	static TArray<TPair<ADNIFoundation*, int32>> Walk(ADNIFoundation* Start);
+-	/** Belts in reach of a deck, nearest first; Via is the index into Walk of the deck each stands on. */
+-	TArray<TPair<ADNIConveyor*, int32>> BeltsNear(const TArray<TPair<ADNIFoundation*, int32>>& Way, const FVector& From) const;
+-
+-	TArray<TWeakObjectPtr<ADNIConveyor>> Belts;      // ends of lines first
+-	TArray<TWeakObjectPtr<ADNIFoundation>> Decks;
+-	TArray<TWeakObjectPtr<ADNISolarPanel>> Panels;
+-	TArray<TWeakObjectPtr<ADNIHopper>> Hoppers;
+-	TArray<TWeakObjectPtr<AActor>> Sinks;
+-	TMap<FIntPoint, TWeakObjectPtr<ADNIConveyor>> BeltAt;
+-
+-	UPROPERTY(Transient) TObjectPtr<ADNIBeltItems> Items;
+-	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Hum;
+-	bool bDirty = true;
+-	float PowerClock = 0.f;
+-	float MilestoneRun = 0.f;
+-};
++// Runs the factory: which belts have power, and every item that rides on one. Machines register themselves.
++#pragma once
++
++#include "Core/DNIGame.h"
++#include "Subsystems/WorldSubsystem.h"
++#include "UObject/ObjectKey.h"
++#include "DNIFactorySubsystem.generated.h"
++
++class ADNIBeltItems;
++class ADNIConveyor;
++class ADNIFoundation;
++class ADNIHopper;
++class ADNISolarPanel;
++class UAudioComponent;
++
++UINTERFACE(MinimalAPI)
++class UDNIItemSink : public UInterface { GENERATED_BODY() };
++
++/** The end of a belt: crate or lift. */
++class IDNIItemSink
++{
++	GENERATED_BODY()
++public:
++	/** True if a belt leaving FromCell into ToCell ends here. Z is the belt's deck height. */
++	virtual bool TakesFrom(const FIntPoint& FromCell, const FIntPoint& ToCell, double Z) const = 0;
++	/** Room for one more right now? */
++	virtual bool CanTake(FName Item) const = 0;
++	/** The item is the sink's from here on. At is where it left the belt. */
++	virtual void Take(FName Item, const FVector& At) = 0;
++};
++
++/**
++ * Power rule, the same sentence the game shows: a lit panel runs the 12 nearest belts on the foundations it is joined to.
++ * The strip round each joined foundation glows while power runs through it.
++ */
++UCLASS()
++class UDNIFactorySubsystem : public UTickableWorldSubsystem
++{
++	GENERATED_BODY()
++
++public:
++	static constexpr int32 BeltsPerPanel = 12;
++	/** Belt speed at full power, cm/s. */
++	static constexpr float FullSpeed = 45.f;
++	/** Least distance between two items on a belt, cm. */
++	static constexpr double Spacing = 21.0;
++
++	/** Share of full speed for a panel receiving this much light (1 = whole shaft). 0 below 0.10, 1 from 0.30. */
++	static float SpeedForLight(float Light);
++
++	/** Something was built, moved, turned or removed: work out connections again before the next step. */
++	void MarkDirty() { bDirty = true; }
++
++	void Add(AActor* Machine);
++	void Remove(AActor* Machine);
++
++	ADNIConveyor* FindBelt(const FIntPoint& Cell) const;
++	/** Items on belts anywhere, by kind. Used by the no-soft-lock rule. */
++	int32 CountOnBelts(FName Item) const;
++	/** How many belts Panel would run or runs now. */
++	int32 CountBeltsFor(const FIntPoint& PanelCell, const ADNISolarPanel* Panel) const;
++
++	ADNIBeltItems* GetItems();
++
++	/** One step of the whole factory. Tick calls it; tests may too. */
++	void Step(float DeltaTime);
++
++	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
++	virtual void Deinitialize() override;
++	virtual void Tick(float DeltaTime) override;
++	virtual TStatId GetStatId() const override;
++
++private:
++	void Rebuild();
++	void SharePower();
++	void MoveItems(float DeltaTime);
++	void UpdateSound(float DeltaTime);
++	/** One joined foundation on the way out from a panel, and the one it was reached from. */
++	struct FWay
++	{
++		ADNIFoundation* Deck = nullptr;
++		int32 Back = INDEX_NONE;
++	};
++	/**
++	 * Visits belts outwards from Start: fewest foundations first, then nearest to From. Stops when Visit returns false, so a panel
++	 * in a huge factory only ever looks at its own neighbourhood. Way[Via] is the foundation the belt stands on.
++	 */
++	void BeltsOutwards(ADNIFoundation* Start, const FVector& From, TArray<FWay>& Way, TFunctionRef<bool(ADNIConveyor*, int32 /*Via*/)> Visit) const;
++	/** True when some panel's output has changed enough to matter since power was last shared. */
++	bool HasPowerChanged() const;
++
++	TArray<TWeakObjectPtr<ADNIConveyor>> Belts;      // ends of lines first
++	TArray<TWeakObjectPtr<ADNIFoundation>> Decks;
++	TArray<TWeakObjectPtr<ADNISolarPanel>> Panels;
++	TArray<TWeakObjectPtr<ADNIHopper>> Hoppers;
++	TArray<TWeakObjectPtr<AActor>> Sinks;
++	TMap<FIntPoint, TWeakObjectPtr<ADNIConveyor>> BeltAt;
++	TMap<TObjectKey<ADNIFoundation>, TArray<TWeakObjectPtr<ADNIConveyor>, TInlineAllocator<4>>> BeltsOn;
++
++	UPROPERTY(Transient) TObjectPtr<ADNIBeltItems> Items;
++	UPROPERTY(Transient) TObjectPtr<UAudioComponent> Hum;
++	bool bDirty = true;
++	float PowerClock = 0.f;
++	float MilestoneRun = 0.f;
++};
+diff -ruN a/Source/DNI/Factory/DNIPlacementComponent.cpp b/Source/DNI/Factory/DNIPlacementComponent.cpp
+--- a/Source/DNI/Factory/DNIPlacementComponent.cpp	2026-12-14 23:43:44.494337900 +0000
++++ b/Source/DNI/Factory/DNIPlacementComponent.cpp	2026-12-14 23:43:45.125129300 +0000
+@@ -62,6 +62,24 @@
+ 	}
+ }
+ 
++bool UDNIPlacementComponent::Choose(FName InItem)
++{
++	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
++	if (!Build || !UDNIBuildSubsystem::FindSpec(InItem) || Build->GetOffer(InItem, GetPawn()).State == EDNIOffer::Locked)
++	{
++		return false;
++	}
++	ReleasePlace();
++	Chosen = InItem;
++	return true;
++}
++
++void UDNIPlacementComponent::StopBuilding()
++{
++	ReleasePlace();
++	Chosen = NAME_None;
++}
++
+ void UDNIPlacementComponent::BuildGhost()
+ {
+ 	const FDNIItemDef* Def = DNIItems::Find(Item);
+@@ -100,6 +118,7 @@
+ 		Copy->SetRelativeTransform(Relative);
+ 		Copy->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+ 		Copy->SetCastShadow(false);
++		Copy->bHiddenInSceneCapture = true;      // mirrors show the cave through one
+ 		Copy->bAffectDistanceFieldLighting = false;
+ 		Copy->bAffectDynamicIndirectLighting = false;
+ 		for (int32 Slot = 0; GhostMaterial && Slot < Copy->GetNumMaterials(); ++Slot)
+@@ -160,7 +179,11 @@
+ 	const APawn* Pawn = GetPawn();
+ 	const UDNIInventoryComponent* Bag = Pawn ? Pawn->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
+ 	FName Held;
+-	if (Bag && bAllowed && Pawn->IsLocallyControlled() && !Bag->GetHeld().IsEmpty() && UDNIBuildSubsystem::FindSpec(Bag->GetHeld().Item))
++	if (Bag && bAllowed && Pawn->IsLocallyControlled() && !Chosen.IsNone())
++	{
++		Held = Chosen;
++	}
++	else if (Bag && bAllowed && Pawn->IsLocallyControlled() && !Bag->GetHeld().IsEmpty() && UDNIBuildSubsystem::FindSpec(Bag->GetHeld().Item))
+ 	{
+ 		Held = Bag->GetHeld().Item;
+ 	}
+@@ -246,7 +269,15 @@
+ 	const bool bWasVisible = Placement.bVisible;
+ 	const FVector WasAt = Placement.Transform.GetLocation();
+ 	Placement = Build->Evaluate(Item, Hit, Yaw, Pawn);
+-	if (bDragging && !Placement.bValid)
++	if (Placement.bValid)
++	{
++		if (const FDNIBuildOffer Offer = Build->GetOffer(Item, Pawn); Offer.State != EDNIOffer::Ready)
++		{
++			Placement.bValid = false;
++			Placement.Note = Offer.Why;
++		}
++	}
++	else if (bDragging)
+ 	{
+ 		Placement.Note = FText::GetEmpty();     // "already there" is no news about the piece just laid
+ 	}
+diff -ruN a/Source/DNI/Factory/DNIPlacementComponent.h b/Source/DNI/Factory/DNIPlacementComponent.h
+--- a/Source/DNI/Factory/DNIPlacementComponent.h	2026-12-14 23:43:44.498857200 +0000
++++ b/Source/DNI/Factory/DNIPlacementComponent.h	2026-12-14 23:43:44.994365100 +0000
+@@ -28,6 +28,13 @@
+ 	FText GetNote() const { return Placement.Note; }
+ 	const FDNIPlacement& GetPlacement() const { return Placement; }
+ 
++	/** From the build menu: this stays in hand, whatever the hotbar holds, until StopBuilding. False if it cannot be had yet. */
++	bool Choose(FName InItem);
++	/** Back to whatever the hotbar holds. */
++	void StopBuilding();
++	/** None unless something was chosen in the build menu. */
++	FName GetChosen() const { return Chosen; }
++
+ 	/** Places one; held down, it lays a row of belts or foundations. Returns true if something was placed at once. */
+ 	bool PressPlace();
+ 	void ReleasePlace();
+@@ -52,6 +59,7 @@
+ 	APawn* GetPawn() const;
+ 
+ 	FName Item;
++	FName Chosen;
+ 	FDNIPlacement Placement;
+ 	float Yaw = 0.f;
+ 	bool bAllowed = true;
+diff -ruN a/Source/DNI/Factory/DNIProduceLift.cpp b/Source/DNI/Factory/DNIProduceLift.cpp
+--- a/Source/DNI/Factory/DNIProduceLift.cpp	2026-12-14 23:43:44.585447200 +0000
++++ b/Source/DNI/Factory/DNIProduceLift.cpp	2026-12-14 23:43:45.061089300 +0000
+@@ -13,7 +13,6 @@
+ #include "Factory/DNIBeltItems.h"
+ #include "Factory/DNIBuildSubsystem.h"
+ #include "Factory/DNIBuildable.h"
+-#include "Factory/DNIFootbridge.h"
+ #include "GameFramework/Pawn.h"
+ #include "Player/DNIHUD.h"
+ #include "Sound/SoundBase.h"
+@@ -353,26 +352,12 @@
+ {
+ 	const FDNIItemDef* Def = DNIItems::Find(Item);
+ 	const UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
+-	if (!Def || !Farm || !Farm->IsForSale(*Def) || Count < 1 || Count > MaxWaiting)
++	if (!Def || !Farm || !Farm->IsForSale(*Def) || Def->Kind == EDNIItemKind::Upgrade || Count < 1 || Count > MaxWaiting)
+ 	{
+ 		OutWhyNot = LOCTEXT("NotForSale", "Not for sale yet");
+ 		return false;
+ 	}
+-	if (Def->Kind == EDNIItemKind::Upgrade)
+-	{
+-		const ADNIFootbridge* Bridge = Item == DNIItems::Footbridge ? ADNIFootbridge::Get(this) : nullptr;
+-		if (!Bridge || Count != 1)
+-		{
+-			OutWhyNot = LOCTEXT("NotForSale", "Not for sale yet");
+-			return false;
+-		}
+-		if (Bridge->IsBought())
+-		{
+-			OutWhyNot = LOCTEXT("Owned", "Already built");
+-			return false;
+-		}
+-	}
+-	else if (Sum(Ordered) + Sum(InCage) + Count > MaxWaiting)
++	if (Sum(Ordered) + Sum(InCage) + Count > MaxWaiting)
+ 	{
+ 		OutWhyNot = LOCTEXT("LiftFull", "The lift is full. Collect what is there first");
+ 		return false;
+@@ -399,24 +384,22 @@
+ 		return false;
+ 	}
+ 	Farm->Count(FName(*FString::Printf(TEXT("Bought.%s"), *Item.ToString())), Count);
+-	if (Def->Kind == EDNIItemKind::Upgrade)
+-	{
+-		ADNIFootbridge::Get(this)->Open();
+-	}
+-	else
+-	{
+-		Put(Ordered, Item, Count);
+-		if (Phase == EDNILiftPhase::Waiting)
+-		{
+-			WantTrip = BuyDelay;
+-		}
+-	}
++	Deliver(Item, Count);
+ 	BellSwing = 1.f;
+ 	DNIFactoryArt::Play(this, TEXT("S_Fac_Bell"), Bell->GetComponentLocation(), 0.7f, 0.9f);
+ 	OnBought.Broadcast(Item, Count);
+ 	return true;
+ }
+ 
++void ADNIProduceLift::Deliver(FName Item, int32 Count)
++{
++	Put(Ordered, Item, Count);
++	if (Phase == EDNILiftPhase::Waiting && !Ordered.IsEmpty())
++	{
++		WantTrip = BuyDelay;
++	}
++}
++
+ TArray<FDNIStack> ADNIProduceLift::GetOnTheWay() const
+ {
+ 	TArray<FDNIStack> All = InCage;
+diff -ruN a/Source/DNI/Factory/DNIProduceLift.h b/Source/DNI/Factory/DNIProduceLift.h
+--- a/Source/DNI/Factory/DNIProduceLift.h	2026-12-14 23:43:44.473297900 +0000
++++ b/Source/DNI/Factory/DNIProduceLift.h	2026-12-14 23:43:44.980397300 +0000
+@@ -36,11 +36,13 @@
+ 	int32 SellAll(APawn* Player);
+ 
+ 	bool CanBuy(const APawn* Player, FName Item, int32 Count, FText& OutWhyNot) const;
+-	/** Pays at once. Goods come down with the lift; upgrades (footbridge) happen out in the cave. */
++	/** Pays at once. Goods come down with the lift. */
+ 	bool Buy(APawn* Player, FName Item, int32 Count, FText& OutWhyNot);
+ 
+ 	/** Paid for and not yet in the player's hands: waiting above, riding down or standing in the cage. */
+ 	TArray<FDNIStack> GetOnTheWay() const;
++	/** Something the player already owns arrives with the next trip, free. */
++	void Deliver(FName Item, int32 Count);
+ 	EDNILiftPhase GetPhase() const { return Phase; }
+ 	/** Takes what fits out of the cage. Returns how many items were handed over. */
+ 	int32 Collect(APawn* Player);
+diff -ruN a/Source/DNI/Factory/DNISolarPanel.h b/Source/DNI/Factory/DNISolarPanel.h
+--- a/Source/DNI/Factory/DNISolarPanel.h	2026-12-14 23:43:44.455125700 +0000
++++ b/Source/DNI/Factory/DNISolarPanel.h	2026-12-14 23:43:44.961150300 +0000
+@@ -26,6 +26,8 @@
+ 	float GetOutput() const;
+ 	/** Belts it runs at this moment. Set by the factory subsystem. */
+ 	int32 BeltsRun = 0;
++	/** Output when power was last shared out. Set by the factory subsystem. */
++	float SharedOutput = 0.f;
+ 
+ private:
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Stand;
+diff -ruN a/Source/DNI/Factory/DNIWater.h b/Source/DNI/Factory/DNIWater.h
+--- a/Source/DNI/Factory/DNIWater.h	1970-01-01 00:00:00.000000000 +0000
++++ b/Source/DNI/Factory/DNIWater.h	2026-12-14 23:43:45.111579500 +0000
+@@ -0,0 +1,21 @@
++// What drinks from the pipes. The water network itself comes with Beta 3, see Art/factory/BETA3_DESIGN.md.
++#pragma once
++
++#include "UObject/Interface.h"
++#include "DNIWater.generated.h"
++
++UINTERFACE(MinimalAPI)
++class UDNIWaterUser : public UInterface { GENERATED_BODY() };
++
++/** Stands in one cell; pipes connect from any of its four sides. */
++class IDNIWaterUser
++{
++	GENERATED_BODY()
++public:
++	/** UDNIBuildSubsystem::CellOf where it stands. */
++	virtual FIntPoint GetWaterCell() const = 0;
++	/** Litres per second, 0 = none right now. */
++	virtual float GetWaterWanted() const = 0;
++	/** Called ten times a second with the present flow, zero included. */
++	virtual void ReceiveWater(float LitresPerSecond) = 0;
++};

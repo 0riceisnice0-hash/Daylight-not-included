@@ -1,0 +1,7 @@
+# The same views at every milestone, so progress is easy to compare. Do not move these cameras; add new lines at the end.
+# "_" in a name becomes a space in the finished file.
+view 1_Where_you_start          -900 250 165     300 -300 120
+view 2_View_from_the_lookout    1500 1150 485    5200 -200 200
+view 3_Light_pool               -350 350 165     300 -300 60
+view 4_Crop_bed                 640 60 165       1000 -250 40
+view 5_Produce_lift             -150 -350 165    -500 -900 110

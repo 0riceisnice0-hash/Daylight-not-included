@@ -1,0 +1,75 @@
+diff -ruN menu/Content/Story/story.json cave/Content/Story/story.json
+--- menu/Content/Story/story.json	2026-12-14 23:44:13.374800600 +0000
++++ cave/Content/Story/story.json	2026-12-14 23:44:13.378839000 +0000
+@@ -19,7 +19,7 @@
+ 			"title": "SOLD: Garden plot, lower ground",
+ 			"text": [
+ 				"A rare chance to own land in the village, at a fraction of village prices, by being underneath it.",
+-				"Generous ceilings. Mature stone throughout. Sheltered from wind, rain and neighbours. Excellent natural light (one crack, south-facing). Water feature (one drip).",
++				"Generous ceilings. Mature stone throughout. Sheltered from wind, rain and neighbours. Excellent natural light (one crack, south-facing). Water feature (one river, unfenced).",
+ 				"The vendor describes the soil as 'present'. Viewing by lantern. No refunds."
+ 			]
+ 		},
+@@ -97,11 +97,11 @@
+ 			]
+ 		},
+ 		{
+-			"id": "hum", "needs": ["SolarPanel", "Conveyor", "Footbridge"], "from": "finch", "when": "milestone:LinePowered", "delay": 20,
++			"id": "hum", "needs": ["SolarPanel", "Conveyor"], "from": "finch", "when": "milestone:LinePowered", "delay": 20,
+ 			"title": "NOTICE: Humming",
+ 			"text": [
+ 				"The floor of the church hall has begun to hum. The choir have adjusted to B flat.",
+-				"The Council has also agreed that the gap beyond your terrace may be bridged, as an 'extension'. Please use that word if anybody asks.",
++				"The Council does not object. It asks only whether you could hum something we know.",
+ 				"O. Finch (Mrs), Clerk"
+ 			]
+ 		},
+@@ -115,16 +115,7 @@
+ 			]
+ 		},
+ 		{
+-			"id": "ledge", "needs": ["Footbridge"], "from": "tapsell", "when": "milestone:LedgeOpened", "delay": 12,
+-			"title": "Congratulations on your extension",
+-			"text": [
+-				"I hear you have found the second reception room. I always said it had potential. I said so to several people who then didn't buy it.",
+-				"Should you ever wish to sell, I could describe it beautifully.",
+-				"G. Tapsell"
+-			]
+-		},
+-		{
+-			"id": "pim3", "needs": ["Footbridge"], "from": "pim", "when": "milestone:LedgeOpened", "delay": 60,
++			"id": "pim3", "from": "pim", "when": "order:sunday", "delay": 60,
+ 			"title": "IMPORTANT",
+ 			"text": [
+ 				"We shone a torch down the crack and you shone back!!",
+@@ -174,7 +165,6 @@
+ 		{ "id": "splitter", "until": "milestone:LinePowered", "needs": ["Splitter"], "text": "Split the beam: one half for a panel", "done": "count:Placed.Splitter>=1" },
+ 		{ "id": "line", "until": "milestone:FirstAutoDelivery", "needs": ["SolarPanel", "Conveyor"], "text": "Power a belt with a lit solar panel", "done": "milestone:LinePowered" },
+ 		{ "id": "auto", "needs": ["Hopper", "Conveyor"], "text": "Hopper, belt, lift: send a tomato up by itself", "done": "milestone:FirstAutoDelivery" },
+-		{ "id": "ledge", "needs": ["Footbridge"], "text": "Buy the footbridge and see what's across", "done": "milestone:LedgeOpened" },
+ 		{ "id": "sunday", "text": "Keep the village fed", "done": "order:fete" }
+ 	],
+ 	"lines": {
+diff -ruN menu/Source/DNI/Player/DNIHUD.h cave/Source/DNI/Player/DNIHUD.h
+--- menu/Source/DNI/Player/DNIHUD.h	2026-12-14 23:44:13.376314900 +0000
++++ cave/Source/DNI/Player/DNIHUD.h	2026-12-14 23:44:12.869835400 +0000
+@@ -16,7 +16,7 @@
+ {
+ 	/** 0..1, or negative for no gauge. Water left in the can, for example. */
+ 	float Gauge = -1.f;
+-	/** Short state under the item name, e.g. "Empty. Fill at the drip pool". */
++	/** Short state under the item name, e.g. "Empty. Fill at the river". */
+ 	FText Note;
+ 	bool bWarn = false;
+ };
+diff -ruN menu/Source/DNI/Story/DNIUIStyle.cpp cave/Source/DNI/Story/DNIUIStyle.cpp
+--- menu/Source/DNI/Story/DNIUIStyle.cpp	2026-12-14 23:44:12.991245000 +0000
++++ cave/Source/DNI/Story/DNIUIStyle.cpp	2026-12-14 23:44:12.756415100 +0000
+@@ -248,7 +248,6 @@
+ 		if (Milestone == DNIMilestones::FirstHarvest) return LOCTEXT("AfterHarvest", "After your first harvest");
+ 		if (Milestone == DNIMilestones::FirstOrderDone) return LOCTEXT("AfterOrder", "After the first village order");
+ 		if (Milestone == DNIMilestones::FirstAutoDelivery) return LOCTEXT("AfterAuto", "Once a belt delivers to the lift");
+-		if (Milestone == DNIMilestones::LedgeOpened) return LOCTEXT("AfterLedge", "Once the far ledge is open");
+ 		return LOCTEXT("Later", "Not yet");
+ 	}
+ }

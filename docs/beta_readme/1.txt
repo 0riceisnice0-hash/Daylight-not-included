@@ -1,0 +1,56 @@
+DAYLIGHT NOT INCLUDED - BETA 1
+
+Start: double-click DaylightNotIncluded.exe.
+
+CONTROLS
+W A S D         move (one speed, a jog)
+Mouse           look
+Space           jump
+1 to 8, wheel   choose what you hold
+Left mouse      use it (plant, pour, place)
+Right mouse     hold to aim a mirror slowly
+E               pick, take hold of a mirror, fill the can, open the lift's shop
+F               pick up something you placed
+R               turn something before placing it
+Z               undo the last thing you placed
+Tab             bag
+Esc             close, or pause and settings
+
+HOW IT GOES
+Plant the seeds in the bed and give each a click of water. Stand in the shaft of sunlight with the hand mirror and
+point it at the plants. They need light and water at the same time; with both, a tomato plant is ripe in about
+15 seconds. Markers over the plants say what each needs, and can be seen from across the cave. Pick the tomatoes, sell them at the lift, and buy the
+mounted mirror, which keeps shining where you leave it.
+
+SAVING
+The game saves by itself every two minutes and whenever you leave: by the menu, by quitting, or by closing the
+window. Saves are kept inside this folder, so deleting the folder deletes the farm. Farms from the Early Beta
+copy are not carried over.
+
+NEW IN THIS BETA (since the first demo)
+- A large sculpted cavern in place of the small cave.
+- A hand mirror that aims wherever you look, and a can: plants now need water as well as light.
+- Money, a produce lift that buys tomatoes and sells seeds and the mounted mirror, and orders from the village.
+- A main menu, up to five farms, saving and loading.
+- The farmer: choose how they look at the start, and see your own arms and hands holding the tools.
+- One movement speed, faster growing, markers you can read from far away, a visible sun with glare when you look
+  into it (Settings: Sun glare), and the notice board's letters no longer stall the game.
+- Closing the window no longer loses what was in your bag.
+
+NOT IN YET
+- The farmer's jog animation and the mirror body: they come in a later beta.
+- Most sound: no music, footsteps, watering or picking sounds.
+- Conveyors, hopper, collection crate, solar panel, beam splitter, foundations and the footbridge. The barrier by
+  the gap stays shut, so the far side of the cavern can only be looked at.
+
+KNOWN PROBLEMS
+- The drip pool's water has a jagged edge on one side.
+- On this kind of PC (RTX 4060 Ti, 4K screen) the game picks High at 67% resolution: about 66 frames a second, but
+  with short stutters. If it stutters for you, choose Medium in Settings (measured about 110 a second, smooth).
+- In first person, the hand floats above the can's handle while pouring.
+- In the character screen the farmer looks washed out and the top of his hat is cut off (the colours are right in
+  the cave).
+
+NOT TESTED
+- By a person: so far only a scripted player, using the real keys and mouse, has played it. How aiming feels is for you to judge.
+- Sound, jumping, gamepads and other computers than the one it was made on.

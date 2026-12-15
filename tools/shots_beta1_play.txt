@@ -1,0 +1,61 @@
+# Role 2 and role 1: tools in hand, beam near and far, planting, pouring, mount.
+stand 319 -401 0   1000 -250 60
+press One
+release One
+wait 2
+shot play_hand_mirror_at_bed
+stand 319 -401 0   700 -700 0
+wait 1
+shot play_beam_5m
+stand 319 -401 0   2400 400 300
+wait 1
+shot play_beam_20m
+stand 880 -250 0   1000 -250 45
+press Three
+release Three
+wait 1
+shot play_seeds_in_hand
+press LeftMouseButton
+release LeftMouseButton
+wait 1
+stand 880 -305 0   1000 -305 45
+press LeftMouseButton
+release LeftMouseButton
+wait 1
+press Two
+release Two
+wait 1
+press LeftMouseButton
+wait 1
+shot play_pouring
+release LeftMouseButton
+wait 2
+stand 860 -340 0   1000 -270 50
+shot play_bed_wet_and_dry
+
+# Role 1: sun, glare and beams (Beta 1)
+stand 300 -300 0   1400 -1300 2600
+wait 2
+shot sun_from_the_pool_looking_up
+stand 330 -330 0   1400 -1300 2600
+wait 0.3
+shot glare_eye_in_the_shaft
+stand 330 -330 0   1000 -250 60
+wait 1.5
+shot glare_1_5_s_after_looking_away
+exec dni.SunGlare 0
+stand 330 -330 0   1400 -1300 2600
+wait 1
+shot glare_off_eye_in_the_shaft
+exec dni.SunGlare 70
+stand 319 -401 0   -650 -380 40
+press One
+release One
+wait 2
+shot hand_beam_10m
+stand 1500 1150 320   300 -300 0
+wait 2
+shot lookout
+stand -900 250 0   1000 -250 40
+wait 2
+shot markers_from_19m

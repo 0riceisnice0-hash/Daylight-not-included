@@ -1,0 +1,12 @@
+"C:/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Testing/DNIPlaytestSubsystem.cpp"
+@"C:/Users/zacpl/Desktop/Daylight Not Included/Intermediate/Build/Win64/x64/UnrealEditor/Development/DNI/DNI.Shared.rsp"
+/FI"C:/Users/zacpl/Desktop/Daylight Not Included/Intermediate/Build/Win64/x64/DaylightNotIncludedEditor/Development/UnrealEd/SharedPCH.UnrealEd.Project.ValApi.ValExpApi.Cpp20.h"
+/FI"C:/Users/zacpl/Desktop/Daylight Not Included/Intermediate/Build/Win64/x64/UnrealEditor/Development/DNI/Definitions.DNI.h"
+/Yu"C:/Users/zacpl/Desktop/Daylight Not Included/Intermediate/Build/Win64/x64/DaylightNotIncludedEditor/Development/UnrealEd/SharedPCH.UnrealEd.Project.ValApi.ValExpApi.Cpp20.h"
+/Fp"C:/Users/zacpl/Desktop/Daylight Not Included/Intermediate/Build/Win64/x64/DaylightNotIncludedEditor/Development/UnrealEd/SharedPCH.UnrealEd.Project.ValApi.ValExpApi.Cpp20.h.pch"
+/nologo
+/TP
+/GR-
+/std:c++20
+/wd5054
+/Zs

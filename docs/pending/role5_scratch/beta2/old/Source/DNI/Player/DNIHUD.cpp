@@ -1,0 +1,479 @@
+#include "Player/DNIHUD.h"
+
+#include "CanvasItem.h"
+#include "Core/DNIGame.h"
+#include "Core/DNITypes.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+#include "Engine/GameInstance.h"
+#include "Engine/GameViewportClient.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "Factory/DNIProduceLift.h"
+#include "Framework/Application/SlateApplication.h"
+#include "GameFramework/PlayerController.h"
+#include "GlobalRenderResources.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Save/DNISaveSubsystem.h"
+#include "Settings/DNIGameUserSettings.h"
+#include "Settings/DNISettingsSubsystem.h"
+#include "Settings/SDNISettingsMenu.h"
+#include "Story/DNIFarmer.h"
+#include "Story/DNIMenuStage.h"
+#include "Story/DNIStorySubsystem.h"
+#include "Story/DNIUIStyle.h"
+#include "Story/SDNIHudLayer.h"
+#include "Story/SDNIScreens.h"
+
+#define LOCTEXT_NAMESPACE "DNIHUD"
+
+namespace
+{
+	constexpr int32 LayerZ = 1;
+	constexpr int32 ScreenZ = 20;
+	constexpr int32 SettingsZ = 60;
+
+	void DrawDot(UCanvas& Canvas, float Size, const FLinearColor& Colour)
+	{
+		const FVector2D Min(FMath::RoundToFloat(Canvas.ClipX * 0.5f - Size * 0.5f), FMath::RoundToFloat(Canvas.ClipY * 0.5f - Size * 0.5f));
+		FCanvasTileItem Tile(Min, GWhiteTexture, FVector2D(Size, Size), Colour);
+		Tile.BlendMode = SE_BLEND_Translucent;
+		Canvas.DrawItem(Tile);
+	}
+
+	// For screenshots: DNI.Screen menu|customise|bag|shop|board|note|settings|none
+	FAutoConsoleCommandWithWorldAndArgs ScreenCommand(TEXT("DNI.Screen"), TEXT("Open a screen by name: menu, customise, bag, shop, board, settings, none"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			ADNIHUD* HUD = ADNIHUD::Get(World);
+			if (!HUD || Args.Num() == 0)
+			{
+				return;
+			}
+			const FString& Name = Args[0];
+			const bool bPlayScreen = Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
+			if (bPlayScreen && HUD->IsInMainMenu())
+			{
+				HUD->BeginPlaying();	// these belong to play, so leave the menu first
+			}
+			if (Name == TEXT("menu")) { HUD->OpenMainMenu(); }
+			else if (Name == TEXT("customise")) { HUD->OpenCustomise(INDEX_NONE); }
+			else if (Name == TEXT("bag")) { HUD->CloseScreen(); HUD->ToggleBag(); }
+			else if (Name == TEXT("shop")) { HUD->OpenShop(ADNIProduceLift::Get(World)); }
+			else if (Name == TEXT("board")) { HUD->OpenBoard(); }
+			else if (Name == TEXT("note") && Args.Num() > 1) { HUD->OpenNote(FName(*Args[1])); }
+			else if (Name == TEXT("settings") && HUD->IsInMainMenu()) { HUD->OpenSettings(); }
+			else if (Name == TEXT("settings"))
+			{
+				HUD->CloseScreen();
+				UGameInstance* Game = World->GetGameInstance();
+				UDNISettingsSubsystem* Pause = Game ? Game->GetSubsystem<UDNISettingsSubsystem>() : nullptr;
+				if (Pause && !Pause->IsMenuOpen())
+				{
+					Pause->ToggleMenu(World->GetFirstPlayerController());
+				}
+			}
+			else { HUD->CloseScreen(); }
+		}));
+}
+
+ADNIHUD* ADNIHUD::Get(const UObject* Context)
+{
+	const UWorld* World = Context ? Context->GetWorld() : nullptr;
+	const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+	return PC ? Cast<ADNIHUD>(PC->GetHUD()) : nullptr;
+}
+
+void ADNIHUD::BeginPlay()
+{
+	Super::BeginPlay();
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (!Viewport)
+	{
+		return;
+	}
+	Layer = SNew(SDNIHudLayer).HUD(this);
+	Viewport->AddViewportWidgetContent(Layer.ToSharedRef(), LayerZ);
+
+	if (UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this))
+	{
+		StartedHandle = Save->OnGameStarted.AddUObject(this, &ADNIHUD::BeginPlaying);
+		SavedHandle = Save->OnGameSaved.AddWeakLambda(this, [this](bool bWorked, bool bAutosave)
+		{
+			if (!bWorked)
+			{
+				Notify(LOCTEXT("SaveFailed", "The farm could not be saved. Is the disk full?"));
+			}
+			else if (!bAutosave)
+			{
+				Notify(LOCTEXT("Saved", "Farm saved"));
+			}
+		});
+	}
+	if (UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
+	{
+		NoteHandle = Story->OnNoteArrived.AddWeakLambda(this, [this](const FDNIStoryNote& Note)
+		{
+			const FDNIStoryPerson* Who = FDNIStoryData::Get().FindPerson(Note.From);
+			Notify(FText::Format(LOCTEXT("NoteCame", "A note from {0}, on the board by the lift"), Who ? Who->Name : FText::GetEmpty()), TEXT("Note"));
+		});
+		OrderHandle = Story->OnOrderDone.AddWeakLambda(this, [this](const FDNIStoryOrder& Order)
+		{
+			const FDNIStoryPerson* Who = FDNIStoryData::Get().FindPerson(Order.From);
+			Notify(FText::Format(LOCTEXT("OrderDone", "{0}: {1}"), Who ? Who->Name : FText::GetEmpty(), Order.Thanks), Order.Item);
+			Notify(FText::Format(LOCTEXT("OrderPaid", "Order filled. {0} extra"), DNIUI::Money(Order.Money)), TEXT("Coin"));
+		});
+	}
+
+	const TCHAR* CommandLine = FCommandLine::Get();
+	const bool bStraightIn = GetWorld()->URL.HasOption(TEXT("Play")) || FParse::Param(CommandLine, TEXT("DNIPlay"))
+		|| FParse::Param(CommandLine, TEXT("DNIPerf"));
+	if (bStraightIn)
+	{
+		BeginPlaying();
+	}
+	else
+	{
+		bInMainMenu = true;
+		// The controller finishes its own BeginPlay and takes the pawn's view first.
+		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]
+		{
+			if (bInMainMenu && Screen == EDNIScreen::None)
+			{
+				OpenMainMenu();
+			}
+		}));
+	}
+}
+
+void ADNIHUD::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this))
+	{
+		Save->OnGameStarted.Remove(StartedHandle);
+		Save->OnGameSaved.Remove(SavedHandle);
+	}
+	if (UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
+	{
+		Story->OnNoteArrived.Remove(NoteHandle);
+		Story->OnOrderDone.Remove(OrderHandle);
+	}
+	if (UGameViewportClient* Viewport = GetWorld() ? GetWorld()->GetGameViewport() : nullptr)
+	{
+		for (const TSharedPtr<SWidget>& Widget : { TSharedPtr<SWidget>(Layer), ScreenWidget, TSharedPtr<SWidget>(SettingsWidget) })
+		{
+			if (Widget)
+			{
+				Viewport->RemoveViewportWidgetContent(Widget.ToSharedRef());
+			}
+		}
+	}
+	Layer.Reset();
+	ScreenWidget.Reset();
+	SettingsWidget.Reset();
+	Super::EndPlay(Reason);
+}
+
+bool ADNIHUD::ShowsPlayLayer() const
+{
+	const UGameInstance* Game = GetGameInstance();
+	const UDNISettingsSubsystem* Settings = Game ? Game->GetSubsystem<UDNISettingsSubsystem>() : nullptr;
+	return bPlaying && !bInMainMenu && Screen == EDNIScreen::None && !(Settings && Settings->IsMenuOpen());
+}
+
+// ---------------------------------------------------------------- screens
+
+void ADNIHUD::Show(EDNIScreen NewScreen, TSharedRef<SWidget> Widget)
+{
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	APlayerController* PC = GetOwningPlayerController();
+	if (!Viewport || !PC)
+	{
+		return;
+	}
+	// The old screen may be the caller; keep it until this returns.
+	const TSharedPtr<SWidget> Old = ScreenWidget;
+	if (Old)
+	{
+		Viewport->RemoveViewportWidgetContent(Old.ToSharedRef());
+	}
+	Screen = NewScreen;
+	ScreenWidget = Widget;
+	Viewport->AddViewportWidgetContent(Widget, ScreenZ);
+
+	// The viewport drops its mouse capture and flushes held keys, so nobody walks on behind the screen.
+	FInputModeUIOnly Mode;
+	Mode.SetWidgetToFocus(Widget);
+	Mode.SetLockMouseToViewportBehavior(EMouseLockMode::LockInFullscreen);
+	PC->SetInputMode(Mode);
+	PC->SetShowMouseCursor(true);
+}
+
+void ADNIHUD::CloseScreen()
+{
+	if (bInMainMenu || Screen == EDNIScreen::None)
+	{
+		return;
+	}
+	HideScreen();
+	if (APlayerController* PC = GetOwningPlayerController())
+	{
+		PC->SetShowMouseCursor(false);
+		PC->SetInputMode(FInputModeGameOnly());
+	}
+}
+
+void ADNIHUD::HideScreen()
+{
+	const TSharedPtr<SWidget> Old = MoveTemp(ScreenWidget);
+	ScreenWidget.Reset();
+	Screen = EDNIScreen::None;
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	if (Old && Viewport)
+	{
+		Viewport->RemoveViewportWidgetContent(Old.ToSharedRef());
+	}
+}
+
+void ADNIHUD::ToggleBag()
+{
+	if (bInMainMenu)
+	{
+		return;
+	}
+	if (Screen == EDNIScreen::Bag)
+	{
+		CloseScreen();
+		return;
+	}
+	Show(EDNIScreen::Bag, SNew(SDNIBag).HUD(this));
+}
+
+void ADNIHUD::OpenShop(AActor* Lift)
+{
+	ADNIProduceLift* Machine = Cast<ADNIProduceLift>(Lift);
+	if (!bInMainMenu && Machine)
+	{
+		Show(EDNIScreen::Shop, SNew(SDNIShop).HUD(this).Lift(Machine));
+	}
+}
+
+void ADNIHUD::OpenBoard() { OpenNote(NAME_None); }
+
+void ADNIHUD::OpenNote(FName Note)
+{
+	if (!bInMainMenu)
+	{
+		Show(Note.IsNone() ? EDNIScreen::Board : EDNIScreen::Note, SNew(SDNILetters).HUD(this).Note(Note));
+	}
+}
+
+// ---------------------------------------------------------------- menu
+
+ADNIMenuStage* ADNIHUD::GetStage()
+{
+	if (!Stage)
+	{
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Params.ObjectFlags |= RF_Transient;
+		Stage = GetWorld()->SpawnActor<ADNIMenuStage>(FVector::ZeroVector, FRotator::ZeroRotator, Params);
+	}
+	return Stage;
+}
+
+void ADNIHUD::OpenMainMenu()
+{
+	APlayerController* PC = GetOwningPlayerController();
+	if (!PC || !GetStage())
+	{
+		return;
+	}
+	bInMainMenu = true;
+	Stage->ShowCavern(PC);
+	Show(EDNIScreen::MainMenu, SNew(SDNIMainMenu).HUD(this));
+}
+
+void ADNIHUD::OpenCustomise(int32 Slot)
+{
+	APlayerController* PC = GetOwningPlayerController();
+	const UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this);
+	if (!PC || !Story || !GetStage())
+	{
+		return;
+	}
+	if (!DNIPuppet::HasFarmer())
+	{
+		// Nobody to dress yet.
+		BeginFarm(Slot);
+		return;
+	}
+	bInMainMenu = true;
+	Stage->ShowFarmer(PC);
+	Show(EDNIScreen::Customise, SNew(SDNICustomise)
+		.HUD(this)
+		.Look(Story->GetAppearance())
+		.OnBack(FSimpleDelegate::CreateUObject(this, &ADNIHUD::OpenMainMenu))
+		.OnDone(FSimpleDelegate::CreateUObject(this, &ADNIHUD::StartNewGame, Slot)));
+}
+
+void ADNIHUD::PreviewLook(const FDNIAppearance& Look, EDNILook Changed, bool bReact)
+{
+	if (Stage && Stage->GetFarmer())
+	{
+		Stage->GetFarmer()->SetAppearance(Look);
+		if (bReact)
+		{
+			Stage->GetFarmer()->React(Changed);
+		}
+	}
+}
+
+void ADNIHUD::TurnPreview(float Degrees)
+{
+	if (Stage)
+	{
+		Stage->TurnFarmer(Degrees);
+	}
+}
+
+void ADNIHUD::StartNewGame(int32 Slot)
+{
+	if (Screen != EDNIScreen::Customise || !ScreenWidget)
+	{
+		return;
+	}
+	if (UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
+	{
+		Story->SetAppearance(StaticCastSharedPtr<SDNICustomise>(ScreenWidget)->GetLook());
+	}
+	BeginFarm(Slot);
+}
+
+void ADNIHUD::BeginFarm(int32 Slot)
+{
+	UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this);
+	if (!Save || !Save->NewGame(Slot))
+	{
+		// No slot means a screenshot run; play anyway, unsaved.
+		BeginPlaying();
+	}
+}
+
+void ADNIHUD::ContinueGame()
+{
+	const UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this);
+	LoadFarm(Save ? Save->GetLatestSlot() : INDEX_NONE);
+}
+
+void ADNIHUD::LoadFarm(int32 Slot)
+{
+	UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this);
+	if (!Save || !Save->LoadGame(Slot))
+	{
+		// The list is rebuilt, so a file that went bad shows as such.
+		OpenMainMenu();
+	}
+}
+
+void ADNIHUD::BeginPlaying()
+{
+	if (bPlaying && !bInMainMenu)
+	{
+		return;
+	}
+	const bool bFirst = !bPlaying;
+	bPlaying = true;
+	bInMainMenu = false;
+	HideScreen();
+	APlayerController* PC = GetOwningPlayerController();
+	if (PC)
+	{
+		if (PC->GetPawn())
+		{
+			PC->SetViewTarget(PC->GetPawn());
+		}
+		PC->SetShowMouseCursor(false);
+		PC->SetInputMode(FInputModeGameOnly());
+	}
+	if (Stage)
+	{
+		Stage->Destroy();
+		Stage = nullptr;
+	}
+	if (!bFirst)
+	{
+		return;
+	}
+	if (UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
+	{
+		Story->SetRunning(true);
+	}
+	if (ADNIProduceLift* Lift = ADNIProduceLift::Get(this))
+	{
+		Lift->OnCharity.AddWeakLambda(this, [this]
+		{
+			const FText* Line = FDNIStoryData::Get().Lines.Find(TEXT("charity"));
+			Notify(Line ? *Line : FText::GetEmpty(), DNIItems::TomatoSeed);
+		});
+		Lift->OnArrived.AddWeakLambda(this, [this] { Notify(LOCTEXT("Arrived", "Your goods are in the lift"), TEXT("Lift")); });
+	}
+}
+
+void ADNIHUD::OpenSettings()
+{
+	// Behind the main menu there is no game to pause, so the panel is shown here rather than by the settings subsystem.
+	UGameViewportClient* Viewport = GetWorld()->GetGameViewport();
+	UDNIGameUserSettings* Settings = UDNIGameUserSettings::Get();
+	if (!bInMainMenu || SettingsWidget || !Viewport || !Settings)
+	{
+		return;
+	}
+	SettingsWidget = SNew(SDNISettingsMenu)
+		.Settings(Settings)
+		.bFromMainMenu(true)
+		.OnResume(FSimpleDelegate::CreateUObject(this, &ADNIHUD::CloseSettings));
+	Viewport->AddViewportWidgetContent(SettingsWidget.ToSharedRef(), SettingsZ);
+	FSlateApplication::Get().SetKeyboardFocus(SettingsWidget);
+}
+
+void ADNIHUD::CloseSettings()
+{
+	const TSharedPtr<SDNISettingsMenu> Old = MoveTemp(SettingsWidget);
+	SettingsWidget.Reset();
+	if (Old)
+	{
+		Old->FlushPendingVideoMode();
+		if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+		{
+			Viewport->RemoveViewportWidgetContent(Old.ToSharedRef());
+		}
+	}
+}
+
+// ---------------------------------------------------------------- play
+
+void ADNIHUD::Notify(const FText& Text, FName Icon)
+{
+	if (Layer && !Text.IsEmpty())
+	{
+		Layer->Notify(Text, Icon);
+	}
+}
+
+void ADNIHUD::DrawHUD()
+{
+	Super::DrawHUD();
+	if (Canvas && bCrosshair && ShowsPlayLayer())
+	{
+		// A light dot with a dark rim shows on sunlit soil and on black rock.
+		const float Scale = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);
+		const float Size = FMath::RoundToFloat((bCrosshairHot ? 7.f : 4.f) * Scale);
+		DrawDot(*Canvas, Size + 2.f * FMath::Max(1.f, FMath::RoundToFloat(Scale)), FLinearColor(0.01f, 0.01f, 0.01f, 0.55f));
+		DrawDot(*Canvas, Size, FLinearColor(1.f, 0.93f, 0.80f, bCrosshairHot ? 1.f : 0.8f));
+	}
+}
+
+#undef LOCTEXT_NAMESPACE

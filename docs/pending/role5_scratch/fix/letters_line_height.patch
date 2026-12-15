@@ -1,0 +1,12 @@
+--- Source/DNI/Story/SDNIScreens.cpp	2026-12-14 23:15:13.309372000 +0000
++++ C:/Users/zacpl/AppData/Local/Temp/claude/s/575876036419/scratchpad/fix/SDNIScreens.cpp	2026-12-14 23:23:34.346243300 +0000
+@@ -1007,7 +1007,8 @@
+ 		]
+ 		+ SVerticalBox::Slot().AutoHeight()
+ 		[
+-			SNew(STextBlock).Text(Order ? Order->Body : Note->Body).AutoWrapText(true).LineHeightPercentage(1.12f)
++			// Keep this a multiple of 1/8: Slate asserts that line offsets add up exactly, and 1.12 does not in floats.
++			SNew(STextBlock).Text(Order ? Order->Body : Note->Body).AutoWrapText(true).LineHeightPercentage(1.125f)
+ 			.Font(Hand(Lettering, 21.f)).ColorAndOpacity(Colour)
+ 		];
+ 	if (Order)

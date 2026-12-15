@@ -1,0 +1,1281 @@
+{
+ "assets": [
+  {
+   "name": "SM_Cavern_Backing",
+   "file": "SM_Cavern_Backing.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "none",
+   "tris": 26000,
+   "bounds_min": [
+    -1970.8,
+    -6320.1,
+    -1592.8
+   ],
+   "bounds_max": [
+    10533.8,
+    6349.7,
+    3668.6
+   ],
+   "note": "Light blocker behind the skin, never seen. Cast shadows, keep out of Lumen and distance fields.",
+   "nanite": false,
+   "two_sided_shadow": true
+  },
+  {
+   "name": "SM_Cavern_DripPool",
+   "file": "SM_Cavern_DripPool.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Water"
+   ],
+   "collision": "none",
+   "tris": 48,
+   "bounds_min": [
+    -381.5,
+    938.0,
+    -19.0
+   ],
+   "bounds_max": [
+    -118.5,
+    1162.0,
+    -19.0
+   ],
+   "note": "Pool water",
+   "nanite": false,
+   "cast_shadow": false
+  },
+  {
+   "name": "SM_Cavern_GlowWorms",
+   "file": "SM_Cavern_GlowWorms.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Glow"
+   ],
+   "collision": "none",
+   "tris": 2720,
+   "bounds_min": [
+    2283.9,
+    -3916.8,
+    468.1
+   ],
+   "bounds_max": [
+    9036.8,
+    5742.5,
+    2610.3
+   ],
+   "note": "Emissive. No shadows.",
+   "nanite": false,
+   "cast_shadow": false
+  },
+  {
+   "name": "SM_Cavern_Hall_01",
+   "file": "SM_Cavern_Hall_01.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 17603,
+   "bounds_min": [
+    -1569.6,
+    -2009.3,
+    -930.7
+   ],
+   "bounds_max": [
+    307.9,
+    -42.5,
+    1307.8
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_02",
+   "file": "SM_Cavern_Hall_02.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 15575,
+   "bounds_min": [
+    -1483.8,
+    -57.7,
+    887.1
+   ],
+   "bounds_max": [
+    307.3,
+    1606.5,
+    1306.8
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_10",
+   "file": "SM_Cavern_Hall_10.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 4649,
+   "bounds_min": [
+    1798.1,
+    -5155.3,
+    -617.0
+   ],
+   "bounds_max": [
+    2808.5,
+    -3112.2,
+    1440.8
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_11",
+   "file": "SM_Cavern_Hall_11.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 47545,
+   "bounds_min": [
+    291.5,
+    -3133.2,
+    -1181.9
+   ],
+   "bounds_max": [
+    2808.8,
+    -42.6,
+    1307.2
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_12",
+   "file": "SM_Cavern_Hall_12.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 55888,
+   "bounds_min": [
+    295.6,
+    -57.6,
+    -1235.8
+   ],
+   "bounds_max": [
+    2808.4,
+    3034.2,
+    1307.7
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_13",
+   "file": "SM_Cavern_Hall_13.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 17517,
+   "bounds_min": [
+    1472.3,
+    3016.0,
+    -820.5
+   ],
+   "bounds_max": [
+    2806.7,
+    4466.3,
+    1307.6
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_20",
+   "file": "SM_Cavern_Hall_20.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 44883,
+   "bounds_min": [
+    2791.2,
+    -5937.6,
+    -961.7
+   ],
+   "bounds_max": [
+    5314.6,
+    -3113.1,
+    1307.1
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_21",
+   "file": "SM_Cavern_Hall_21.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 66650,
+   "bounds_min": [
+    2788.6,
+    -3132.2,
+    -1202.1
+   ],
+   "bounds_max": [
+    5315.0,
+    -41.6,
+    1308.0
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_22",
+   "file": "SM_Cavern_Hall_22.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 64597,
+   "bounds_min": [
+    2790.4,
+    -58.6,
+    -1150.2
+   ],
+   "bounds_max": [
+    5314.6,
+    3029.0,
+    1307.5
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_23",
+   "file": "SM_Cavern_Hall_23.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 31165,
+   "bounds_min": [
+    2790.3,
+    3021.6,
+    -4.5
+   ],
+   "bounds_max": [
+    5313.2,
+    5954.5,
+    1307.9
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_30",
+   "file": "SM_Cavern_Hall_30.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 27375,
+   "bounds_min": [
+    5290.3,
+    -4167.5,
+    -1003.1
+   ],
+   "bounds_max": [
+    7807.1,
+    -3113.5,
+    1307.7
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_31",
+   "file": "SM_Cavern_Hall_31.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 60133,
+   "bounds_min": [
+    5288.9,
+    -3133.0,
+    -1109.7
+   ],
+   "bounds_max": [
+    7807.2,
+    -51.0,
+    1307.5
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_32",
+   "file": "SM_Cavern_Hall_32.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 65507,
+   "bounds_min": [
+    5289.3,
+    -51.0,
+    -1081.0
+   ],
+   "bounds_max": [
+    7807.9,
+    3032.7,
+    1307.7
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_33",
+   "file": "SM_Cavern_Hall_33.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 32120,
+   "bounds_min": [
+    5289.7,
+    3014.9,
+    -992.4
+   ],
+   "bounds_max": [
+    7808.4,
+    5699.1,
+    1307.9
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_40",
+   "file": "SM_Cavern_Hall_40.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 16963,
+   "bounds_min": [
+    7791.9,
+    -4200.0,
+    -430.6
+   ],
+   "bounds_max": [
+    10042.2,
+    -3113.5,
+    1270.3
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_41",
+   "file": "SM_Cavern_Hall_41.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 45861,
+   "bounds_min": [
+    7791.8,
+    -3132.9,
+    -959.9
+   ],
+   "bounds_max": [
+    10144.0,
+    -43.0,
+    1307.4
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_42",
+   "file": "SM_Cavern_Hall_42.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 43576,
+   "bounds_min": [
+    7791.6,
+    -57.7,
+    -950.0
+   ],
+   "bounds_max": [
+    10042.5,
+    3031.2,
+    1308.5
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Hall_43",
+   "file": "SM_Cavern_Hall_43.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 6758,
+   "bounds_min": [
+    7792.7,
+    3020.8,
+    778.8
+   ],
+   "bounds_max": [
+    9989.9,
+    3960.9,
+    1307.3
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Lake",
+   "file": "SM_Cavern_Lake.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Water"
+   ],
+   "collision": "none",
+   "tris": 1668,
+   "bounds_min": [
+    461.8,
+    -2862.9,
+    -1060.0
+   ],
+   "bounds_max": [
+    7257.3,
+    2512.4,
+    -1060.0
+   ],
+   "note": "Lake far below",
+   "nanite": false,
+   "cast_shadow": false
+  },
+  {
+   "name": "SM_Cavern_Near_00",
+   "file": "SM_Cavern_Near_00.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 51856,
+   "bounds_min": [
+    -1607.0,
+    -1666.0,
+    -8.2
+   ],
+   "bounds_max": [
+    -765.0,
+    -622.6,
+    903.8
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_01",
+   "file": "SM_Cavern_Near_01.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 52771,
+   "bounds_min": [
+    -1581.9,
+    -635.9,
+    -12.3
+   ],
+   "bounds_max": [
+    -769.9,
+    644.8,
+    904.3
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_02",
+   "file": "SM_Cavern_Near_02.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 51628,
+   "bounds_min": [
+    -1583.3,
+    634.4,
+    -9.0
+   ],
+   "bounds_max": [
+    -762.4,
+    1667.1,
+    906.1
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_10",
+   "file": "SM_Cavern_Near_10.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 56751,
+   "bounds_min": [
+    -777.7,
+    -1907.7,
+    -265.7
+   ],
+   "bounds_max": [
+    269.5,
+    -628.4,
+    912.2
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_11",
+   "file": "SM_Cavern_Near_11.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 29459,
+   "bounds_min": [
+    -770.1,
+    -628.6,
+    -14.9
+   ],
+   "bounds_max": [
+    262.6,
+    642.1,
+    -1.1
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_12",
+   "file": "SM_Cavern_Near_12.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 48042,
+   "bounds_min": [
+    -776.0,
+    636.4,
+    -43.5
+   ],
+   "bounds_max": [
+    264.6,
+    1667.1,
+    904.1
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_20",
+   "file": "SM_Cavern_Near_20.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 40242,
+   "bounds_min": [
+    252.0,
+    -1905.9,
+    -267.7
+   ],
+   "bounds_max": [
+    1292.8,
+    -628.4,
+    901.0
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_21",
+   "file": "SM_Cavern_Near_21.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 28630,
+   "bounds_min": [
+    256.9,
+    -628.5,
+    -13.9
+   ],
+   "bounds_max": [
+    1292.6,
+    642.1,
+    -0.1
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_22",
+   "file": "SM_Cavern_Near_22.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 63229,
+   "bounds_min": [
+    252.7,
+    636.5,
+    -266.3
+   ],
+   "bounds_max": [
+    1294.8,
+    1908.7,
+    903.3
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_30",
+   "file": "SM_Cavern_Near_30.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 23656,
+   "bounds_min": [
+    1286.3,
+    -1688.6,
+    -267.0
+   ],
+   "bounds_max": [
+    1860.1,
+    -622.1,
+    119.3
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_31",
+   "file": "SM_Cavern_Near_31.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 30464,
+   "bounds_min": [
+    1287.0,
+    -635.6,
+    -271.2
+   ],
+   "bounds_max": [
+    2040.4,
+    643.2,
+    73.2
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Near_32",
+   "file": "SM_Cavern_Near_32.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 47830,
+   "bounds_min": [
+    1285.0,
+    636.2,
+    -269.8
+   ],
+   "bounds_max": [
+    1974.9,
+    1907.4,
+    347.4
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 100
+  },
+  {
+   "name": "SM_Cavern_Outside",
+   "file": "SM_Cavern_Outside.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Rock",
+    "M_Grass",
+    "M_Village"
+   ],
+   "collision": "none",
+   "tris": 1440,
+   "bounds_min": [
+    1934.7,
+    -6941.1,
+    3910.5
+   ],
+   "bounds_max": [
+    7284.7,
+    -945.5,
+    7020.4
+   ],
+   "note": "Lighting channel 1 only",
+   "lighting_channels": [
+    1
+   ],
+   "cast_shadow": false,
+   "nanite": false
+  },
+  {
+   "name": "SM_Cavern_Roof_01",
+   "file": "SM_Cavern_Roof_01.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 5568,
+   "bounds_min": [
+    -762.1,
+    -1784.9,
+    1291.3
+   ],
+   "bounds_max": [
+    307.4,
+    -42.6,
+    1888.4
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_02",
+   "file": "SM_Cavern_Roof_02.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 5371,
+   "bounds_min": [
+    -733.5,
+    -56.0,
+    1292.3
+   ],
+   "bounds_max": [
+    307.4,
+    1582.6,
+    1831.7
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_11",
+   "file": "SM_Cavern_Roof_11.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 25021,
+   "bounds_min": [
+    291.4,
+    -3133.1,
+    1290.2
+   ],
+   "bounds_max": [
+    2807.3,
+    -41.9,
+    3161.2
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_12",
+   "file": "SM_Cavern_Roof_12.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 22220,
+   "bounds_min": [
+    291.6,
+    -57.5,
+    1291.6
+   ],
+   "bounds_max": [
+    2807.8,
+    3032.7,
+    2695.7
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_13",
+   "file": "SM_Cavern_Roof_13.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 3199,
+   "bounds_min": [
+    1809.1,
+    3018.3,
+    1291.5
+   ],
+   "bounds_max": [
+    2808.3,
+    4208.8,
+    2076.8
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_20",
+   "file": "SM_Cavern_Roof_20.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 6242,
+   "bounds_min": [
+    2792.9,
+    -3869.8,
+    1292.2
+   ],
+   "bounds_max": [
+    5314.5,
+    -3113.5,
+    2122.8
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_21",
+   "file": "SM_Cavern_Roof_21.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 29760,
+   "bounds_min": [
+    2789.1,
+    -3133.1,
+    1292.1
+   ],
+   "bounds_max": [
+    5314.9,
+    -42.7,
+    2899.0
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_22",
+   "file": "SM_Cavern_Roof_22.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 30032,
+   "bounds_min": [
+    2790.2,
+    -58.1,
+    1291.7
+   ],
+   "bounds_max": [
+    5313.2,
+    3033.4,
+    2919.0
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_23",
+   "file": "SM_Cavern_Roof_23.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 15023,
+   "bounds_min": [
+    2790.3,
+    3018.3,
+    1291.9
+   ],
+   "bounds_max": [
+    5313.4,
+    5603.0,
+    2149.2
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_30",
+   "file": "SM_Cavern_Roof_30.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 4168,
+   "bounds_min": [
+    5290.7,
+    -3792.9,
+    1290.9
+   ],
+   "bounds_max": [
+    7753.4,
+    -3113.3,
+    2016.1
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_31",
+   "file": "SM_Cavern_Roof_31.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 30408,
+   "bounds_min": [
+    5288.9,
+    -3133.0,
+    1292.0
+   ],
+   "bounds_max": [
+    7807.4,
+    -42.6,
+    2804.6
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_32",
+   "file": "SM_Cavern_Roof_32.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 31125,
+   "bounds_min": [
+    5289.5,
+    -57.7,
+    1292.3
+   ],
+   "bounds_max": [
+    7807.6,
+    3033.0,
+    2864.9
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_33",
+   "file": "SM_Cavern_Roof_33.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 6059,
+   "bounds_min": [
+    5289.7,
+    3015.9,
+    1291.2
+   ],
+   "bounds_max": [
+    7807.3,
+    5319.1,
+    2040.2
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_41",
+   "file": "SM_Cavern_Roof_41.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 6065,
+   "bounds_min": [
+    7792.3,
+    -3093.4,
+    1292.3
+   ],
+   "bounds_max": [
+    8519.9,
+    -42.9,
+    1915.9
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_42",
+   "file": "SM_Cavern_Roof_42.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 14631,
+   "bounds_min": [
+    7791.8,
+    -55.9,
+    1291.2
+   ],
+   "bounds_max": [
+    10013.2,
+    3032.7,
+    1969.7
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Roof_43",
+   "file": "SM_Cavern_Roof_43.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 5506,
+   "bounds_min": [
+    7793.2,
+    3016.3,
+    1291.4
+   ],
+   "bounds_max": [
+    9912.1,
+    3935.6,
+    1965.6
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 40
+  },
+  {
+   "name": "SM_Cavern_Rubble_Farm",
+   "file": "SM_Cavern_Rubble_Farm.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 7212,
+   "bounds_min": [
+    -96.2,
+    -1569.2,
+    -23.5
+   ],
+   "bounds_max": [
+    1894.3,
+    1611.2,
+    306.6
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 60
+  },
+  {
+   "name": "SM_Cavern_Rubble_First",
+   "file": "SM_Cavern_Rubble_First.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Cavern"
+   ],
+   "collision": "complex",
+   "tris": 2140,
+   "bounds_min": [
+    3802.8,
+    -181.3,
+    51.2
+   ],
+   "bounds_max": [
+    4264.6,
+    199.4,
+    118.4
+   ],
+   "note": "World origin. Triplanar material; vertex colour R=AO G=dirt B=wet A=edge. Nanite on.",
+   "nanite": true,
+   "fallback_percent": 60
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+// Everything that lights the cave except the beam. One per level, at the world origin.
+#pragma once
+
+#include "Core/DNITypes.h"
+#include "GameFramework/Actor.h"
+#include "HAL/IConsoleManager.h"
+#include "DNILightingRig.generated.h"
+
+class ADNIBeamVisuals;
+class UDirectionalLightComponent;
+class UMaterialInstanceDynamic;
+class UExponentialHeightFogComponent;
+class UPointLightComponent;
+class UPostProcessComponent;
+class USkyAtmosphereComponent;
+class USkyLightComponent;
+class USpotLightComponent;
+
+/** A patch of dim light hanging in the dark. Rock between and in front of them stays black, which is what shows the distance. */
+USTRUCT()
+struct FDNICavePool
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Pool") FVector Location = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Pool") float Radius = 1000.f;
+	UPROPERTY(EditAnywhere, Category = "Pool") float Intensity = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Pool") FLinearColor Colour = FLinearColor(0.30f, 0.50f, 0.85f);
+	/** Casts shadows on higher quality levels. Only worth it where a column or ledge cuts across the pool. */
+	UPROPERTY(EditAnywhere, Category = "Pool") bool bShadow = false;
+};
+
+UCLASS()
+class ADNILightingRig : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ADNILightingRig();
+
+	virtual void Tick(float DeltaTime) override;
+
+	/** Push the properties below into the components. Runs on construction, on play and when a graphics CVar changes. */
+	UFUNCTION(BlueprintCallable, CallInEditor, Category = "Rig") void ApplyRig();
+
+	/** The first one or two sit over the farm, the rest mark out the far side. Change the count only in the defaults: components are made once. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") TArray<FDNICavePool> Pools;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarmFill = 1.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarPools = 2.2f;
+
+	/** Barely-there light over everything, from above and weaker from below, so dark rock keeps its shape. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.34f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.50f, 0.60f, 0.78f);
+
+	/** Soft sky glow falling in through the opening. Gives the rock a lit side and a dark side. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor SkySpillColour = FLinearColor(0.42f, 0.60f, 0.86f);
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float SkySpillIntensity = 3.f;
+
+	/** Sky light with Lumen on (occluded by the cave) and off (not occluded, so lower). */
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float SkyIntensityLumen = 0.1f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float SkyIntensityNoLumen = 0.015f;
+
+	/** Daylight on the outside scenery only (lighting channel 1). */
+	UPROPERTY(EditAnywhere, Category = "Rig|Outside") float OutsideSunIntensity = 3.f;
+	/** Brightens the sliver of sky without burning out the village. The sky light sees it too: lower its intensities to match. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Outside", meta = (ClampMin = 0)) float SkyBrightness = 8.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Outside") FLinearColor OutsideSunColour = FLinearColor(1.f, 0.87f, 0.68f);
+
+	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogDensity = 0.03f;
+	/** Haze lies thicker in the deep. Higher = thins faster with height. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogFalloff = 0.35f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Fog") FLinearColor FogColour = FLinearColor(0.016f, 0.030f, 0.050f);
+
+	/** Exposure limits (EV100). A narrow range: looking away from the beam must not turn night into day. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MinExposureEV = 0.4f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MaxExposureEV = 1.4f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float ExposureCompensation = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float Bloom = 0.35f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float Vignette = 0.28f;
+
+	/** Warm sun on the broken edge of the opening, so the light plainly comes from out there. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Outside", meta = (ClampMin = 0)) float RimSunIntensity = 26.f;
+
+	/** Looking into the sun or a beam: seconds to dazzle and to clear (gone within about 0.3 s of looking away), and how far the eyes get used to it while they stay there. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Glare", meta = (ClampMin = 0.05)) float GlareRise = 0.10f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Glare", meta = (ClampMin = 0.05)) float GlareFall = 0.07f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Glare", meta = (ClampMin = 0, ClampMax = 1)) float GlareGetUsedTo = 0.5f;
+	/** Darkness just after leaving the light, in exposure stops. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Glare", meta = (ClampMin = 0)) float GlareAfterDark = 0.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Glare", meta = (ClampMin = 0)) float GlareBloom = 1.1f;
+
+protected:
+	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+private:
+	void UpdateGlare(float DeltaTime);
+
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USpotLightComponent> RimSun;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlareMaterial;
+	TWeakObjectPtr<const ADNIBeamVisuals> Beams;
+	FVector GlareSource = FVector::UpVector;
+	float Flash = 0.f;
+	float Used = 0.f;
+
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USkyLightComponent> Sky;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USkyAtmosphereComponent> Atmosphere;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UDirectionalLightComponent> OutsideSun;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UExponentialHeightFogComponent> Fog;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UPostProcessComponent> Post;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USpotLightComponent> SkySpill;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TArray<TObjectPtr<UPointLightComponent>> PoolLights;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UDirectionalLightComponent> ShapeAbove;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UDirectionalLightComponent> ShapeBelow;
+
+	FConsoleVariableSinkHandle CVarHandle;
+};

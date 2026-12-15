@@ -1,0 +1,515 @@
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNIArt.h" stage/Source/DNI/Player/DNIArt.h
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNIArt.h"	2026-12-14 21:59:57.775977200 +0000
++++ stage/Source/DNI/Player/DNIArt.h	2026-12-14 23:52:59.430322000 +0000
+@@ -3,6 +3,7 @@
+ 
+ #include "Engine/StaticMesh.h"
+ #include "Materials/MaterialInterface.h"
++#include "Sound/SoundBase.h"
+ 
+ namespace DNIArt
+ {
+@@ -17,6 +18,11 @@
+ 		return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Materials/%s%s.%s"), Folder, Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+ 	}
+ 
++	inline USoundBase* Sound(const TCHAR* Name)
++	{
++		return LoadObject<USoundBase>(nullptr, *FString::Printf(TEXT("/Game/Sounds/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
++	}
++
+ 	inline UStaticMesh* Shape(const TCHAR* Name)
+ 	{
+ 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name));
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNICharacter.cpp" stage/Source/DNI/Player/DNICharacter.cpp
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNICharacter.cpp"	2026-12-14 22:44:06.387496300 +0000
++++ stage/Source/DNI/Player/DNICharacter.cpp	2026-12-14 23:52:59.426317200 +0000
+@@ -64,9 +64,9 @@
+ 	Camera->SetFieldOfView(85.f);
+ 
+ 	UCharacterMovementComponent* Move = GetCharacterMovement();
+-	Move->MaxWalkSpeed = WalkSpeed;
+-	Move->MaxAcceleration = 1400.f;
+-	Move->BrakingDecelerationWalking = 1300.f;
++	Move->MaxWalkSpeed = JogSpeed;
++	Move->MaxAcceleration = 2600.f;
++	Move->BrakingDecelerationWalking = 2200.f;
+ 	Move->GroundFriction = 6.f;
+ 	Move->BrakingFrictionFactor = 1.f;
+ 	Move->MaxStepHeight = 38.f;
+@@ -128,7 +128,7 @@
+ void ADNICharacter::BeginPlay()
+ {
+ 	Super::BeginPlay();
+-	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
++	GetCharacterMovement()->MaxWalkSpeed = JogSpeed;
+ 	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z);
+ 	// The view offset must see this frame's step, not last frame's.
+ 	AddTickPrerequisiteComponent(GetCharacterMovement());
+@@ -175,6 +175,10 @@
+ 	{
+ 		Stream->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.0001)), true);
+ 	}
++	if (!RefillSound)
++	{
++		RefillSound = DNIArt::Sound(TEXT("S_Water_Fill"));
++	}
+ 	GiveStartingKit();
+ }
+ 
+@@ -196,12 +200,6 @@
+ 
+ // ---------------------------------------------------------------- walking
+ 
+-void ADNICharacter::SetRunning(bool bRun)
+-{
+-	bRunning = bRun;
+-	GetCharacterMovement()->MaxWalkSpeed = bHandsBusy ? BusyWalkSpeed : bRunning ? RunSpeed : WalkSpeed;
+-}
+-
+ void ADNICharacter::SetHandsBusy(bool bBusy)
+ {
+ 	bHandsBusy = bBusy;
+@@ -210,7 +208,6 @@
+ 		ReleaseUse();
+ 	}
+ 	Placement->SetAllowed(!bBusy);
+-	SetRunning(bRunning);
+ }
+ 
+ void ADNICharacter::ReturnToTerrace()
+@@ -445,7 +442,7 @@
+ 		FVector At = FMath::Lerp(DNIBody::CanAt, DNIBody::CanAtPouring, static_cast<double>(Tip));
+ 		At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
+ 		// A full can swings a little as you walk.
+-		const double Swing = FMath::Min(GetVelocity().Size2D() / WalkSpeed, 1.5) * FMath::Sin(BobClock * UE_DOUBLE_PI);
++		const double Swing = FMath::Min(GetVelocity().Size2D() / JogSpeed, 1.5) * FMath::Sin(BobClock * UE_DOUBLE_PI);
+ 		At += FVector(0.0, 0.5, 0.0) * Swing;
+ 		CanPivot->SetRelativeLocationAndRotation(At, FRotator(-38.0 * Tip + 2.5 * Swing * (1.0 - Tip), -10.0 * (1.0 - Tip), 0.0));
+ 	}
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNICharacter.h" stage/Source/DNI/Player/DNICharacter.h
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNICharacter.h"	2026-12-14 22:40:04.513533100 +0000
++++ stage/Source/DNI/Player/DNICharacter.h	2026-12-14 23:52:59.424318300 +0000
+@@ -42,13 +42,11 @@
+ 	/** 0 empty .. 1 full. */
+ 	float GetWaterFraction() const { return Water; }
+ 	bool IsPouring() const { return bPouring; }
+-	bool IsRunning() const { return bRunning; }
+ 	/** Light on the raised hand mirror; 1 = the whole shaft. */
+ 	float GetHandMirrorLight() const;
+ 
+ 	// Actions
+-	void SetRunning(bool bRun);
+-	/** Both hands on a piece of equipment: tools go down, steps get shorter. */
++	/** Both hands on a piece of equipment: tools go down. */
+ 	void SetHandsBusy(bool bBusy);
+ 	/** Left mouse. True if it did something at once. */
+ 	bool PressUse();
+@@ -64,11 +62,9 @@
+ 	virtual FName GetSaveId() const override { return TEXT("PlayerTools"); }
+ 	virtual void SaveState(FArchive& Ar) override;
+ 
+-	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float WalkSpeed = 290.f;
+-	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float RunSpeed = 520.f;
+-	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float BusyWalkSpeed = 130.f;
++	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float JogSpeed = 450.f;
+ 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float EyeHeight = 158.f;
+-	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float StrideLength = 78.f;
++	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float StrideLength = 140.f;
+ 	/** Nothing the player may stand on is lower than this, or further out. */
+ 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float LowestFeet = -250.f;
+ 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float FurthestX = 4500.f;
+@@ -125,7 +121,6 @@
+ 	bool bUsing = false;
+ 	bool bPouring = false;
+ 	bool bSteady = false;
+-	bool bRunning = false;
+ 	bool bHandsBusy = false;
+ 
+ 	float SmoothedBodyZ = 0.f;
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNIPlayerController.cpp" stage/Source/DNI/Player/DNIPlayerController.cpp
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNIPlayerController.cpp"	2026-12-14 22:10:57.405842200 +0000
++++ stage/Source/DNI/Player/DNIPlayerController.cpp	2026-12-14 23:52:59.429322400 +0000
+@@ -19,6 +19,7 @@
+ #include "Optics/DNIAimable.h"
+ #include "Optics/DNIHandMirrorComponent.h"
+ #include "Optics/DNIOpticsSubsystem.h"
++#include "Player/DNIArt.h"
+ #include "Player/DNICharacter.h"
+ #include "Player/DNIHUD.h"
+ #include "Settings/DNIGameUserSettings.h"
+@@ -49,6 +50,14 @@
+ void ADNIPlayerController::BeginPlay()
+ {
+ 	Super::BeginPlay();
++	if (!GrabSound)
++	{
++		GrabSound = DNIArt::Sound(TEXT("S_Mirror_Grab"));
++	}
++	if (!ReleaseSound)
++	{
++		ReleaseSound = DNIArt::Sound(TEXT("S_Mirror_Set"));
++	}
+ 	if (PlayerCameraManager)
+ 	{
+ 		PlayerCameraManager->ViewPitchMin = -DNIControl::ViewPitchLimit;
+@@ -140,7 +149,6 @@
+ 	Button(TEXT("IA_Alt"), EKeys::F, &ADNIPlayerController::HandleAlt);
+ 	Button(TEXT("IA_Use"), EKeys::LeftMouseButton, &ADNIPlayerController::HandleUse, &ADNIPlayerController::HandleUseUp);
+ 	Button(TEXT("IA_Fine"), EKeys::RightMouseButton, &ADNIPlayerController::HandleFineOn, &ADNIPlayerController::HandleFineOff);
+-	Button(TEXT("IA_Run"), EKeys::LeftShift, &ADNIPlayerController::HandleRunOn, &ADNIPlayerController::HandleRunOff);
+ 	Button(TEXT("IA_Jump"), EKeys::SpaceBar, &ADNIPlayerController::HandleJump, &ADNIPlayerController::HandleJumpUp);
+ 	Button(TEXT("IA_Rotate"), EKeys::R, &ADNIPlayerController::HandleRotate);
+ 	Button(TEXT("IA_Undo"), EKeys::Z, &ADNIPlayerController::HandleUndo);
+@@ -168,7 +176,6 @@
+ 			Farmer->ReleaseUse();
+ 			bInteractDown = false;
+ 		}
+-		Farmer->SetRunning(bRunKey && !bBlocked);
+ 		Farmer->SetSteady(bFineMouse && !bBlocked);
+ 		Farmer->GetPlacement()->SetAllowed(!bBlocked && !IsAdjusting());
+ 		if (bFineMouse && (IsAdjusting() || Farmer->GetHeldTool() == EDNIHeldTool::HandMirror))
+@@ -248,7 +255,7 @@
+ 		return;
+ 	}
+ 	// Hand right sends the patch right, hand up sends it up or further away.
+-	const double Scale = AimDegreesPerUnit * (bFineMouse || bRunKey ? FineAimScale : 1.f);
++	const double Scale = AimDegreesPerUnit * (bFineMouse ? FineAimScale : 1.f);
+ 	AimGoal.X += Mouse.X * Scale;
+ 	AimGoal.Y = FMath::Clamp(AimGoal.Y + Mouse.Y * Scale, -DNIControl::BeamPitchLimit, DNIControl::BeamPitchLimit);
+ 	AimedDegrees += static_cast<float>(Mouse.Size() * Scale);
+@@ -561,7 +568,7 @@
+ 		SidestepTimeLeft = 0.f;
+ 		return;
+ 	}
+-	Body->AddMovementInput(Right, SidestepSide);
++	Body->AddMovementInput(Right, SidestepSide * 0.35f);
+ }
+ 
+ void ADNIPlayerController::UpdateViewAssist(float DeltaTime)
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNIPlayerController.h" stage/Source/DNI/Player/DNIPlayerController.h
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Player/DNIPlayerController.h"	2026-12-14 22:10:57.296604000 +0000
++++ stage/Source/DNI/Player/DNIPlayerController.h	2026-12-14 23:52:59.427319300 +0000
+@@ -85,8 +85,6 @@
+ 	void HandleUseUp();
+ 	void HandleFineOn() { bFineMouse = true; }
+ 	void HandleFineOff() { bFineMouse = false; }
+-	void HandleRunOn() { bRunKey = true; }
+-	void HandleRunOff() { bRunKey = false; }
+ 	void HandleJump();
+ 	void HandleJumpUp();
+ 	void HandleRotate();
+@@ -122,7 +120,6 @@
+ 	FVector2D AimNow = FVector2D::ZeroVector;
+ 	FVector2D FollowVelocity = FVector2D::ZeroVector;
+ 	bool bFineMouse = false;
+-	bool bRunKey = false;
+ 	bool bInteractDown = false;
+ 	double NextPick = 0.0;
+ 	float SidestepTimeLeft = 0.f;
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Crops/DNICropBed.h" stage/Source/DNI/Crops/DNICropBed.h
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Crops/DNICropBed.h"	2026-12-14 22:06:45.911112100 +0000
++++ stage/Source/DNI/Crops/DNICropBed.h	2026-12-14 23:52:59.434325000 +0000
+@@ -18,6 +18,7 @@
+ 
+ 	ADNICropBed();
+ 
++	int32 GetSpotCount() const { return SpotCount; }
+ 	/** Null before play begins. */
+ 	ADNICropPlant* GetPlant(int32 Spot) const;
+ 
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Crops/DNICropPlant.cpp" stage/Source/DNI/Crops/DNICropPlant.cpp
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Crops/DNICropPlant.cpp"	2026-12-14 22:44:06.403509800 +0000
++++ stage/Source/DNI/Crops/DNICropPlant.cpp	2026-12-14 23:52:59.433324200 +0000
+@@ -1,6 +1,7 @@
+ #include "Crops/DNICropPlant.h"
+ 
+ #include "Camera/PlayerCameraManager.h"
++#include "Crops/DNICropBed.h"
+ #include "Components/BoxComponent.h"
+ #include "Components/DecalComponent.h"
+ #include "Components/InstancedStaticMeshComponent.h"
+@@ -49,8 +50,15 @@
+ 	constexpr float FruitStagger = 0.05f;
+ 
+ 	constexpr float MaxLean = 13.f;
+-	constexpr double MarkerRange = 330.0;
+-	constexpr int32 SparkleCount = 6;
++	/** Markers keep one size on screen: this much of a centimetre per centimetre of distance, about 37 pixels at 1080p. */
++	constexpr double MarkerScale = 0.004;
++	constexpr double MarkerMinScale = 0.55;
++	constexpr double MarkerWidth = 11.0;
++	constexpr double MarkerRange = 7000.0;
++	/** Nearer than this the fruit speaks for itself. */
++	constexpr double RipeMarkerFrom = 350.0;
++	constexpr float CheerTime = 0.35f;
++	constexpr int32 SparkleCount = 9;
+ 
+ 	constexpr float PickPopTime = 0.12f;
+ 	constexpr float PickFlyTime = 0.34f;
+@@ -108,7 +116,8 @@
+ 	SeedHole->SetReceivesDecals(true);
+ 	DropMarker = MakeMesh(TEXT("DropMarker"));
+ 	SunMarker = MakeMesh(TEXT("SunMarker"));
+-	for (UStaticMeshComponent* Marker : { DropMarker.Get(), SunMarker.Get() })
++	RipeMarker = MakeMesh(TEXT("RipeMarker"));
++	for (UStaticMeshComponent* Marker : { DropMarker.Get(), SunMarker.Get(), RipeMarker.Get() })
+ 	{
+ 		Marker->SetupAttachment(SoilRoot);
+ 		Marker->SetCastShadow(false);
+@@ -181,6 +190,19 @@
+ 	Dress(SeedHole, TEXT("SM_SeedHole"), 8.0);
+ 	Dress(DropMarker, TEXT("SM_Marker_Drop"), 6.0);
+ 	Dress(SunMarker, TEXT("SM_Marker_Sun"), 6.0);
++	Dress(RipeMarker, TEXT("SM_Marker_Ripe"), 6.0);
++	const auto Find = [](TObjectPtr<USoundBase>& Sound, const TCHAR* Name)
++	{
++		if (!Sound)
++		{
++			Sound = DNIArt::Sound(Name);
++		}
++	};
++	Find(LightOnSound, TEXT("S_Plant_Wake"));
++	Find(StageUpSound, TEXT("S_Plant_Grow"));
++	Find(RipeSound, TEXT("S_Plant_Ripe"));
++	Find(PickSound, TEXT("S_Plant_Pick"));
++	Find(PlantSound, TEXT("S_Plant_Seed"));
+ 	Sparkles->SetStaticMesh(GreyboxFruit);
+ 	if (UMaterialInterface* Glint = DNIArt::Material(TEXT("M_DNI_Glint"), TEXT("Tools/")))
+ 	{
+@@ -280,6 +302,16 @@
+ 	return FMath::Pow(FMath::Clamp(Intensity / FMath::Max(FullIntensity, UE_KINDA_SMALL_NUMBER), 0.f, 1.f), 0.7f);
+ }
+ 
++bool ADNICropPlant::NeedsWater() const
++{
++	return bPlanted && !IsWet() && GetRipeFruitCount() < Fruits.Num();
++}
++
++bool ADNICropPlant::NeedsLight() const
++{
++	return bPlanted && !IsBeingFed() && GetRipeFruitCount() < Fruits.Num();
++}
++
+ bool ADNICropPlant::IsGrowing() const
+ {
+ 	return bPlanted && IsWet() && IsBeingFed() && GetRipeFruitCount() < Fruits.Num();
+@@ -396,10 +428,16 @@
+ void ADNICropPlant::UpdateGrowth(float DeltaSeconds)
+ {
+ 	const bool bLit = bPlanted && IsBeingFed();
++	WakeRest = FMath::Max(0.f, WakeRest - DeltaSeconds);
+ 	if (bLit && !bWasFed)
+ 	{
+-		Kick(0.9f);
+-		PlayAt(LightOnSound, GetActorLocation());
++		// A wobbling beam must not set it off again and again.
++		if (WakeRest <= 0.f)
++		{
++			Kick(2.6f);
++			PlayAt(LightOnSound, GetActorLocation());
++		}
++		WakeRest = 1.5f;
+ 		if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+ 		{
+ 			Farm->Count(TEXT("Lit"));
+@@ -440,12 +478,12 @@
+ 	if (Stage > LastStage)
+ 	{
+ 		LastStage = Stage;
+-		Kick(0.8f);
++		Kick(1.7f);
+ 		PlayAt(StageUpSound, GetActorLocation());
+ 	}
+ 	if (Growth >= 1.f)
+ 	{
+-		Kick(1.3f);
++		Kick(2.2f);
+ 		PlayAt(RipeSound, GetActorLocation());
+ 	}
+ }
+@@ -458,13 +496,16 @@
+ 	const float WantVigour = bLit && IsWet() ? GetGrowthRate() : 0.f;
+ 	Vigour += (WantVigour - Vigour) * Settle(DeltaSeconds, WantVigour > Vigour ? 0.25f : 0.5f);
+ 	const float WantFirm = FMath::SmoothStep(0.f, 2.f * DryBelow, Moisture);
+-	Firmness += (WantFirm - Firmness) * Settle(DeltaSeconds, 0.8f);
++	Firmness += (WantFirm - Firmness) * Settle(DeltaSeconds, 0.35f);
++	// Leaves fold in the dark and throw themselves open when light arrives. Without water they only half manage.
++	const float WantWake = !bLit ? 0.f : IsWet() ? 1.f : 0.45f;
++	Wake += (WantWake - Wake) * Settle(DeltaSeconds, WantWake > Wake ? 0.14f : 0.6f);
+ 	SwayClock += DeltaSeconds * Vigour;
+ 	// Turns towards light slowly, and keeps its bend when the light goes.
+ 	if (bLit)
+ 	{
+ 		const FVector2D WantLean = LightFrom.GetSafeNormal() * static_cast<double>(MaxLean * FMath::Sqrt(GetGrowthRate()));
+-		Lean += (WantLean - Lean) * static_cast<double>(Settle(DeltaSeconds, 2.2f));
++		Lean += (WantLean - Lean) * static_cast<double>(Settle(DeltaSeconds, 1.1f));
+ 	}
+ 
+ 	// Substepped so a hitch cannot blow the spring up.
+@@ -482,8 +523,8 @@
+ 	const float SwayA = 2.4f * Vigour * FMath::Sin(SwayClock * 5.2f);
+ 	const float SwayB = 1.6f * Vigour * FMath::Sin(SwayClock * 3.7f + 1.f);
+ 	const float Breath = 0.018f * Vigour * FMath::Sin(SwayClock * 6.6f);
+-	const float Tall = FMath::Lerp(0.80f, 1.f, Firmness) + 0.03f * Vigour + Breath + Pop;
+-	const float Wide = 1.f + 0.06f * (1.f - Firmness) - 0.5f * (Breath + Pop);
++	const float Tall = FMath::Lerp(0.80f, 1.f, Firmness) * FMath::Lerp(0.93f, 1.04f, Wake) + Breath + Pop;
++	const float Wide = (1.f + 0.06f * (1.f - Firmness)) * FMath::Lerp(0.80f, 1.06f, Wake) - 0.4f * (Breath + Pop);
+ 	// Small turns only: the art hangs its fruit on the side the player works from.
+ 	const float Yaw = 18.f * FMath::Sin(PlantIndex * 2.4f);
+ 
+@@ -510,31 +551,70 @@
+ {
+ 	const APlayerController* Viewer = GetWorld()->GetFirstPlayerController();
+ 	const APlayerCameraManager* Camera = Viewer ? Viewer->PlayerCameraManager.Get() : nullptr;
+-	const FVector Eye = Camera ? Camera->GetCameraLocation() : FVector::ZeroVector;
+-	const bool bNear = Camera && FVector::Dist(Eye, GetActorLocation()) < MarkerRange;
+-	NearPlayer += ((bNear ? 1.f : 0.f) - NearPlayer) * Settle(DeltaSeconds, 0.12f);
+-
+-	const bool bBusy = bPlanted && GetRipeFruitCount() < Fruits.Num();
+-	const bool bThirsty = bBusy && !IsWet();
+-	const bool bDark = bBusy && !IsBeingFed();
++	const FVector Eye = Camera ? Camera->GetCameraLocation() : GetActorLocation();
++	const ADNICropBed* Bed = Cast<ADNICropBed>(GetOwner());
++	// Measured to the bed, so that neighbours always agree on who shares with whom.
++	const double Distance = FVector::Dist(Eye, Bed ? Bed->GetActorLocation() : GetActorLocation());
++	const double Scale = FMath::Max(MarkerMinScale, Distance * MarkerScale);
+ 	const double Clock = GetWorld()->GetTimeSeconds() + PlantIndex * 0.7;
+-	const FRotator Facing = (Eye - GetActorLocation() - FVector(0.0, 0.0, CurrentHeight + 15.0)).Rotation();
++
++	// Far away the icons outgrow the gaps between plants, so neighbours share a set, shown by the first of them.
++	int32 Share = 1;
++	int32 First = PlantIndex;
++	if (Bed)
++	{
++		const double Needed = 2.1 * MarkerWidth * Scale / Bed->Spacing;
++		Share = Needed <= 1.0 ? 1 : Needed <= 2.0 ? 2 : Needed <= 3.0 ? 3 : Bed->GetSpotCount();
++		First = PlantIndex / Share * Share;
++	}
++	bool bWanted[3] = {};
++	FVector Middle = FVector::ZeroVector;
++	int32 Members = 0;
++	for (int32 i = First; i < First + Share && First == PlantIndex && Camera && Distance < MarkerRange; ++i)
++	{
++		const ADNICropPlant* Plant = Share == 1 ? this : Bed->GetPlant(i);
++		if (Plant && Plant->bPlanted)
++		{
++			bWanted[0] |= Plant->NeedsWater();
++			bWanted[1] |= Plant->NeedsLight();
++			bWanted[2] |= Plant->HasRipeFruit() && Distance > RipeMarkerFrom;
++			Middle += Plant->GetActorLocation() + FVector(0.0, 0.0, Plant->CurrentHeight);
++			++Members;
++		}
++	}
++	Middle = Members > 0 ? Middle / Members : GetActorLocation() + FVector(0.0, 0.0, CurrentHeight);
++	// Room for two. Picking can wait for a thirsty plant, and light can wait for a ripe one.
++	bWanted[1] &= !(bWanted[0] && bWanted[2]);
++
++	const FVector Above = Middle + FVector(0.0, 0.0, 9.0 + (6.5 + 0.9 * FMath::Sin(Clock * 2.6)) * Scale);
++	const FRotator Facing = (Eye - Above).Rotation();
+ 	const FVector Across = Facing.RotateVector(FVector::RightVector);
+-	const auto Place = [&](UStaticMeshComponent* Marker, bool bWanted, double Offset)
+-	{
+-		const double Size = bWanted ? NearPlayer : 0.0;
+-		Marker->SetVisibility(Size > 0.05);
+-		if (Size > 0.05)
+-		{
+-			const double Bob = 1.6 * FMath::Sin(Clock * 2.6);
+-			const double Full = Marker->GetStaticMesh() == GreyboxFruit ? 0.05 : 0.72;
+-			Marker->SetWorldLocationAndRotation(GetActorLocation() + FVector(0.0, 0.0, CurrentHeight + 15.0 + Bob) + Across * Offset, Facing);
+-			Marker->SetWorldScale3D(FVector(Full * Size));
++	UStaticMeshComponent* const Icons[3] = { DropMarker, SunMarker, RipeMarker };
++	double Offset = -0.5 * MarkerWidth * (bWanted[0] + bWanted[1] + bWanted[2] - 1);
++	for (int32 k = 0; k < 3; ++k)
++	{
++		const bool bMet = k == 0 ? IsWet() : k == 1 && IsBeingFed();
++		if (!bWanted[k] && MarkerShown[k] > 0.8f && bMet && First == PlantIndex && Share == 1)
++		{
++			// The need was just met: one bright hop before it goes, so the answer is seen from across the farm too.
++			MarkerCheer[k] = CheerTime;
++			MarkerShown[k] = 0.f;
++		}
++		MarkerCheer[k] = FMath::Max(0.f, MarkerCheer[k] - DeltaSeconds);
++		MarkerShown[k] += ((bWanted[k] ? 1.f : 0.f) - MarkerShown[k]) * Settle(DeltaSeconds, 0.1f);
++
++		const double T = 1.0 - MarkerCheer[k] / CheerTime;
++		const double Cheer = MarkerCheer[k] > 0.f ? (1.0 + 1.4 * FMath::Sin(T * UE_DOUBLE_PI * 0.75)) * (1.0 - T * T * T) : 0.0;
++		const double Size = FMath::Max(static_cast<double>(MarkerShown[k]), Cheer);
++		Icons[k]->SetVisibility(Size > 0.04);
++		if (Size > 0.04)
++		{
++			const double Full = Icons[k]->GetStaticMesh() == GreyboxFruit ? 0.07 : 1.0;
++			Icons[k]->SetWorldLocationAndRotation(Above + Across * ((bWanted[k] ? Offset : 0.0) * Scale), Facing);
++			Icons[k]->SetWorldScale3D(FVector(Full * Scale * Size));
+ 		}
+-	};
+-	const double Apart = bThirsty && bDark ? 4.6 : 0.0;
+-	Place(DropMarker, bThirsty, -Apart);
+-	Place(SunMarker, bDark, Apart);
++		Offset += bWanted[k] ? MarkerWidth : 0.0;
++	}
+ 
+ 	const bool bGlitter = IsGrowing();
+ 	Sparkles->SetVisibility(bGlitter);
+@@ -544,11 +624,11 @@
+ 		for (int32 i = 0; i < Count; ++i)
+ 		{
+ 			// Each glint climbs around the plant, swelling and fading once per trip.
+-			const double Trip = FMath::Frac(Clock * 0.45 + i * 0.618);
++			const double Trip = FMath::Frac(Clock * 0.8 + i * 0.618);
+ 			const double Turn = i * 2.4 + Trip * 2.0;
+ 			const double Radius = CurrentHalfWidth + 5.0;
+ 			const FVector At(Radius * FMath::Cos(Turn), Radius * FMath::Sin(Turn), 4.0 + Trip * (CurrentHeight + 6.0));
+-			const double Size = 0.011 * FMath::Sin(Trip * UE_DOUBLE_PI) * Vigour + 0.0001;
++			const double Size = 0.011 * FMath::Max(1.0, Distance / 260.0) * FMath::Sin(Trip * UE_DOUBLE_PI) * Vigour + 0.0001;
+ 			Sparkles->UpdateInstanceTransform(i, FTransform(FQuat::Identity, At, FVector(Size)), false, i == Count - 1, true);
+ 		}
+ 	}
+diff -ru "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Crops/DNICropPlant.h" stage/Source/DNI/Crops/DNICropPlant.h
+--- "/c/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Crops/DNICropPlant.h"	2026-12-14 22:36:57.707731400 +0000
++++ stage/Source/DNI/Crops/DNICropPlant.h	2026-12-14 23:52:59.431323400 +0000
+@@ -39,6 +39,11 @@
+ 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
+ 	virtual void Interact(APawn* Player, UPrimitiveComponent* Part) override;
+ 
++	/** What it is short of, or has ready: the three things the markers say. */
++	bool NeedsWater() const;
++	bool NeedsLight() const;
++	bool HasRipeFruit() const { return GetRipeFruitCount() > 0; }
++
+ 	/** Uses one seed from the player's bag. */
+ 	bool PlantSeed(APawn* Player);
+ 	/** Amount is a share of a fully soaked spot. */
+@@ -85,9 +90,9 @@
+ 	UPROPERTY(EditAnywhere, Category = "DNI|Crop") int32 PlantIndex = INDEX_NONE;
+ 
+ 	/** Seed to ripe in full light and wet soil. */
+-	UPROPERTY(EditAnywhere, Category = "DNI|Crop") float SecondsToRipen = 36.f;
++	UPROPERTY(EditAnywhere, Category = "DNI|Crop") float SecondsToRipen = 15.f;
+ 	/** A picked fruit to the next ripe one in its place. */
+-	UPROPERTY(EditAnywhere, Category = "DNI|Crop") float SecondsToRegrow = 30.f;
++	UPROPERTY(EditAnywhere, Category = "DNI|Crop") float SecondsToRegrow = 15.f;
+ 	/** Soaked to bone dry. */
+ 	UPROPERTY(EditAnywhere, Category = "DNI|Crop") float SecondsToDry = 140.f;
+ 	UPROPERTY(EditAnywhere, Category = "DNI|Crop") float DryBelow = 0.08f;
+@@ -148,6 +153,7 @@
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UDecalComponent> WetPatch;
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> DropMarker;
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> SunMarker;
++	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> RipeMarker;
+ 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UInstancedStaticMeshComponent> Sparkles;
+ 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> WetMaterial;
+ 
+@@ -174,7 +180,11 @@
+ 	float Firmness = 0.f;      // 0 drooping from thirst .. 1 upright
+ 	FVector2D Lean = FVector2D::ZeroVector;      // world XY, degrees: towards the light it has been getting
+ 	FVector2D LightFrom = FVector2D::ZeroVector; // world XY: where the light comes from right now
+-	float NearPlayer = 0.f;    // eases the markers in and out
++	float Wake = 0.f;          // 0 leaves folded in the dark .. 1 open to the light
++	float WakeRest = 0.f;      // seconds until light may startle it again
++	/** Water, sun, ripe: how far each marker is shown, and the seconds left of its goodbye when the need is met. */
++	float MarkerShown[3] = {};
++	float MarkerCheer[3] = {};
+ 	float SwayClock = 0.f;
+ 	float Pop = 0.f;           // squash and stretch spring
+ 	float PopVelocity = 0.f;

@@ -1,0 +1,64 @@
+# Role 4's farmer, step 1. Dressing room first: each option changes the farmer only (the panel keeps its own values).
+exec DNI.Screen customise
+wait 3
+shot farmer_01_start
+exec DNI.Look Turn 180
+wait 2
+shot farmer_02_back
+exec DNI.Look Turn 90
+wait 2
+shot farmer_03_side
+exec DNI.Look Turn 90
+exec DNI.Look Build 1
+wait 3
+shot farmer_04_build_wellfed
+exec DNI.Look Build 2
+wait 3
+shot farmer_05_build_lean
+exec DNI.Look Build 0
+exec DNI.Look Face 1
+wait 2
+shot farmer_06_face_square
+exec DNI.Look Face 2
+wait 2
+shot farmer_07_face_long
+exec DNI.Look Face 0
+exec DNI.Look Hat 0
+exec DNI.Look Hair 1
+wait 2
+shot farmer_08_hair_crop
+exec DNI.Look Hair 2
+wait 2
+shot farmer_09_hair_curls
+exec DNI.Look Hair 3
+wait 2
+shot farmer_10_hair_bun
+exec DNI.Look Hair 4
+wait 2
+shot farmer_11_hair_plaits
+exec DNI.Look Hat 1
+wait 2
+shot farmer_12_hat_helmet_plaits
+exec DNI.Look Hat 3
+exec DNI.Look Hair 3
+wait 2
+shot farmer_13_hat_cap_bun
+exec DNI.Look Hat 2
+exec DNI.Look Hair 2
+exec DNI.Look Whiskers 1
+wait 2
+shot farmer_14_moustache
+exec DNI.Look Whiskers 2
+exec DNI.Look Skin 6
+exec DNI.Look HairColour 4
+wait 2
+shot farmer_15_beard_umber_straw
+exec DNI.Look Shirt 3
+exec DNI.Look Overalls 1
+exec DNI.Look Boots 4
+wait 2
+shot farmer_16_verdigris_denim_wellies
+exec DNI.Screen menu
+wait 2
+shot farmer_17_menu_no_farmer
+# Then play: one picture per held thing (role 5 knows which keys or bag slots give the hand mirror, can, seed packet and tomato).

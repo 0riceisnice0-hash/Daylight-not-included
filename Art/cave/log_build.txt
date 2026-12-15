@@ -1,0 +1,286 @@
+[   82s] candidates 16150
+[   86s] boulders 2142
+[  180s] field (570, 561, 240)
+[  234s] components 7 [40, 224, 288, 1079960]
+[  235s] raw tris 2159920
+[  303s] small rocks 381
+[  394s] near field (551, 489, 198)
+[  407s] refined 2552979
+[  446s] refined 3671005
+[  482s] attributes
+[  501s] Hall_01 37457 -> 17603
+[  502s] Hall_02 33139 -> 15575
+[  502s] Hall_10 9893 -> 4649
+[  504s] Hall_11 101163 -> 47545
+[  507s] Hall_12 118914 -> 55888
+[  508s] Hall_13 37271 -> 17517
+[  510s] Hall_20 95499 -> 44883
+[  512s] BORDER SM_Cavern_Hall_21 vertices moved or lost: 1 of 2141
+[  512s] Hall_21 141810 -> 66650
+[  515s] BORDER SM_Cavern_Hall_22 vertices moved or lost: 1 of 1500
+[  515s] Hall_22 137441 -> 64597
+[  516s] Hall_23 66311 -> 31165
+[  517s] Hall_30 58245 -> 27375
+[  519s] Hall_31 127943 -> 60133
+[  522s] Hall_32 139377 -> 65507
+[  523s] Hall_33 68344 -> 32120
+[  524s] Hall_40 36093 -> 16963
+[  525s] Hall_41 97577 -> 45861
+[  527s] Hall_42 92716 -> 43576
+[  527s] Hall_43 14380 -> 6758
+[  532s] Near_00 157144 -> 51856
+[  537s] Near_01 159915 -> 52771
+[  541s] Near_02 156450 -> 51628
+[  547s] Near_10 171975 -> 56751
+[  549s] BORDER SM_Cavern_Near_11 vertices moved or lost: 1 of 1017
+[  549s] Near_11 89275 -> 29459
+[  553s] BORDER SM_Cavern_Near_12 vertices moved or lost: 2 of 1308
+[  553s] Near_12 145582 -> 48042
+[  557s] BORDER SM_Cavern_Near_20 vertices moved or lost: 2 of 1230
+[  557s] Near_20 121950 -> 40242
+[  559s] BORDER SM_Cavern_Near_21 vertices moved or lost: 1 of 1239
+[  560s] Near_21 86762 -> 28630
+[  566s] BORDER SM_Cavern_Near_22 vertices moved or lost: 1 of 1745
+[  566s] Near_22 191607 -> 63229
+[  569s] BORDER SM_Cavern_Near_30 vertices moved or lost: 2 of 942
+[  569s] Near_30 71690 -> 23656
+[  571s] BORDER SM_Cavern_Near_31 vertices moved or lost: 1 of 1124
+[  571s] Near_31 92316 -> 30464
+[  576s] Near_32 144944 -> 47830
+[  576s] Roof_01 15470 -> 5568
+[  577s] Roof_02 14923 -> 5371
+[  580s] Roof_11 69507 -> 25021
+[  583s] Roof_12 61726 -> 22220
+[  583s] Roof_13 8891 -> 3199
+[  584s] Roof_20 17342 -> 6242
+[  586s] Roof_21 82668 -> 29760
+[  593s] Roof_22 83424 -> 30032
+[  594s] Roof_23 41731 -> 15023
+[  594s] Roof_30 11578 -> 4168
+[  600s] Roof_31 84470 -> 30408
+[  603s] Roof_32 86461 -> 31125
+[  603s] Roof_33 16835 -> 6059
+[  603s] Roof_41 16851 -> 6065
+[  604s] Roof_42 40647 -> 14631
+[  605s] Roof_43 15298 -> 5506
+[  605s] skin total 1429321
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_01.fbx'
+export finished in 0.2656 sec.
+EXPORT SM_Cavern_Hall_01: 17603 tris  [-1569.6, -2009.3, -930.7] .. [307.9, -42.5, 1307.8]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_02.fbx'
+export finished in 0.1719 sec.
+EXPORT SM_Cavern_Hall_02: 15575 tris  [-1483.8, -57.7, 887.1] .. [307.3, 1606.5, 1306.8]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_10.fbx'
+export finished in 0.0625 sec.
+EXPORT SM_Cavern_Hall_10: 4649 tris  [1798.1, -5155.3, -617.0] .. [2808.5, -3112.2, 1440.8]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_11.fbx'
+export finished in 0.5781 sec.
+EXPORT SM_Cavern_Hall_11: 47545 tris  [291.5, -3133.2, -1181.9] .. [2808.8, -42.6, 1307.2]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_12.fbx'
+export finished in 0.5000 sec.
+EXPORT SM_Cavern_Hall_12: 55888 tris  [295.6, -57.6, -1235.8] .. [2808.4, 3034.2, 1307.7]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_13.fbx'
+export finished in 0.1719 sec.
+EXPORT SM_Cavern_Hall_13: 17517 tris  [1472.3, 3016.0, -820.5] .. [2806.7, 4466.3, 1307.6]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_20.fbx'
+export finished in 0.8750 sec.
+EXPORT SM_Cavern_Hall_20: 44883 tris  [2791.2, -5937.6, -961.7] .. [5314.6, -3113.1, 1307.1]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_21.fbx'
+export finished in 0.8438 sec.
+EXPORT SM_Cavern_Hall_21: 66650 tris  [2788.6, -3132.2, -1202.1] .. [5315.0, -41.6, 1308.0]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_22.fbx'
+export finished in 0.9688 sec.
+EXPORT SM_Cavern_Hall_22: 64597 tris  [2790.4, -58.6, -1150.2] .. [5314.6, 3029.0, 1307.5]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_23.fbx'
+export finished in 0.5781 sec.
+EXPORT SM_Cavern_Hall_23: 31165 tris  [2790.3, 3021.6, -4.5] .. [5313.2, 5954.5, 1307.9]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_30.fbx'
+export finished in 0.3906 sec.
+EXPORT SM_Cavern_Hall_30: 27375 tris  [5290.3, -4167.5, -1003.1] .. [7807.1, -3113.5, 1307.7]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_31.fbx'
+export finished in 0.7500 sec.
+EXPORT SM_Cavern_Hall_31: 60133 tris  [5288.9, -3133.0, -1109.7] .. [7807.2, -51.0, 1307.5]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_32.fbx'
+export finished in 0.9375 sec.
+EXPORT SM_Cavern_Hall_32: 65507 tris  [5289.3, -51.0, -1081.0] .. [7807.9, 3032.7, 1307.7]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_33.fbx'
+export finished in 0.4531 sec.
+EXPORT SM_Cavern_Hall_33: 32120 tris  [5289.7, 3014.9, -992.4] .. [7808.4, 5699.1, 1307.9]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_40.fbx'
+export finished in 0.1875 sec.
+EXPORT SM_Cavern_Hall_40: 16963 tris  [7791.9, -4200.0, -430.6] .. [10042.2, -3113.5, 1270.3]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_41.fbx'
+export finished in 0.5000 sec.
+EXPORT SM_Cavern_Hall_41: 45861 tris  [7791.8, -3132.9, -959.9] .. [10144.0, -43.0, 1307.4]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_42.fbx'
+export finished in 0.7031 sec.
+EXPORT SM_Cavern_Hall_42: 43576 tris  [7791.6, -57.7, -950.0] .. [10042.5, 3031.2, 1308.5]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Hall_43.fbx'
+export finished in 0.0781 sec.
+EXPORT SM_Cavern_Hall_43: 6758 tris  [7792.7, 3020.8, 778.8] .. [9989.9, 3960.9, 1307.3]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_00.fbx'
+export finished in 0.9844 sec.
+EXPORT SM_Cavern_Near_00: 51856 tris  [-1607.0, -1666.0, -8.2] .. [-765.0, -622.6, 903.8]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_01.fbx'
+export finished in 0.7969 sec.
+EXPORT SM_Cavern_Near_01: 52771 tris  [-1581.9, -635.9, -12.3] .. [-769.9, 644.8, 904.3]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_02.fbx'
+export finished in 0.9844 sec.
+EXPORT SM_Cavern_Near_02: 51628 tris  [-1583.3, 634.4, -9.0] .. [-762.4, 1667.1, 906.1]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_10.fbx'
+export finished in 0.7656 sec.
+EXPORT SM_Cavern_Near_10: 56751 tris  [-777.7, -1907.7, -265.7] .. [269.5, -628.4, 912.2]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_11.fbx'
+export finished in 0.3594 sec.
+EXPORT SM_Cavern_Near_11: 29459 tris  [-770.1, -628.6, -14.9] .. [262.6, 642.1, -1.1]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_12.fbx'
+export finished in 0.5781 sec.
+EXPORT SM_Cavern_Near_12: 48042 tris  [-776.0, 636.4, -43.5] .. [264.6, 1667.1, 904.1]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_20.fbx'
+export finished in 0.5938 sec.
+EXPORT SM_Cavern_Near_20: 40242 tris  [252.0, -1905.9, -267.7] .. [1292.8, -628.4, 901.0]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_21.fbx'
+export finished in 0.2969 sec.
+EXPORT SM_Cavern_Near_21: 28630 tris  [256.9, -628.5, -13.9] .. [1292.6, 642.1, -0.1]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_22.fbx'
+export finished in 1.1562 sec.
+EXPORT SM_Cavern_Near_22: 63229 tris  [252.7, 636.5, -266.3] .. [1294.8, 1908.7, 903.3]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_30.fbx'
+export finished in 0.4375 sec.
+EXPORT SM_Cavern_Near_30: 23656 tris  [1286.3, -1688.6, -267.0] .. [1860.1, -622.1, 119.3]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_31.fbx'
+export finished in 0.3906 sec.
+EXPORT SM_Cavern_Near_31: 30464 tris  [1287.0, -635.6, -271.2] .. [2040.4, 643.2, 73.2]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Near_32.fbx'
+export finished in 0.7188 sec.
+EXPORT SM_Cavern_Near_32: 47830 tris  [1285.0, 636.2, -269.8] .. [1974.9, 1907.4, 347.4]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_01.fbx'
+export finished in 0.0625 sec.
+EXPORT SM_Cavern_Roof_01: 5568 tris  [-762.1, -1784.9, 1291.3] .. [307.4, -42.6, 1888.4]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_02.fbx'
+export finished in 0.0469 sec.
+EXPORT SM_Cavern_Roof_02: 5371 tris  [-733.5, -56.0, 1292.3] .. [307.4, 1582.6, 1831.7]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_11.fbx'
+export finished in 0.2188 sec.
+EXPORT SM_Cavern_Roof_11: 25021 tris  [291.4, -3133.1, 1290.2] .. [2807.3, -41.9, 3161.2]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_12.fbx'
+export finished in 0.1875 sec.
+EXPORT SM_Cavern_Roof_12: 22220 tris  [291.6, -57.5, 1291.6] .. [2807.8, 3032.7, 2695.7]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_13.fbx'
+export finished in 0.1250 sec.
+EXPORT SM_Cavern_Roof_13: 3199 tris  [1809.1, 3018.3, 1291.5] .. [2808.3, 4208.8, 2076.8]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_20.fbx'
+export finished in 0.1250 sec.
+EXPORT SM_Cavern_Roof_20: 6242 tris  [2792.9, -3869.8, 1292.2] .. [5314.5, -3113.5, 2122.8]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_21.fbx'
+export finished in 0.5469 sec.
+EXPORT SM_Cavern_Roof_21: 29760 tris  [2789.1, -3133.1, 1292.1] .. [5314.9, -42.7, 2899.0]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_22.fbx'
+export finished in 0.3438 sec.
+EXPORT SM_Cavern_Roof_22: 30032 tris  [2790.2, -58.1, 1291.7] .. [5313.2, 3033.4, 2919.0]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_23.fbx'
+export finished in 0.1406 sec.
+EXPORT SM_Cavern_Roof_23: 15023 tris  [2790.3, 3018.3, 1291.9] .. [5313.4, 5603.0, 2149.2]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_30.fbx'
+export finished in 0.0625 sec.
+EXPORT SM_Cavern_Roof_30: 4168 tris  [5290.7, -3792.9, 1290.9] .. [7753.4, -3113.3, 2016.1]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_31.fbx'
+export finished in 0.2812 sec.
+EXPORT SM_Cavern_Roof_31: 30408 tris  [5288.9, -3133.0, 1292.0] .. [7807.4, -42.6, 2804.6]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_32.fbx'
+export finished in 0.2969 sec.
+EXPORT SM_Cavern_Roof_32: 31125 tris  [5289.5, -57.7, 1292.3] .. [7807.6, 3033.0, 2864.9]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_33.fbx'
+export finished in 0.0312 sec.
+EXPORT SM_Cavern_Roof_33: 6059 tris  [5289.7, 3015.9, 1291.2] .. [7807.3, 5319.1, 2040.2]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_41.fbx'
+export finished in 0.0625 sec.
+EXPORT SM_Cavern_Roof_41: 6065 tris  [7792.3, -3093.4, 1292.3] .. [8519.9, -42.9, 1915.9]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_42.fbx'
+export finished in 0.1406 sec.
+EXPORT SM_Cavern_Roof_42: 14631 tris  [7791.8, -55.9, 1291.2] .. [10013.2, 3032.7, 1969.7]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Roof_43.fbx'
+export finished in 0.1094 sec.
+EXPORT SM_Cavern_Roof_43: 5506 tris  [7793.2, 3016.3, 1291.4] .. [9912.1, 3935.6, 1965.6]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Backing.fbx'
+export finished in 0.3594 sec.
+EXPORT SM_Cavern_Backing: 26000 tris  [-1970.8, -6320.1, -1592.8] .. [10533.8, 6349.7, 3668.6]
+[  661s] backing
+[  664s] SM_Cavern_Rubble_Farm 78
+[  665s] SM_Cavern_Rubble_First 23
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Rubble_Farm.fbx'
+export finished in 0.0938 sec.
+EXPORT SM_Cavern_Rubble_Farm: 7212 tris  [-96.2, -1569.2, -23.5] .. [1894.3, 1611.2, 306.6]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Rubble_First.fbx'
+export finished in 0.0469 sec.
+EXPORT SM_Cavern_Rubble_First: 2140 tris  [3802.8, -181.3, 51.2] .. [4264.6, 199.4, 118.4]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_DripPool.fbx'
+export finished in 0.0469 sec.
+EXPORT SM_Cavern_DripPool: 882 tris  [-400.0, 900.0, -9.0] .. [-100.0, 1200.0, -9.0]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Lake.fbx'
+export finished in 0.0156 sec.
+EXPORT SM_Cavern_Lake: 1668 tris  [461.8, -2862.9, -1060.0] .. [7257.3, 2512.4, -1060.0]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_GlowWorms.fbx'
+export finished in 0.0469 sec.
+EXPORT SM_Cavern_GlowWorms: 2720 tris  [2283.9, -3916.8, 468.1] .. [9036.8, 5742.5, 2610.3]
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\.cave_stage\\.tmp\\SM_Cavern_Outside.fbx'
+export finished in 0.0156 sec.
+EXPORT SM_Cavern_Outside: 1440 tris  [1934.7, -6941.1, 3910.5] .. [7284.7, -945.5, 7020.4]
+CHECK swapped in 53
+[  692s] done
+Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)
+
+Blender quit

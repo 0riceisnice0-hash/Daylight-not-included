@@ -1,0 +1,207 @@
+// Plays the game from the main menu on, through the same key, mouse and button events a person makes. Reads game state only
+// to steer and to judge; never sets any. Saves go to Saved/SaveGames/Test (see UDNISaveSubsystem), never to the player's.
+#pragma once
+
+#include "CoreMinimal.h"
+
+#if !UE_BUILD_SHIPPING
+
+#include "Containers/Ticker.h"
+#include "InputCoreTypes.h"
+#include "Testing/DNIPlaytestReport.h"
+
+class ADNICharacter;
+class ADNICropBed;
+class ADNICropPlant;
+class ADNIMirror;
+class ADNIPlayerController;
+class ADNIProduceLift;
+class SWidget;
+class UDNIFarmState;
+class UDNIInventoryComponent;
+class UDNIOpticsSubsystem;
+class UDNISaveSubsystem;
+class UGameInstance;
+
+class FDNIPlaytestRunner
+{
+public:
+	explicit FDNIPlaytestRunner(UGameInstance& InGame);
+	~FDNIPlaytestRunner();
+
+	/** The game instance is going away. If the run had not finished, that is a failure. */
+	void OnGameClosing();
+
+private:
+	struct FAction
+	{
+		FString Name;
+		double Timeout = 0.0;
+		TFunction<bool()> Poll;        // true when done
+	};
+
+	struct FStep
+	{
+		int32 Number = 0;
+		FString Name;
+		double Timeout = 0.0;
+		TFunction<void()> Build;
+	};
+
+	struct FGridPath
+	{
+		TArray<FVector2D> Points;
+		int32 Next = 0;
+	};
+
+	// Running
+	bool Tick(float DeltaTime);
+	bool FindScene();
+	void DeclareSteps();
+	void TickStep();
+	void AbortStep(const FString& Reason);
+	void Finish();
+
+	/** Queues an action. Called from inside an action, the new one runs next, before what was already queued. */
+	void Do(const FString& Name, double Timeout, TFunction<bool()> Poll);
+	void Once(const FString& Name, TFunction<void()> Work);
+	void Wait(double Seconds);
+
+	// The steps
+	void StepNewGame();
+	void StepPlant();
+	void StepLightOnly();
+	void StepWaterOnly();
+	void StepGrow();
+	void StepHarvest();
+	void StepSell();
+	void StepBuyMount();
+	void StepPlaceMount();
+	void StepMoveMount();
+	void StepUnattended();
+	void StepShopList();
+	void StepSaveAndReload();
+	void StepRoam();
+
+	// Input
+	void SendKey(const FKey& Key, EInputEvent Event) const;
+	void SetKey(const FKey& Key, bool bDown);
+	void ReleaseAllKeys();
+	void KeepKeysDown();
+	void MoveMouse(int32 CountsX, int32 CountsY) const;
+	int32 CountsFor(double ErrorDeg, double DegPerCount, double SettleTime, double MaxDegPerSec) const;
+	void Pulse(int32 CountsX, int32 CountsY, int32 Frames);
+	void PressKey(const FKey& Key);
+	void PressKeyInMenu(const FKey& Key);
+	/** A left click, as Slate sees one, in the middle of the first visible text that matches. Never moves the real cursor. */
+	void Click(const FString& Text, double Timeout = 8.0);
+	TSharedPtr<SWidget> FindText(const FString& Text) const;
+
+	// Things a player does
+	void LookAt(const FString& What, TFunction<FVector()> Point, double ToleranceDeg = 0.4);
+	void LookTo(const FString& What, const FRotator& View, double ToleranceDeg = 0.3);
+	void WalkTo(const FString& What, const FVector2D& Target, double Radius, bool bRequired, bool bSweepView = false);
+	bool SteerView(const FRotator& Want, double ToleranceDeg, double MaxDegPerSec);
+	void CalibrateLook();
+	void Hold(FName Item);
+	/** Stands where the shaft is at chest height, hand mirror up, tries small shifts until it catches light. */
+	void StandInShaft();
+	/** Walks to the bed and pours until every planted spot is well watered; refills the can when it runs dry. */
+	void WaterAll(double Enough);
+	void Refill();
+	/** Hand mirror on whichever planted one is furthest behind, until all are ripe, watering in between. */
+	void GrowAll(double Timeout);
+	void PickAll();
+	/** Walks to the lift and opens its screen with E. */
+	void OpenLift();
+	void Shot(const FString& Name);
+	void NoteFarm(const FString& Prefix);
+
+	// Reading the world
+	FVector Feet() const;
+	FVector2D At2D() const;
+	UDNIInventoryComponent* Bag() const;
+	UDNIFarmState* Farm() const;
+	UDNISaveSubsystem* Saves() const;
+	UDNIOpticsSubsystem* Optics() const;
+	int32 Money() const;
+	int32 Carried(FName Item) const;
+	ADNICropPlant* Plant(int32 Spot) const;
+	TArray<int32> Planted() const;
+	TArray<float> GrowthNow() const;
+	FVector PlantCentre(int32 Spot) const;
+	FString Growth() const;
+	/** Everything a reload must bring back, as lines of text. */
+	TArray<FString> Describe() const;
+	bool Probe(const FVector& From, const FVector& To, ECollisionChannel Channel, FHitResult& Hit, const AActor* AlsoIgnore = nullptr) const;
+	static FString Describe(const AActor* Actor, const UPrimitiveComponent* Component);
+
+	// Walking map: which 20 cm squares a standing body fits in, how high the ground is, and which connect to the player.
+	void BuildGrid();
+	bool CellOf(const FVector2D& P, FIntPoint& Out) const;
+	FVector2D CellCentre(const FIntPoint& C) const;
+	bool CanStep(int32 From, int32 To) const;
+	bool NearestFree(const FVector2D& Wanted, double MaxShift, FVector2D& Out) const;
+	bool FindPath(const FVector2D& From, const FVector2D& To, double MinClearance, TArray<FVector2D>& Out) const;
+	bool StraightIsClear(const FVector2D& From, const FVector2D& To) const;
+
+	void Watch();
+	void NoteStuck(const FString& Where);
+	FString ScreenshotPath(const FString& Name);
+
+	TWeakObjectPtr<UGameInstance> Game;
+	TWeakObjectPtr<UWorld> World;
+	TWeakObjectPtr<ADNIPlayerController> PC;
+	TWeakObjectPtr<ADNICharacter> Body;
+	TWeakObjectPtr<ADNICropBed> Bed;
+	TWeakObjectPtr<ADNIProduceLift> Lift;
+
+	FTSTicker::FDelegateHandle TickHandle;
+	FString OutputDir;
+	FDNIPlaytestReport Report;
+
+	TArray<FStep> Steps;
+	int32 StepIndex = INDEX_NONE;
+	double StepStart = 0.0;
+	double StepWallStart = 0.0;
+	TArray<FAction> Queue;
+	int32 InsertAt = 0;
+	TOptional<FAction> Active;
+	double ActiveStart = 0.0;
+	double ActiveWallStart = 0.0;
+	bool bAbort = false;
+	bool bReady = false;
+	bool bFinished = false;
+
+	double StartWall = 0.0;
+	double ReadySince = -1.0;
+	double WallLimit = 1800.0;
+	double Now = 0.0;       // seconds of run
+	double Delta = 0.0;
+
+	TMap<FKey, double> KeysDown;
+	int32 KeysRepressed = 0;
+	double SettledFor = 0.0;
+	FVector2D LookDegPerCount = FVector2D(0.1, 0.1);
+	FVector2D MirrorStand = FVector2D::ZeroVector;
+	TArray<FString> SavedState;
+	FVector PausedAt = FVector::ZeroVector;
+	FVector SavedFeet = FVector::ZeroVector;
+
+	FIntPoint GridSize = FIntPoint::ZeroValue;
+	TArray<uint8> GridFree;
+	TArray<float> GridHeight;
+	TArray<float> GridClearance;
+	FGridPath Path;
+
+	int32 StuckCount = 0;
+	int32 FallCount = 0;
+	int32 ClipFrames = 0;
+	int32 WatchedFrames = 0;
+	double FallingFor = 0.0;
+	TArray<FString> TroubleSpots;
+	FVector LastClipSpot = FVector(UE_BIG_NUMBER);
+	int32 ShotNumber = 0;
+};
+
+#endif

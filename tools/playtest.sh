@@ -1,0 +1,34 @@
+#!/bin/bash
+# Role 5 only: the scripted playthrough, off-screen, below normal priority. Prints every step. Exit 0 only if all passed.
+# Usage: sh tools/playtest.sh [packaged exe]      Results: Saved/Playtest (copied there from a package too)
+cd "$(dirname "$0")/.." || exit 1
+. tools/lock.sh
+. tools/user_playing.sh; wait_for_user
+take_lock playtest
+saved=Saved
+if [ -n "$1" ]; then
+	# The exe at the top of a package only starts the real one; go straight to that for a trustworthy exit code.
+	exe="$(dirname "$1")/DaylightNotIncluded/Binaries/Win64/DaylightNotIncluded.exe"
+	saved="$(dirname "$1")/DaylightNotIncluded/Saved"
+fi
+rm -f "$saved/Playtest/report.json" "$saved/Playtest/closing.txt" Saved/playtest_first.log
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest" -Minutes 35 ${exe:+-Exe "$(cygpath -w "$exe")"}
+[ -n "$1" ] && { rm -rf Saved/Playtest; cp -r "$saved/Playtest" Saved/Playtest; }
+python tools/playtest_report.py Saved/Playtest/report.json; good=$?
+# The first game ended by having its window closed. Start it again: Continue must bring everything back, bag included.
+if [ -f "$saved/Playtest/closing.txt" ]; then
+	cp "$saved/Logs/DaylightNotIncluded.log" Saved/playtest_first.log
+	for f in dni dni.old; do [ -f "Saved/UserSave_2352/Farm1.$f" ] && cp "Saved/UserSave_2352/Farm1.$f" "$saved/SaveGames/Test/Farm2.$f"; done
+	for last in "" " -DNILastStart"; do      # the second start leaves by the button to the desktop, the third looks at what that kept
+		rm -f "$saved/PlaytestClose/report.json"
+		powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest -DNIAfterClose$last" -Minutes 5 ${exe:+-Exe "$(cygpath -w "$exe")"}
+		[ -n "$1" ] && { rm -rf Saved/PlaytestClose; cp -r "$saved/PlaytestClose" Saved/PlaytestClose; }
+		python tools/playtest_report.py Saved/PlaytestClose/report.json || good=1
+	done
+	rm -f "$saved"/SaveGames/Test/Farm2.*
+else
+	echo "FAILED: this build did not close its window at the end, so saving on close is not proven"; good=1
+fi
+# An ensure does not stop the game but freezes it while it writes a report: never acceptable in a beta.
+if grep -hE "Ensure condition failed|ValidateLineLayout" "$saved"/Logs/DaylightNotIncluded.log Saved/playtest_first.log 2>/dev/null | sort | uniq -c | cut -c1-300 | grep .; then echo "FAILED: engine checks failed, see above"; good=1; fi
+exit $good

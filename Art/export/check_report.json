@@ -1,0 +1,184 @@
+{
+ "failed": [
+  "skin_has_no_visible_holes"
+ ],
+ "results": {
+  "fbx_bounds_match_manifest": {
+   "ok": true,
+   "worst_cm": 0.05,
+   "assets": 45
+  },
+  "uv_and_tri_counts": {
+   "ok": true,
+   "bad": []
+  },
+  "prop_normals_outward": {
+   "ok": true,
+   "bad": []
+  },
+  "cave_budget": {
+   "ok": true,
+   "tris": 211017
+  },
+  "plant_budget": {
+   "ok": true,
+   "tris": {
+    "SM_Tomato_Fruit": 620,
+    "SM_Tomato_S0": 464,
+    "SM_Tomato_S1": 3660,
+    "SM_Tomato_S2": 6208,
+    "SM_Tomato_S3": 7780,
+    "SM_Tomato_Stake": 432
+   }
+  },
+  "textures_present": {
+   "ok": true,
+   "missing": []
+  },
+  "sun_cylinder_clear_r45": {
+   "ok": true,
+   "blocked_rays_by_radius": {
+    "0": 0,
+    "15": 0,
+    "34": 0,
+    "45": 0,
+    "55": 12,
+    "65": 25
+   }
+  },
+  "mirror_to_bed_fan_clear_r60": {
+   "ok": true,
+   "rays": 2418,
+   "blockers": {}
+  },
+  "route_width_120": {
+   "ok": true,
+   "min_half_width_cm": 66.3,
+   "at": [
+    -346,
+    -74,
+    60,
+    "SM_Prop_Crate"
+   ]
+  },
+  "route_headroom": {
+   "ok": true,
+   "min_cm": 208.8
+  },
+  "route_floor": {
+   "ok": true,
+   "z_range": [
+    -0.8,
+    0.8
+   ]
+  },
+  "bed_surround_120": {
+   "ok": true,
+   "min_gap_cm": 142.5
+  },
+  "prop_rock_contact": {
+   "ok": true,
+   "crossings": {
+    "0:SM_Prop_Frame": 365,
+    "1:SM_Prop_AcroProp": 55,
+    "2:SM_Prop_AcroProp": 70,
+    "3:SM_Prop_AcroProp": 69,
+    "14:SM_Prop_Barrel": 13,
+    "26:SM_Prop_HangingLamp": 52,
+    "27:SM_Prop_HangingLamp": 53,
+    "28:SM_Prop_CableRun": 249
+   }
+  },
+  "no_leak_random_120k_rays": {
+   "ok": true,
+   "escaped_through_mouth": 103,
+   "leaked": 0,
+   "examples": []
+  },
+  "skin_has_no_visible_holes": {
+   "ok": false,
+   "rays": 108000,
+   "bad": {
+    "SM_Cave_Backing": [
+     100,
+     [
+      [
+       -112.0,
+       -144.0,
+       406.0
+      ],
+      [
+       -20.0,
+       165.0,
+       273.0
+      ],
+      [
+       -16.0,
+       184.0,
+       271.0
+      ],
+      [
+       -19.0,
+       168.0,
+       273.0
+      ],
+      [
+       -15.0,
+       182.0,
+       272.0
+      ],
+      [
+       10.0,
+       105.0,
+       307.0
+      ]
+     ]
+    ]
+   }
+  },
+  "backing_alone_blocks_sky": {
+   "ok": true,
+   "through_mouth": 311,
+   "leaked": 0,
+   "examples": []
+  },
+  "sun_direction_interior": {
+   "ok": true,
+   "points_in_direct_sun": 21,
+   "of": 500
+  },
+  "village_and_sky_visible": {
+   "ok": true,
+   "views": {
+    "start": {
+     "open_deg2": 24.4,
+     "village": 0.67,
+     "land": 0.01,
+     "sky": 0.32,
+     "ok": true
+    },
+    "mirror_right": {
+     "open_deg2": 47.9,
+     "village": 0.15,
+     "land": 0.0,
+     "sky": 0.85,
+     "ok": true
+    },
+    "mirror_behind": {
+     "open_deg2": 43.9,
+     "village": 0.31,
+     "land": 0.3,
+     "sky": 0.38,
+     "ok": true
+    },
+    "mirror_left": {
+     "open_deg2": 49.4,
+     "village": 0.32,
+     "land": 0.45,
+     "sky": 0.23,
+     "ok": true
+    }
+   }
+  }
+ }
+}

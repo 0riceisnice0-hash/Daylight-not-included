@@ -1,0 +1,4 @@
+# Role 3: places and removes its own buildings, result in Saved/factory_selftest.txt
+wait 3
+exec dni.Factory.SelfTest
+wait 20

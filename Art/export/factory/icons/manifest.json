@@ -1,0 +1,149 @@
+{
+ "assets": [
+  {
+   "name": "SM_Fac_Icon_Conveyor",
+   "file": "SM_Fac_Icon_Conveyor.fbx",
+   "kind": "icon",
+   "pivot": "base",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber",
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 4560,
+   "bounds_min": [
+    -50.0,
+    -42.0,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    42.0,
+    37.1
+   ],
+   "note": "for rendering icons only, do not import"
+  },
+  {
+   "name": "SM_Fac_Icon_Crate",
+   "file": "SM_Fac_Icon_Crate.fbx",
+   "kind": "icon",
+   "pivot": "base",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 2052,
+   "bounds_min": [
+    -47.4,
+    -51.5,
+    0.0
+   ],
+   "bounds_max": [
+    47.4,
+    51.5,
+    46.0
+   ],
+   "note": "for rendering icons only, do not import"
+  },
+  {
+   "name": "SM_Fac_Icon_Footbridge",
+   "file": "SM_Fac_Icon_Footbridge.fbx",
+   "kind": "icon",
+   "pivot": "base",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 3780,
+   "bounds_min": [
+    -150.0,
+    -81.5,
+    -16.0
+   ],
+   "bounds_max": [
+    150.0,
+    81.5,
+    94.9
+   ],
+   "note": "for rendering icons only, do not import"
+  },
+  {
+   "name": "SM_Fac_Icon_Foundation",
+   "file": "SM_Fac_Icon_Foundation.fbx",
+   "kind": "icon",
+   "pivot": "base",
+   "materials": [
+    "M_Metal",
+    "M_MetalPainted",
+    "M_Fac_Strip"
+   ],
+   "collision": "none",
+   "tris": 5416,
+   "bounds_min": [
+    -99.8,
+    -99.8,
+    -54.0
+   ],
+   "bounds_max": [
+    99.8,
+    99.8,
+    0.6
+   ],
+   "note": "for rendering icons only, do not import"
+  },
+  {
+   "name": "SM_Fac_Icon_Hopper",
+   "file": "SM_Fac_Icon_Hopper.fbx",
+   "kind": "icon",
+   "pivot": "base",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 2012,
+   "bounds_min": [
+    -49.3,
+    -49.3,
+    0.0
+   ],
+   "bounds_max": [
+    61.0,
+    49.3,
+    103.5
+   ],
+   "note": "for rendering icons only, do not import"
+  },
+  {
+   "name": "SM_Fac_Icon_SolarPanel",
+   "file": "SM_Fac_Icon_SolarPanel.fbx",
+   "kind": "icon",
+   "pivot": "base",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Solar",
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 7024,
+   "bounds_min": [
+    -35.5,
+    -66.5,
+    0.0
+   ],
+   "bounds_max": [
+    35.0,
+    66.5,
+    182.0
+   ],
+   "note": "for rendering icons only, do not import"
+  }
+ ]
+}

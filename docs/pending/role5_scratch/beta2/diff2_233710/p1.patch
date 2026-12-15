@@ -1,0 +1,123 @@
+diff -ru --strip-trailing-cr "C:/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Factory/DNIBuildSubsystem.cpp" ./DNIBuildSubsystem.cpp
+--- DNIBuildSubsystem.cpp
++++ DNIBuildSubsystem.cpp
+@@ -18,6 +18,7 @@
+ #include "Misc/PackageName.h"
+ #include "Optics/DNIOpticStand.h"
+ #include "Optics/DNIOpticsSubsystem.h"
++#include "Player/DNIHUD.h"
+ 
+ #define LOCTEXT_NAMESPACE "DNIBuild"
+ 
+@@ -167,8 +168,17 @@
+ 	Kinds.AddObjectTypesToQuery(ECC_WorldStatic);
+ 	Kinds.AddObjectTypesToQuery(ECC_WorldDynamic);
+ 	Kinds.AddObjectTypesToQuery(ECC_Pawn);
++	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIBuildSpace), false);
+ 	TArray<FOverlapResult> Hits;
+-	GetWorld()->OverlapMultiByObjectType(Hits, Middle, Turn, Kinds, FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(DNIBuildSpace), false));
++	GetWorld()->OverlapMultiByObjectType(Hits, Middle, Turn, Kinds, FCollisionShape::MakeBox(Half), Params);
++	if (Spec.Item == DNIItems::SolarPanel)
++	{
++		// The face is wider than its cell and turns with it. Belts run underneath; another panel or a hopper would poke through.
++		TArray<FOverlapResult> FaceHits;
++		GetWorld()->OverlapMultiByObjectType(FaceHits, Feet + FVector(0.0, 0.0, 117.0), FQuat(FVector::UpVector, FMath::DegreesToRadians(YawDeg)), Kinds,
++			FCollisionShape::MakeBox(FVector(28.0, 64.0, 48.0)), Params);
++		Hits.Append(FaceHits);
++	}
+ 	for (const FOverlapResult& Hit : Hits)
+ 	{
+ 		const UPrimitiveComponent* Part = Hit.GetComponent();
+@@ -191,6 +201,11 @@
+ 		{
+ 			continue;
+ 		}
++		// A spout or a panel's face may hang over the edge of the floor it stands on; more floor fits underneath.
++		if (bDeck && Other->IsA<ADNIBuildable>() && !Other->IsA<ADNIFoundation>())
++		{
++			continue;
++		}
+ 		if (!bDeck && Other->IsA<ADNIFoundation>() && Other->GetActorLocation().Z <= Feet.Z + 1.0)
+ 		{
+ 			continue;
+@@ -588,6 +603,11 @@
+ 		{
+ 			if (!PickUp(Last, Player))
+ 			{
++				// Nothing need be in view here, so the reason has to be said.
++				if (ADNIHUD* HUD = ADNIHUD::Get(this))
++				{
++					HUD->Notify(GetPickUpHint(Last, Player));
++				}
+ 				return false;
+ 			}
+ 			History.Pop();
+diff -ru --strip-trailing-cr "C:/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Factory/DNIFactorySelfTest.cpp" ./DNIFactorySelfTest.cpp
+--- DNIFactorySelfTest.cpp
++++ DNIFactorySelfTest.cpp
+@@ -241,6 +241,16 @@
+ 
+ 		AActor* Deck = R.Made[0].Get();
+ 		R.Check(!R.Build->PickUp(Deck, R.Player), TEXT("a foundation with something on it stays"));
++
++		// This one's face hangs over the edge at y 600.
++		if (AActor* Edge = R.Put(DNIItems::SolarPanel, -50.0, 550.0, Z))
++		{
++			R.Check(R.Try(DNIItems::Foundation, -100.0, 700.0, 0.0).bValid, TEXT("the floor can be extended under a panel's edge"));
++			const TArray<uint8> Bytes = Write([Edge](FArchive& Ar) { Cast<IDNISaveable>(Edge)->SaveState(Ar); });
++			bool bRead = false;
++			Read(Bytes, [Edge, &bRead](FArchive& Ar) { Cast<IDNISaveable>(Edge)->SaveState(Ar); bRead = !Ar.IsError() && Ar.AtEnd(); });
++			R.Check(bRead && R.Build->PickUp(Edge, R.Player), TEXT("the second panel saves, loads and comes back"));
++		}
+ 	}
+ 
+ 	void TestLift(FRun& R)
+diff -ru --strip-trailing-cr "C:/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Factory/DNISolarPanel.cpp" ./DNISolarPanel.cpp
+--- DNISolarPanel.cpp
++++ DNISolarPanel.cpp
+@@ -64,7 +64,7 @@
+ void ADNISolarPanel::Tick(float DeltaTime)
+ {
+ 	Super::Tick(DeltaTime);
+-	// Somebody walking through the beam should make the line stutter, not stop dead.
++	// A beam brushed aside for a moment should make the line stutter, not stop dead.
+ 	Smoothed += (Light - Smoothed) * (1.f - FMath::Exp(-DeltaTime / 0.25f));
+ 	if (Light <= 0.f && Smoothed < 0.005f)
+ 	{
+@@ -97,6 +97,25 @@
+ 	}
+ }
+ 
++void ADNISolarPanel::SaveState(FArchive& Ar)
++{
++	// Version 1 had nothing after the number.
++	int32 Version = 2;
++	Ar << Version;
++	if (Version >= 2)
++	{
++		Ar << Smoothed;
++	}
++	if (Ar.IsLoading())
++	{
++		// A line that was running when it was saved runs on, instead of stopping and starting up again.
++		Smoothed = FMath::IsFinite(Smoothed) ? FMath::Clamp(Smoothed, 0.f, 1.f) : 0.f;
++		NeedleAt = FMath::Clamp(Smoothed / 0.4f, 0.f, 1.f);
++		const float Output = GetOutput();
++		LastState = Output <= 0.f ? 0 : Output < 0.98f ? 1 : 2;
++	}
++}
++
+ FText ADNISolarPanel::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
+ {
+ 	const float Output = GetOutput();
+diff -ru --strip-trailing-cr "C:/Users/zacpl/Desktop/Daylight Not Included/Source/DNI/Factory/DNISolarPanel.h" ./DNISolarPanel.h
+--- DNISolarPanel.h
++++ DNISolarPanel.h
+@@ -17,6 +17,7 @@
+ 	virtual void Tick(float DeltaTime) override;
+ 
+ 	virtual void ReceiveLight(const FDNIReceivedLight& Light) override;
++	virtual void SaveState(FArchive& Ar) override;
+ 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
+ 
+ 	/** Light landing on it now, 1 = the whole shaft. */

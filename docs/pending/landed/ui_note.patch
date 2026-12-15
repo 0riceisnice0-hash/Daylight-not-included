@@ -1,0 +1,20 @@
+diff -ruN glare/Source/DNI/Story/SDNIHudLayer.cpp note/Source/DNI/Story/SDNIHudLayer.cpp
+--- glare/Source/DNI/Story/SDNIHudLayer.cpp	2026-12-14 23:36:27.266625400 +0000
++++ note/Source/DNI/Story/SDNIHudLayer.cpp	2026-12-14 23:54:28.770095400 +0000
+@@ -218,13 +218,15 @@
+ 		// The name shows for a moment after switching; a gauge or a remark stays as long as it matters.
+ 		.Visibility_Lambda([this, Held, State, HasNote]
+ 		{
+-			return !Held().IsEmpty() && (SelectTime < 2.5f || State().Gauge >= 0.f || HasNote()) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
++			return HasNote() || (!Held().IsEmpty() && (SelectTime < 2.5f || State().Gauge >= 0.f)) ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+ 		})
+ 		[
+ 			SNew(SVerticalBox)
+ 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
+ 			[
+ 				SNew(STextBlock).Font(Bold(17.f)).ColorAndOpacity(Cream).Text_Lambda([Held] { return ItemName(Held().Item); })
++				// A remark can come with empty hands, while aiming a mounted mirror.
++				.Visibility_Lambda([Held] { return Held().IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+ 			]
+ 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 3.f, 0.f, 1.f)
+ 			[

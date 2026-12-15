@@ -1,0 +1,176 @@
+{
+	"_how": [
+		"All the village's words live here. Save the file and restart the game; nothing needs compiling.",
+		"Conditions: milestone:X, count:X>=N (farm counters), money:X>=N, read:note, has:Item>=N, order:id. Empty = always true.",
+		"hand picks the lettering: typed, neat, scrawl or print. text may be one string or a list of paragraphs.",
+		"needs lists items: the entry is left out until all of them are released (DNIItems::IsReleased). Gifts of unreleased items are dropped too.",
+		"until on a goal drops it once that condition is true, so NEXT never asks for something the player has moved past.",
+		"Never rename an id once people have saves."
+	],
+	"people": [
+		{ "id": "tapsell", "name": "Gil Tapsell", "role": "Tapsell & Tapsell, Property", "hand": "print", "ink": "2B2A28" },
+		{ "id": "dot", "name": "Dot", "role": "Top of the lift", "hand": "neat", "ink": "23364F" },
+		{ "id": "finch", "name": "Mrs O. Finch", "role": "Parish Clerk", "hand": "typed", "ink": "2A2522" },
+		{ "id": "pim", "name": "Pim", "role": "Age nine", "hand": "scrawl", "ink": "8C2F22" }
+	],
+	"notes": [
+		{
+			"id": "listing", "from": "tapsell", "onBoard": true,
+			"title": "SOLD: Garden plot, lower ground",
+			"text": [
+				"A rare chance to own land in the village, at a fraction of village prices, by being underneath it.",
+				"Generous ceilings. Mature stone throughout. Sheltered from wind, rain and neighbours. Excellent natural light (one crack, south-facing). Water feature (one river, unfenced).",
+				"The vendor describes the soil as 'present'. Viewing by lantern. No refunds."
+			]
+		},
+		{
+			"id": "welcome", "from": "dot", "when": "", "delay": 6,
+			"title": "From the top of the lift",
+			"text": [
+				"You bought it, then. Well done. Or sorry.",
+				"Send up anything you grow and I'll send down money. The crack gives you one decent beam. Catch it with the mirror and put it on something.",
+				"Dot"
+			]
+		},
+		{
+			"id": "pim1", "from": "pim", "when": "count:Planted.Tomato>=1", "delay": 35,
+			"title": "Hello down there",
+			"text": [
+				"Is it true you live in the hole?",
+				"I dropped a marble down the crack last year. It is green. If you find it you can keep it but tell me.",
+				"Pim"
+			]
+		},
+		{
+			"id": "marble", "from": "pim", "when": "count:Found.Marble>=1", "delay": 15,
+			"title": "YOU FOUND IT",
+			"text": [
+				"That is my third best marble. You can still keep it because I said.",
+				"I am going to drop a better one so look out.",
+				"Pim"
+			]
+		},
+		{
+			"id": "firstcrate", "from": "dot", "when": "milestone:FirstSale", "delay": 5,
+			"title": "Re: tomatoes",
+			"text": [
+				"Tomatoes! From the hole! I ate one to check. Then I checked two more.",
+				"You'll want your hands back. I've put a mounted mirror on the list. It stands there holding the light so you don't have to.",
+				"Dot"
+			]
+		},
+		{
+			"id": "finch1", "from": "finch", "when": "milestone:FirstSale", "delay": 70,
+			"title": "NOTICE: Produce of unclear origin",
+			"text": [
+				"It has come to the attention of the Parish that tomatoes are being sold which were not grown in the Parish, but below it.",
+				"There is no rule against this. One is being looked for.",
+				"O. Finch (Mrs), Clerk",
+				"P.S. The Parish would like six for Sunday."
+			]
+		},
+		{
+			"id": "mounted", "from": "finch", "when": "milestone:MountPlaced", "delay": 25,
+			"title": "NOTICE: A light in the ground",
+			"text": [
+				"Residents report a glow from the crack behind the post office. I have told them it is you, and that this is normal.",
+				"Kindly make it normal.",
+				"O. Finch (Mrs), Clerk"
+			]
+		},
+		{
+			"id": "kit", "needs": ["Splitter", "SolarPanel", "Conveyor", "Hopper"], "from": "dot", "when": "milestone:MountPlaced", "delay": 6,
+			"title": "Factory things",
+			"text": [
+				"There's a man here selling off a bottling plant. I've put the useful bits on the list: belts, a hopper, solar panels.",
+				"A splitter cuts your beam in two. Half for the plants, half for a panel, and the belts will run themselves. I don't know who that leaves doing the work. Nobody, I think. That's the idea.",
+				"Dot"
+			]
+		},
+		{
+			"id": "pim2", "from": "pim", "when": "order:first", "delay": 20,
+			"title": "Question",
+			"text": [
+				"Dot let me ring the bell for your tomatoes.",
+				"Do they know they are underground?",
+				"Pim"
+			]
+		},
+		{
+			"id": "hum", "needs": ["SolarPanel", "Conveyor"], "from": "finch", "when": "milestone:LinePowered", "delay": 20,
+			"title": "NOTICE: Humming",
+			"text": [
+				"The floor of the church hall has begun to hum. The choir have adjusted to B flat.",
+				"The Council does not object. It asks only whether you could hum something we know.",
+				"O. Finch (Mrs), Clerk"
+			]
+		},
+		{
+			"id": "auto", "needs": ["Hopper", "Conveyor"], "from": "dot", "when": "milestone:FirstAutoDelivery", "delay": 6,
+			"title": "It came up by itself",
+			"text": [
+				"A tomato just arrived and you weren't with it. I looked under it and everything.",
+				"You've built a farm that doesn't need you. Have a sit down. You've earned a stool.",
+				"Dot"
+			]
+		},
+		{
+			"id": "pim3", "from": "pim", "when": "order:sunday", "delay": 60,
+			"title": "IMPORTANT",
+			"text": [
+				"We shone a torch down the crack and you shone back!!",
+				"Was that you or the farm?",
+				"Pim"
+			]
+		}
+	],
+	"orders": [
+		{
+			"id": "first", "from": "dot", "item": "Tomato", "count": 10, "money": 15, "gift": "TomatoSeed", "giftCount": 3,
+			"milestone": "FirstOrderDone",
+			"title": "10 tomatoes, please",
+			"text": "For the shop window. People don't believe me. Usual price, 15 on top and some seeds if you're quick. Or slow. I'll be here.",
+			"thanks": "They're in the window. There's a crowd. Well, four people."
+		},
+		{
+			"id": "sunday", "from": "finch", "item": "Tomato", "count": 20, "money": 30,
+			"title": "20 tomatoes, for Sunday",
+			"text": "For the Parish lunch. Round ones. The Clerk will know if they are not round.",
+			"thanks": "Received, counted and found to be round."
+		},
+		{
+			"id": "pimsoup", "from": "pim", "item": "Tomato", "count": 30, "money": 45, "gift": "Foundation", "giftCount": 4,
+			"title": "30 tomatos for SOUP",
+			"text": "I am making soup for the whole school. I have not told the school. Mum says the money is real.",
+			"thanks": "It was mostly soup!!"
+		},
+		{
+			"id": "fete", "from": "dot", "item": "Tomato", "count": 60, "money": 90,
+			"title": "60 tomatoes for the fete",
+			"text": "Half for eating. Half for throwing at Gil Tapsell. He's agreed to it, for charity.",
+			"thanks": "We ran out of the throwing half. Best fete in years."
+		}
+	],
+	"goals": [
+		{ "id": "listing", "until": "count:Planted.Tomato>=1", "text": "Read the paperwork by the lift", "done": "read:listing", "when": "" },
+		{ "id": "plant", "until": "milestone:FirstHarvest", "text": "Plant seeds in the bed", "done": "count:Planted.Tomato>=3" },
+		{ "id": "water", "until": "milestone:FirstHarvest", "text": "Water them", "done": "count:Watered>=3" },
+		{ "id": "light", "until": "milestone:FirstHarvest", "text": "Stand in the beam and point it at a plant", "done": "count:Lit>=1" },
+		{ "id": "harvest", "until": "milestone:FirstSale", "text": "Keep them lit until they ripen, then pick", "done": "milestone:FirstHarvest" },
+		{ "id": "sell", "text": "Sell your tomatoes at the lift", "done": "milestone:FirstSale" },
+		{ "id": "mountmoney", "until": "milestone:MountPlaced", "text": "Sell enough to buy a mounted mirror", "done": "count:Bought.MirrorMount>=1" },
+		{ "id": "mount", "text": "Set the mirror where the light lands", "done": "milestone:MountPlaced" },
+		{ "id": "build", "text": "Press B to see what you can build", "done": "count:Opened.Build>=1" },
+		{ "id": "order", "text": "Fill the village order", "done": "order:first" },
+		{ "id": "splitter", "until": "milestone:LinePowered", "needs": ["Splitter"], "text": "Split the beam: one half for a panel", "done": "count:Placed.Splitter>=1" },
+		{ "id": "line", "until": "milestone:FirstAutoDelivery", "needs": ["SolarPanel", "Conveyor"], "text": "Power a belt with a lit solar panel", "done": "milestone:LinePowered" },
+		{ "id": "auto", "needs": ["Hopper", "Conveyor"], "text": "Hopper, belt, lift: send a tomato up by itself", "done": "milestone:FirstAutoDelivery" },
+		{ "id": "sunday", "text": "Keep the village fed", "done": "order:fete" }
+	],
+	"lines": {
+		"tagline": "Excellent natural light (one crack)",
+		"charity": "Dot has sent three seeds. No charge. Don't tell Mrs Finch.",
+		"noorder": "No orders just now. Dot still buys whatever you send.",
+		"done": "The village is fed. The cave is yours."
+	}
+}

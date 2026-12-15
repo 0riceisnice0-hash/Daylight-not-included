@@ -1,0 +1,1000 @@
+{
+ "source": "Art/character_astra/Rig/Carved",
+ "colours_sRGB": {
+  "Skin": "D78C60",
+  "Hair": "38241c",
+  "Cloth": "51594b",
+  "Shirt": "cf903e",
+  "Wool": "ab3924",
+  "Leather": "71442d",
+  "Boot": "563729",
+  "Sole": "39251c",
+  "Dark": "28130e",
+  "White": "fff3dc",
+  "Iris": "754021",
+  "Brass": "cf9652",
+  "Stitch": "dbb477",
+  "Glass": "b2c1c8",
+  "Patch": "92512d",
+  "Sacking": "ad7e4e",
+  "Nail": "e7aa80",
+  "Lace": "b43520",
+  "Tweed": "956945",
+  "Enamel": "D5962F",
+  "Lamp": "FFE7A1",
+  "Oak": "995733",
+  "Birch": "d69555",
+  "Edge": "703924",
+  "Steel": "516068",
+  "Iron": "283139",
+  "Honey": "eeae4a",
+  "Tomato": "db4131",
+  "Leaf": "4b762f",
+  "Bark": "653824",
+  "Cream": "ffedc4",
+  "Coffee": "462319",
+  "Jade": "398681",
+  "Moss": "4f7365",
+  "Linen": "efd6a5",
+  "Brick": "bc573d",
+  "Pea": "bdcc5d",
+  "Graphite": "393132",
+  "Mirror": "abc5cf"
+ },
+ "atlases": {
+  "Workwear": {
+   "neutral_mean": 0.8
+  },
+  "Face": {
+   "neutral_mean": 0.841
+  },
+  "Boots": {
+   "neutral_mean": 0.785
+  },
+  "Limbs": {
+   "neutral_mean": 0.78
+  },
+  "Hands": {
+   "neutral_mean": 0.836
+  },
+  "HandsA": {
+   "neutral_mean": 0.845
+  },
+  "HandsB": {
+   "neutral_mean": 0.845
+  },
+  "Square": {
+   "neutral_mean": 0.844
+  },
+  "Long": {
+   "neutral_mean": 0.843
+  },
+  "Curls": {
+   "neutral_mean": 0.704
+  },
+  "Crown": {
+   "neutral_mean": 0.706
+  },
+  "Crop": {
+   "neutral_mean": 0.717
+  },
+  "Bun": {
+   "neutral_mean": 0.711
+  },
+  "Plaits": {
+   "neutral_mean": 0.705
+  },
+  "Caps": {
+   "neutral_mean": 0.814
+  },
+  "Whiskers": {
+   "neutral_mean": 0.717
+  }
+ },
+ "assets": [
+  {
+   "name": "SM_F_Hips",
+   "file": "SM_F_Hips.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Workwear",
+   "bones": [
+    "Hips"
+   ],
+   "materials": [
+    "M_Clay_Cloth",
+    "M_Clay_Stitch",
+    "M_Clay_Leather",
+    "M_Clay_Brass",
+    "M_Clay_Glass"
+   ],
+   "collision": "none",
+   "tris": 8350,
+   "bounds_min": [
+    -15.5,
+    -21.3,
+    -10.3
+   ],
+   "bounds_max": [
+    17.3,
+    20.9,
+    17.5
+   ]
+  },
+  {
+   "name": "SM_F_Torso",
+   "file": "SM_F_Torso.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Workwear",
+   "bones": [
+    "TorsoShape"
+   ],
+   "materials": [
+    "M_Clay_Shirt",
+    "M_Clay_Cloth",
+    "M_Clay_Stitch",
+    "M_Clay_Leather",
+    "M_Clay_Brass"
+   ],
+   "collision": "none",
+   "tris": 10770,
+   "bounds_min": [
+    -16.4,
+    -19.9,
+    -3.5
+   ],
+   "bounds_max": [
+    17.0,
+    19.8,
+    32.4
+   ]
+  },
+  {
+   "name": "SM_F_Mouth_Smile",
+   "file": "SM_F_Mouth_Smile.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Face",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Dark"
+   ],
+   "collision": "none",
+   "tris": 736,
+   "bounds_min": [
+    10.7,
+    -6.8,
+    10.0
+   ],
+   "bounds_max": [
+    13.4,
+    6.8,
+    12.3
+   ]
+  },
+  {
+   "name": "SM_F_Eye",
+   "file": "SM_F_Eye.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Face",
+   "bones": [
+    "Eye_R",
+    "Eye_L"
+   ],
+   "materials": [
+    "M_Clay_White",
+    "M_Clay_Iris",
+    "M_Clay_Dark"
+   ],
+   "collision": "none",
+   "tris": 1644,
+   "bounds_min": [
+    -3.1,
+    -3.1,
+    -3.0
+   ],
+   "bounds_max": [
+    3.4,
+    3.1,
+    3.0
+   ]
+  },
+  {
+   "name": "SM_F_Brow",
+   "file": "SM_F_Brow.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Face",
+   "bones": [
+    "Brow_R",
+    "Brow_L"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 864,
+   "bounds_min": [
+    -0.9,
+    -3.7,
+    -1.5
+   ],
+   "bounds_max": [
+    2.9,
+    5.4,
+    3.0
+   ]
+  },
+  {
+   "name": "SM_F_Lid",
+   "file": "SM_F_Lid.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Face",
+   "bones": [
+    "Lid_R",
+    "Lid_L"
+   ],
+   "materials": [
+    "M_Clay_Skin"
+   ],
+   "collision": "none",
+   "tris": 1176,
+   "bounds_min": [
+    -3.7,
+    -3.7,
+    1.3
+   ],
+   "bounds_max": [
+    3.7,
+    3.7,
+    3.8
+   ]
+  },
+  {
+   "name": "SM_F_Boot",
+   "file": "SM_F_Boot.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Boots",
+   "bones": [
+    "Boot_R",
+    "Boot_L"
+   ],
+   "materials": [
+    "M_Clay_Sole",
+    "M_Clay_Boot",
+    "M_Clay_Stitch",
+    "M_Clay_Leather",
+    "M_Clay_Brass",
+    "M_Clay_Dark",
+    "M_Clay_Lace"
+   ],
+   "collision": "none",
+   "tris": 6406,
+   "bounds_min": [
+    -10.4,
+    -8.7,
+    -12.0
+   ],
+   "bounds_max": [
+    16.7,
+    8.7,
+    5.9
+   ]
+  },
+  {
+   "name": "SM_F_BootTop",
+   "file": "SM_F_BootTop.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Boots",
+   "bones": [
+    "BootTop_R",
+    "BootTop_L"
+   ],
+   "materials": [
+    "M_Clay_Boot",
+    "M_Clay_Leather",
+    "M_Clay_Brass",
+    "M_Clay_Dark",
+    "M_Clay_Lace"
+   ],
+   "collision": "none",
+   "tris": 4028,
+   "bounds_min": [
+    -7.9,
+    -7.5,
+    -3.0
+   ],
+   "bounds_max": [
+    10.4,
+    7.7,
+    16.4
+   ]
+  },
+  {
+   "name": "SM_F_UpperArm",
+   "file": "SM_F_UpperArm.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Limbs",
+   "bones": [
+    "UpperArmShape_R",
+    "UpperArmShape_L"
+   ],
+   "materials": [
+    "M_Clay_Shirt",
+    "M_Clay_Patch",
+    "M_Clay_Stitch"
+   ],
+   "collision": "none",
+   "tris": 1198,
+   "bounds_min": [
+    -8.7,
+    -8.3,
+    -21.8
+   ],
+   "bounds_max": [
+    8.2,
+    8.4,
+    7.8
+   ]
+  },
+  {
+   "name": "SM_F_Forearm",
+   "file": "SM_F_Forearm.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Hands",
+   "bones": [
+    "ForearmShape_R",
+    "ForearmShape_L"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Shirt"
+   ],
+   "collision": "none",
+   "tris": 1728,
+   "bounds_min": [
+    -9.6,
+    -9.4,
+    -21.3
+   ],
+   "bounds_max": [
+    9.6,
+    10.0,
+    5.3
+   ]
+  },
+  {
+   "name": "SM_F_Shin",
+   "file": "SM_F_Shin.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Limbs",
+   "bones": [
+    "ShinShape_R",
+    "ShinShape_L"
+   ],
+   "materials": [
+    "M_Clay_Cloth"
+   ],
+   "collision": "none",
+   "tris": 1688,
+   "bounds_min": [
+    -10.0,
+    -10.1,
+    -16.4
+   ],
+   "bounds_max": [
+    9.2,
+    9.9,
+    8.4
+   ]
+  },
+  {
+   "name": "SM_F_Thigh",
+   "file": "SM_F_Thigh.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Limbs",
+   "bones": [
+    "ThighShape_R"
+   ],
+   "materials": [
+    "M_Clay_Cloth",
+    "M_Clay_Stitch"
+   ],
+   "collision": "none",
+   "tris": 2218,
+   "bounds_min": [
+    -10.6,
+    -10.1,
+    -26.5
+   ],
+   "bounds_max": [
+    10.9,
+    10.4,
+    7.5
+   ]
+  },
+  {
+   "name": "SM_F_Hand_Relaxed",
+   "file": "SM_F_Hand_Relaxed.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Hands",
+   "bones": [
+    "Hand_R",
+    "Hand_L"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Nail"
+   ],
+   "collision": "none",
+   "tris": 4406,
+   "bounds_min": [
+    -4.0,
+    -8.5,
+    -7.1
+   ],
+   "bounds_max": [
+    15.3,
+    4.7,
+    3.8
+   ]
+  },
+  {
+   "name": "SM_F_Hand_Grip",
+   "file": "SM_F_Hand_Grip.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "HandsA",
+   "bones": [
+    "Hand_R",
+    "Hand_L"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Nail"
+   ],
+   "collision": "none",
+   "tris": 4360,
+   "bounds_min": [
+    -3.9,
+    -6.5,
+    -8.3
+   ],
+   "bounds_max": [
+    11.8,
+    4.3,
+    3.4
+   ]
+  },
+  {
+   "name": "SM_F_Hand_Flat",
+   "file": "SM_F_Hand_Flat.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "HandsA",
+   "bones": [
+    "Hand_R",
+    "Hand_L"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Nail"
+   ],
+   "collision": "none",
+   "tris": 4360,
+   "bounds_min": [
+    -3.9,
+    -8.4,
+    -3.4
+   ],
+   "bounds_max": [
+    15.5,
+    4.7,
+    3.4
+   ]
+  },
+  {
+   "name": "SM_F_Hand_Pinch",
+   "file": "SM_F_Hand_Pinch.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "HandsB",
+   "bones": [
+    "Hand_R",
+    "Hand_L"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Nail"
+   ],
+   "collision": "none",
+   "tris": 4360,
+   "bounds_min": [
+    -3.9,
+    -7.1,
+    -7.2
+   ],
+   "bounds_max": [
+    15.0,
+    4.1,
+    3.4
+   ]
+  },
+  {
+   "name": "SM_F_Hand_Point",
+   "file": "SM_F_Hand_Point.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "HandsB",
+   "bones": [
+    "Hand_R",
+    "Hand_L"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Nail"
+   ],
+   "collision": "none",
+   "tris": 4360,
+   "bounds_min": [
+    -3.9,
+    -6.8,
+    -6.3
+   ],
+   "bounds_max": [
+    16.1,
+    4.1,
+    3.4
+   ]
+  },
+  {
+   "name": "SM_F_ThighPatch",
+   "file": "SM_F_ThighPatch.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Limbs",
+   "bones": [
+    "ThighShape_L"
+   ],
+   "materials": [
+    "M_Clay_Cloth",
+    "M_Clay_Stitch",
+    "M_Clay_Sacking"
+   ],
+   "collision": "none",
+   "tris": 3236,
+   "bounds_min": [
+    -10.6,
+    -10.1,
+    -26.5
+   ],
+   "bounds_max": [
+    11.6,
+    10.4,
+    7.5
+   ]
+  },
+  {
+   "name": "SM_F_Head_Round",
+   "file": "SM_F_Head_Round.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Face",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 23424,
+   "bounds_min": [
+    -13.4,
+    -15.9,
+    -9.3
+   ],
+   "bounds_max": [
+    19.4,
+    16.2,
+    36.0
+   ]
+  },
+  {
+   "name": "SM_F_Head_Square",
+   "file": "SM_F_Head_Square.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Square",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 23424,
+   "bounds_min": [
+    -13.4,
+    -16.4,
+    -9.3
+   ],
+   "bounds_max": [
+    19.4,
+    16.4,
+    36.0
+   ]
+  },
+  {
+   "name": "SM_F_Head_Long",
+   "file": "SM_F_Head_Long.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Long",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Skin",
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 23424,
+   "bounds_min": [
+    -13.4,
+    -15.6,
+    -9.3
+   ],
+   "bounds_max": [
+    19.4,
+    15.9,
+    36.0
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Curls",
+   "file": "SM_F_Hair_Curls.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Curls",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 46018,
+   "bounds_min": [
+    -20.9,
+    -19.2,
+    6.3
+   ],
+   "bounds_max": [
+    15.3,
+    20.4,
+    40.7
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Curls_Hat",
+   "file": "SM_F_Hair_Curls_Hat.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Crown",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 37352,
+   "bounds_min": [
+    -20.9,
+    -19.2,
+    6.3
+   ],
+   "bounds_max": [
+    12.6,
+    20.4,
+    35.1
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Crop",
+   "file": "SM_F_Hair_Crop.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Crop",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 8892,
+   "bounds_min": [
+    -16.9,
+    -14.4,
+    13.6
+   ],
+   "bounds_max": [
+    14.2,
+    14.8,
+    37.8
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Crop_Hat",
+   "file": "SM_F_Hair_Crop_Hat.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Crop",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 8892,
+   "bounds_min": [
+    -15.6,
+    -14.4,
+    13.6
+   ],
+   "bounds_max": [
+    14.2,
+    14.8,
+    32.5
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Bun",
+   "file": "SM_F_Hair_Bun.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Bun",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair",
+    "M_Clay_Lace"
+   ],
+   "collision": "none",
+   "tris": 13716,
+   "bounds_min": [
+    -21.1,
+    -14.5,
+    9.1
+   ],
+   "bounds_max": [
+    12.0,
+    14.7,
+    41.5
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Bun_Hat",
+   "file": "SM_F_Hair_Bun_Hat.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Bun",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair",
+    "M_Clay_Lace"
+   ],
+   "collision": "none",
+   "tris": 13716,
+   "bounds_min": [
+    -22.9,
+    -14.5,
+    6.9
+   ],
+   "bounds_max": [
+    12.0,
+    14.7,
+    33.1
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Plaits",
+   "file": "SM_F_Hair_Plaits.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Plaits",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair",
+    "M_Clay_Lace"
+   ],
+   "collision": "none",
+   "tris": 15488,
+   "bounds_min": [
+    -16.7,
+    -17.6,
+    -7.0
+   ],
+   "bounds_max": [
+    12.9,
+    17.6,
+    38.9
+   ]
+  },
+  {
+   "name": "SM_F_Hair_Plaits_Hat",
+   "file": "SM_F_Hair_Plaits_Hat.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Plaits",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair",
+    "M_Clay_Lace"
+   ],
+   "collision": "none",
+   "tris": 15488,
+   "bounds_min": [
+    -15.7,
+    -17.6,
+    -7.0
+   ],
+   "bounds_max": [
+    12.9,
+    17.6,
+    33.1
+   ]
+  },
+  {
+   "name": "SM_F_Hat_Beanie",
+   "file": "SM_F_Hat_Beanie.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Crown",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Wool"
+   ],
+   "collision": "none",
+   "tris": 6544,
+   "bounds_min": [
+    -19.2,
+    -16.9,
+    18.1
+   ],
+   "bounds_max": [
+    14.3,
+    16.8,
+    46.3
+   ]
+  },
+  {
+   "name": "SM_F_Hat_Cap",
+   "file": "SM_F_Hat_Cap.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Caps",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Tweed"
+   ],
+   "collision": "none",
+   "tris": 5242,
+   "bounds_min": [
+    -20.1,
+    -18.6,
+    17.5
+   ],
+   "bounds_max": [
+    21.0,
+    18.7,
+    39.8
+   ]
+  },
+  {
+   "name": "SM_F_Hat_Helmet",
+   "file": "SM_F_Hat_Helmet.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Caps",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Enamel",
+    "M_Clay_Leather",
+    "M_Clay_Brass",
+    "M_Clay_Lamp"
+   ],
+   "collision": "none",
+   "tris": 9808,
+   "bounds_min": [
+    -20.8,
+    -18.8,
+    15.6
+   ],
+   "bounds_max": [
+    19.5,
+    18.7,
+    44.7
+   ]
+  },
+  {
+   "name": "SM_F_Whiskers_Moustache",
+   "file": "SM_F_Whiskers_Moustache.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Whiskers",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 1848,
+   "bounds_min": [
+    10.7,
+    -8.1,
+    11.0
+   ],
+   "bounds_max": [
+    15.4,
+    8.1,
+    14.6
+   ]
+  },
+  {
+   "name": "SM_F_Whiskers_Beard",
+   "file": "SM_F_Whiskers_Beard.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "atlas": "Whiskers",
+   "bones": [
+    "Neck"
+   ],
+   "materials": [
+    "M_Clay_Hair"
+   ],
+   "collision": "none",
+   "tris": 7488,
+   "bounds_min": [
+    -0.6,
+    -14.6,
+    -1.9
+   ],
+   "bounds_max": [
+    15.8,
+    14.7,
+    16.7
+   ]
+  }
+ ]
+}

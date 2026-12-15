@@ -1,0 +1,4 @@
+# Role 3: times a big factory in a scratch farm, result in Saved/factory_bench.txt
+wait 3
+exec dni.Factory.Bench 1000
+wait 90

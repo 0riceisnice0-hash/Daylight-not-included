@@ -1,0 +1,211 @@
+{
+ "failed": [],
+ "results": {
+  "bounds": {
+   "ok": true,
+   "worst_cm": 0.05,
+   "assets": 52
+  },
+  "budget_1.5M": {
+   "ok": true,
+   "total": 330424,
+   "skin": 298896,
+   "tiles": 48
+  },
+  "tiles_watertight": {
+   "ok": true,
+   "open_edges": 0,
+   "at": []
+  },
+  "shaft_clear_r110": {
+   "ok": true,
+   "blocked": {
+    "0": 0,
+    "60": 0,
+    "90": 0,
+    "110": 0
+   },
+   "last_hit": null
+  },
+  "start_to_bed": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 0.4
+  },
+  "start_to_lift": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 0.4
+  },
+  "start_to_river": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 0.4
+  },
+  "ramp_to_lookout": {
+   "ok": true,
+   "half_width": 180,
+   "at": [
+    -1860.0,
+    2031.0,
+    139.0,
+    50,
+    "SM_Cavern_Hall_02"
+   ],
+   "headroom": 999,
+   "steepest_deg": 15.7
+  },
+  "through_the_river": {
+   "ok": true,
+   "half_width": 186,
+   "at": [
+    2500.0,
+    -1990.0,
+    0.0,
+    50,
+    "SM_Cavern_Hall_30"
+   ],
+   "headroom": 999,
+   "steepest_deg": 22.6
+  },
+  "down_the_hall": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 0.3
+  },
+  "across_the_hall": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 0.8
+  },
+  "floor_flat_85": {
+   "ok": true,
+   "share": 0.9706,
+   "worst_step_cm_per_50": 6.1,
+   "std_cm": 1.06
+  },
+  "floor_losses": {
+   "ok": true,
+   "by_4m": [
+    [
+     [
+      56,
+      0
+     ],
+     96
+    ],
+    [
+     [
+      56,
+      32
+     ],
+     95
+    ],
+    [
+     [
+      0,
+      40
+     ],
+     85
+    ],
+    [
+     [
+      24,
+      40
+     ],
+     84
+    ],
+    [
+     [
+      56,
+      40
+     ],
+     68
+    ],
+    [
+     [
+      64,
+      0
+     ],
+     67
+    ],
+    [
+     [
+      32,
+      40
+     ],
+     44
+    ],
+    [
+     [
+      0,
+      -8
+     ],
+     24
+    ],
+    [
+     [
+      0,
+      32
+     ],
+     24
+    ],
+    [
+     [
+      64,
+      32
+     ],
+     17
+    ]
+   ]
+  },
+  "river_bed": {
+   "ok": true,
+   "deepest": -52.5,
+   "shallowest_mid": -43.8,
+   "water": -20.0
+  },
+  "no_holes_no_leaks": {
+   "ok": true,
+   "rays": 77000,
+   "out_of_crack": 16,
+   "bad": 0,
+   "examples": []
+  },
+  "lookout_view": {
+   "ok": true,
+   "median_cm": 7544,
+   "max": 10819
+  },
+  "ceiling": {
+   "ok": true,
+   "p5": 2473,
+   "median": 2858,
+   "max": 3040
+  },
+  "tunnel_wall_solid": {
+   "ok": true,
+   "wall_x": [
+    -1932,
+    -1932,
+    -1930,
+    -1905,
+    -1909,
+    -1905,
+    -1899,
+    -1901,
+    -1901
+   ]
+  }
+ }
+}

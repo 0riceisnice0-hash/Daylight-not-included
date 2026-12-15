@@ -1,0 +1,106 @@
+# Performance and graphics settings
+
+Nothing below has been measured yet. Budgets are targets. The results table is filled only from real `-DNIPerf` runs.
+
+## Presets
+Levels live in `Config/DefaultScalability.ini` as differences from the engine's `BaseScalability.ini`. One setting cannot
+live there: the engine rejects `r.AntiAliasingMethod` in that file, so `UDNIGameUserSettings` sets it.
+
+| | Low | Medium | High (intended look) | Epic |
+|---|---|---|---|---|
+| Aimed at | older or integrated-class GPU | mid-range card from a few years ago | RTX 4060 Ti class | headroom, screenshots |
+| Bounce light | none; warm fill lights stand in | Lumen, cheapest gather | Lumen screen probes | Lumen, denser probes |
+| Reflections | captures only | screen space | Lumen, half resolution | Lumen, full resolution |
+| Beam shadows | on, ordinary shadow maps, 1024 | on, virtual shadow maps | on, virtual, softer edges | on, virtual, softest |
+| Volumetric fog | off | off | on, 8 px cells, 64 slices | on, 8 px cells, 128 slices |
+| Beam shaft mesh | on, 8 steps | on, 14 steps | on, 20 steps | on, 32 steps |
+| Dust motes | 60 | 140 | 260 | 400 |
+| Beam lights | 2 (sun to mirror, mirror to bed) | 3 | 4 | 4 |
+| Upscaler | TAA | TSR | TSR | TSR |
+| Internal height aimed for | 720 | 1080 | 1440 | 1800 |
+
+- Picking a preset also sets the resolution scale to reach that internal height, between 50% and 100%. At 4K this gives
+  Low 50% (the floor, so 1080 lines), Medium 50%, High 67%, Epic 83%. The player can change it afterwards.
+- The shaft mesh, the hit patch and the beam light's shadows are on at every level. Optics brightens the shaft when fog is
+  off and the fill when Lumen is off. Beam aim, received light and growth come from the solver and do not read any of this.
+- Stock Low had to be corrected: it disables all dynamic shadows and light functions, and halves light draw distance.
+- Motion blur, lens flares and colour fringe are off at every level.
+
+**A value in `DefaultEngine.ini` `[/Script/Engine.RendererSettings]` or `[SystemSettings]` beats every preset.** Do not put
+`r.VolumetricFog`, `r.Shadow.Virtual.Enable`, `r.AntiAliasingMethod`, `r.VSync` or anything from `DefaultScalability.ini` there.
+
+## First run
+The engine's benchmark runs once, then the choice is saved. Thresholds are the engine's: High needs GPU index 115 and CPU 42,
+Medium needs GPU 42 and CPU 18, anything less is Low. An unusable result means Medium. Epic is never picked automatically.
+To run it again, delete `GameUserSettings.ini` under `Saved/Config` (for a packaged game, under its own `Saved` folder).
+
+## Budgets
+
+| Preset | Target | Frame | GPU | Game thread | Render thread |
+|---|---|---|---|---|---|
+| Low | 30 fps on integrated-class, 60 on an older card | 33.3 / 16.6 ms | 28 / 14 ms | 8 ms | 10 ms |
+| Medium | 60 fps | 16.6 ms | 14 ms | 6 ms | 8 ms |
+| High | 60 fps on the test machine at 4K output | 16.6 ms | 14 ms | 6 ms | 8 ms |
+| Epic | 30 fps or better on the test machine at 4K output | 33.3 ms | 30 ms | 6 ms | 8 ms |
+
+1% low should stay above two thirds of the target rate.
+
+## Measuring
+```
+DaylightNotIncluded.exe -DNIPerf
+DaylightNotIncluded.exe -DNIPerf -DNIPerfSeconds=15 -ResX=1920 -ResY=1080 -windowed
+```
+Use a packaged Development build (`tools/package.bat Development`). In Shipping the engine compiles out its GPU timers (`HAS_GPU_STATS`), so `gpu_ms` may
+be `null` there; frame times still count. Close other GPU programs and leave the game window focused.
+
+For each preset it visits five views to warm up, waits up to 60 s for pipeline compilation, then records each view (6 s by
+default, after 1 s to settle). Vsync and the frame limit are off during the run. It writes `Saved/Perf/Perf_<time>.json`, puts the
+player's settings back and quits. It uses its own camera and never moves the player, mirror or crops.
+
+Read the file like this:
+- `low_1pct_fps`: average of the slowest 1% of frames, as a rate.
+- `game_thread_ms`, `render_thread_ms`: working time without waits. `gpu_ms` is null, not zero, if there is no timer.
+- `pipelines_still_compiling` or `window_lost_focus` true: run it again.
+- `cvars`: values read back during the run. If Low shows `r.VolumetricFog` 1, something outranks the presets.
+
+Limits: the mirror stays where the level puts it, so a fully lit, fully grown bed is not covered. The views were placed from the
+layout numbers and need one look in the finished level, in case a prop blocks a camera.
+
+## Results
+Test machine: Ryzen 7 2700X, RTX 4060 Ti 8 GB, 32 GB RAM, 3840x2160 desktop. It is the only machine available. Anything said
+about weaker hardware is an estimate until someone measures it there; running Low on this machine does not stand in for that.
+
+| Date | Machine | Build | Preset | Output | Internal | Avg fps | 1% low | GPU ms | Game ms | Render ms | File |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 15 Dec 2026 | test machine | Beta 1 package, Development | Low | 3840x2160 | 1920x1080 (50%, TAA) | 88 | 48 | 5.3 | 3.4 | 11.4 | Saved/Perf/Perf_2026.12.15-00.36.25.json |
+| 15 Dec 2026 | test machine | Beta 1 package, Development | Medium | 3840x2160 | 1920x1080 (50%, TSR) | 111 | 63 | 6.7 | 3.3 | 9.0 | same |
+| 15 Dec 2026 | test machine | Beta 1 package, Development | **High (picked on first run, 67%)** | 3840x2160 | 2573x1447 (TSR) | 66 | 10 | 13.8 | 3.4 | 15.1 | same |
+| 15 Dec 2026 | test machine | Beta 1 package, Development | Epic | 3840x2160 | 3187x1793 (83%, TSR) | 33 | 3 | 28.7 | 3.6 | 30.0 | same |
+
+Off-screen (no window), fresh settings, 6 s a view, the mounted mirror lit and aimed at the bed. Low ran first, so its start view may
+include warm-up (its render thread is slower than Medium's). Per view on High: start 66, shaft 67, bed with the lit mount 60, lookout 67,
+lookout_side 72, back at the farm 66.
+
+**Open: the High and Epic 1% lows come from one view.** In `lookout_side` the slowest frames reach 145 ms (High) and 447 ms (Epic) and the
+RHI thread jumps (8.3 and 21.7 ms against about 2.8 elsewhere); the five other views have 1% lows of 34 to 44 on High. The measuring
+already visits every view once and waits for pipeline precaching before it measures, so it is probably not first-sight shader
+compiling. The next step is a traced run of High twice (`-DNIPerfPresets=2,2`, which also logs every frame over 50 ms as `[Perf] hitch`).
+
+## Packaging
+Shipping, IoStore, compressed, only the `Cave` map: `tools/package.bat` already asks for these.
+
+`package.bat` passes its own configuration, so `BuildConfiguration` and `ForDistribution` only matter when packaging from the editor.
+
+Suggested additions to `DefaultGame.ini` `[/Script/UnrealEd.ProjectPackagingSettings]`:
+```
+BuildConfiguration=PPBC_Shipping
+ForDistribution=True
+IncludeDebugFiles=False
+bSkipEditorContent=True
+```
+IoStore, Oodle compression, shared shader code, English only, and no crash reporter are already engine defaults in 5.9.
+Check the packaged game after `bSkipEditorContent`: the beam uses `/Engine/BasicShapes`, which is engine content, not editor content.
+
+First-run hitches: PSO precaching is on by default in 5.9 and holds back objects until their pipelines are ready, so keep it
+on. Precaching cannot foresee every pipeline. If a first run on a cleared driver cache still hitches, record a bundled
+pipeline cache. Do not switch that on in advance: it needs recorded files to be of use.

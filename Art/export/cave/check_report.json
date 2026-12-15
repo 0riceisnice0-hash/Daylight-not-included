@@ -1,0 +1,130 @@
+{
+ "failed": [],
+ "results": {
+  "bounds": {
+   "ok": true,
+   "worst_cm": 0.05,
+   "assets": 53
+  },
+  "budget_1.5M": {
+   "ok": true,
+   "total": 1470549,
+   "skin": 1429321,
+   "tiles": 46
+  },
+  "tiles_watertight": {
+   "ok": true,
+   "open_edges": 0,
+   "at": []
+  },
+  "shaft_clear_r110": {
+   "ok": true,
+   "blocked": {
+    "0": 0,
+    "60": 0,
+    "90": 0,
+    "110": 0
+   },
+   "last_hit": null
+  },
+  "start_to_bed": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 2.3
+  },
+  "start_to_lift": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 4.7
+  },
+  "start_to_pool": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 1.7
+  },
+  "ramp_to_lookout": {
+   "ok": true,
+   "half_width": 135,
+   "at": [
+    556.0,
+    1154.0,
+    91.0,
+    50,
+    "SM_Cavern_Near_22"
+   ],
+   "headroom": 999,
+   "steepest_deg": 22.1
+  },
+  "to_bridge": {
+   "ok": true,
+   "half_width": 999,
+   "at": null,
+   "headroom": 999,
+   "steepest_deg": 7.6
+  },
+  "first_ledge": {
+   "ok": true,
+   "half_width": 198,
+   "at": [
+    3800.0,
+    300.0,
+    60.0,
+    50,
+    "SM_Cavern_Hall_22"
+   ],
+   "headroom": 999,
+   "steepest_deg": 2.6
+  },
+  "buildable_terrace": {
+   "ok": true,
+   "unusable_fraction": 0.065,
+   "area_m": [
+    25.0,
+    24.0
+   ],
+   "height_std_cm": 4.4,
+   "range_cm": [
+    -14.7,
+    24.7
+   ]
+  },
+  "buildable_first": {
+   "ok": true,
+   "unusable_fraction": 0.109,
+   "area_m": [
+    12.0,
+    12.0
+   ],
+   "height_std_cm": 2.5,
+   "range_cm": [
+    -5.5,
+    11.2
+   ]
+  },
+  "no_holes_no_leaks": {
+   "ok": true,
+   "rays": 77000,
+   "out_of_crack": 20,
+   "bad": 0,
+   "examples": []
+  },
+  "lookout_view": {
+   "ok": true,
+   "median_cm": 5599,
+   "p80": 7405,
+   "max": 8498
+  },
+  "ceiling": {
+   "ok": true,
+   "median": 2048,
+   "p90": 2733,
+   "max": 2963
+  }
+ }
+}

@@ -1,0 +1,70 @@
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+CHECK bounds {'worst_cm': 0.05, 'assets': 53}
+CHECK budget_1.5M {'total': 1470549, 'skin': 1429321, 'tiles': 46}
+CHECK tiles_watertight {'open_edges': 0, 'at': []}
+CHECK shaft_clear_r110 {'blocked': {0: 0, 60: 0, 90: 0, 110: 0}, 'last_hit': None}
+CHECK start_to_bed {'half_width': 999, 'at': None, 'headroom': 999, 'steepest_deg': 2.3}
+CHECK start_to_lift {'half_width': 999, 'at': None, 'headroom': 999, 'steepest_deg': 4.7}
+CHECK start_to_pool {'half_width': 999, 'at': None, 'headroom': 999, 'steepest_deg': 1.7}
+CHECK ramp_to_lookout {'half_width': 135, 'at': (556.0, 1154.0, 91.0, 50, 'SM_Cavern_Near_22'), 'headroom': 999, 'steepest_deg': 22.1}
+CHECK to_bridge {'half_width': 999, 'at': None, 'headroom': 999, 'steepest_deg': 7.6}
+CHECK first_ledge {'half_width': 198, 'at': (3800.0, 300.0, 60.0, 50, 'SM_Cavern_Hall_22'), 'headroom': 999, 'steepest_deg': 2.6}
+CHECK buildable_terrace {'unusable_fraction': 0.065, 'area_m': [25.0, 24.0], 'height_std_cm': 4.4, 'range_cm': [-14.7, 24.7]}
+CHECK buildable_first {'unusable_fraction': 0.109, 'area_m': [12.0, 12.0], 'height_std_cm': 2.5, 'range_cm': [-5.5, 11.2]}
+CHECK no_holes_no_leaks {'rays': 77000, 'out_of_crack': 20, 'bad': 0, 'examples': []}
+CHECK lookout_view {'median_cm': 5599, 'p80': 7405, 'max': 8498}
+CHECK ceiling {'median': 2048, 'p90': 2733, 'max': 2963}
+CHECK failures []
+Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)

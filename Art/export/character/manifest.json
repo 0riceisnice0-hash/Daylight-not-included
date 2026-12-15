@@ -1,0 +1,216 @@
+{
+ "assets": [
+  {
+   "name": "SM_F_Marble",
+   "file": "SM_F_Marble.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Clay_Marble",
+    "M_Clay_White"
+   ],
+   "collision": "none",
+   "tris": 2578,
+   "bounds_min": [
+    -2.4,
+    -2.4,
+    -2.4
+   ],
+   "bounds_max": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_NoticeBoard",
+   "file": "SM_F_NoticeBoard.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Clay_Plank",
+    "M_Clay_Post",
+    "M_Clay_Tin",
+    "M_Clay_Leather",
+    "M_Clay_Enamel",
+    "M_Clay_Brass",
+    "M_Paper_Sign"
+   ],
+   "collision": "none",
+   "tris": 73954,
+   "bounds_min": [
+    -13.1,
+    -70.2,
+    -1.2
+   ],
+   "bounds_max": [
+    13.2,
+    70.3,
+    207.1
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Listing",
+   "file": "SM_F_Paper_Listing.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Listing",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -23.0,
+    -30.0
+   ],
+   "bounds_max": [
+    2.8,
+    23.0,
+    30.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Order",
+   "file": "SM_F_Paper_Order.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Order",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -19.0,
+    -23.0
+   ],
+   "bounds_max": [
+    2.8,
+    19.0,
+    23.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Order_fete",
+   "file": "SM_F_Paper_Order_fete.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Order_fete",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -19.0,
+    -23.0
+   ],
+   "bounds_max": [
+    2.8,
+    19.0,
+    23.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Order_first",
+   "file": "SM_F_Paper_Order_first.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Order_first",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -19.0,
+    -23.0
+   ],
+   "bounds_max": [
+    2.8,
+    19.0,
+    23.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Order_pimsoup",
+   "file": "SM_F_Paper_Order_pimsoup.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Order_pimsoup",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -19.0,
+    -23.0
+   ],
+   "bounds_max": [
+    2.8,
+    19.0,
+    23.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Order_sunday",
+   "file": "SM_F_Paper_Order_sunday.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Order_sunday",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -19.0,
+    -23.0
+   ],
+   "bounds_max": [
+    2.8,
+    19.0,
+    23.0
+   ],
+   "note": ""
+  },
+  {
+   "name": "SM_F_Paper_Slip",
+   "file": "SM_F_Paper_Slip.fbx",
+   "kind": "character",
+   "pivot": "joint",
+   "materials": [
+    "M_Paper_Slip",
+    "M_Clay_Pin"
+   ],
+   "collision": "none",
+   "tris": 946,
+   "bounds_min": [
+    -0.3,
+    -6.5,
+    -8.0
+   ],
+   "bounds_max": [
+    4.1,
+    6.5,
+    8.0
+   ],
+   "note": ""
+  }
+ ]
+}
