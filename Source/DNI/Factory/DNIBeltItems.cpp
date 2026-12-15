@@ -146,6 +146,10 @@ void ADNIBeltItems::SetSupports(const TArray<FDNISupport>& Supports)
 	{
 		const double Height = Support.Top - Support.Base.Z;
 		const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(Support.Yaw));
+		if (Height < 45.0)
+		{
+			continue;      // a belt on the floor needs none: its bar would sink into the ground and leave lone foot plates showing
+		}
 		if (Top && Leg && Foot)
 		{
 			Tops.Add(FTransform(Turn, FVector(Support.Base.X, Support.Base.Y, Support.Top)));
