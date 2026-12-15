@@ -35,6 +35,7 @@ struct FDNISfxDef
 	float PitchLow = 1.f;	// loops: pitch at intensity 0 and at intensity 1
 	float PitchHigh = 1.f;
 	float Activity = 0.05f;	// how much a play nudges the music "busy" level
+	bool bGrowsWithFactory = false;	// loops: fewer voices and a softer level while the factory is small (belt hum)
 };
 
 /** One subsystem per game world. Get it with UDNIAudioSubsystem::Get(this) or just call the static UDNIAudioSubsystem::Sfx(). */
@@ -98,6 +99,10 @@ public:
 	/** Multiplier on all music and ambience for story moments (0 mutes, 1 normal). Fades. */
 	UFUNCTION(BlueprintCallable, Category = "DNI|Audio")
 	void SetDuck(float Gain01);
+
+	/** 0 (empty cave) .. 1 (big busy factory): derived from the loop emitters (belts, harvesters, generators, sprinklers). Music and belt hum follow it. */
+	UFUNCTION(BlueprintPure, Category = "DNI|Audio")
+	float GetFactorySize() const { return FactorySize; }
 
 	// ---- Settings hook (SAVEPERF / UI sliders) ---------------------------------------------------------------------
 	/** 0..1, default 1 (Music 0.55, Ambience 0.8). Applies live and is remembered in GameUserSettings.ini section [DNI.Audio]. */
@@ -170,5 +175,10 @@ private:
 	float NextDrip = 2.f, NextWind = 12.f, NextReson = 25.f;
 	FRandomStream Rng;
 	bool bMusicStarted = false;
+	bool bFirstLightDone = false;
+	bool bGrowthTrackSwitched = false;
+	float FactorySize = 0.f;
+	float FactoryTarget = 0.f;
+	void UpdateFactorySize(float Dt);
 	float WorldAge = 0.f;
 };
