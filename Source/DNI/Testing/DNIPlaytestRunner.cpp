@@ -62,13 +62,14 @@ namespace DNIPlaytest
 
 	// Words on role 4's buttons
 	const FString NewGameText(TEXT("New game"));
-	const FString CustomiseDone(TEXT("Sign the deed"));
+	const FString CustomiseDone(TEXT("Start farming"));        // UI renamed it from "Sign the deed"
 	const FString ContinueText(TEXT("Continue"));
 	const FString SellAllText(TEXT("#SellAll.Tomato"));      // # = widget tag
 	const FString BuyMountText(TEXT("#Buy.MirrorMount"));
 	const FString ResumeText(TEXT("Resume"));
-	const FString QuitText(TEXT("Save and quit to desktop"));
-	const FString LeaveText(TEXT("Save and go to main menu"));
+	// The pause menu has no "quit to desktop" any more: leave by "Quit to menu", then the main menu's "Quit".
+	const FString LeaveText(TEXT("Quit to menu"));
+	const FString QuitText(TEXT("Quit"));
 
 	/** Keyboard and mouse are device 0 on Windows. Asking the device mapper would need the ApplicationCore module. */
 	static FInputDeviceId DefaultDevice()
@@ -2108,12 +2109,11 @@ void FDNIPlaytestRunner::StepQuit()
 	WalkTo(TEXT("the start"), FVector2D(-900.0, 250.0), 30.0, true);
 	Do(TEXT("stand still"), 3.0, [this]() { return Body->GetVelocity().Size() < 1.0; });
 	PressKey(EKeys::Escape);
-	Do(TEXT("Esc opens the pause menu"), 5.0, [this]() { return FindText(QuitText).IsValid(); });
-	Once(TEXT("note what is there"), [this]()
-	{
-		NoteForNextStart();
-		bQuitting = true;
-	});
+	Do(TEXT("Esc opens the pause menu"), 5.0, [this]() { return FindText(LeaveText).IsValid(); });
+	Once(TEXT("note what is there"), [this]() { NoteForNextStart(); });
+	Click(LeaveText);
+	Do(TEXT("the main menu shows Quit"), 20.0, [this]() { return FindText(QuitText).IsValid(); });
+	Once(TEXT("quitting"), [this]() { bQuitting = true; });
 	Click(QuitText);
 	Wait(15.0);
 	Once(TEXT("still here"), [this]() { bQuitting = false; AbortStep(TEXT("the button did not close the game")); });
