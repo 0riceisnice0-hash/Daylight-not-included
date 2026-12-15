@@ -413,7 +413,7 @@ void ADNILightingRig::UpdateFireflies(float DeltaTime)
 		// Blink: a slow swell, mostly dark, then a soft glow.
 		const float Pulse = FMath::Pow(FMath::Clamp(0.5f + 0.5f * FMath::Sin(Clock * (0.7f + Hash01(Index, 8) * 0.9f) + B * 3.f), 0.f, 1.f), 3.f);
 		const FVector ToEye = (Eye - Location).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
-		Transforms[Index] = FTransform(FRotationMatrix::MakeFromZ(ToEye).ToQuat(), Location, FVector(0.22));
+		Transforms[Index] = FTransform(FRotationMatrix::MakeFromZ(ToEye).ToQuat(), Location, FVector(0.07));
 		Fireflies->SetCustomDataValue(Index, 0, FireflyBrightness * (0.12f + 0.88f * Pulse), false);
 	}
 	Fireflies->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);

@@ -79,8 +79,8 @@ public:
 
 	/** Fireflies drifting round home. The count is the most drawn; dni.Fireflies lowers it. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") float FireflyRadius = 900.f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") float FireflyBrightness = 3.5f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") FLinearColor FireflyColour = FLinearColor(0.78f, 1.f, 0.34f);
+	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") float FireflyBrightness = 2.4f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") FLinearColor FireflyColour = FLinearColor(1.f, 0.80f, 0.38f);
 
 	/** The first one or two sit over the farm, the rest mark out the far side. Change the count only in the defaults: components are made once. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") TArray<FDNICavePool> Pools;
