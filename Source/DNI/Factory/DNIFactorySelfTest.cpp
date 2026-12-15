@@ -324,6 +324,49 @@ namespace
 		R.Put(TEXT("Stairs"), R.At(6, Y));
 	}
 
+	void TestBlueprint(FRun& R)
+	{
+		// Three belts and a splitter, copied, pasted a quarter turn round elsewhere, then undone.
+		const int32 Y = 30;
+		R.Belt(R.At(0, Y), FIntPoint(R.Origin.X + 2, R.Origin.Y + Y), 0);
+		AActor* Splitter = R.Put(TEXT("BeltSplitter"), R.At(3, Y), 0);
+		const FDNIBlueprint Copy = R.Build->CopyArea(FIntPoint(R.Origin.X, R.Origin.Y + Y), FIntPoint(R.Origin.X + 3, R.Origin.Y + Y));
+		R.Check(Splitter && Copy.Pieces.Num() == 4, FString::Printf(TEXT("copy: 3 belts and a splitter (%d pieces)"), Copy.Pieces.Num()));
+		const FIntVector Target = R.At(12, Y + 1);
+		const FDNIBuildPlan Plan = R.Build->PlanBlueprint(Copy, Target, 1, R.Player);
+		bool bTurned = Plan.Pieces.Num() == 4;
+		for (const FDNIPlacement& Piece : Plan.Pieces)
+		{
+			bTurned &= Piece.Rot == 1 && Piece.Anchor.X == Plan.Pieces[0].Anchor.X && Piece.Anchor.Z == 0;
+		}
+		R.Check(bTurned, TEXT("paste turned: every piece faces +Y, in one column"));
+		R.Check(Plan.NumAffordable == 4 && Plan.CostAll > 0, FString::Printf(TEXT("paste plan valid and priced (%d of %d, %d coins) %s"),
+			Plan.NumAffordable, Plan.Pieces.Num(), Plan.CostAll, *Plan.Note.ToString()));
+		const int32 Before = R.Farm->GetMoney();
+		const TArray<AActor*> Pasted = R.Keep(R.Build->Build(Plan, R.Player));
+		R.Check(Pasted.Num() == 4 && R.Farm->GetMoney() == Before - Plan.Cost, FString::Printf(TEXT("paste builds 4 and pays %d"), Plan.Cost));
+		int32 Splitters = 0;
+		for (const AActor* Actor : Pasted)
+		{
+			Splitters += Actor && Actor->IsA<ADNIBeltSplitter>() && DNIGrid::RotOf(Actor->GetActorRotation().Yaw) == 1;
+		}
+		R.Check(Splitters == 1, TEXT("the pasted splitter is turned too"));
+		R.Check(!R.Build->PlanBlueprint(Copy, Target, 1, R.Player).Pieces.ContainsByPredicate([](const FDNIPlacement& P) { return P.bValid; }),
+			TEXT("a second paste on top is refused"));
+		R.Check(R.Build->UndoLast(R.Player) && R.Farm->GetMoney() == Before, TEXT("Z takes the whole paste back with a full refund"));
+		bool bGone = true;
+		for (const AActor* Actor : Pasted)
+		{
+			bGone &= !IsValid(Actor) || Actor->IsActorBeingDestroyed();
+		}
+		R.Check(bGone, TEXT("and none of it is left standing"));
+		// The village's pieces are buildable in the cave.
+		for (const TCHAR* Id : { TEXT("TownBench"), TEXT("TownPlanter"), TEXT("TownLampPost"), TEXT("PicketFence") })
+		{
+			R.Check(UDNIBuildSubsystem::ClassFor(Id) && R.Build->GetOffer(Id, R.Player).State != EDNIOffer::Locked, FString::Printf(TEXT("%s is in the build menu"), Id));
+		}
+	}
+
 	void SelfTest(UWorld* World)
 	{
 		FRun R;
@@ -361,6 +404,7 @@ namespace
 		TestMergeSplit(R);
 		TestChute(R);
 		TestDecks(R);
+		TestBlueprint(R);
 
 		// Newest first by undo, until nothing is left.
 		const int32 MoneyBeforeUndo = R.Farm->GetMoney();
