@@ -562,7 +562,15 @@ void ADNICharacter::UpdateBody()
 		return;
 	}
 	const float Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
-	const bool bShow = Pitch < BodyShowPitch && !bHandsBusy && !bIsCrouched;
+	const bool bShow = Pitch < BodyShowPitch && !bHandsBusy;
+	// The farmer's own clips follow what the player does: jog, crouch, crouch-walk. Unknown clips leave the idle as it was.
+	const bool bMoving = GetVelocity().Size2D() > 40.0;
+	const FName Clip = bIsCrouched ? (bMoving ? FName(TEXT("Crouch_Jog")) : FName(TEXT("Crouch_Idle"))) : (bMoving ? FName(TEXT("Jog")) : FName(TEXT("Idle")));
+	if (Clip != BodyClip)
+	{
+		BodyClip = Clip;
+		Body->SetIdle(Clip);
+	}
 	if (Body->IsVisible() != bShow)
 	{
 		Body->SetVisibility(bShow, true);
