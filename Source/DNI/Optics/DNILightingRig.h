@@ -104,7 +104,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rig|Outside", meta = (ClampMin = 0)) float SkyBrightness = 8.f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Outside") FLinearColor OutsideSunColour = FLinearColor(1.f, 0.87f, 0.68f);
 
-	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogDensity = 0.02f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogDensity = 0.032f;
 	/** Haze lies thicker in the deep. Higher = thins faster with height. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogFalloff = 0.35f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Fog") FLinearColor FogColour = FLinearColor(0.018f, 0.036f, 0.044f);
