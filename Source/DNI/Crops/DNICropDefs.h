@@ -76,6 +76,11 @@ namespace DNICrops
 	DNI_API const FDNICropDef* FromSeed(FName SeedItem);
 	DNI_API const FDNICropDef* FromProduce(FName ProduceItem);
 
+	/** Asset lookups cached by name (hits only). DNIArt::Mesh and friends run LoadObject with string formatting on every call. */
+	DNI_API UStaticMesh* CachedMesh(const TCHAR* Name);
+	DNI_API UMaterialInterface* CachedMaterial(const TCHAR* Name, const TCHAR* Folder = TEXT(""));
+	DNI_API USoundBase* CachedSound(const TCHAR* Name);
+
 	DNI_API UStaticMesh* GetFruitMesh(const FDNICropDef& Def);
 	/** The mesh a belt carries for this produce item (origin at its underside centre), or null for unknown items. */
 	DNI_API UStaticMesh* GetBeltMesh(FName ProduceItem);
