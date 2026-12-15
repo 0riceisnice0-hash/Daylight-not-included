@@ -1,6 +1,14 @@
-# MACHINES status (Beta 2, 15 Dec, 23:00)
+# MACHINES status (Beta 2, 15 Dec, 23:36)
 
 ## Done and verified
+- **Big fix, PR #80 (23:26) + #83 (23:35):** machines did NOT tick in a real game. BUILDER's base started buildables without ticking and
+  switched ticking off after the landing bounce, so the generator never read its light, the harvester never moved, and so on. Headless
+  self-tests missed it because they step machines by hand (`Simulate`). Now ADNIMachine sets BUILDER's `bKeepsTicking` and
+  `bGhostTicks` (BUILDER PRs #81, #82), and the Composter sets `bKeepsTicking`. PR #80 also made every generator part ignore LightBeam
+  (the base and cabinet caught 0.26 of the beam before the panel's light box) and moved the demo battery out of the beam.
+  **Not yet seen working in game**: picture request `07 machines ticking` filed for INTEGRATOR (needs main 3431c03 or later).
+- `dni.Machines.LampTest` (PR #68): real-time test, grow lamp alone must ripen a tomato in the rules' time, an unlit control bed must
+  not grow. Headless run queued (`Saved/machines_lamptest.txt`), result not in yet.
 - **New machines (PR #45 GREEN 22:26):** Grow Lamp (`ADNIGrowLamp`, 25 W, 0.5 beam per cell on the 3 x 3 through OPTICS'
   `RegisterCellLight`), Composter (`ADNIComposter`, unpowered belt end, 4 produce -> 1 Fertiliser in 20 s, sacks out of its front or E),
   Planter now holds fertiliser and feeds each bed it plants (CROPS' `FertiliseAuto`). PROGRESSION: GrowLamp 140 / Rep4, Composter 60 / Rep3.
