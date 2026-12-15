@@ -1,6 +1,7 @@
 #include "Optics/DNISunSource.h"
 
 #include "Components/SceneComponent.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "Optics/DNIOpticsMath.h"
 #include "Optics/DNIOpticsSubsystem.h"
@@ -65,9 +66,36 @@ void ADNISunSource::SetEnabled(bool bInEnabled)
 void ADNISunSource::BeginPlay()
 {
 	Super::BeginPlay();
+	FindHousing();
 	if (UDNIOpticsSubsystem* Optics = UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld()))
 	{
 		Optics->RegisterSource(this);
+	}
+}
+
+void ADNISunSource::FindHousing()
+{
+	// The light leaves from the Perfect Mirror's face, so the mirror itself (any small actor around the source) must not stop it.
+	Housing.Reset();
+	TArray<FOverlapResult> Overlaps;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNISunHousing), false, this);
+	GetWorld()->OverlapMultiByObjectType(Overlaps, GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects),
+		FCollisionShape::MakeSphere(BeamRadius + 60.f), Params);
+	for (const FOverlapResult& Overlap : Overlaps)
+	{
+		AActor* Actor = Overlap.GetActor();
+		if (!Actor || Housing.Contains(Actor))
+		{
+			continue;
+		}
+		// Only props: never the rock or ground the source stands in.
+		FVector Origin, Extent;
+		Actor->GetActorBounds(true, Origin, Extent);
+		if (Extent.Size() < 400.0)
+		{
+			Housing.Add(Actor);
+			UE_LOG(LogTemp, Log, TEXT("DNISunSource: rays pass through %s"), *Actor->GetName());
+		}
 	}
 }
 
