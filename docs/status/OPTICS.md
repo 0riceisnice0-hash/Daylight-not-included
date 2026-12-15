@@ -95,3 +95,12 @@
   - New PR: the limit is now 1200. The solver adopts any such part that stops a source ray within BeamRadius+100 of the source, then traces again, logging "rays pass through ... (hit N cm from the source)" at Display.
 - PR #77 is GREEN and merged (29a432c, 23:14). run8 filed to check it (3 shots, OPTICS/run8).
 - 23:25: run8 (run_2320) also ran on a stale build (b86bf7e, 23:10, before #77). The d1b8244 build (23:23) has #77. run9 filed.
+
+## 23:45: #77 verified in game (run9, run_2335, d1b8244)
+- **Source beam:** the log says "DNISunSource_1: rays pass through DNIPerfectMirror_1.Panel". Source rays now end 1.000 on the floor (0.88 arrives at the Sunspot, as predicted), no longer 0.609 floor + 0.391 Panel.
+- **Mirror at (13,21) aimed at the beds:** catches the whole beam, leaves 0.71 (was 0.43), lands at (1154,1562) and arrives 0.69 (was 0.42).
+- **Tutorial blocker:** the Mirror placed on the Sunspot (15,21) got 0.00. That is where the beam meets the floor, so at most half the beam is above ground there.
+  - FitHeightToLight found nothing from 69 cm up, so the head stayed at its default height, above the beam.
+  - Fix shipping: drop to the lowest head when the light is below range (about 0.3 caught).
+  - Real fix, proposed to the lead: move the tutorial's mirror cell to (14,21) (SunspotX in Story/DNITutorial.cpp, owned by UI/Story). The beam axis there is at 58 cm, which should give about 95% catch.
+- PR #84 (low-head fallback) is GREEN and merged (ff0d2d6, 23:38). The lead approved the (14,21) tutorial cell change and routed it to PROGRESSION.

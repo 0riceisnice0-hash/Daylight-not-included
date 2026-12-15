@@ -12,11 +12,11 @@ unlocks may arrive in one go.
 | 0:07 | Open B, place three crop beds in the green box | Guide box over cells (12,14..16) (t02) [check] | `BedPlaced` x3 |
 | 0:30 | Plant three tomatoes | Seedlings (t03) | `Planted.Tomato` |
 | 0:50 | Fill the can at the spring, water each bed | (t04) | `Watered` |
-| 1:35 | Stand in the Sunspot, hand mirror onto beds | Sunspot box (t05); beds glow [check] | `Lit` x3 |
+| 1:35 | Stand in the green box beside the Sunspot, hand mirror onto beds | Mirror-cell box (t05); beds glow [check] | `Lit` x3 |
 | 2:30 | Wait, pick ripe tomatoes (t06, t07) | Fruit appears | `FirstHarvest` |
 | 2:55 | Sell at the chute; first order from Dot arrives | Coins; letters "firstsale", "finch1" (t08) | `FirstSale`; order dot_window done, Rep 2 (carrot seeds, belts, crate unlock) |
 | 3:10 | Buy the Mirror at the lift (70) (t09) | Lift shop | `Bought` / `Placed.MirrorMount` |
-| 3:55 | Place Mirror in the Sunspot, aim with E (t10, t11) | Beam bends onto the beds | `FirstAim`; t12 "your farm grows on its own"; letter "aimed" |
+| 3:55 | Place Mirror in the green box at (14,21), where the beam crosses at waist height, aim with E (t10, t11) | Beam bends onto the beds | `FirstAim`; t12 "your farm grows on its own"; letter "aimed" |
 | 5:00 | Plant carrots, grow a second crop | Goal g_crop | +3 rep |
 | 6:00 | Fill order finch_sunday, buy beds, save for the Splitter | 2 more beds | Rep 3 at ~6:50: strawberries, power, planter unlock; letters rep3, pim2 |
 | 7:05 | Place the Splitter, reach 6 beds | Two beams | g_splitter, g_beds |
@@ -47,3 +47,5 @@ Gaps over 90 s with nothing new, from the sim timeline:
 A stub of goals `c2_*` in `Content/Story/story.json` (gated on Rep 4 and Rep 5): 30 beds, chili and strawberry together, a lens on a far bed,
 a battery, glowcaps at the far end, a sunflower, 25 village orders, a mirror motor. The festival letter, bunting, festival table and mailbox
 goals sit alongside. Reputation 5 needs 90 points; the sim reaches it at about 22 minutes, so the hour is mostly spend, build and decorate.
+
+Update 15 Dec 23:xx: the tutorial Mirror cell is (14,21), one cell up the beam from the Sunspot (15,21), because OPTICS found a mirror at (15,21) catches only about 0.3 of the beam while (14,21) catches about 95%. `UDNITutorial::GetSunspotCell()` now returns (14,21); the green box, `dni.Tutorial.PlacementCheck` and the playtest all follow it.

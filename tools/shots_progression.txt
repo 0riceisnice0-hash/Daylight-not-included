@@ -18,7 +18,7 @@ wait 1
 exec dni.Story Count Watered 3
 wait 1.5
 exec dni.Story Status
-view 4_Sunspot_guide_box 1000 1450 380 1550 2150 0
+view 4_Sunspot_guide_box 1000 1450 380 1450 2150 0
 wait 1
 shot t05_light_sunspot_box
 exec dni.Story Count Lit 3
