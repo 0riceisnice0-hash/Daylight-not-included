@@ -111,3 +111,7 @@ pipeline cache. Do not switch that on in advance: it needs recorded files to be 
 - Hot spot to look at: the 4.8 s load is spawn cost of 1420 actors (component creation, BeginPlay registration); a real farm load will hide it behind the loading screen, but BUILDER should check BeginPlay/grid registration per actor.
 - Not saved (by design or for the owner to confirm): DNICropPlant x301 (bed saves its plants), SunSource, LightingRig, DripPool, NoticeBoard, Farmer.
 - Not measured yet: frame rate on the stress farm, PSO cache, cold/warm start.
+
+### Save round trip, build of 21:22 (batching partly landed)
+1764 buildings (1090 belts with items, 581 beds, 40 harvesters, 20 pylons, 4 generators, 30 optics): PASS, 0 differences; write 13 ms, read 2277 ms (earlier 1420-building farm: 4847 ms).
+Per class spawn cost: CropBed x580 1643 ms (2.8 ms each), Conveyor x1090 153 ms, Harvester x40 42 ms, BeamSplitter x8 64 ms, Diffuser x7 40 ms, Prism x7 36 ms, Pylon x20 12 ms, Mirror x8 7 ms; state loading about 3 ms in all; OnAfterRead 10 ms. Target under 1 s: beds are the hot spot (CROPS told).
