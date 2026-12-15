@@ -46,6 +46,16 @@ namespace DNIItems
 	inline const FName Rug(TEXT("Rug"));
 	inline const FName Fence(TEXT("Fence"));
 	inline const FName PathTile(TEXT("PathTile"));
+	inline const FName CompostBin(TEXT("CompostBin"));
+	inline const FName RainBarrel(TEXT("RainBarrel"));
+	inline const FName Trellis(TEXT("Trellis"));
+	inline const FName HangingLantern(TEXT("HangingLantern"));
+	inline const FName Signpost(TEXT("Signpost"));
+	inline const FName FarmSign(TEXT("FarmSign"));
+	inline const FName CatBed(TEXT("CatBed"));
+	inline const FName BeltLamp(TEXT("BeltLamp"));
+	inline const FName BeltSorter(TEXT("BeltSorter"));
+	inline const FName MirrorMotor(TEXT("MirrorMotor"));
 	// "Conveyor" (DNIGame.h) is the one belt item: every straight, turn, ramp and bridge cell costs one.
 	// "Crate" (DNIGame.h) is the storage crate.
 }

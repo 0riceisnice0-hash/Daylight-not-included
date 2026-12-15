@@ -70,6 +70,16 @@ namespace DNIItems
 			{ FlowerPot, LOCTEXT("FlowerPot", "Flower pot"), LOCTEXT("FlowerPotB", "Pretty. Does not pay. That is rather the point."), K::Buildable, 10, 0, 20, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIFlowerPot") },
 			{ Bench, LOCTEXT("Bench", "Bench"), LOCTEXT("BenchB", "For admiring your farm."), K::Buildable, 35, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIBench") },
 			{ Rug, LOCTEXT("Rug", "Rug"), LOCTEXT("RugB", "Ties the room together."), K::Buildable, 25, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIRug") },
+			{ CompostBin, LOCTEXT("CompostBin", "Compost bin"), LOCTEXT("CompostBinB", "Turns scraps into a happy smell. Decoration."), K::Buildable, 40, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNICompostBin") },
+			{ RainBarrel, LOCTEXT("RainBarrel", "Rain barrel"), LOCTEXT("RainBarrelB", "Looks like it catches rain. It is a cave. It is optimistic."), K::Buildable, 30, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIRainBarrel") },
+			{ Trellis, LOCTEXT("Trellis", "Trellis"), LOCTEXT("TrellisB", "Something for the beans to think about climbing."), K::Buildable, 18, 0, 20, DNIMilestones::Rep3, TEXT("/Script/DNI.DNITrellis") },
+			{ HangingLantern, LOCTEXT("HangingLantern", "Hanging lantern"), LOCTEXT("HangingLanternB", "A warm light on a chain. Grows nothing; looks lovely."), K::Buildable, 22, 0, 20, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIHangingLantern") },
+			{ Signpost, LOCTEXT("Signpost", "Signpost"), LOCTEXT("SignpostB", "Points at things. Mostly your own farm."), K::Buildable, 14, 0, 20, DNIMilestones::Rep2, TEXT("/Script/DNI.DNISignpost") },
+			{ FarmSign, LOCTEXT("FarmSign", "Farm sign"), LOCTEXT("FarmSignB", "Your farm's name, in large friendly letters."), K::Buildable, 45, 0, 5, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIFarmSign") },
+			{ CatBed, LOCTEXT("CatBed", "Cat bed"), LOCTEXT("CatBedB", "For the cave cat, should it ever visit."), K::Buildable, 30, 0, 5, DNIMilestones::Rep4, TEXT("/Script/DNI.DNICatBed") },
+			{ BeltLamp, LOCTEXT("BeltLamp", "Belt lamp"), LOCTEXT("BeltLampB", "A small lamp that shows which way the belt runs."), K::Buildable, 8, 0, 30, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIBeltLamp") },
+			{ BeltSorter, LOCTEXT("BeltSorter", "Belt sorter"), LOCTEXT("BeltSorterB", "Sends one chosen item off to the side; the rest carry on."), K::Buildable, 60, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIBeltSorter") },
+			{ MirrorMotor, LOCTEXT("MirrorMotor", "Mirror motor"), LOCTEXT("MirrorMotorB", "Slowly turns a mirror to follow a target. Needs power."), K::Buildable, 320, 0, 5, DNIMilestones::Rep5, TEXT("/Script/DNI.DNIMirrorMotor") },
 		};
 		for (FDNIItemDef& Def : Defs)
 		{
