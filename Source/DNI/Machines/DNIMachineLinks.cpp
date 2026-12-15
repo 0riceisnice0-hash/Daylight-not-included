@@ -310,6 +310,44 @@ namespace
 	}
 }
 
+namespace
+{
+	template <class TOptics>
+	int32 CellLightImpl(TOptics* Optics, UObject* Owner, const FIntPoint& First, const FIntPoint& Size, int32 Level, float Power)
+	{
+		if constexpr (requires(TOptics* O, UObject* W, FIntPoint A, int32 L, float P) { { O->RegisterCellLight(W, A, A, L, P) } -> std::convertible_to<int32>; })
+		{
+			return Optics->RegisterCellLight(Owner, First, Size, Level, Power);
+		}
+		else
+		{
+			return INDEX_NONE;
+		}
+	}
+
+	template <class TOptics>
+	void UpdateCellLightImpl(TOptics* Optics, int32 Handle, float Power)
+	{
+		if constexpr (requires(TOptics* O, int32 H, float P) { O->UpdateCellLight(H, P); })
+		{
+			Optics->UpdateCellLight(Handle, Power);
+		}
+	}
+
+	template <class TBed>
+	bool FertiliseImpl(TBed* Bed)
+	{
+		if constexpr (requires(TBed* B) { { B->FertiliseAuto() } -> std::convertible_to<bool>; })
+		{
+			return Bed->FertiliseAuto();
+		}
+		else
+		{
+			return false;
+		}
+	}
+}
+
 namespace DNIMachineLinks
 {
 	FIntVector ToGrid(const FVector& World)
@@ -615,5 +653,34 @@ namespace DNIMachineLinks
 	FVector BedAimPoint(const AActor* Bed)
 	{
 		return Bed ? Bed->GetActorLocation() + FVector(0.0, 0.0, ADNICropBed::SoilTop) : FVector::ZeroVector;
+	}
+
+	int32 RegisterCellLight(UObject* Owner, const FIntPoint& FirstCell, const FIntPoint& Size, int32 Level, float PowerPerCell)
+	{
+		UWorld* World = Owner ? Owner->GetWorld() : nullptr;
+		UDNIOpticsSubsystem* Optics = World ? World->GetSubsystem<UDNIOpticsSubsystem>() : nullptr;
+		return Optics ? CellLightImpl(Optics, Owner, FirstCell, Size, Level, PowerPerCell) : INDEX_NONE;
+	}
+
+	void UpdateCellLight(UObject* Owner, int32 Handle, float PowerPerCell)
+	{
+		UWorld* World = Owner ? Owner->GetWorld() : nullptr;
+		UDNIOpticsSubsystem* Optics = World ? World->GetSubsystem<UDNIOpticsSubsystem>() : nullptr;
+		if (Optics && Handle != INDEX_NONE)
+		{
+			UpdateCellLightImpl(Optics, Handle, PowerPerCell);
+		}
+	}
+
+	bool Fertilise(AActor* Bed)
+	{
+		ADNICropBed* Crop = Cast<ADNICropBed>(Bed);
+		return Crop && !Crop->IsFertilised() && FertiliseImpl(Crop);
+	}
+
+	bool IsFertilised(const AActor* Bed)
+	{
+		const ADNICropBed* Crop = Cast<ADNICropBed>(Bed);
+		return Crop && Crop->IsFertilised();
 	}
 }

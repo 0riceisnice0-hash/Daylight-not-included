@@ -14,6 +14,8 @@ public:
 	static constexpr float PlantWatts = 6.f;
 	static constexpr float IdleWatts = 0.5f;
 	static constexpr int32 HopperSize = 40;
+	/** Fertiliser sacks it holds; one goes on each bed it plants (CROPS' FertiliseAuto). */
+	static constexpr int32 SackSize = 10;
 
 	ADNIPlanter();
 	virtual void BeginPlay() override;
@@ -27,6 +29,8 @@ public:
 	int32 GetSeedCount() const { return SeedCount; }
 	/** Self-test: fill the hopper without a player. */
 	void Load(FName SeedItem, int32 Count);
+	int32 GetSacks() const { return Sacks; }
+	void LoadSacks(int32 Count) { Sacks = FMath::Clamp(Sacks + Count, 0, SackSize); }
 
 protected:
 	virtual void SaveMachine(FArchive& Ar) override;
@@ -46,6 +50,7 @@ private:
 	FName Seed;
 	int32 SeedCount = 0;
 	int32 Planted = 0;
+	int32 Sacks = 0;
 	TWeakObjectPtr<AActor> Target;
 	FName TargetSeed;
 	/** 0 idle; 1 swing to the bed; 2 tip and drop; 3 swing home. */

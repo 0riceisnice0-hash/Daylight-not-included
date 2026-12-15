@@ -74,6 +74,12 @@ namespace DNIMachineLinks
 	bool IsPlayerAiming(const AActor* Optic);
 	/** Light arriving at the optic in the last solve, 1 = whole beam; 0 when dark or unknown. */
 	float OpticLight(const AActor* Optic);
+	/** Lamp light on cells (OPTICS' RegisterCellLight): PowerPerCell in beam units, straight down. INDEX_NONE when OPTICS lacks it. */
+	int32 RegisterCellLight(UObject* Owner, const FIntPoint& FirstCell, const FIntPoint& Size, int32 Level, float PowerPerCell);
+	void UpdateCellLight(UObject* Owner, int32 Handle, float PowerPerCell);
+	/** Gives a bed fertiliser without a player (CROPS' FertiliseAuto). False if it was already fertilised or the API is missing. */
+	bool Fertilise(AActor* Bed);
+	bool IsFertilised(const AActor* Bed);
 	/** Crop beds within Radius of Near. */
 	void FindBedsNear(UWorld* World, const FVector& Near, double Radius, TArray<AActor*>& Out);
 	/** Where light should land on a bed: the middle of its soil. */
