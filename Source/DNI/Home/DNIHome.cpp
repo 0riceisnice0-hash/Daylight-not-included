@@ -9,6 +9,7 @@
 #include "Home/DNICaveCat.h"
 #include "Home/DNIHomeCritters.h"
 #include "Home/DNIHomeSubsystem.h"
+#include "Home/DNIMineCorner.h"
 #include "Home/DNITunnelDressing.h"
 #include "Home/DNIWallDresser.h"
 #include "Player/DNIArt.h"
@@ -57,6 +58,17 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("BarrelC"), TEXT("SM_Home_Barrel"), FVector(-300.f, -470.f, 0.f));
 	AddPart(TEXT("CrateD"), TEXT("SM_Home_Crate"), FVector(-250.f, -520.f, 0.f), 70.f);
 	AddPart(TEXT("FernPot"), TEXT("SM_Home_FernPot"), FVector(-330.f, -92.f, 0.f), 25.f);
+	// Lived-in dressing from FACTORYART's decor set (wave 4 and 5). Hut-local; wall pieces face into the room.
+	AddPart(TEXT("SeedRack"), TEXT("SM_Decor_SeedRack"), FVector(258.f, 157.f, 8.f), 0.f, false);
+	AddPart(TEXT("WallClock"), TEXT("SM_Decor_WallClock"), FVector(258.f, -200.f, 215.f), 0.f, false);
+	AddPart(TEXT("ToolBoard"), TEXT("SM_Decor_ToolBoard"), FVector(-190.f, 313.f, 95.f), 90.f, false);
+	AddPart(TEXT("Armchair"), TEXT("SM_Decor_Armchair"), FVector(90.f, 120.f, 8.f), 218.f, false);
+	AddPart(TEXT("Kettle"), TEXT("SM_Decor_Kettle"), FVector(150.f, 262.f, 8.f), 0.f, false);
+	AddPart(TEXT("Radio"), TEXT("SM_Decor_Radio"), FVector(20.f, 285.f, 98.f), 90.f, false);
+	AddPart(TEXT("HerbBundle"), TEXT("SM_Decor_HerbBundle"), FVector(205.f, 140.f, 245.f), 0.f, false);
+	AddPart(TEXT("WindowBox"), TEXT("SM_Decor_WindowBox"), FVector(-385.f, -110.f, 0.f), 0.f, false);
+	AddPart(TEXT("WindChimes"), TEXT("SM_Decor_WindChimes"), FVector(-390.f, 70.f, 285.f), 0.f, false);
+	AddPart(TEXT("VillageMailbox"), TEXT("SM_Decor_VillageMailbox"), FVector(-560.f, -380.f, 0.f), 180.f, false);
 
 	BedBox = CreateDefaultSubobject<UBoxComponent>(TEXT("BedBox"));
 	BedBox->SetupAttachment(Root);
@@ -184,6 +196,7 @@ void ADNIHome::BeginPlay()
 		World->SpawnActor<ADNITunnelDressing>(FVector::ZeroVector, FRotator::ZeroRotator, T);
 		FActorSpawnParameters P;
 		World->SpawnActor<ADNIWallDresser>(FVector::ZeroVector, FRotator::ZeroRotator, P);
+		World->SpawnActor<ADNIMineCorner>(FVector::ZeroVector, FRotator::ZeroRotator, P);
 	}
 }
 

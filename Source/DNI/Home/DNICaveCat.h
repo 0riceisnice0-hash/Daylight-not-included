@@ -36,12 +36,15 @@ public:
 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
 	virtual void Interact(APawn* Player, UPrimitiveComponent* Part) override;
 
+	/** Fed a tomato once: it trots after the player (to the sell chute and back) and naps where you stop. */
+	bool IsFriend() const { return bFriend; }
+
 	/** Warmth of a spot now: its base plus the warm point lights near it. Public for tests and tuning. */
 	float ScoreSpot(const FDNICatSpot& Spot) const;
 	bool IsAsleep() const { return State == EState::Sleeping; }
 
 private:
-	enum class EState : uint8 { Sleeping, Waking, Walking, Settling, Petted };
+	enum class EState : uint8 { Sleeping, Waking, Walking, Settling, Petted, Following };
 
 	void Choose(bool bForce);
 	void GoTo(int32 SpotIndex);
@@ -77,5 +80,8 @@ private:
 	float HeadYaw = 0.f;
 	float WalkPhase = 0.f;
 	bool bPurring = false;
+	bool bFriend = false;
+	bool bEating = false;
+	float IdleNear = 0.f;     // seconds the player has stood close while following
 	TWeakObjectPtr<APawn> Watcher;
 };
