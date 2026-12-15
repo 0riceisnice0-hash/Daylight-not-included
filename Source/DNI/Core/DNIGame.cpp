@@ -44,9 +44,9 @@ namespace DNIItems
 			{ Pumpkin, LOCTEXT("Pumpkin", "Pumpkin"), LOCTEXT("PumpkinB", "You grew this in a cave. Be proud."), K::Produce, 0, 160, 10 },
 			{ Glowcap, LOCTEXT("Glowcap", "Glowcap"), LOCTEXT("GlowcapB", "A mushroom that lights its own way to the chute."), K::Produce, 0, 20, 50 },
 			{ Mushroom, LOCTEXT("Mushroom", "Mushroom"), LOCTEXT("MushroomB", "Brown, damp and honest."), K::Produce, 0, 4, 50 },
-			{ Potato, LOCTEXT("Potato", "Potato"), LOCTEXT("PotatoB", "Lumpy. Very good at being a potato."), K::Produce, 0, 9, 50 },
-			{ Glowberry, LOCTEXT("Glowberry", "Glowberry"), LOCTEXT("GlowberryB", "Sweet, and bright enough to read by."), K::Produce, 0, 11, 50 },
-			{ Sunflower, LOCTEXT("Sunflower", "Sunflower"), LOCTEXT("SunflowerB", "Taller than you expect and prouder than it should be."), K::Produce, 0, 120, 50 },
+			{ Potato, LOCTEXT("Potato", "Potato"), LOCTEXT("PotatoB", "Lumpy. Very good at being a potato."), K::Produce, 0, 28, 50 },
+			{ Glowberry, LOCTEXT("Glowberry", "Glowberry"), LOCTEXT("GlowberryB", "Sweet, and bright enough to read by."), K::Produce, 0, 9, 50 },
+			{ Sunflower, LOCTEXT("Sunflower", "Sunflower"), LOCTEXT("SunflowerB", "Taller than you expect and prouder than it should be."), K::Produce, 0, 55, 50 },
 			// ---- beds and light
 			{ CropBed, LOCTEXT("CropBed", "Crop bed"), LOCTEXT("CropBedB", "One cell, one plant. Lay them side by side and they join up."), K::Buildable, 8, 0, 99, NAME_None, TEXT("/Script/DNI.DNICropBed") },
 			{ MirrorMount, LOCTEXT("MirrorMount", "Mirror"), LOCTEXT("MirrorMountB", "Stands in the Sunspot and holds the light where you aim it. Press E on it to aim."), K::Buildable, 70, 0, 10, DNIMilestones::FirstSale, TEXT("/Script/DNI.DNIMirror") },
