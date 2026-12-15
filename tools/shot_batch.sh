@@ -21,6 +21,7 @@ for r in $reqs; do
   [ -z "$out" ] && out="Screenshots/_agents/$name/$stamp"
   echo "$name|$out" >> "$work/routes.txt"
   echo "# ---- $name" >> "$list"
+  printf 'exec DNI.Screen none\nwait 0.5\n' >> "$list"   # close any screen (and its pause) left open by the request before
   tr -d '\r' < "$work/$name.txt" | awk -v p="${name}__" '
     /^(view|shot)[ \t]/ { $2 = p $2; print; next }
     /^out / { next }

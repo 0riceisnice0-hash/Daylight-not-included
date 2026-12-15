@@ -98,3 +98,19 @@ item("FestivalTable", [("SM_Decor_FestivalTable", (0, 0, 0))], "wave5", az=-45)
 item("Scarecrow", [("SM_Decor_Scarecrow", (0, 0, 0))], "wave5", az=-50, el=15)
 item("WindChimes", [("SM_Decor_WindChimes", (0, 0, 50))], "wave5", az=-50, el=10)
 item("VillageMailbox", [("SM_Decor_VillageMailbox", (0, 0, 0))], "wave5", az=-50, el=15)
+
+# ---- wave 6: town
+for _n, _p in (("TownCottageA", "SM_Town_CottageA"), ("TownCottageB", "SM_Town_CottageB"), ("TownCottageC", "SM_Town_CottageC"), ("TownWell", "SM_Town_Well"), ("TownMarketStall", "SM_Town_MarketStall"),
+               ("TownPlanter", "SM_Town_Planter"), ("TownBench", "SM_Town_Bench"), ("TownNoticeBoard", "SM_Town_NoticeBoard"), ("TownCart", "SM_Town_Cart"), ("TownBridge", "SM_Town_Bridge")):
+    item(_n, [(_p, (0, 0, 0))], "town", az=-45, zoom=.8)
+item("TownLampPost", [("SM_Town_LampPost", (0, 0, 0)), ("SM_Town_LampPost_Glow", (0, 0, 0))], "town")
+item("TownPicketFence", [("SM_Town_PicketFence", (0, -50, 0)), ("SM_Town_PicketFence", (0, 50, 0)), ("SM_Town_PicketFenceGate", (0, 150, 0))], "town", az=-45)
+
+# ---- wave 7: crops
+for _c in ("Mushroom", "Glowberry", "Potato", "Sunflower"):
+    for _s in (0, 1, 2, 3): item(f"{_c}_S{_s}", [(f"SM_{_c}_S{_s}", (0, 0, 0))] + ([("SM_Glowberry_S3_Glow", (0, 0, 0))] if (_c, _s) == ("Glowberry", 3) else []), "crops7", az=-40, zoom=.8 if _c != "Sunflower" else 1)
+    item(f"{_c}_Belt", [(f"SM_{_c}_Belt", (0, 0, 0))], "crops7", zoom=.4)
+    item(f"{_c}_Fruit", [(f"SM_{_c}_Fruit", (0, 0, 20 if _c == "Glowberry" else 0))], "crops7", zoom=.4)
+    item(f"CrateFull_{_c}", [("SM_Belt_Straight", (-100, 0, 0)), (f"SM_CrateFull_{_c}", (0, 0, 0)), ("SM_Belt_Straight", (100, 0, 0))], "crops7", zoom=.85)
+for _c in ("Tomato", "Carrot", "Strawberry", "Chili", "Pumpkin", "Glowcap"):
+    item(f"CrateFull_{_c}", [("SM_Belt_Straight", (-100, 0, 0)), (f"SM_CrateFull_{_c}", (0, 0, 0)), ("SM_Belt_Straight", (100, 0, 0))], "crates6", zoom=.85)

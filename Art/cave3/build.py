@@ -44,13 +44,29 @@ X0, X1 = HALL["x"]; Y0, Y1 = HALL["y"]; ROOF = HALL["roof"]; YW = HALL["wall_y_w
 def floor():
     P = Poly()
     for x0, x1, y0, y1 in ((X0, PORTALX, Y0, YW), (PORTALX, FOOTX, Y0, RAMPY[0]), (FOOTX, X1, Y0, Y1)):          # cut into long strips so no triangle is huge
-        xs = np.unique(np.concatenate([np.linspace(x0, x1, max(2, int((x1 - x0) // 1100) + 1)), [x0, x1]])); ys = np.unique(np.concatenate([np.linspace(y0, y1, max(2, int((y1 - y0) // 1100) + 1)), [y0, y1]]))
+        xs = np.unique(np.r_[np.arange(x0, x1, 100.), x0, x1]); ys = np.unique(np.r_[np.arange(y0, y1, 100.), y0, y1])
         if x0 == FOOTX: xs = np.unique(np.r_[xs, np.arange(1400, 1701, 25.)]); ys = np.unique(np.r_[ys, np.arange(2000, 2301, 25.)])        # fine cells round the Sunspot for its worn ring
         for a, b in zip(xs[:-1], xs[1:]):
             for c, d in zip(ys[:-1], ys[1:]):
                 r = math.hypot((.5 * (a + b) - SUNSPOT[0]) / 2., .5 * (c + d) - SUNSPOT[1]); ring = math.exp(-((r - 62) / 14.) ** 2); inside = float(r < 56)      # oval 90 x 180 (wear ring at its rim, bleached stone inside)
                 rect_xy(P, a, b, c, d, 0., (1, min(1, ring + .6 * inside), 0, ring))
     return P
+
+
+def rect_dist(x, y):
+    """Distance from (x, y) to the nearest flat area (buildable rectangles, the home zone). Zero on them."""
+    d = np.full(len(x), 1e9)
+    for r in RECTS + [HOME]: d = np.minimum(d, np.hypot(np.maximum(np.maximum(r[0] - x, x - r[2]), 0), np.maximum(np.maximum(r[1] - y, y - r[3]), 0)))
+    return d
+
+
+def floor_sculpt(V, T, col, pinned):
+    """The floor stays dead flat on the buildable rectangles and the home zone; the margin round them is a low rubble slope up to the walls."""
+    x, y, z = V.T; d = rect_dist(x, y); n1, n2 = vnoise(V, 650, 61), vnoise(V, 170, 62)
+    h = sstep(d, 0, 120) * (np.minimum(.5 * d, 135) * (.8 + .35 * n1) + 32 * np.clip(vnoise(V, 300, 63) - .2, 0, 1) * sstep(d, 100, 400) + 9 * n2 * sstep(d, 60, 300))
+    h = np.clip(np.maximum(h, 0), 0, 160); D = V.copy(); D[:, 2] += h; c = col.copy(); m = d > 0
+    c[m, 0] = np.clip(.8 - .35 * sstep(d[m], 0, 300), .3, 1); c[m, 1] = np.clip(.75 - .2 * n2[m], 0, 1); c[m, 2] = np.clip(.25 + .4 * sstep(d[m], 100, 400) * (n1[m] + 1) * .5, 0, 1); c[m, 3] = 0
+    return D, c, vertex_normals(D, T)
 
 
 yc_, hc_, RAD = (RAMPY[0] + RAMPY[1]) / 2, TUNV - 300., 300.
@@ -147,8 +163,9 @@ def sculpt(V, T, col, pinned):
     keep = np.clip(vnoise(V, 1800, 6) * 1.6 - .1, 0, 1); ledge = np.where(s < .8, s / .8, (1 - s) / .2) ** 1.8 * keep * .45
     bay = (vnoise(V, 1500, 7) + 1) * .5; bump = (vnoise(V, 380, 8) + 1) * .5; fine = vnoise(V, 130, 9); buttress = np.clip(vnoise(V, 900, 11) + .2, 0, 1)
     alcove = np.clip(vnoise(V, 1300, 31) - .2, 0, 1) ** 1.2 * sstep(z, 300, 900) * (1 - sstep(z, 2600, 3400)); boulder = np.clip(vnoise(V, 420, 32) - .25, 0, 1) * (1 - sstep(z, 0, 260)) * 160
-    over = 230 * np.clip(vnoise(V, 1100, 41) - .1, 0, 1) * sstep(z, 450, 1300) * (1 - sstep(z, 3200, 4600)) * (1 - ((x > -1800) & (x < 1900) & (y > 1750))) * (1 - (x > 2200))
-    dw = 22 * ledge - over + 70 * bay ** 1.4 + 20 * bump + 3 * fine + 330 * alcove + 260 * (1 - buttress) ** 1.5 * sstep(z, 200, 800)                # bays and buttresses
+    over = 330 * np.clip(vnoise(V, 1100, 41) - .1, 0, 1) * sstep(z, 450, 1300) * (1 - sstep(z, 3200, 4600)) * (1 - ((x > -1800) & (x < 1900) & (y > 1750))) * (1 - (x > 2200))
+    dcc = np.minimum.reduce([np.hypot(x - X0, y - Y0), np.hypot(x - X0, y - YW), np.hypot(x - X1, y - Y0)]); cc = 360 * sstep(1300 - dcc, 0, 1100) * sstep(z, 500, 1600)      # the hall's corners curve in above head height
+    dw = 22 * ledge - over - cc + 70 * bay ** 1.4 + 20 * bump + 3 * fine + 330 * alcove + 260 * (1 - buttress) ** 1.5 * sstep(z, 200, 800)                # bays and buttresses
     dr = 110 * np.clip(vnoise(V, 2400, 12), 0, 1) + 70 * np.clip(vnoise(V, 1100, 13), 0, 1) + 14 * np.abs(vnoise(V, 300, 14))
     dw = dw * sstep(Hfield(x, y) - z, 0, 300)                                                                                  # walls fade out under the roof so wall and roof meet cleanly
     d = wallness * dw + roofness * dr; d *= sstep(z, 0, 240) ** 1.2                                                         # nothing at the floor line
@@ -174,27 +191,27 @@ def sculpt(V, T, col, pinned):
 def ramp():
     """The natural way in: a lumpy earth-and-rock slope on the 30 degree plane from the hall floor to the daylight mouth, plus a rough rock lip along its open edge."""
     P = Poly(); G = (1, 1, 0, 0)
-    xs = np.unique(np.r_[np.arange(MOUTHX, FOOTX, 100.), MOUTHX, FOOTX, PORTALX, CEILX]); ys = [1850., 1895., 1975., 2075., 2175., 2275., 2375., 2450.]
+    xs = np.unique(np.r_[np.arange(MOUTHX, FOOTX, 100.), MOUTHX, FOOTX, PORTALX, CEILX]); ys = [1850., 1935., 2015., 2075., 2175., 2275., 2375., 2450.]
     for a, b in zip(xs[:-1], xs[1:]):
         for c, d in zip(ys[:-1], ys[1:]):
-            if c < 1890 and a >= PORTALX - 1e-6: continue                                                                # the lip stands there, no floor under it
+            if False: continue                                                                # the lip stands there, no floor under it
             P.add([(a, c, zf(a)), (b, c, zf(b)), (b, d, zf(b)), (a, d, zf(a))], (0, 0, 1), G, True)
     tk = ticks(XT, PORTALX, FOOTX)
     for a, b in zip(tk[:-1], tk[1:]):
-        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 70), (1872., zf(x) + 80), (1895., zf(x) + 70), (1895., zf(x) - 6)]
+        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 70), (1890., zf(x) + 90), (1935., zf(x) + 60), (1935., zf(x) - 6)]
         nrm = [(0, -1, 0), (0, -.3, 1), (0, .3, 1), (0, 1, 0)]
         for k in range(4): P.add([(a, *sec(a)[k]), (b, *sec(b)[k]), (b, *sec(b)[k + 1]), (a, *sec(a)[k + 1])], nrm[k], (.9, .5, 0, 0), True)
-    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 70), (1872., zf(x) + 80), (1895., zf(x) + 70), (1895., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
+    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 70), (1890., zf(x) + 90), (1935., zf(x) + 60), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
     return P
 
 
 def ramp_sculpt(V, T, col, pinned):
-    x, y, z = V.T; plane = (FOOTX - x) * T30; lip = (x > PORTALX - 1) & (x < FOOTX + 1) & (y < 1900) & (z - plane > 20)
-    fade = sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * sstep(y, 1895, 2000) * sstep(2450 - y, 0, 100)
+    x, y, z = V.T; plane = (FOOTX - x) * T30; lip = (x > PORTALX - 1) & (x < FOOTX + 1) & (y < 1940) & (z - plane > 20)
+    fade = sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * sstep(y, 1935, 2030) * sstep(2450 - y, 0, 100)
     side = sstep(np.abs(y - 2150), 150, 280)                                                                                   # stones only beside the beam's corridor
     n1, n2, n3 = vnoise(V, 700, 51), vnoise(V, 230, 52), vnoise(V, 330, 53)
     dz = fade * (12 * n1 + 6 * n2 + 4 * np.abs(vnoise(V, 90, 54)) + 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3)
-    dl = np.where(lip, 14 + 55 * np.clip(vnoise(V, 380, 55) + .35, 0, 1) + 14 * vnoise(V, 130, 56), 0)
+    dl = np.where(lip, np.maximum(0, -8 + 85 * np.clip(vnoise(V, 260, 55) + .3, 0, 1.2) + 30 * vnoise(V, 110, 56) + 25 * np.abs(vnoise(V, 60, 57))), 0)
     D = V.copy(); D[:, 2] += dz + dl
     c = np.column_stack([np.full(len(V), .8) * (.9 + .1 * n2), np.where(lip, .3, .85), np.where(lip, .3, .2 + .3 * np.clip(n3, 0, 1)), np.where(lip, .5, 0)]).astype(np.float32)
     return D, c, vertex_normals(D, T)
@@ -223,7 +240,7 @@ def slope():
 
 def tunnel_sculpt(V, T, col, pinned):
     N = vertex_normals(V, T); x, y, z = V.T; h = z - (FOOTX - x) * T30
-    d = (20 + 120 * np.clip(vnoise(V, 600, 21) + .3, 0, 1) + 30 * (vnoise(V, 230, 23) + 1) * .5 + 14 * vnoise(V, 170, 22)) * np.where(y < 2000, .4, 1) * sstep(h, 0, 180) * sstep(np.abs(x - PORTALX), 0, 350) * sstep(np.abs(x - CEILX), 0, 200) * sstep(SURF - z, 0, 250)
+    d = (20 + 120 * np.clip(vnoise(V, 600, 21) + .3, 0, 1) + 30 * (vnoise(V, 230, 23) + 1) * .5 + 14 * vnoise(V, 170, 22)) * np.where(y < 2000, .4, 1) * sstep(h, 0, 180) * sstep(np.abs(x - PORTALX), 0, 350) * sstep(np.abs(x - CEILX), 0, 200) * sstep(SURF - z, 150, 500)
     d = np.where(pinned, 0, np.maximum(d, 0)); D = V - N * d[:, None]
     c = np.column_stack([np.full(len(V), .55) * (.8 + .2 * sstep(h, 0, 500)), np.clip(1 - h / 250, 0, 1) * .5, np.clip((200 - h) / 200, 0, 1) * .5, np.clip(d / 90 - .4, 0, 1)]).astype(np.float32)
     return D, np.where(pinned[:, None], col, c), vertex_normals(D, T)
@@ -256,7 +273,7 @@ def main():
     for name, fn, note in (("SM_Hollow_Floor", floor, "Dead flat z=0. The buildable floor."), ("SM_Hollow_Hall", hall, "Hall walls, roof, portal face, ramp retaining face and parapet."),
                            ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), ("SM_Hollow_Plaza", plaza, "Walled court outside the tunnel mouth, where the Perfect Mirror stands."),
                            ("SM_Hollow_Shaft", shaft, "Carved lift shaft from the roof above the lift up to the town level.")):
-        ob = fn().build(name, "M_Hollow_Floor" if name.endswith("Floor") else "M_Hollow_Rock", sculpt if name.endswith("Hall") else tunnel_sculpt if name.endswith("Slope") else ramp_sculpt if name.endswith("Ramp") else None); export(ob, "room", "world origin", "complex", note, nanite=False); done.append(name)
+        ob = fn().build(name, "M_Hollow_Floor" if name.endswith("Floor") else "M_Hollow_Rock", sculpt if name.endswith("Hall") else floor_sculpt if name.endswith("Floor") else tunnel_sculpt if name.endswith("Slope") else ramp_sculpt if name.endswith("Ramp") else None); export(ob, "room", "world origin", "complex", note, nanite=False); done.append(name)
     write_json(dict(version=1, tunnel_mouth_x=MOUTHX, ceiling_end_x=CEILX, foot_x=FOOTX, mirror=MIRROR.round(1).tolist()), "layout_notes.json"); print("CHECK built", done)
 
 

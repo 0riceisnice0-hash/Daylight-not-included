@@ -1,6 +1,20 @@
-# MACHINES status (Beta 2, 15 Dec, 20:35)
+# MACHINES status (Beta 2, 15 Dec, 21:35)
 
 ## Done and verified
+- **21:29 headless self-test (`-nullrhi -DNIShots`): 18 of 18 pass** (`Saved/machines_selftest.txt`), incl. a real pick onto a belt and a
+  planting. Bench 2000 nodes: rebuild 7.2 ms, step 0.48 ms. Game log proves the art path: generator, sprinkler, harvester, pylon, battery
+  use only FACTORYART meshes; planter too (its seed fill and falling seed are plain shapes on purpose).
+- 21:09 pictures (`Screenshots/_agents/MACHINES/02 art check`, new cave): all six machines show FACTORYART meshes, cables hang between
+  pylon and machines. The demo generator's lamp was red there; `dni.Machines.Report` (new) will log its light and watts next batch.
+- Since 21:00 all C++ goes through my worktree `D:/DNI_wt/MACHINES` and PR #6 (branch `machines`) via `tools/pr.sh`.
+
+## In PR #6 (waiting for the merge train; not compiled yet)
+- `ADNIMirrorMotor` (item MirrorMotor, PROGRESSION: 150, rep 4): drives the nearest mirror/splitter/prism via OPTICS' IDNIAimable at
+  12 deg/s onto a generator or bed; E cycles targets then off; lets go while the player aims it; holds when dark or at a joint limit.
+  Self-test check added (beam onto a bed within 1 deg). Sound loop MirrorMotor.Turn (AUDIO). Stand-in box + gear until
+  SM_Mac_MirrorMotor is imported.
+- T2 looks: harvester base/housing and generator base/panel swap to `_T2` at upgrade tier 2+ (assets not imported yet).
+- `dni.Machines.Report`, `dni.Machines.Demo beam` (generator placed from DNILayout3's anchors). Power net idle during save loads.
 - Whole tree green at ~19:43 with all of Machines/** (compile only).
 - **Self-test ran headless** (`-nullrhi`, old Cavern map, `Saved/Machines/run_selftest.sh`), result `Saved/machines_selftest.txt`: 17 of 18 pass:
   networks, 50 W from half a beam, idle 1 W, no power when dark, battery charge rate cap, battery carries the harvester in the dark,

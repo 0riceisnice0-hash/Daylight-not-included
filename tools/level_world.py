@@ -69,4 +69,25 @@ def place(ctx):
         ctx.place_class("DNIDripPool", (2450, 2380, 0), ctx.turn(-90), stand_in=(120, 120, 40))
     if ctx.meshes.get("SM_Home_ChuteBin"):
         ctx.place_mesh("SM_Home_ChuteBin", (2250, 1250, 0), ctx.turn(0), 1.0, "ChuteBin")  # centre of the last belt cell before the mouth
-    ctx.note("level_world: Hollow actors placed (sun, PlayerStart, lift, board, home, spring, chute)")
+    _village(ctx)
+    ctx.note("level_world: Hollow actors placed (sun, PlayerStart, lift, board, home, spring, chute, village)")
+
+
+def _village(ctx):
+    """A small cosy village on the plaza outside the daylight mouth (x -5200..-1507, y 950..3350, ground z 2200), WEST of the mirror so the beam path stays clear.
+    FACTORYART's town meshes face +X with the origin at bottom centre; the mirror is at x -3080, so the fronts look east."""
+    Z = 2200.0
+    spots = [
+        ("SM_Town_CottageA", (-4650, 1350), 0), ("SM_Town_CottageB", (-4650, 2900), 0), ("SM_Town_CottageC", (-5000, 2150), 0),
+        ("SM_Town_Well", (-3700, 2650), 0), ("SM_Town_MarketStall", (-3900, 1500), 0), ("SM_Town_Bench", (-3600, 1700), 90),
+        ("SM_Town_Planter", (-3500, 2950), 0), ("SM_Town_Planter", (-3500, 1350), 0), ("SM_Town_Cart", (-4200, 3050), 20),
+        ("SM_Town_LampPost_Glow", (-3550, 2450), 0), ("SM_Town_LampPost_Glow", (-4100, 1800), 0), ("SM_Town_LampPost_Glow", (-4100, 2500), 0), ("SM_Town_NoticeBoard", (-4100, 2150), 0),
+    ]
+    placed = 0
+    for name, (x, y), yaw in spots:
+        if ctx.meshes.get(name):
+            ctx.place_mesh(name, (x, y, Z), ctx.turn(yaw), 1.0, name[3:] + f"_{placed}"); placed += 1
+    if ctx.meshes.get("SM_Town_PicketFence"):                                                                               # a fence along the north edge of the lane, 100 cm per piece (runs on Y, so turn it 90)
+        for k in range(8):
+            ctx.place_mesh("SM_Town_PicketFence", (-4300 + 100 * k, 1750, Z), ctx.turn(90), 1.0, f"Fence_{k}")
+    ctx.note(f"level_world: village placed ({placed} pieces)" if placed else "level_world: no town meshes in the build, village skipped")

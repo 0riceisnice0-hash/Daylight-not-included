@@ -17,11 +17,12 @@ Crop timings are CROPS' numbers (docs/design/CROPS.md); the light model constant
 import json, re, sys, random, os, argparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = ROOT
 
 
 # ------------------------------------------------------------------------------------------------------------ data
 def load_items():
-    src = open(os.path.join(ROOT, 'Source/DNI/Core/DNIGame.cpp'), encoding='utf-8').read()
+    src = open(os.path.join(SRC, 'Source/DNI/Core/DNIGame.cpp'), encoding='utf-8').read()
     pat = re.compile(r'^\s*\{ (\w+), LOCTEXT\("\w+", "([^"]*)"\), LOCTEXT\("\w+", "([^"]*)"\), K::(\w+), (\d+), (\d+), (\d+)(?:, ([\w:]+))?', re.M)
     items = {}
     for m in pat.finditer(src):
@@ -33,7 +34,7 @@ def load_items():
 
 
 def load_upgrades():
-    src = open(os.path.join(ROOT, 'Source/DNI/Story/DNIUpgrades.cpp'), encoding='utf-8').read()
+    src = open(os.path.join(SRC, 'Source/DNI/Story/DNIUpgrades.cpp'), encoding='utf-8').read()
     ups, cur = {}, None
     for line in src.splitlines():
         m = re.search(r'\{ DNIUpgradeIds::(\w+),', line)
@@ -55,7 +56,7 @@ def load_story():
 
 
 def load_thresholds():
-    h = open(os.path.join(ROOT, 'Source/DNI/Story/DNIStoryData.h'), encoding='utf-8').read()
+    h = open(os.path.join(SRC, 'Source/DNI/Story/DNIStoryData.h'), encoding='utf-8').read()
     m = re.search(r'Thresholds\[MaxLevel\] = \{([^}]*)\}', h)
     return [int(x) for x in m.group(1).split(',')]
 
@@ -68,6 +69,10 @@ CROPS = {
     'Chili':      dict(ripen=70,  regrow=35, fruits=3, single=False, need=1.3),
     'Pumpkin':    dict(ripen=180, regrow=0,  fruits=1, single=True,  need=1.0),
     'Glowcap':    dict(ripen=80,  regrow=40, fruits=2, single=False, need=0.0),   # lives in the dark
+    'Mushroom':   dict(ripen=45,  regrow=25, fruits=2, single=False, need=0.2),   # CROPS real numbers, 15 Dec
+    'Potato':     dict(ripen=90,  regrow=0,  fruits=1, single=True,  need=1.0, seedback=0.3),
+    'Glowberry':  dict(ripen=65,  regrow=30, fruits=3, single=False, need=0.7),
+    'Sunflower':  dict(ripen=120, regrow=60, fruits=1, single=False, need=1.7),   # needs Full 0.12 vs tomato 0.07
 }
 
 # Light model: one full beam (1.0) feeds K beds at full speed. One beam output serves REACH_BEAM beds; a diffuser serves 16.
@@ -212,7 +217,7 @@ class Sim:
                 if c != 'Tomato' and self.unlocked(c + 'Seed') and self.count(c) < 3 and self.count(c) * CROPS[c]['fruits'] < left:
                     return c
         n = len(self.beds)
-        for c, div in (('Glowcap', 8), ('Pumpkin', 8), ('Chili', 5), ('Strawberry', 5)):
+        for c, div in (('Sunflower', 10), ('Glowberry', 8), ('Glowcap', 8), ('Pumpkin', 8), ('Chili', 5), ('Strawberry', 5)):
             if self.unlocked(c + 'Seed') and self.count(c) < max(1, n // div):
                 return c
         return 'Tomato'
@@ -581,12 +586,15 @@ def crop_table(items):
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--src', help='project root to read Source/ from (a worktree); story.json always comes from the main folder')
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--csv')
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--runs', type=int, default=1)
     ap.add_argument('-q', action='store_true')
     a = ap.parse_args()
+    global SRC
+    SRC = a.src or ROOT
     items, ups, story, th = load_items(), load_upgrades(), load_story(), load_thresholds()
     bad = check_data(items, ups, story, th)
     print('Items: %d  Upgrade ladders: %d  Orders: %d  Rep thresholds: %s' % (len(items), len(ups), len(story['orders']), th))

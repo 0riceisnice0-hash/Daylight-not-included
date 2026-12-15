@@ -34,3 +34,13 @@ Everything above that is code: no one has run it. Needs the tree to build, then 
 
 ## Next
 Retune after real crop and light numbers; marble and old Beta 1 notes were dropped; notice board mesh still shows one order (`GetOrder()`); more orders and decor-driven goals; fertiliser use; watch for the old HUD calling removed functions.
+
+## 15 Dec, late evening (merged: PR #3 green at 21:33)
+- Merged to main: `dni.Story.TutorialSelfTest` (headless step driver) and `tools/tutorial_check.py` (fails if a tutorial counter is never fired in Source);
+  wave 2, 4, 5 decor and machines (CompostBin, RainBarrel, Trellis, HangingLantern, Signpost, FarmSign, CatBed, BeltLamp, BeltSorter, MirrorMotor 150/Rep4,
+  SeedRack, ToolBoard, Radio, Kettle, Armchair, WallClock, HerbBundle, WindowBox, Bunting, FestivalTable, Scarecrow, WindChimes, VillageMailbox);
+  `BeltTier` ladder (130/L3, 300/L4, 600/L5; counter `Upgrade.BeltTier`, `GetBeltSpeed()`); four crops (Mushroom 3/4 Rep2, Potato 4/9 Rep3, Glowberry 16/11 Rep4, Sunflower 25/120 Rep5).
+- story.json: 50 orders (6 mention the village), 8 orders gift hut decor, Harvest Festival letter and goal, two new letters, goals g_100tom and g_earn300, 10 `c2_*` chapter 2 goals.
+- `docs/design/FIRST_20_MIN.md` written: minute by minute table, gaps found and fixed. Sim: PACING OK (20 players).
+- Pictures: INTEGRATOR's 9 tutorial shots caught the pause menu, so they show nothing. Re-run requested. The game log did show steps t02 to t11 advancing with guide=beds/sunspot.
+- Open: sim timings for the four new crops are guesses until CROPS gives theirs; nothing here is seen in game by a person.

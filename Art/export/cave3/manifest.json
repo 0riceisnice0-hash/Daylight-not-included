@@ -9,7 +9,7 @@
     "M_Hollow_Floor"
    ],
    "collision": "complex",
-   "tris": 552,
+   "tris": 12782,
    "bounds_min": [
     -6600.0,
     -3400.0,
@@ -18,7 +18,7 @@
    "bounds_max": [
     3300.0,
     2450.0,
-    0.0
+    159.0
    ],
    "note": "Dead flat z=0. The buildable floor.",
    "nanite": false
@@ -40,7 +40,7 @@
    ],
    "bounds_max": [
     3549.7,
-    2801.4,
+    2798.4,
     2337.7
    ],
    "note": "Hall walls, roof, portal face, ramp retaining face and parapet.",
@@ -78,7 +78,7 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 716,
+   "tris": 766,
    "bounds_min": [
     -2606.9,
     1850.0,
@@ -127,12 +127,12 @@
    "tris": 232,
    "bounds_min": [
     -2606.9,
-    1811.3,
+    1827.1,
     1387.7
    ],
    "bounds_max": [
     -1200.0,
-    2604.2,
+    2539.4,
     2200.0
    ],
    "note": "Ramp and 30 degree tunnel, one floor plane up to the plaza.",

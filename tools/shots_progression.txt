@@ -1,7 +1,7 @@
 # PROGRESSION pictures: the green guide box and the tutorial steps advancing (Beta 2 map). Run: sh tools/shots.sh tools/shots_progression.txt
 exec dni.Story Status
 wait 1
-view 1_Start_step_t01_look 1700 1950 165 -10300 2150 6842
+view 1_Start_step_t01_look 1700 1950 165 -3080 2150 2673
 shot t01_look
 exec dni.Story Skip
 wait 1.5

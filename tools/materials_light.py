@@ -82,6 +82,8 @@ for (int Index = 0; Index < Count; ++Index)
     Lit *= smoothstep(0.0, max(FadeIn, 1.0), P.x + 1.0);
     // No fogged-up screen when you walk through the light.
     Lit *= smoothstep(5.0, max(NearFade, 10.0), T);
+    // Thins with distance from the eye, so a long view up the slope fades instead of piling up.
+    Lit *= exp(-T / 7000.0);
 
     // The sun shaft thins towards the rim and melts into the air. A reflected beam keeps its edge.
     Lit *= lerp(lerp(0.04, 1.0, Sharpness), 1.0, 1.0 - smoothstep(0.0, 0.85, length(UV * 2.0 - 1.0)));
@@ -103,12 +105,13 @@ for (int Index = 0; Index < Count; ++Index)
 }
 
 // Dust throws light forward: the beam is brightest when you look towards where it comes from.
-float Phase = 0.75 + 0.6 * pow(saturate(-D.x), 3.0);
+float Phase = 0.72 + 0.22 * pow(saturate(-D.x), 3.0);
 // Looking along a beam you are aiming, the dust would pile up in front of the spot it lands on.
 Phase *= lerp(1.0, 0.45, smoothstep(0.45, 0.99, D.x));
 // Levels off, so looking straight up the beam is bright but never a white-out.
-float Soft = 1.0 - exp(-Sum / (BeamHalfWidth * lerp(3.4, 2.2, Sharpness)));
-float Bright = 1.0 - exp(-Hot / (BeamHalfWidth * 0.55));
+// A soft shaft, never a solid tube: the haze saturates well below white however long the view along it is, and the hot core is a glow in it, not a bar.
+float Soft = 0.58 * (1.0 - exp(-Sum / (BeamHalfWidth * lerp(5.0, 3.2, Sharpness))));
+float Bright = 0.5 * (1.0 - exp(-Hot / (BeamHalfWidth * 0.8)));
 return Brightness * Phase * (BeamColour.rgb * Soft + CoreColour.rgb * (Core * Bright * Bright));
 """
 
@@ -366,15 +369,23 @@ HOLLOW_FLOOR_HLSL = r"""
 float2 P = WorldPos.xy;
 float3 N = normalize(Normal);
 
-// Packed earth and stone: flat, organic, never tiles. Soft broad colour drift, damp patches, worn paths, moss by the walls.
-float Patch = sin(P.x * 0.0047 + 1.7 * sin(P.y * 0.0031)) * sin(P.y * 0.0059 + 1.4 * sin(P.x * 0.0043 + 1.0)) + 0.4 * sin(P.x * 0.017 + P.y * 0.009) * sin(P.y * 0.021 - P.x * 0.007);
-float Drift = sin(P.x * 0.0013 + 2.0 * sin(P.y * 0.0009)) + sin(P.y * 0.0017 - P.x * 0.0007 + 1.0);
-float3 Dry = float3(0.330, 0.262, 0.190);
-float3 Dark = float3(0.235, 0.190, 0.140);
+// Packed earth and stone: flat, organic, never tiles. Macro noise at four scales (no repeat), so the overview shows broad drift, not a pattern.
+// Rotated sample points keep the grid of the hash from showing.
+float2 R1 = float2(P.x * 0.8 - P.y * 0.6, P.x * 0.6 + P.y * 0.8);
+float2 R2 = float2(P.x * 0.6 + P.y * 0.8, -P.x * 0.8 + P.y * 0.6);
+float N1; { float2 q = R1 / 2400.0; float2 i = floor(q), f = frac(q); f = f * f * (3.0 - 2.0 * f); float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453); float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453); N1 = lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y); }
+float N2; { float2 q = R2 / 900.0; float2 i = floor(q), f = frac(q); f = f * f * (3.0 - 2.0 * f); float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453); float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453); N2 = lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y); }
+float N3; { float2 q = R1 / 260.0; float2 i = floor(q), f = frac(q); f = f * f * (3.0 - 2.0 * f); float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453); float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453); N3 = lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y); }
+float N4; { float2 q = R2 / 70.0; float2 i = floor(q), f = frac(q); f = f * f * (3.0 - 2.0 * f); float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453); float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453); N4 = lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y); }
+float Macro = N1 * 0.50 + N2 * 0.30 + N3 * 0.15 + N4 * 0.05;
+float Patch = (Macro * 2.0 - 1.0) * 1.6;
+float Drift = (N1 * 2.0 - 1.0) * 1.4;
+float3 Dry = float3(0.235, 0.168, 0.110);
+float3 Dark = float3(0.170, 0.118, 0.078);
 float3 Stone = lerp(Dark, Dry, saturate(Patch * 0.5 + 0.5));
 Stone = lerp(Stone, Stone * float3(0.86, 0.98, 1.02), saturate(Drift * 0.4 + 0.3) * 0.6);
 float Grain = dot(DirtZ.rgb, float3(0.3, 0.59, 0.11));
-Stone *= 0.88 + 0.3 * Grain;
+Stone *= 0.94 + 0.12 * Grain;
 float2 Cell = frac(P / 100.0);
 float2 ToLine = min(Cell, 1.0 - Cell) * 100.0;
 
@@ -390,13 +401,15 @@ float Worn = 1.0 - smoothstep(60.0, 190.0, Path + Patch * 40.0);
 Stone = lerp(Stone, Stone * float3(1.14, 1.10, 1.02) + 0.01, Worn * 0.7);
 
 // Damp patches: darker, a little cooler, a little glossier.
-float Damp = smoothstep(0.55, 1.05, -Patch + 0.35 * Drift) * (1.0 - Worn);
-Stone = lerp(Stone, Stone * float3(0.62, 0.78, 0.82), Damp * 0.8);
+float Damp = smoothstep(0.35, 1.4, -Patch * 0.6 + 0.5 * Drift) * (1.0 - Worn);
+Stone = lerp(Stone, Stone * float3(0.80, 0.88, 0.86), Damp * 0.35);
 
 // Moss creeping in from the edges of the hall (the hall is x -6600..3300, y -3400..2450).
 float Edge = min(min(P.x + 6600.0, 3300.0 - P.x), min(P.y + 3400.0, 2450.0 - P.y));
 float MossAmount = (1.0 - smoothstep(60.0, 420.0, Edge + 220.0 * Patch)) * smoothstep(-0.6, 0.4, Patch + 0.3 * Drift) * (1.0 - Worn);
 Stone = lerp(Stone, lerp(float3(0.070, 0.150, 0.055), float3(0.120, 0.215, 0.075), saturate(Patch * 0.5 + 0.5)), MossAmount * 0.8);
+// Near the walls the ground is slightly darker and damper.
+Stone *= lerp(float3(0.74, 0.84, 0.82), float3(1, 1, 1), smoothstep(0.0, 750.0, Edge));
 
 // The Sunspot: bleached, near white-gold at the middle, a worn darker ring around it. Ellipse because the beam lands slanted.
 float2 Rel = (P - SunspotCentre.xy) / SunspotRadii.xy;

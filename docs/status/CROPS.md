@@ -33,3 +33,5 @@ Added since: ADNICropBed::GetMoisture, IsEmpty, PlantSeedItem, GetLastSeed (MACH
 - Compile: Crops files compiled green at 19:3x (whole build Succeeded once), then the tree went red again in Settings/SDNISettingsMenu.cpp (not mine) before my level build could run.
 - Still not done: level build (new meshes and M_Crop never imported), any in-engine picture, the OPTICS switch test.
 - Variety and cave-air sway added (per-plant scale 0.93-1.07, yaw up to 35 degrees, ambient sway on every plant); not compiled yet. No rebuild queued by me.
+
+21:20 First in-engine pictures (Screenshots/_agents/CROPS/engine, 8 shots, seed DLL): tomato, pumpkin and glowcap rows grow through five stages, beds merge into one raised wooden bed, soil reads as before, M_DNI_Crop brightness looks right. Not yet checked: carrot, strawberry, chili, beam shots. Test row at 1450,1900 overlaps a solar generator (grid claim warnings) and the camera is partly blocked by factory pieces; will move it.

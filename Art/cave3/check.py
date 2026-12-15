@@ -98,7 +98,7 @@ say("walk_headroom_190", not lowhead, bad=len(lowhead), examples=lowhead[:5])
 say("walk_no_ledges", drops == 0, drop_cells=drops, examples=dropat[:6])
 def reach(name, p, tol=120): d = np.hypot(P[:, 0] - p[0], P[:, 1] - p[1]); return (name, bool(d.min() < tol and abs(P[d.argmin(), 2] - p[2]) < 80))
 KEY = [("start", START), ("sunspot", SUNSPOT), ("ramp_foot", (FOOTX + 100, 2150, 0)), ("ramp_mid", (-900, 2150, zf(-900))), ("tunnel_top", (MOUTHX + 300, 2150, zf(MOUTHX + 300))), ("plaza_mirror_foot", (-3080, 2150, SURF)),
-       ("hut_front", (2550, 1950, 0)), ("lift", (2650, 1200, 0)), ("chute", (2250, 1250, 0)), ("spring", (2450, 2300, 0)), ("far_west", (-6450, 1600, 0)), ("far_sw", (-6450, -3250, 0)), ("far_se", (3250, -3250, 0)), ("north_east", (2400, 2350, 0))]
+       ("hut_front", (2550, 1950, 0)), ("lift", (2650, 1200, 0)), ("chute", (2250, 1250, 0)), ("spring", (2450, 2300, 0)), ("far_west", (-5950, 1400, 0)), ("far_sw", (-5950, -3050, 0)), ("far_se", (3150, -3050, 0)), ("north_east", (2400, 2350, 0))]
 res = [reach(n, np.array(p, float)) for n, p in KEY]; say("key_places_reachable", all(r[1] for r in res), missing=[r[0] for r in res if not r[1]])
 inside = lambda p: -6700 <= p[0] <= 3320 and -3400 <= p[1] <= 3350 and -5 <= p[2] <= 6410
 say("walkers_stay_in_bounds", all(inside(p) for p in P), outside=[p.round().tolist() for p in P if not inside(p)][:4], plaza_walls_closed=P[:, 1].max() <= 3350)

@@ -31,3 +31,13 @@
 - Under PROCESS_V4 I now work in D:/DNI_wt/OPTICS. All work so far went into main with the 20:43 snapshot.
 - The train is red at 20:47 for a reason outside Optics: D:/DNI_train/Source is empty. I told the lead.
 - The picture request (26 shots) is waiting in Saved/shot_requests/OPTICS.txt. Still nothing has been seen in game.
+
+## 21:40: first in-game numbers (run_2109, Hollow_Try downhill, seed DLL)
+- **Source:** 0.884 of the beam arrives at the Sunspot (predicted 0.88).
+- **Mirror at cell (13,21):** it caught only 0.35, because the fitted head sat 17 cm above the beam and the 84 x 96 cm glass was too small at 40 degrees incidence. Fix shipped in PR 2: the fit centres on the beam, and the glass is now 115 cm.
+- **Unknown blocker:** reflected beams aimed south (towards the tutorial beds at (11,14..16)) stop about 1 m away, at y ~2040, z 70 to 100. dni.Optics.Report now names the actor the rays end on, so the next run will show what it is.
+- **ShowRays:** 68 of 473 ray ends were outside the drawn beam, all at that blocker (a partly blocked reflected beam). I'll look into it once the blocker is known.
+- **Splitter:** 0.23 + 0.23 (92%). Prism: 4 x 0.113. Lens: 0.443 (92% of the caught light).
+- **Generator demo:** the opaque panel takes the source down to 0.72 arriving at the floor.
+- **Pictures:** all view pictures in run1 are one frozen frame, because the game had been left paused by another owner's request. INTEGRATOR now closes screens before each owner. The run2 request is queued.
+- **PRs:** #7 (mirror frame per upgrade tier, FACTORYART mirror stack) went GREEN and was merged at 21:33. PR 2 (fit, glass size, Report hits) is on the train.

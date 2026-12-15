@@ -17,7 +17,7 @@ PLAZA = dict(x=(-5200., CEILX), y=(950., 3350.), wall=900.)
 MIRROR = SUNSPOT - SUNDIR * (SUNSPOT[0] - (-3080.)) / C30
 SHAFT = dict(x=(2800., 3200.), y=(1000., 1400.), top=6400.)
 HOME = (2300., 900., 3300., 2400.)
-RECTS = [(-6500., -3300., 1200., 1700.), (1200., -3300., 2300., 2400.), (2300., -3300., 3300., 900.)]
+RECTS = [(-6000., -3100., 1200., 1500.), (1200., -3100., 2300., 2400.), (2300., -3100., 3200., 900.)]
 START = np.array((1700., 1950., 0.)); START_YAW, START_PITCH = 180., 22.
 def zf(x): return (FOOTX - x) * T30         # ramp / tunnel floor height at x
 HUT = np.array((2950., 1950., 0.))

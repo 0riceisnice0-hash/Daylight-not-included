@@ -79,3 +79,13 @@ SM_Decor_SeedRack, SM_Decor_ToolBoard, SM_Decor_Radio (dial/speaker sockets), SM
 
 ## Wave 5 (celebration decor), Art/factory3/f3_wave5.py
 SM_Decor_Bunting (200 long on Y, end sockets), SM_Decor_FestivalTable (2x1), SM_Decor_Scarecrow, SM_Decor_WindChimes (hook origin, sway pivot), SM_Decor_VillageMailbox (flag pivot). Ids: Bunting, FestivalTable, Scarecrow, WindChimes, VillageMailbox. Note for icons: -X-facing items (wave 4 wall pieces) are previewed from az 140. Wave 4 icons fixed (clock now a proper face-on disc).
+
+## Wave 6 (town above the cave), Art/factory3/f3_wave6.py, kind "town"
+SM_Town_CottageA (2x2), CottageB (2x3), CottageC (1x2, tall), Well, MarketStall, LampPost (+_Glow), PicketFence (100 on Y, in/out sockets), PicketFenceGate, Planter, Bench, NoticeBoard, Cart, Bridge (200 long on X, in/out sockets, arch). All face +X; cottage shells are open at the back and at the front gable. Ids: TownCottageA/B/C, TownWell, TownMarketStall, TownLampPost, TownPicketFence, TownPlanter, TownBench, TownNoticeBoard, TownCart, TownBridge. Contact sheet: Screenshots/_agents/FACTORYART/contact sheet - town.png.
+
+## Wave 6 fixes and wave 7
+Town: cottage front gables are now closed; SM_Town_Bridge is an arched stone footbridge (200 long on X, deck 36..64).
+Wave 7 (Art/factory3/f3_wave7.py): sell crates for the six existing crops, SM_CrateFull_Tomato/Carrot/Strawberry/Chili/Pumpkin/Glowcap (SM_Crate with a produce heap, same origin and footprint). Also built but ON HOLD (CROPS and the lead decide; user said more features is not better): extra crops Mushroom, Glowberry (+_S2_Glow), Potato, Sunflower, each SM_<Crop>_S0..S2 + _Belt + SM_CrateFull_<Crop>. They are exported but nothing wires them.
+
+## Wave 7 update (lead decision: extra crops go in)
+Mushroom, Glowberry, Potato, Sunflower now match CROPS' naming: SM_<Crop>_S0..S3 (S3 ripe), SM_<Crop>_Fruit, SM_<Crop>_Belt (+ SM_Glowberry_S3_Glow). Fruit origin: stem tip for Glowberry, base for the others. SM_CrateFull_<Crop> for all ten crops. Icons T_Icon_<Crop>_S0..S3/_Fruit/_Belt and T_Icon_CrateFull_<Crop> rendered. Known weak: sunflower head reads small/edge-on at icon angle; herb bundle cone.

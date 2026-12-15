@@ -2,7 +2,7 @@
 view w01_start_up_slope   1700 1950 165     -3300 1950 2185
 view w02_home_over_farm   2850 1000 165     -3500 -500 120
 view w03_ramp_foot_up     1300 2000 165     -10300 2150 6842
-view w04_overview         -6000 -3100 2600  1200 1200 200
+view w04_overview         -6000 -3100 900  1200 1200 200
 view w05_far_end          1000 -500 165     -6500 -1500 400
 view w06_tunnel_inside    -5200 2150 3200   -10300 2150 6842
 view w07_home_zone        1500 -600 165     2900 1700 150

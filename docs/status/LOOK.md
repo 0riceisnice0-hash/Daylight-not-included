@@ -19,6 +19,10 @@ Pictures requested: `Saved/shot_requests/LOOK.txt` -> `Screenshots/_agents/LOOK/
   Floor/glass/frost/diffuse glow/ring/guide box have never been compile-checked.
 - Picture requests: `Saved/shot_requests/LOOK.txt` (plain 4 views) and the parked EV sweep `Saved/shot_requests_parked/LOOK_ev_sweep.txt`.
 
+## 21:30 update
+- Floor reworked: four-scale non-repeating macro noise, darker warm earth, damp near walls, tiny grain. Beam shaft softened (saturates ~0.58, thins with distance). Fog 0.02, pool scatter 0.15 (PR "calmer haze" waiting on the train). Not seen yet.
+- Open: glare on the wall by the slope (guess: rim sun, sky spill or OPTICS beam lights); next PR lowers bloom and rim sun.
+
 ## Known / open
 - Held by C++ at level-build start so not rebuilt: M_DNI_Mirror, M_Hollow_Crystal/Glowcap/Lantern, M_HomeSky, MPC. Their content stays as last built.
 - Ramp pixel blocks (w01): probably shading resolution or greybox vertex colour; larger texture scale may help; WORLD is told.

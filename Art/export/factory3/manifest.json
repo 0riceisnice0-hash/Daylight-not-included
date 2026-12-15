@@ -714,6 +714,266 @@
    "footprint": "1x1x1"
   },
   {
+   "name": "SM_CrateFull_Carrot",
+   "file": "SM_CrateFull_Carrot.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 4044,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate with a bundle of carrots lying in it.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Chili",
+   "file": "SM_CrateFull_Chili.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 3548,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate with chilies laid in.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Glowberry",
+   "file": "SM_CrateFull_Glowberry.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 7268,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate heaped with glowberries.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Glowcap",
+   "file": "SM_CrateFull_Glowcap.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 6068,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate with glowcap mushrooms.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Mushroom",
+   "file": "SM_CrateFull_Mushroom.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 6068,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate heaped with mushrooms. Same origin/footprint as SM_Crate.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Potato",
+   "file": "SM_CrateFull_Potato.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 5576,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate heaped with potatoes.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Pumpkin",
+   "file": "SM_CrateFull_Pumpkin.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 3536,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate with pumpkins.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Strawberry",
+   "file": "SM_CrateFull_Strawberry.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 8396,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate heaped with strawberries.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Sunflower",
+   "file": "SM_CrateFull_Sunflower.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 6320,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate with sunflower heads laid in.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_CrateFull_Tomato",
+   "file": "SM_CrateFull_Tomato.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 5096,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "SM_Crate heaped with tomatoes.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
    "name": "SM_Crate_Fill",
    "file": "SM_Crate_Fill.fbx",
    "kind": "belt",
@@ -1681,6 +1941,174 @@
     28.0
    ],
    "note": "Window/shelf planter box 70 x 18 x 16 with leafy flowers, face -X. Suggested id WindowBox (home upgrade).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_Belt",
+   "file": "SM_Glowberry_Belt.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 608,
+   "bounds_min": [
+    -7.8,
+    -3.8,
+    0.0
+   ],
+   "bounds_max": [
+    8.8,
+    7.8,
+    11.5
+   ],
+   "note": "Glowberry on the belt: a small bunch of 3 berries, origin underside.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_Fruit",
+   "file": "SM_Glowberry_Fruit.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 608,
+   "bounds_min": [
+    -6.0,
+    -3.0,
+    -12.2
+   ],
+   "bounds_max": [
+    6.4,
+    6.0,
+    0.0
+   ],
+   "note": "Glowberry fruit: a bunch of three berries hanging from a short stem. Origin = stem tip (top).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_S0",
+   "file": "SM_Glowberry_S0.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 252,
+   "bounds_min": [
+    -5.1,
+    -4.5,
+    0.0
+   ],
+   "bounds_max": [
+    5.1,
+    4.5,
+    8.2
+   ],
+   "note": "Glowberry sprout: two leaves.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_S1",
+   "file": "SM_Glowberry_S1.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1400,
+   "bounds_min": [
+    -13.2,
+    -13.9,
+    0.0
+   ],
+   "bounds_max": [
+    12.5,
+    13.9,
+    19.4
+   ],
+   "note": "Glowberry growing: leafy shrub, no berries yet, 28 high.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_S2",
+   "file": "SM_Glowberry_S2.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 2300,
+   "bounds_min": [
+    -14.2,
+    -13.8,
+    0.0
+   ],
+   "bounds_max": [
+    13.7,
+    14.6,
+    20.4
+   ],
+   "note": "Glowberry stage 2: fuller shrub with green berries starting, 32 high.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_S3",
+   "file": "SM_Glowberry_S3.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 4232,
+   "bounds_min": [
+    -17.5,
+    -17.0,
+    0.0
+   ],
+   "bounds_max": [
+    19.0,
+    17.5,
+    27.2
+   ],
+   "note": "Glowberry ripe: shrub with ~14 purple/blue berries, 36 high. Berries are in a separate material slot colour (PURPLE/SKY); use M_Fac_Lamp on SM_Glowberry_S3_Glow for the glow.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Glowberry_S3_Glow",
+   "file": "SM_Glowberry_S3_Glow.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 1624,
+   "bounds_min": [
+    -16.7,
+    -15.9,
+    11.8
+   ],
+   "bounds_max": [
+    18.2,
+    16.5,
+    26.2
+   ],
+   "note": "ACTOR FRAME of the ripe glowberries: emissive berry cores (M_Fac_Lamp), same origin.",
    "nanite": false,
    "footprint": "part"
   },
@@ -2736,6 +3164,150 @@
    "footprint": "part"
   },
   {
+   "name": "SM_Mushroom_Belt",
+   "file": "SM_Mushroom_Belt.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 368,
+   "bounds_min": [
+    -7.9,
+    -7.8,
+    0.0
+   ],
+   "bounds_max": [
+    7.9,
+    7.8,
+    16.9
+   ],
+   "note": "Mushroom on the belt: one cap + stem, origin underside, ~18 high.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mushroom_Fruit",
+   "file": "SM_Mushroom_Fruit.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 368,
+   "bounds_min": [
+    -9.9,
+    -9.7,
+    0.0
+   ],
+   "bounds_max": [
+    9.9,
+    9.7,
+    20.8
+   ],
+   "note": "Mushroom fruit: one big cap on a stem. Origin = base.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mushroom_S0",
+   "file": "SM_Mushroom_S0.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1020,
+   "bounds_min": [
+    -6.6,
+    -2.5,
+    0.0
+   ],
+   "bounds_max": [
+    7.6,
+    7.5,
+    3.9
+   ],
+   "note": "Mushroom sprout: three tiny pinheads. Origin soil surface.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mushroom_S1",
+   "file": "SM_Mushroom_S1.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1840,
+   "bounds_min": [
+    -14.5,
+    -15.8,
+    0.0
+   ],
+   "bounds_max": [
+    14.9,
+    13.3,
+    11.7
+   ],
+   "note": "Mushroom growing: five small caps. Origin soil surface.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mushroom_S2",
+   "file": "SM_Mushroom_S2.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1104,
+   "bounds_min": [
+    -16.0,
+    -7.8,
+    0.0
+   ],
+   "bounds_max": [
+    18.4,
+    14.8,
+    16.9
+   ],
+   "note": "Mushroom stage 2: three medium caps, 14 high.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mushroom_S3",
+   "file": "SM_Mushroom_S3.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 2856,
+   "bounds_min": [
+    -25.9,
+    -28.7,
+    -0.8
+   ],
+   "bounds_max": [
+    27.9,
+    31.8,
+    26.0
+   ],
+   "note": "Mushroom ripe: a cluster of big round caps up to 26 cm high, brown with cream stems. Origin soil surface.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Opt_Base",
    "file": "SM_Opt_Base.fbx",
    "kind": "optic",
@@ -3405,6 +3977,150 @@
    "footprint": "2x2x1"
   },
   {
+   "name": "SM_Potato_Belt",
+   "file": "SM_Potato_Belt.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 156,
+   "bounds_min": [
+    -5.8,
+    -5.6,
+    0.2
+   ],
+   "bounds_max": [
+    5.8,
+    5.6,
+    8.8
+   ],
+   "note": "A potato on the belt, origin underside, 12 x 9 x 9.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Potato_Fruit",
+   "file": "SM_Potato_Fruit.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 156,
+   "bounds_min": [
+    -6.3,
+    -6.0,
+    -0.1
+   ],
+   "bounds_max": [
+    6.3,
+    6.0,
+    9.0
+   ],
+   "note": "Potato fruit: one tuber, 13 x 10 x 9. Origin = base.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Potato_S0",
+   "file": "SM_Potato_S0.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 208,
+   "bounds_min": [
+    -1.4,
+    -0.7,
+    0.0
+   ],
+   "bounds_max": [
+    1.4,
+    4.1,
+    8.0
+   ],
+   "note": "Potato sprout: a purple-green shoot.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Potato_S1",
+   "file": "SM_Potato_S1.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 488,
+   "bounds_min": [
+    -13.3,
+    -12.6,
+    0.0
+   ],
+   "bounds_max": [
+    12.1,
+    13.3,
+    20.5
+   ],
+   "note": "Potato growing: bushy low plant, 24 high.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Potato_S2",
+   "file": "SM_Potato_S2.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 944,
+   "bounds_min": [
+    -15.2,
+    -15.6,
+    0.0
+   ],
+   "bounds_max": [
+    14.1,
+    15.6,
+    27.8
+   ],
+   "note": "Potato stage 2: bushy plant with flower buds, 30 high.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Potato_S3",
+   "file": "SM_Potato_S3.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1764,
+   "bounds_min": [
+    -21.3,
+    -25.6,
+    -3.9
+   ],
+   "bounds_max": [
+    24.3,
+    19.1,
+    35.4
+   ],
+   "note": "Potato ripe: big bushy plant with pale flowers, 34 high, and three tubers half out of the soil.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Scaffold",
    "file": "SM_Scaffold.fbx",
    "kind": "structure",
@@ -3502,6 +4218,548 @@
     ]
    },
    "footprint": "2x1x1"
+  },
+  {
+   "name": "SM_Sunflower_Belt",
+   "file": "SM_Sunflower_Belt.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 484,
+   "bounds_min": [
+    -11.4,
+    -11.2,
+    1.7
+   ],
+   "bounds_max": [
+    11.3,
+    11.2,
+    5.4
+   ],
+   "note": "Sunflower head on the belt: small flat head with petals, origin underside, ~22 across.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Sunflower_Fruit",
+   "file": "SM_Sunflower_Fruit.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 660,
+   "bounds_min": [
+    -18.4,
+    -18.2,
+    1.0
+   ],
+   "bounds_max": [
+    18.4,
+    18.2,
+    6.6
+   ],
+   "note": "Sunflower fruit (the harvested head): a 30 cm disc of dark seeds with a yellow petal ring, lying flat. Origin = base.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Sunflower_S0",
+   "file": "SM_Sunflower_S0.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 348,
+   "bounds_min": [
+    -5.8,
+    -2.8,
+    0.0
+   ],
+   "bounds_max": [
+    5.8,
+    2.8,
+    8.0
+   ],
+   "note": "Sunflower sprout: two round seed leaves.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Sunflower_S1",
+   "file": "SM_Sunflower_S1.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 532,
+   "bounds_min": [
+    -13.8,
+    -14.6,
+    0.0
+   ],
+   "bounds_max": [
+    14.0,
+    14.5,
+    69.0
+   ],
+   "note": "Sunflower growing: green stalk 62 high, big leaves, a closed bud.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Sunflower_S2",
+   "file": "SM_Sunflower_S2.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 864,
+   "bounds_min": [
+    -16.2,
+    -17.2,
+    0.0
+   ],
+   "bounds_max": [
+    16.7,
+    17.3,
+    102.6
+   ],
+   "note": "Sunflower stage 2: stalk 90 high with a yellow-green bud opening.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Sunflower_S3",
+   "file": "SM_Sunflower_S3.fbx",
+   "kind": "crop",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1120,
+   "bounds_min": [
+    -18.7,
+    -18.2,
+    -0.0
+   ],
+   "bounds_max": [
+    19.3,
+    18.3,
+    122.6
+   ],
+   "note": "Sunflower ripe: stalk 100 high, leaves, a head of 22 cm radius with petals, face tilted towards +X (it follows the light), centre dark. Head origin about (4,0,104).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Town_Bench",
+   "file": "SM_Town_Bench.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 440,
+   "bounds_min": [
+    -26.3,
+    -75.1,
+    -0.1
+   ],
+   "bounds_max": [
+    18.2,
+    75.1,
+    85.8
+   ],
+   "note": "Park bench 150 x 45 x 85, backrest +X side? faces +X (sit looking +X). Suggested id TownBench.",
+   "nanite": false,
+   "footprint": "2x1x1"
+  },
+  {
+   "name": "SM_Town_Bridge",
+   "file": "SM_Town_Bridge.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 4840,
+   "bounds_min": [
+    -107.7,
+    -40.6,
+    -0.6
+   ],
+   "bounds_max": [
+    107.6,
+    40.5,
+    77.1
+   ],
+   "note": "Arched stone footbridge, 200 long on X (crossing), 76 wide on Y, humped deck (ends z~36, crown z~64), round arch underneath (r 48), stone parapets with cap stones. Suggested id TownBridge.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -100,
+     0,
+     36
+    ],
+    "out": [
+     100,
+     0,
+     36
+    ]
+   },
+   "footprint": "2x1x1"
+  },
+  {
+   "name": "SM_Town_Cart",
+   "file": "SM_Town_Cart.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1880,
+   "bounds_min": [
+    -94.9,
+    -50.1,
+    0.0
+   ],
+   "bounds_max": [
+    59.0,
+    50.1,
+    65.1
+   ],
+   "note": "Hand cart 130 x 70 x 80 (long axis X, handles to -X), two spoked wheels, slatted bed with hay. Suggested id TownCart.",
+   "nanite": false,
+   "footprint": "2x1x1"
+  },
+  {
+   "name": "SM_Town_CottageA",
+   "file": "SM_Town_CottageA.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Wood",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1604,
+   "bounds_min": [
+    -88.1,
+    -96.1,
+    -1.8
+   ],
+   "bounds_max": [
+    88.1,
+    95.3,
+    221.1
+   ],
+   "note": "Cottage shell A (2x2 footprint, 180 x 180 x ~260), cream walls, teal-orange door, front +X, open back. Suggested id TownCottageA.",
+   "nanite": false,
+   "footprint": "2x2x2"
+  },
+  {
+   "name": "SM_Town_CottageB",
+   "file": "SM_Town_CottageB.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Wood",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1824,
+   "bounds_min": [
+    -88.0,
+    -134.7,
+    -3.4
+   ],
+   "bounds_max": [
+    88.0,
+    136.1,
+    236.7
+   ],
+   "note": "Cottage shell B (wider 2x3), pink walls, door right of centre, front +X, open back.",
+   "nanite": false,
+   "footprint": "2x3x2"
+  },
+  {
+   "name": "SM_Town_CottageC",
+   "file": "SM_Town_CottageC.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Wood",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1604,
+   "bounds_min": [
+    -73.1,
+    -74.8,
+    -1.6
+   ],
+   "bounds_max": [
+    73.1,
+    74.4,
+    248.5
+   ],
+   "note": "Cottage shell C (tall narrow 1x2), sky-blue walls with a taller wall, front +X, open back.",
+   "nanite": false,
+   "footprint": "1x2x3"
+  },
+  {
+   "name": "SM_Town_LampPost",
+   "file": "SM_Town_LampPost.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 676,
+   "bounds_min": [
+    -13.2,
+    -13.2,
+    -0.5
+   ],
+   "bounds_max": [
+    23.1,
+    13.1,
+    226.0
+   ],
+   "note": "Village lamp post 220 high with a lantern, glow core is SM_Town_LampPost_Glow (M_Fac_Lamp). Suggested id TownLampPost.",
+   "nanite": false,
+   "sockets": {
+    "light": [
+     0,
+     0,
+     200
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Town_LampPost_Glow",
+   "file": "SM_Town_LampPost_Glow.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 44,
+   "bounds_min": [
+    -6.0,
+    -6.0,
+    192.0
+   ],
+   "bounds_max": [
+    6.0,
+    6.0,
+    212.0
+   ],
+   "note": "ACTOR FRAME: lit core of the lamp post lantern.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Town_MarketStall",
+   "file": "SM_Town_MarketStall.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1728,
+   "bounds_min": [
+    -53.6,
+    -80.1,
+    -0.8
+   ],
+   "bounds_max": [
+    53.6,
+    80.4,
+    187.9
+   ],
+   "note": "Market stall 160 x 90 x 190 with striped awning (cream/red), counter and crates of produce, faces +X. Suggested id TownMarketStall.",
+   "nanite": false,
+   "footprint": "2x1x2"
+  },
+  {
+   "name": "SM_Town_NoticeBoard",
+   "file": "SM_Town_NoticeBoard.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 956,
+   "bounds_min": [
+    -14.0,
+    -63.0,
+    -0.2
+   ],
+   "bounds_max": [
+    14.0,
+    63.1,
+    174.2
+   ],
+   "note": "Village notice board on two posts, 120 wide x 16 deep x 170 high, little roof, pinned notes, faces +X. Suggested id TownNoticeBoard.",
+   "nanite": false,
+   "footprint": "1x1x2"
+  },
+  {
+   "name": "SM_Town_PicketFence",
+   "file": "SM_Town_PicketFence.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 792,
+   "bounds_min": [
+    -5.6,
+    -54.9,
+    -0.1
+   ],
+   "bounds_max": [
+    5.7,
+    54.3,
+    76.1
+   ],
+   "note": "Picket fence segment 100 long on Y, 70 high, white-painted pickets with pointed tops; chain along Y (end posts overlap by 0).",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     0,
+     -50,
+     0
+    ],
+    "out": [
+     0,
+     50,
+     0
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Town_PicketFenceGate",
+   "file": "SM_Town_PicketFenceGate.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1020,
+   "bounds_min": [
+    -6.7,
+    -54.6,
+    -0.2
+   ],
+   "bounds_max": [
+    9.0,
+    54.6,
+    88.7
+   ],
+   "note": "Picket fence gate, 100 wide on Y, a little taller arch of pickets, with latch. Same sockets.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     0,
+     -50,
+     0
+    ],
+    "out": [
+     0,
+     50,
+     0
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Town_Planter",
+   "file": "SM_Town_Planter.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 4516,
+   "bounds_min": [
+    -14.7,
+    -45.5,
+    -0.2
+   ],
+   "bounds_max": [
+    15.4,
+    45.5,
+    67.0
+   ],
+   "note": "Flower planter box 90 x 30 x 55 on legs with bright flowers, faces +X. Suggested id TownPlanter.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Town_Well",
+   "file": "SM_Town_Well.fbx",
+   "kind": "town",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Wood",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1052,
+   "bounds_min": [
+    -42.0,
+    -45.5,
+    0.0
+   ],
+   "bounds_max": [
+    42.0,
+    44.9,
+    159.9
+   ],
+   "note": "Village well, 90 dia x 140 with a roof and a bucket, origin bottom centre. Suggested id TownWell.",
+   "nanite": false,
+   "footprint": "1x1x2"
   }
  ]
 }

@@ -26,3 +26,12 @@ Tier meshes and far-end biome set added (see design doc); 97 FBX total, contact 
 
 ## Update (waves 4-5)
 110 FBX. Wave 4 interior props and wave 5 celebration decor added, icons viewed (clock, kettle, radio, seed rack, tool board, armchair, window box, bunting, table, scarecrow, chimes, mailbox). Still not seen in engine; waiting for dni.Factory.Kit from BUILDER to rewrite the shot request.
+
+## Update (wave 6)
+Town set (14 meshes) added, 124 FBX total, contact sheet viewed; placement to be agreed with WORLD.
+
+## Update (wave 7)
+Gables closed, arched bridge, six crop sell crates. Four extra crops exported but on hold (CROPS wants the lead's decision).
+
+## Update (wave 7b)
+Extra crops now 4 stages + Fruit; 159 FBX; icons for crops and crates rendered (viewed a sample).

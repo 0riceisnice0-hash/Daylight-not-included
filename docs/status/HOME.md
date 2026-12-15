@@ -13,3 +13,8 @@
 ## 19:50 update
 - Compile with all seven Home classes: Result Succeeded (19:33). Added since: SM_Home_ChuteBin (replaces ChuteMouth), TunnelFrame, ParapetLamp, Woodpile, WashingLine, Doormat, FernPot meshes; ADNITunnelDressing; cozy parts in ADNIHome. Cat redone (ginger tabby). A compile with these is running.
 - Waiting for INTEGRATOR's Hollow_Try build to take in-engine pictures into Screenshots/_agents/HOME/.
+
+## 15 Dec 21:20 update
+- Merged (PR #4, green on the train): cat companion (feed a tomato, it follows and naps where you stop; FedCount saved, save v2); ADNIMineCorner (rails, cart, shoring, glowcap groves, crystals, pool in the far -X margin; uses factory3 SM_Biome_*); hut dressing from factory3 (SeedRack, WallClock, ToolBoard, Armchair, Kettle, Radio, HerbBundle, WindowBox, WindChimes, VillageMailbox). Mirror portal: own ground hidden, Mound/Town behind WORLD's plaza.
+- Compiles clean; NOT yet seen in engine. Pictures requested (Saved/shot_requests/HOME.txt: home_hut_dressed, home_hut_rear, home_mine_corner, home_mine_pool). Guesses to verify: radio z 98, armchair/kettle vs stove, chimes on porch rather than beam mouth.
+- Next: cat nap spot in the beam, old-mine lanterns and notes along the slope.

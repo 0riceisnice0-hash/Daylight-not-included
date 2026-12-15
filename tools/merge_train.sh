@@ -40,15 +40,13 @@ error_files() {  # project-relative Source files named by errors in $LOG
   for n in $(awk '/Compile \[x64\]/ {f=$NF} /[Ee]rror/ && !/Source[\\\/]DNI/ && f!="" {print f}' "$LOG" | sed 's/\.cpp$//' | sort -u); do
     (cd "$INT" && find Source -name "$n.cpp"); done
 }
-publish() {
-  DNI_LOCK_PRIORITY=1 take_lock train-publish
-  local ok=0 f
+publish() {  # stage the green DLL, then a background publisher copies it in under the lock (never blocks the train)
+  local S=Saved/train/staged f; rm -rf "$S.tmp"; mkdir -p "$S.tmp"
   for f in UnrealEditor-DNI.dll UnrealEditor-DNI.pdb UnrealEditor.modules; do
-    [ -f "$BUILD/Binaries/Win64/$f" ] || continue
-    cp -f "$BUILD/Binaries/Win64/$f" "Binaries/Win64/$f.new" && mv -f "Binaries/Win64/$f.new" "Binaries/Win64/$f" || ok=1
-  done
-  rm -rf Saved/.ue_lock; trap - EXIT INT TERM
-  return $ok
+    [ -f "$BUILD/Binaries/Win64/$f" ] && cp -f "$BUILD/Binaries/Win64/$f" "$S.tmp/$f"; done
+  echo "$HEAD" > "$S.tmp/head.txt"; rm -rf "$S"; mv "$S.tmp" "$S"
+  nohup bash tools/train_publish.sh >> Saved/train/publisher.log 2>&1 &
+  return 0
 }
 
 RESULT=none; HEAD=; INCLUDED=; LEFT_OUT=; LAST_GREEN=; LAST_GREEN_TIME=; built=""; pending_publish=""
@@ -91,8 +89,7 @@ while true; do
       git fetch -q origin && git merge -q --ff-only origin/main || note "main folder could not fast-forward (local edits?)"
       for line in "${PRS[@]}"; do n=${line%% *}; b=${line#* }; [[ "$INCLUDED" == *"#$n("* ]] &&
         echo "$(date +%H:%M:%S) GREEN: PR #$n compiled with everything else and is merged into main (${HEAD:0:7})." > "$(prfile "$b")"; done
-      status publishing
-      if publish; then pending_publish=""; else pending_publish=1; note "DLL in use; will copy it again"; fi
+      publish; pending_publish=""
       note "GREEN ${HEAD:0:7} in: $INCLUDED out: $LEFT_OUT"
       break
     fi

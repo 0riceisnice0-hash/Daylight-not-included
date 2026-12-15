@@ -66,3 +66,9 @@ Reputation reached in the sim: level 2 at 3:15 (first order), level 3 around 7:4
 3. Order `money` and `rep` in `story.json`; level thresholds in `DNIStoryData.h`.
 4. Upgrade prices in `DNIUpgrades.cpp`.
 Re-run the sim after any change; keep `PACING OK`.
+
+## Additions, 15 Dec late
+- Crops: Mushroom (seed 3, sells 4, Rep2, low light), Potato (4 / 9, Rep3), Glowberry (16 / 11, Rep4, needs 0.5 light, glows), Sunflower (25 / 120, Rep5, needs 1.6 light). Bed-minute values in `econ_sim.py` output: 13.6, 14.1, 46.0, 48.3.
+- Upgrade ladder BeltTier: 130 (L3), 300 (L4), 600 (L5): belts 1.25x, 1.5x, 2x.
+- Decor and wave 2 to 5 items are 2 to 50 coins, Rep2 to Rep4; MirrorMotor 150 at Rep4.
+- `python tools/econ_sim.py --src D:/DNI_wt/PROGRESSION` reads Source from a worktree. Pacing table unchanged: all eight moments OK (mean of 20).

@@ -1,4 +1,4 @@
-# INTEGRATOR status (Beta 2, 15 Dec, 20:10)
+# INTEGRATOR status (Beta 2, 15 Dec, 21:25)
 
 ## Build health
 | Time | Compile | Snapshot | Note |
@@ -9,6 +9,14 @@
 | 19:37 / 19:43 / 19:56 | GREEN | 2c17c1a / db7a90f / d77d8ea | each verified: tree unchanged since that compile. Watcher now auto-snapshots such greens. |
 | 19:50 | RED | - | PLAYER DNICharacter.cpp (story subsystem on game instance); fixed in minutes. |
 | 20:00 | GREEN | - | BUILDER factory landing; tree moved on before it could be verified. |
+
+## 21:25: new process (docs/PROCESS_V4.md)
+- The lead's merge train compiles and pushes green `main` to GitHub; my snapshot watcher is retired. My C++ (Testing/) goes via D:/DNI_wt/INTEGRATOR + tools/pr.sh.
+- My job: play, repeat. `tools/combined.sh` = level build (Hollow_Try, all areas) + Beta 2 scripted playthrough + every `Saved/shot_requests/*.txt`, in ONE lock hold, after each train GREEN. Logs: Saved/combined_run.txt, Saved/b2_playtest_run.txt, Saved/shot_requests/run_HHMM/.
+- 21:00 cycle (new 38 m downhill cave, seed DLL): level build ok (0 problems); playthrough ran for the first time and failed all 11 steps
+  (script used "Sign the deed", now "Start farming"; start view pitch -2 yaw -18: PLAYER fixed in a PR, WORLD set PlayerStartYaw/Pitch; game stopped by run_game's "user started playing" check, likely another agent's untagged game). 77 pictures delivered to 8 owners.
+- My PR "integrator": playtest follows UI's labels (Start farming; Quit to menu then Quit). Pause menu no longer has "quit to desktop".
+- Lessons: replace running scripts with write-new + mv; Saved/train/status.txt must stay shell-safe; MSYS_NO_PATHCONV breaks `cmd //c`.
 
 ## Tools I run (all in tools/)
 - `health.sh`: compile under the lock into my own log; green -> git snapshot; red -> files, owners, minutes red; `health.sh restore` (keeps copies in docs/pending/restored/). Also runs PROGRESSION's `econ_sim.py --check`.
