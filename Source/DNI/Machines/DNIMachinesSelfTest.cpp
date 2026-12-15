@@ -11,6 +11,8 @@
 #include "HAL/PlatformTime.h"
 #include "Machines/DNIHarvester.h"
 #include "Machines/DNIMachineLinks.h"
+#include "Machines/DNIComposter.h"
+#include "Machines/DNIGrowLamp.h"
 #include "Machines/DNIMirrorMotor.h"
 #include "Machines/DNIPlanter.h"
 #include "Machines/DNIPowerPylon.h"
@@ -284,7 +286,36 @@ namespace
 			R.Check(FMath::IsNearlyEqual(Motor->GetPower()->GetDemand(), ADNIMirrorMotor::IdleWatts), FString::Printf(TEXT("mirror motor holding asks %.1f W"), Motor->GetPower()->GetDemand()));
 		}
 
-		// 11. Belt and crop links answer (the harvester's real cycle is shown by dni.Machines.Demo).
+		// 11. Composter: four tomatoes in, one fertiliser sack out after 20 s. Grow lamp: lit on power, and its cell light (if OPTICS has it).
+		{
+			ADNIComposter* Heap = SpawnAt<ADNIComposter>(World, CellAt(O + FIntPoint(6, 3)));
+			int32 Took = 0;
+			for (int32 I = 0; I < 5; ++I)
+			{
+				Took += Heap->Consume(TEXT("Tomato"), Heap->GetActorLocation()) ? 1 : 0;
+			}
+			const bool bRefusesSeeds = !Heap->Consume(TEXT("TomatoSeed"), Heap->GetActorLocation());
+			for (int32 I = 0; I < 22 * 4; ++I)
+			{
+				Heap->Simulate(0.25f);
+			}
+			R.Check(Took == 5 && bRefusesSeeds && Heap->GetSacks() == 1 && Heap->GetProduce() == 1,
+				FString::Printf(TEXT("composter took %d produce (seeds refused: %s), made %d sack(s) in 22 s, %d produce left"), Took, bRefusesSeeds ? TEXT("yes") : TEXT("no"), Heap->GetSacks(), Heap->GetProduce()));
+			Heap->PopSource();
+			R.Check(Heap->GetSacks() == 0, TEXT("a sack leaves the composter by its front (belt source)"));
+
+			ADNIGrowLamp* GrowLamp = SpawnAt<ADNIGrowLamp>(World, CellAt(O + FIntPoint(2, -1)));
+			Gen->SetTestLight(1.f);
+			Run(World, 1.f);
+			R.Check(GrowLamp->IsLit() && FMath::IsNearlyEqual(GrowLamp->GetPower()->GetDemand(), ADNIGrowLamp::LampWatts),
+				FString::Printf(TEXT("grow lamp on the network is lit and asks %.0f W"), GrowLamp->GetPower()->GetDemand()));
+			R.Note(FString::Printf(TEXT("grow lamp cell light: %s"), GrowLamp->GetLightHandle() != INDEX_NONE ? TEXT("registered with OPTICS") : TEXT("OPTICS has no RegisterCellLight in this build (looks only)")));
+			GrowLamp->SetSwitchedOff(true);
+			Run(World, 0.5f);
+			R.Check(!GrowLamp->IsLit(), TEXT("grow lamp switched off goes dark"));
+		}
+
+		// 12. Belt and crop links answer (the harvester's real cycle is shown by dni.Machines.Demo).
 		const FIntPoint Ahead = Harv->GetForward();
 		R.Note(FString::Printf(TEXT("belt-taker in front of the harvester: %s; crop bed API: %s"),
 			DNIMachineLinks::HasItemTaker(World, FIntVector(Ahead.X, Ahead.Y, 0)) ? TEXT("yes") : TEXT("none"),

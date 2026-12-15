@@ -100,6 +100,10 @@ FText ADNIPlanter::GetInteractHint(const APawn* Player, const UPrimitiveComponen
 	{
 		return FText::Format(LOCTEXT("Load", "Load seeds ({0} of {1}). {2}"), SeedCount, HopperSize, DescribeState());
 	}
+	if (Held == TEXT("Fertiliser") && Sacks < SackSize)
+	{
+		return FText::Format(LOCTEXT("LoadSacks", "Load fertiliser ({0} of {1}): each bed it plants gets one. {2}"), Sacks, SackSize, DescribeState());
+	}
 	return Super::GetInteractHint(Player, Part);
 }
 
@@ -114,6 +118,16 @@ void ADNIPlanter::Interact(APawn* Player, UPrimitiveComponent* Part)
 		{
 			Load(Held.Item, Moved);
 			DNIMachineLinks::PlaySfx(this, TEXT("Planter_Load"), GetActorLocation(), 0.7f);
+		}
+		return;
+	}
+	if (Held.Item == TEXT("Fertiliser") && Sacks < SackSize)
+	{
+		const int32 Moved = FMath::Min(Held.Count, SackSize - Sacks);
+		if (Moved > 0 && Bag->Remove(Held.Item, Moved))
+		{
+			LoadSacks(Moved);
+			DNIMachineLinks::PlaySfx(this, TEXT("Planter_Load"), GetActorLocation(), 0.7f, 0.85f);
 		}
 		return;
 	}
@@ -204,6 +218,11 @@ void ADNIPlanter::Tick(float DeltaTime)
 				++Planted;
 				DNIMachineLinks::PlaySfx(this, TEXT("Planter_Plant"), Bed->GetActorLocation(), 0.7f, FMath::FRandRange(0.95f, 1.1f));
 				DNIMachineLinks::Count(GetWorld(), TEXT("AutoPlanted"));
+				if (Sacks > 0 && DNIMachineLinks::Fertilise(Bed))
+				{
+					--Sacks;
+					DNIMachineLinks::Count(GetWorld(), TEXT("AutoFertilised"));
+				}
 				if (SeedCount == 0)
 				{
 					Seed = NAME_None;
@@ -254,6 +273,10 @@ FText ADNIPlanter::DescribeState() const
 	}
 	const FDNICropDef* Crop = DNICrops::FromSeed(Seed);
 	const FText Name = Crop ? FText::FromString(Crop->Name) : FText::FromName(Seed);
+	if (Sacks > 0)
+	{
+		return FText::Format(LOCTEXT("ReadySacks", "Planter: {0} {1} seeds, {2} fertiliser. Replants and feeds empty beds in the 8 cells around it"), SeedCount, Name, Sacks);
+	}
 	return FText::Format(LOCTEXT("Ready", "Planter: {0} {1} seeds. Replants empty beds in the 8 cells around it"), SeedCount, Name);
 }
 
@@ -266,22 +289,35 @@ void ADNIPlanter::GetContents(TArray<FDNIStack>& Out) const
 		Stack.Count = SeedCount;
 		Out.Add(Stack);
 	}
+	if (Sacks > 0)
+	{
+		FDNIStack Stack;
+		Stack.Item = TEXT("Fertiliser");
+		Stack.Count = Sacks;
+		Out.Add(Stack);
+	}
 }
 
 void ADNIPlanter::ClearContents()
 {
 	Seed = NAME_None;
 	SeedCount = 0;
+	Sacks = 0;
 	Load(NAME_None, 0);
 }
 
 void ADNIPlanter::SaveMachine(FArchive& Ar)
 {
-	int32 Version = 1;
+	int32 Version = 2;
 	Ar << Version;
 	Ar << Seed;
 	Ar << SeedCount;
 	Ar << Planted;
+	if (Version >= 2)
+	{
+		Ar << Sacks;
+		Sacks = FMath::Clamp(Sacks, 0, SackSize);
+	}
 	if (Ar.IsLoading())
 	{
 		SeedCount = FMath::Clamp(SeedCount, 0, HopperSize);
