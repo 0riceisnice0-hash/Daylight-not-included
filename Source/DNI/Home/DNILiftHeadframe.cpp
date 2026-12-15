@@ -1,6 +1,7 @@
 #include "Home/DNILiftHeadframe.h"
 
 #include "Components/StaticMeshComponent.h"
+#include "Core/DNILayout3.h"
 #include "Engine/World.h"
 #include "Factory/DNIProduceLift.h"
 #include "Player/DNIArt.h"
@@ -54,7 +55,7 @@ void ADNILiftHeadframe::BeginPlay()
 	Collar->SetRelativeScale3D(FVector(K, K, 1.3f));
 	PulleyHigh->SetRelativeLocation(FVector(0.f, 0.f, RoofZ - 70.f));
 	PulleyHigh->SetRelativeScale3D(FVector(2.2f));
-	const float Top = RopeTopZ - GetActorLocation().Z;
+	const float Top = DNIHollow::ShaftTopZ + 60.f - GetActorLocation().Z;   // the rope reaches the lift-house winch
 	Rope->SetRelativeLocation(FVector(0.f, 0.f, 240.f));
 	Rope->SetRelativeScale3D(FVector(1.f, 1.f, FMath::Max(1.f, (Top - 240.f) / 100.f)));
 }
