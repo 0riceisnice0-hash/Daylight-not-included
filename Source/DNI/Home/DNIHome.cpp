@@ -174,6 +174,16 @@ void ADNIHome::BeginPlay()
 		Add(FVector(-330.f, -110.f, 0.f), 5.f, 80.f);     // lantern pool outside the door
 		Add(FVector(-80.f, 220.f, 8.f), 4.f, 250.f);      // under the workbench window
 
+		{
+			// A warm patch in the mirror's beam on the floor: the cat naps in the Sunspot now and then.
+			FDNICatSpot Beam;
+			Beam.Location = DNIHollow::SunspotCentre + FVector(-60.f, 20.f, 0.f);
+			Beam.Base = 6.f;
+			Beam.Yaw = 200.f;
+			Beam.Whim = 6.f;
+			Spots.Add(Beam);
+		}
+
 		FActorSpawnParameters P;
 		P.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 		if (ADNICaveCat* Cat = World->SpawnActor<ADNICaveCat>(Spots[0].Location, FRotator::ZeroRotator, P))
