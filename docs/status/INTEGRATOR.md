@@ -1,4 +1,4 @@
-# INTEGRATOR status (Beta 2, 15 Dec, 21:25)
+# INTEGRATOR status (Beta 2, 15 Dec, 22:15)
 
 ## Build health
 | Time | Compile | Snapshot | Note |
@@ -17,6 +17,17 @@
   (script used "Sign the deed", now "Start farming"; start view pitch -2 yaw -18: PLAYER fixed in a PR, WORLD set PlayerStartYaw/Pitch; game stopped by run_game's "user started playing" check, likely another agent's untagged game). 77 pictures delivered to 8 owners.
 - My PR "integrator": playtest follows UI's labels (Start farming; Quit to menu then Quit). Pause menu no longer has "quit to desktop".
 - Lessons: replace running scripts with write-new + mv; Saved/train/status.txt must stay shell-safe; MSYS_NO_PATHCONV breaks `cmd //c`.
+
+## Play-repeat cycles (since 21:25)
+| Cycle | DLL | Level | Playthrough (Beta 2 route) | Pictures |
+|---|---|---|---|---|
+| 2, 21:29 | c70e882 | ok | 11 of 11 failed: old "Sign the deed" label, start pose pitch -2 | 76 of 76; OPTICS frozen (game left paused) |
+| 3, 21:50 | d45e2c6 | ok | Step 2 (start pose, Perfect Mirror, beam on Sunspot) PASSED; window close + save works; quit to desktop PASSED. Step 3 bed click places nothing (PLAYER: PressUse ignored build-menu items; fix in PR) -> rest knock-on | PLAYER 8, PROGRESSION 9; TutorialSelfTest PASSED 12/12 |
+| 3b, 22:03 | 44141bf | - | - | LOOK EV sweep 8, OPTICS run3 26 (unfrozen) |
+- Batch now runs `DNI.Screen none` + `dni.Optics.Unpause` before every request; combined.sh adds `dni.Story.TutorialSelfTest` each batch.
+- Requests are consumed by each batch (moved to run_HHMM/): owners re-drop to re-run. `Saved/shot_requests/hold/` = parked until a DLL lands.
+- My PR "integrator" (22:00): Beta 2 start kit is 30 coins, no old-cave start check, Continue no longer waits for the old Bed.
+- playtest.sh: the day-1 damaged-save fixture is Beta 1 format (Beta 2 reads it as an old farm), so the b2 route skips it; needs a v3 pair (SAVEPERF).
 
 ## Tools I run (all in tools/)
 - `health.sh`: compile under the lock into my own log; green -> git snapshot; red -> files, owners, minutes red; `health.sh restore` (keeps copies in docs/pending/restored/). Also runs PROGRESSION's `econ_sim.py --check`.
@@ -44,5 +55,5 @@ Next steps to add as they land: splitter + more beds, belts to the chute (drag/L
 Old Beta 1 line test (-DNILineTest) retired with the old factory.
 
 ## Waiting on
-- Batched picture run 20:10 (11 requests incl. milestone 06), then the first Beta 2 playthrough on Hollow_Try, then combined build ~20:35.
-- BUILDER's next landing (belts, sell chute, drag placement) for the belt steps; MACHINES for generator/harvester steps.
+- Publish of PLAYER's click fix + my PR + LOOK's exposure PR -> cycle 4 (full: level build for LOOK's floor/shaft materials).
+- Then: belts to the chute, generator + harvester steps; frame rates; tools/beta.sh 2; README from PROGRESSION's draft (18 [check] marks). Ask the lead before Builds\Beta 2.

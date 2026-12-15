@@ -115,3 +115,4 @@ pipeline cache. Do not switch that on in advance: it needs recorded files to be 
 ### Save round trip, build of 21:22 (batching partly landed)
 1764 buildings (1090 belts with items, 581 beds, 40 harvesters, 20 pylons, 4 generators, 30 optics): PASS, 0 differences; write 13 ms, read 2277 ms (earlier 1420-building farm: 4847 ms).
 Per class spawn cost: CropBed x580 1643 ms (2.8 ms each), Conveyor x1090 153 ms, Harvester x40 42 ms, BeamSplitter x8 64 ms, Diffuser x7 40 ms, Prism x7 36 ms, Pylon x20 12 ms, Mirror x8 7 ms; state loading about 3 ms in all; OnAfterRead 10 ms. Target under 1 s: beds are the hot spot (CROPS told).
+After CROPS' art cache (PR #20, DLL 22:08): same 1764-building farm reads in 1641 ms (CropBed x580 1057 ms = 1.8 ms each, Conveyor x1090 158 ms, Harvester x40 33 ms, optics ~120 ms, OnAfterRead 9 ms). PASS, 0 differences. Next: lazy plant components.

@@ -23,6 +23,9 @@ Pictures requested: `Saved/shot_requests/LOOK.txt` -> `Screenshots/_agents/LOOK/
 - Floor reworked: four-scale non-repeating macro noise, darker warm earth, damp near walls, tiny grain. Beam shaft softened (saturates ~0.58, thins with distance). Fog 0.02, pool scatter 0.15 (PR "calmer haze" waiting on the train). Not seen yet.
 - Open: glare on the wall by the slope (guess: rim sun, sky spill or OPTICS beam lights); next PR lowers bloom and rim sun.
 
+## 22:10 update
+- EV sweep (ev_sweep, DLL 44141bf): EV 0.4 best (warm, readable), 1.0 dim, 1.6 murky. PR #24 (EV 1.2 + fills) merged 22:03; follow-up PR sets default EV 0.7. Re-sweep requested (ev_sweep2).
+
 ## Known / open
 - Held by C++ at level-build start so not rebuilt: M_DNI_Mirror, M_Hollow_Crystal/Glowcap/Lantern, M_HomeSky, MPC. Their content stays as last built.
 - Ramp pixel blocks (w01): probably shading resolution or greybox vertex colour; larger texture scale may help; WORLD is told.
