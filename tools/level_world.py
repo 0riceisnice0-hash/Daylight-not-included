@@ -71,6 +71,7 @@ def place(ctx):
     if ctx.meshes.get("SM_Home_ChuteBin"):
         ctx.place_mesh("SM_Home_ChuteBin", (2250, 1250, 0), ctx.turn(0), 1.0, "ChuteBin")  # centre of the last belt cell before the mouth
     _village(ctx)
+    _margin_props(ctx)
     ctx.note("level_world: Hollow actors placed (sun, PlayerStart, lift, board, home, spring, chute, village)")
 
 
@@ -92,3 +93,21 @@ def _village(ctx):
         for k in range(8):
             ctx.place_mesh("SM_Town_PicketFence", (-4300 + 100 * k, 1750, Z), ctx.turn(90), 1.0, f"Fence_{k}")
     ctx.note(f"level_world: village placed ({placed} pieces)" if placed else "level_world: no town meshes in the build, village skipped")
+
+
+def _margin_props(ctx):
+    """FACTORYART's rocks, puddles and glowing clusters, placed where build.py computed them (Art/export/cave3/margin_props.json): only in the rubble margin."""
+    import json
+    here = os.path.dirname(os.path.abspath(__file__)); path = os.path.join(os.path.dirname(here), "Art", "export", "cave3", "margin_props.json")
+    try:
+        props = json.load(open(path))["props"]
+    except Exception as exc:
+        ctx.note(f"level_world: no margin props ({exc})"); return
+    n = 0
+    for k, p in enumerate(props):
+        for suffix in ("", "_Glow"):
+            name = p["mesh"] + suffix
+            if suffix and "Cluster" not in p["mesh"]: continue
+            if ctx.meshes.get(name):
+                ctx.place_mesh(name, (p["x"], p["y"], p["z"]), ctx.turn(p["yaw"]), p.get("scale", 1.0), f"Rock_{k}{suffix}"); n += not suffix
+    ctx.note(f"level_world: {n} margin props placed of {len(props)}")

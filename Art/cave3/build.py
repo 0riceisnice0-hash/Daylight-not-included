@@ -60,16 +60,43 @@ def rect_dist(x, y):
     return d
 
 
-def floor_sculpt(V, T, col, pinned):
-    """The floor stays dead flat on the buildable rectangles and the home zone; the margin round them is a low rubble slope up to the walls."""
+def margin_h(V):
+    """Height of the floor (0 on the flat areas), and the distance to the flat areas."""
     x, y, z = V.T; d = rect_dist(x, y); n1, n2 = vnoise(V, 650, 61), vnoise(V, 170, 62)
     h = sstep(d, 0, 120) * (np.minimum(.5 * d, 135) * (.8 + .35 * n1) + 32 * np.clip(vnoise(V, 300, 63) - .2, 0, 1) * sstep(d, 100, 400) + 9 * n2 * sstep(d, 60, 300))
     stal = np.clip((vnoise(V, 420, 64) - .45) / .55, 0, 1) ** 1.5; rocks = np.clip(vnoise(V, 140, 65) - .3, 0, 1)                                       # stalagmites and loose rocks, only in the margin
     wd = np.minimum.reduce([x - X0, X1 - x, y - Y0, np.where(x < PORTALX, YW - y, 1e9)])                                                           # distance to the nearest wall
     h = h + 235 * stal * sstep(d, 180, 420) * sstep(wd, 250, 500) + 30 * rocks * sstep(d, 60, 200)
-    h = np.clip(np.maximum(h, 0), 0, 260); D = V.copy(); D[:, 2] += h; c = col.copy(); m = d > 0
+    return np.clip(np.maximum(h, 0), 0, 260), d, n2
+
+
+def floor_sculpt(V, T, col, pinned):
+    """The floor stays dead flat on the buildable rectangles and the home zone; the margin round them is a low rubble slope up to the walls."""
+    h, d, n2 = margin_h(V); D = V.copy(); D[:, 2] += h; c = col.copy(); m = d > 0
     c[m, 0] = np.clip(.8 - .35 * sstep(d[m], 0, 300), .3, 1); c[m, 1] = np.clip(.75 - .2 * n2[m], 0, 1); c[m, 2] = np.clip(.2 + .75 * np.clip(vnoise(V[m], 500, 66) * 1.4 + .2, 0, 1) * sstep(d[m], 40, 300), 0, 1); c[m, 0] = c[m, 0] * (1 - .25 * np.clip(vnoise(V[m], 500, 66), 0, 1)); c[m, 3] = 0
     return D, c, vertex_normals(D, T)
+
+
+def margin_props():
+    """Where FACTORYART's rocks, puddles and glowing clusters go: only in the rubble margin, never on the flat floor, the beam path, the ramp or the home zone. Heights come from the same floor function."""
+    rng = np.random.default_rng(7); xs, ys = np.meshgrid(np.arange(X0 + 100, X1, 160.), np.arange(Y0 + 100, Y1, 160.)); P = np.column_stack([xs.ravel() + rng.uniform(-40, 40, xs.size), ys.ravel() + rng.uniform(-40, 40, xs.size), np.zeros(xs.size)])
+    h, d, _ = margin_h(P); x, y = P[:, 0], P[:, 1]
+    wd = np.minimum.reduce([x - X0, X1 - x, y - Y0, np.where(x < PORTALX, YW - y, 1e9)])
+    ok = (d > 90) & (d < 520) & (wd > 170) & ~((x > -1400) & (y > 1450)) & ~(x > 2150) & ~((y > 1850) & (x > -1400))
+    def slope(px, py):
+        q = np.array([[px + dx, py + dy, 0] for dx, dy in ((100, 0), (-100, 0), (0, 60), (0, -60))]); hh, _, _ = margin_h(q); return hh.max() - hh.min(), hh.max()
+    out = []; used = []
+    for i in np.flatnonzero(ok):
+        px, py = P[i, 0], P[i, 1]
+        if any(np.hypot(px - a, py - b) < 260 for a, b in used) or rng.random() > .55: continue
+        r = rng.random(); far = px < -4200 or (px > 700 and py > 1200)                                                                             # the far end and the ramp foot get the glowing clusters
+        rg, hmax = slope(px, py); yaw = float(rng.uniform(0, 360))
+        if r < .16 and rg < 14: out.append(("SM_Rock_Puddle_" + "AB"[int(rng.integers(2))], px, py, hmax + .6, yaw, 1.0))
+        elif r < .56: out.append(("SM_Rock_Boulder_" + "ABCDE"[int(rng.integers(5))], px, py, float(h[i]) - 12, yaw, 1.0))
+        elif r < .76: out.append(("SM_Rock_Stalagmites_" + "ABC"[int(rng.integers(3))], px, py, float(h[i]) - 8, yaw, 1.0))
+        else: out.append(("SM_Rock_MushroomCluster" if (rng.random() < .5 or not far) else "SM_Rock_CrystalCluster", px, py, float(h[i]) - 6, yaw, 1.0))
+        used.append((px, py))
+    write_json(dict(version=1, props=[dict(mesh=m, x=round(float(a), 1), y=round(float(b), 1), z=round(float(c), 1), yaw=round(e, 1), scale=s) for m, a, b, c, e, s in out]), "margin_props.json"); print("CHECK props", len(out))
 
 
 yc_, hc_, RAD = (RAMPY[0] + RAMPY[1]) / 2, TUNV - 300., 300.
@@ -280,6 +307,7 @@ def main():
                            ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), ("SM_Hollow_Plaza", plaza, "Walled court outside the tunnel mouth, where the Perfect Mirror stands."),
                            ("SM_Hollow_Shaft", shaft, "Carved lift shaft from the roof above the lift up to the town level.")):
         ob = fn().build(name, "M_Hollow_Floor" if name.endswith("Floor") else "M_Hollow_Rock", sculpt if name.endswith("Hall") else floor_sculpt if name.endswith("Floor") else tunnel_sculpt if name.endswith("Slope") else ramp_sculpt if name.endswith("Ramp") else None); export(ob, "room", "world origin", "complex", note, nanite=False); done.append(name)
+    margin_props()
     write_json(dict(version=1, tunnel_mouth_x=MOUTHX, ceiling_end_x=CEILX, foot_x=FOOTX, mirror=MIRROR.round(1).tolist()), "layout_notes.json"); print("CHECK built", done)
 
 
