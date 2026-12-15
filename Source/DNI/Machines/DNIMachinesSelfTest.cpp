@@ -347,7 +347,8 @@ namespace
 		{
 			Gen->SetTestLight(0.7f);
 		}
-		SpawnAt<ADNIBattery>(World, CellAt(O + FIntPoint(-1, 0)));
+		// Battery and pylon on the -Y side, out of the beam (it comes down along the generator's +Y half from -X).
+		SpawnAt<ADNIBattery>(World, CellAt(O + FIntPoint(-1, -1)));
 		SpawnAt<ADNIPowerPylon>(World, CellAt(O + FIntPoint(0, -2)));
 		const FIntPoint H = O + FIntPoint(4, -6);
 		SpawnAt<ADNIHarvester>(World, CellAt(H), 0.0);
