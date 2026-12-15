@@ -202,7 +202,9 @@ FVector ADNIHarvester::DropPoint() const
 
 void ADNIHarvester::ApplyPose(const FPose& Pose)
 {
-	Turret->SetWorldRotation(FRotator(0.0, Pose.Yaw, 0.0));
+	// A little spring in the turret after each grab and drop: the arm has weight.
+	const double Wobble = Settle > 0.01f ? 2.5 * Settle * FMath::Sin(MachineClock * 34.f) : 0.0;
+	Turret->SetWorldRotation(FRotator(0.0, Pose.Yaw + Wobble, 0.0));
 
 	// Two-bone arm in the turret's upright plane, elbow up.
 	const double L1 = UpperLength;
@@ -370,6 +372,7 @@ void ADNIHarvester::FinishPhase()
 			HeldItem = Item;
 			HeldCount = Count;
 			ShowHeld(1.f);
+			Settle = 1.f;
 			DNIMachineLinks::PlaySfx(this, TEXT("Harvester_Grab"), TargetFruit, 0.8f, FMath::FRandRange(0.95f, 1.08f));
 		}
 		StartPhase(EDNIHarvestPhase::Up);
@@ -423,6 +426,7 @@ void ADNIHarvester::Tick(float DeltaTime)
 
 	const float Speed = FMath::Clamp(Power->GetPowerFactor(), 0.f, 1.f);
 	const float Step = DeltaTime * Speed;
+	Settle *= FMath::Exp(-7.f * DeltaTime);
 	UWorld* World = GetWorld();
 
 	if (Phase == EDNIHarvestPhase::Idle)
@@ -450,6 +454,7 @@ void ADNIHarvester::Tick(float DeltaTime)
 				{
 					--HeldCount;
 					++Delivered;
+					Settle = 0.7f;
 					WaitClock = 0.f;
 					IdleReason = 0;
 					DNIMachineLinks::PlaySfx(this, TEXT("Harvester_Drop"), At, 0.7f, FMath::FRandRange(0.95f, 1.1f));

@@ -8,7 +8,7 @@
 //            farm floor A (x -6500..1200)                     strip B       strip C (x 2300..3300)
 //   -Y wall  ......................................................................
 //   -X wall x -6600                                                         +X wall x 3300
-// The slope tunnel leaves the hall at x -3000 (high on the ramp) and runs on at 30 degrees to the surface plateau at x -9881, where the
+// The slope tunnel leaves the hall at x -1200 (high on the ramp) and runs on at 30 degrees to the surface plateau at x -9881, where the
 // Perfect Mirror stands outside in daylight. The beam runs down the tunnel axis, 200 cm above the ramp, and lands as the Sunspot.
 #pragma once
 
@@ -29,19 +29,19 @@ namespace DNIHollow
 	inline constexpr float BeamHeightAboveRamp = 200.f; // vertical gap between the ramp surface and the beam axis
 	inline const FVector SunDirection(0.8660254f, 0.f, -0.5f);               // direction the light travels (unit): down the tunnel, towards +X
 	inline const FVector SunspotCentre(1550.f, 2150.f, 0.f);                 // where the axis meets the floor: oval 90 wide (Y) x 180 long (X)
-	inline const FVector PerfectMirror(-10300.f, 2150.f, 6842.f);            // centre of the glass, outside on the surface plateau; beam starts here
-	inline const FVector SlopePortal(-3000.f, 2150.f, 2626.9f);              // beam axis where the tunnel mouth opens into the hall
+	inline const FVector PerfectMirror(-3080.f, 2150.f, 2673.2f);             // centre of the glass, just outside the daylight mouth; beam starts here
+	inline const FVector SlopePortal(-1200.f, 2150.f, 1587.7f);              // beam axis where the tunnel mouth opens into the hall
 	inline const FVector MirrorTop = PerfectMirror;                          // alias used by older notes
 	inline constexpr float BeamClearRadius = 142.f;                          // nothing solid within this of the axis, mirror to Sunspot (checked)
 
 	// ---------------------------------------------------------------- the slope and the ramp (surface plane: z = (RampFootX - x) * SlopeTan)
 	inline constexpr float RampFootX = 1203.6f;        // ramp meets the floor here
 	inline const FVector RampFoot(1203.6f, 2150.f, 0.f);
-	inline const FVector RampTop(-3000.f, 2150.f, 2426.9f); // ramp becomes the tunnel floor here
+	inline const FVector RampTop(-1200.f, 2150.f, 1387.7f); // ramp becomes the tunnel floor here
 	inline constexpr float RampYMin = 1850.f, RampYMax = 2450.f;  // walkable width 600; the +Y wall is at 2450
 	inline constexpr float TunnelHeight = 550.f;       // clear height measured square to the floor plane
-	inline constexpr float TunnelMouthX = -9881.f;     // tunnel floor meets the surface plateau (daylight end)
-	inline constexpr float SurfaceZ = 6400.f;          // the plateau outside; the town is above/around this
+	inline constexpr float TunnelMouthX = -2607.f;     // tunnel floor meets the surface plateau (daylight end)
+	inline constexpr float SurfaceZ = 2200.f;          // the ground outside the daylight mouth (the lift shaft still rises to ShaftTopZ for the town)
 	inline float RampSurfaceZ(float X) { return (RampFootX - X) * SlopeTan; }
 
 	// ---------------------------------------------------------------- player start: by the Sunspot, looking UP the slope at the mirror
@@ -92,8 +92,7 @@ namespace DNIHollow
 	// Old timber frames HOME can model: Pos is the middle of the floor, the frame spans y +-300 and stands square to the tunnel axis (pitch -30 degrees, yaw 180).
 	struct FTimberFrame { FVector Pos; float Pitch; float Yaw; };
 	inline const FTimberFrame TunnelFrames[] = {
-		{ FVector(-3900.f, 2150.f, 2947.f), -30.f, 180.f }, { FVector(-4900.f, 2150.f, 3524.f), -30.f, 180.f }, { FVector(-5900.f, 2150.f, 4101.f), -30.f, 180.f },
-		{ FVector(-6900.f, 2150.f, 4679.f), -30.f, 180.f }, { FVector(-7900.f, 2150.f, 5256.f), -30.f, 180.f } };
+		{ FVector(-1400.f, 2150.f, 1500.5f), -30.f, 180.f } };  // one frame only; HOME may skip it: the entrance is now a rough cave mouth
 	inline constexpr float TunnelHalfWidth = 300.f;
 	// Ramp: small stone treads (15 cm rise), low parapet with rounded posts along y 1850..1892; posts every 320 cm from x 1163.6 up the ramp.
 	// Slope surface vertex colours on the floor: G = sun-bleached stone at the Sunspot, A = worn ring.

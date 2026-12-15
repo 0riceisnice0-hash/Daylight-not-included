@@ -21,10 +21,13 @@ take_lock() {
 		if [ "Saved/.ue_queue/$first" = "$_ticket" ] && mkdir Saved/.ue_lock 2>/dev/null; then break; fi
 		# A lock nobody has touched for 40 minutes belongs to something that died.
 		if [ -n "$(find Saved/.ue_lock -maxdepth 0 -mmin +40 2>/dev/null)" ]; then rm -rf Saved/.ue_lock; continue; fi
+		# A holder whose shell is gone (killed hard, so its trap never ran) left the lock behind.
+		_hp=$(cat Saved/.ue_lock/pid 2>/dev/null); if [ -n "$_hp" ] && ! kill -0 "$_hp" 2>/dev/null; then rm -rf Saved/.ue_lock; continue; fi
 		[ $((waited % 60)) -eq 0 ] && echo "waiting for: $(cat Saved/.ue_lock/who 2>/dev/null) (place $(ls Saved/.ue_queue | sort | grep -n "$(basename "$_ticket")" | cut -d: -f1) in the queue)"
 		sleep 2; waited=$((waited + 2))
 	done
 	rm -f "$_ticket"
 	echo "$1 since $(date +%H:%M:%S)" > Saved/.ue_lock/who
+	echo $$ > Saved/.ue_lock/pid
 	trap 'rm -rf Saved/.ue_lock' EXIT INT TERM
 }

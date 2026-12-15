@@ -12,12 +12,18 @@ ADNITunnelDressing::ADNITunnelDressing()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	Frames = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Frames"));
 	Frames->SetupAttachment(RootComponent);
-	Frames->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_TunnelFrame")));
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		Frames->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_TunnelFrame")));
+	}
 	Frames->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Frames->SetCastShadow(false);
 	Lamps = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Lamps"));
 	Lamps->SetupAttachment(RootComponent);
-	Lamps->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_ParapetLamp")));
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		Lamps->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_ParapetLamp")));
+	}
 	Lamps->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Lamps->SetCastShadow(false);
 }
@@ -48,11 +54,15 @@ void ADNITunnelDressing::BeginPlay()
 	int32 N = 0;
 	for (const FTimberFrame& F : TunnelFrames)
 	{
+		if (!bFrames)
+		{
+			break;
+		}
 		Frames->AddInstance(FTransform(FRotator(F.Pitch, F.Yaw, 0.f), F.Pos), true);
 		if ((N++ % 2) == 0)
 		{
 			// The hung lantern is 456 cm up the frame's own Z (perpendicular to the floor).
-			AddLight(F.Pos + FRotator(F.Pitch, F.Yaw, 0.f).RotateVector(FVector(0.f, 0.f, 440.f)), 380.f, 520.f);
+			AddLight(F.Pos + FRotator(F.Pitch, F.Yaw, 0.f).RotateVector(FVector(0.f, 0.f, 440.f)), 110.f, 380.f);
 		}
 	}
 	// Ramp lanterns, standing on the parapet along y ~1871; found by tracing down onto the post tops.
@@ -67,7 +77,7 @@ void ADNITunnelDressing::BeginPlay()
 		{
 			const FVector At = Hit.ImpactPoint;
 			Lamps->AddInstance(FTransform(FRotator::ZeroRotator, At), true);
-			AddLight(At + FVector(0.f, 0.f, 28.f), 300.f, 450.f);
+			AddLight(At + FVector(0.f, 0.f, 28.f), 90.f, 320.f);
 		}
 	}
 }

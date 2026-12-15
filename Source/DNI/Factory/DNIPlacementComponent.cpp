@@ -1,20 +1,45 @@
 #include "Factory/DNIPlacementComponent.h"
 
-#include "Components/StaticMeshComponent.h"
+#include "Components/LightComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "Core/DNILayout3.h"
+#include "Core/DNIGame.h"
 #include "Core/DNITypes.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "Factory/DNIBuildable.h"
+#include "Factory/DNIConveyor.h"
 #include "Factory/DNIFactorySubsystem.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "Player/DNIArt.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
+#include "Optics/DNIOpticsSubsystem.h"
+#include "Player/DNIHUD.h"
+#include "Story/DNITutorial.h"
+
+#define LOCTEXT_NAMESPACE "DNIPlacement"
 
 namespace
 {
 	const FLinearColor GhostGood(0.16f, 0.85f, 0.62f);
 	const FLinearColor GhostBad(1.f, 0.13f, 0.06f);
+	const FLinearColor GhostPoor(1.f, 0.52f, 0.05f);
+	constexpr int32 MaxGhosts = 400;
+	constexpr double GridRadius = 900.0;
+
+	UMaterialParameterCollection* LightCollection()
+	{
+		static TWeakObjectPtr<UMaterialParameterCollection> Cached;
+		static bool bTried = false;
+		if (!bTried)
+		{
+			bTried = true;
+			Cached = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Materials/Light/MPC_DNI_Light.MPC_DNI_Light"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		}
+		return Cached.Get();
+	}
 }
 
 UDNIPlacementComponent::UDNIPlacementComponent()
@@ -35,8 +60,15 @@ APawn* UDNIPlacementComponent::GetPawn() const
 
 void UDNIPlacementComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
-	ClearGhost();
+	ClearGhosts();
+	ShowOverlay(false, FVector::ZeroVector);
 	Super::EndPlay(Reason);
+}
+
+bool UDNIPlacementComponent::UsesHeight() const
+{
+	const FDNIBuildRule* Rule = UDNIBuildSubsystem::FindRule(Item);
+	return Rule && Rule->bBeltPath;
 }
 
 void UDNIPlacementComponent::SetItem(FName NewItem)
@@ -46,130 +78,385 @@ void UDNIPlacementComponent::SetItem(FName NewItem)
 		return;
 	}
 	const bool bWasPlacing = IsPlacing();
-	ClearGhost();
+	ClearGhosts();
 	Item = NewItem;
 	Placement = FDNIPlacement();
-	ReleasePlace();
-	const APawn* Pawn = GetPawn();
-	if (IsPlacing() && Pawn)
+	Plan = FDNIBuildPlan();
+	bDragging = false;
+	HeightOffset = 0;
+	if (IsPlacing() && !bWasPlacing)
 	{
-		if (!bWasPlacing)
+		// Starts out facing away from the player, which is where belts and beams usually go.
+		if (const APawn* Pawn = GetPawn())
 		{
-			// Starts out facing away from the player, which is where belts and beams usually go.
-			Yaw = FMath::GridSnap(static_cast<float>(FRotator::NormalizeAxis(Pawn->GetControlRotation().Yaw)), 90.f);
+			Rot = DNIGrid::RotOf(Pawn->GetControlRotation().Yaw);
 		}
-		BuildGhost();
+	}
+	if (!IsPlacing())
+	{
+		ShowOverlay(false, FVector::ZeroVector);
+		if (ADNIHUD* HUD = ADNIHUD::Get(this))
+		{
+			HUD->SetGhostReadout(FDNIGhostReadout());
+		}
+		if (UDNIOpticsSubsystem* Optics = GetWorld()->GetSubsystem<UDNIOpticsSubsystem>())
+		{
+			Optics->PreviewGhost(nullptr);
+		}
 	}
 }
 
 bool UDNIPlacementComponent::Choose(FName InItem)
 {
-	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-	if (!Build || !UDNIBuildSubsystem::FindSpec(InItem) || Build->GetOffer(InItem, GetPawn()).State == EDNIOffer::Locked)
+	const UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+	if (!Build || !UDNIBuildSubsystem::FindRule(InItem) || Build->GetOffer(InItem, GetPawn()).State == EDNIOffer::Locked)
 	{
 		return false;
 	}
-	ReleasePlace();
+	bDragging = false;
 	Chosen = InItem;
 	return true;
 }
 
 void UDNIPlacementComponent::StopBuilding()
 {
-	ReleasePlace();
+	bDragging = false;
 	Chosen = NAME_None;
 }
 
-void UDNIPlacementComponent::BuildGhost()
+void UDNIPlacementComponent::SetAimOverride(bool bOn, const FIntVector& Cell)
 {
-	const FDNIItemDef* Def = DNIItems::Find(Item);
-	UClass* Class = Def && Def->ActorClass ? LoadClass<AActor>(nullptr, Def->ActorClass) : nullptr;
-	if (!Class)
+	bAimOverride = bOn;
+	AimOverride = Cell;
+}
+
+// ---------------------------------------------------------------- where the hand points
+
+bool UDNIPlacementComponent::FindTarget(FIntVector& OutCell) const
+{
+	if (bAimOverride)
 	{
+		OutCell = AimOverride;
+		return true;
+	}
+	APawn* Pawn = GetPawn();
+	const APlayerController* Controller = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	if (!Controller)
+	{
+		return false;
+	}
+	FVector Eye;
+	FRotator View;
+	Controller->GetPlayerViewPoint(Eye, View);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIPlace), false, Pawn);
+	for (const FGhost& Ghost : Ghosts)
+	{
+		if (Ghost.Actor)
+		{
+			Params.AddIgnoredActor(Ghost.Actor);
+		}
+	}
+	FHitResult Hit;
+	const double Arm = bDragging ? Reach * 2.0 : Reach;
+	const FVector End = Eye + View.Vector() * Arm;
+	if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Params))
+	{
+		// Looking over the top of everything: the floor below the far end of the arm, or the level floor straight ahead.
+		if (!GetWorld()->LineTraceSingleByChannel(Hit, End, End - FVector(0.0, 0.0, 1200.0), ECC_Visibility, Params))
+		{
+			return false;
+		}
+	}
+	const FVector Point = Hit.ImpactPoint;
+	const FVector Normal = Hit.ImpactNormal;
+	const ADNIBuildable* Built = Cast<ADNIBuildable>(Hit.GetActor());
+	if (bDragging)
+	{
+		// While dragging only the column matters: the path keeps its own level.
+		OutCell = DNIGrid::ToGrid(Point + Normal * 2.0);
+		OutCell.Z = DragStart.Z;
+		return true;
+	}
+	if (Built && UsesHeight())
+	{
+		// Pointing at a belt carries on from its far end, at its level.
+		if (const ADNIBeltPiece* Piece = Cast<ADNIBeltPiece>(Built))
+		{
+			TArray<FDNIBeltPort> Outs;
+			Piece->GetOutputs(Outs);
+			if (Outs.Num() > 0)
+			{
+				OutCell = DNIGrid::Offset(Outs[0].Cell, Outs[0].Dir);
+				return true;
+			}
+		}
+	}
+	if (Built && Normal.Z > 0.7 && Built->GetFootprint().bDeck)
+	{
+		OutCell = DNIGrid::ToGrid(Point + FVector(0.0, 0.0, 2.0));
+		OutCell.Z = Built->GetTopLevel();
+		return true;
+	}
+	if (Built)
+	{
+		// The side of something: the cell next to it, on its level.
+		OutCell = DNIGrid::ToGrid(Point + Normal * 50.0);
+		OutCell.Z = FMath::Max(0, Built->GetLevel());
+		return true;
+	}
+	OutCell = DNIGrid::ToGrid(Point + Normal * 2.0);
+	OutCell.Z = FMath::Max(0, OutCell.Z);
+	return true;
+}
+
+FIntVector UDNIPlacementComponent::AnchorFor(UClass* Class, const FIntVector& Cell) const
+{
+	const FDNIFootprint Footprint = UDNIBuildSubsystem::FootprintOf(Class);
+	if (Footprint.Size.X <= 1 && Footprint.Size.Y <= 1)
+	{
+		return Cell;
+	}
+	const FIntPoint Forward = DNIGrid::Step(Rot);
+	const FIntPoint Right = DNIGrid::Step(Rot + 1);
+	const int32 Back = (Footprint.Size.X - 1) / 2;
+	const int32 Left = (Footprint.Size.Y - 1) / 2;
+	return FIntVector(Cell.X - Forward.X * Back - Right.X * Left, Cell.Y - Forward.Y * Back - Right.Y * Left, Cell.Z);
+}
+
+void UDNIPlacementComponent::UpdatePlan()
+{
+	const APawn* Pawn = GetPawn();
+	const UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+	const FDNIBuildRule* Rule = UDNIBuildSubsystem::FindRule(Item);
+	bHasCursor = Build && Rule && FindTarget(Cursor);
+	if (!bHasCursor)
+	{
+		Plan = FDNIBuildPlan();
+		Placement = FDNIPlacement();
 		return;
 	}
+	UClass* Class = UDNIBuildSubsystem::ClassFor(Item);
+
+	if (bDragging)
+	{
+		const FIntPoint Delta(Cursor.X - DragStart.X, Cursor.Y - DragStart.Y);
+		if (Delta == FIntPoint::ZeroValue)
+		{
+			FirstAxis = -1;
+		}
+		else if (FirstAxis < 0)
+		{
+			FirstAxis = FMath::Abs(Delta.X) >= FMath::Abs(Delta.Y) ? 0 : 1;
+		}
+		if (Rule->bBeltPath)
+		{
+			Plan = Build->PlanBelt(DragStart, FIntPoint(Cursor.X, Cursor.Y), DragStart.Z + HeightOffset, FMath::Max(FirstAxis, 0), Rot, Pawn);
+		}
+		else
+		{
+			Plan = Build->PlanLine(Item, DragStart, Cursor, Rot, Pawn);
+		}
+	}
+	else
+	{
+		FIntVector Cell = Cursor;
+		// The tutorial's green box: a bed ghost near it snaps into the nearest free guide cell.
+		const UDNITutorial* Tutorial = UDNITutorial::Get(this);
+		TArray<FIntPoint> Guide;
+		if (Item == FName(TEXT("CropBed")) && Tutorial && Tutorial->GetGuideCells(Guide) && Cell.Z == 0)
+		{
+			const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+			double Best = 1.6 * 1.6;
+			for (const FIntPoint& Spot : Guide)
+			{
+				const double Distance = FVector2D::DistSquared(FVector2D(Spot), FVector2D(Cell.X, Cell.Y));
+				if (Distance < Best && Grid && !Grid->GetAt(FIntVector(Spot.X, Spot.Y, 0)))
+				{
+					Best = Distance;
+					Cell = FIntVector(Spot.X, Spot.Y, 0);
+				}
+			}
+		}
+		if (Rule->bBeltPath)
+		{
+			Cell.Z = FMath::Clamp(Cell.Z + HeightOffset, 0, DNIGrid::MaxLevel - 1);
+			Plan = Build->PlanBelt(Cell, FIntPoint(Cell.X, Cell.Y), Cell.Z, 0, Rot, Pawn);
+		}
+		else
+		{
+			Plan = FDNIBuildPlan();
+			Plan.Pieces.Add(Build->Evaluate(Item, Class, AnchorFor(Class, Cell), Rot, Pawn));
+			Build->Price(Plan, Pawn);
+		}
+		if (Tutorial && Item == FName(TEXT("CropBed")) && Plan.Pieces.Num() == 1 && Plan.Pieces[0].bValid && !Tutorial->IsRecommendedCell(FIntPoint(Cell.X, Cell.Y)))
+		{
+			Plan.Note = Tutorial->GetNotRecommendedText();
+		}
+	}
+	Placement = Plan.Pieces.Num() > 0 ? Plan.Pieces[0] : FDNIPlacement();
+}
+
+// ---------------------------------------------------------------- the ghosts
+
+AActor* UDNIPlacementComponent::MakeGhost(UClass* Class)
+{
+	// The real thing, tagged before it begins play so it never claims cells or makes a sound. Its own preview code (machines'
+	// cable beads, optics' beam) may run; it just never collides and wears the ghost material.
+	const FTransform Far(FVector(0.0, 0.0, -50000.0));
+	AActor* Ghost = GetWorld()->SpawnActorDeferred<AActor>(Class, Far, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (!Ghost)
+	{
+		return nullptr;
+	}
+	Ghost->Tags.Add(TEXT("DNIGhost"));
+	Ghost->SetFlags(RF_Transient);
+	Ghost->FinishSpawning(Far);
+	Ghost->SetActorEnableCollision(false);
+	return Ghost;
+}
+
+void UDNIPlacementComponent::ClearGhosts()
+{
+	for (FGhost& Ghost : Ghosts)
+	{
+		if (IsValid(Ghost.Actor))
+		{
+			Ghost.Actor->Destroy();
+		}
+	}
+	Ghosts.Reset();
+	KeepAlive.Reset();
+}
+
+void UDNIPlacementComponent::ShowGhosts(float DeltaTime)
+{
 	UMaterialInterface* Look = DNIFactoryArt::Material(TEXT("M_Fac_Ghost"));
 	if (!Look)
 	{
 		Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	}
-	GhostMaterial = Look ? UMaterialInstanceDynamic::Create(Look, this) : nullptr;
+	for (FGhost& Ghost : Ghosts)
+	{
+		Ghost.bInUse = false;
+	}
+	Pulse = FMath::Max(0.f, Pulse - DeltaTime * 4.f);
+	const float Wave = 0.5f + 0.5f * FMath::Sin(static_cast<float>(GetWorld()->GetTimeSeconds()) * 4.f);
+	AActor* FirstOptic = nullptr;
+	const int32 Count = FMath::Min(Plan.Pieces.Num(), MaxGhosts);
+	for (int32 i = 0; i < Count; ++i)
+	{
+		const FDNIPlacement& Piece = Plan.Pieces[i];
+		if (!Piece.bVisible || !Piece.Class)
+		{
+			continue;
+		}
+		// Reuse a free ghost of the same class, or make one.
+		FGhost* Use = Ghosts.FindByPredicate([&Piece](const FGhost& G) { return !G.bInUse && IsValid(G.Actor) && G.Actor->GetClass() == Piece.Class; });
+		if (!Use)
+		{
+			AActor* Made = MakeGhost(Piece.Class);
+			if (!Made)
+			{
+				continue;
+			}
+			FGhost& New = Ghosts.AddDefaulted_GetRef();
+			New.Actor = Made;
+			New.Paint = Look ? UMaterialInstanceDynamic::Create(Look, this) : nullptr;
+			KeepAlive.Add(Made);
+			KeepAlive.Add(New.Paint);
+			TInlineComponentArray<UPrimitiveComponent*> Parts(Made);
+			for (UPrimitiveComponent* Part : Parts)
+			{
+				Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Part->SetCastShadow(false);
+				Part->bHiddenInSceneCapture = true;      // mirrors show the cave through one
+				for (int32 Slot = 0; New.Paint && Slot < Part->GetNumMaterials(); ++Slot)
+				{
+					Part->SetMaterial(Slot, New.Paint);
+				}
+			}
+			TInlineComponentArray<ULightComponent*> Lights(Made);
+			for (ULightComponent* Light : Lights)
+			{
+				Light->SetVisibility(false);
+			}
+			New.ShownAt = Piece.Transform.GetLocation();
+			Use = &Ghosts.Last();
+		}
+		Use->bInUse = true;
+		// Eased, so it clicks into cells instead of teleporting.
+		const FVector At = Piece.Transform.GetLocation();
+		if (FVector::Dist(Use->ShownAt, At) > 600.0)
+		{
+			Use->ShownAt = At;
+		}
+		Use->ShownAt = FMath::Lerp(Use->ShownAt, At, 1.0 - FMath::Exp(-DeltaTime * 30.0));
+		// A refused press shakes its head.
+		const FVector Shake = Piece.Transform.GetRotation().RotateVector(FVector(0.0, FMath::Sin(Pulse * 25.f) * Pulse * 6.f, 0.0));
+		Use->Actor->SetActorTransform(FTransform(Piece.Transform.GetRotation(), Use->ShownAt + Shake + FVector(0.0, 0.0, 0.6), FVector(1.004)));
+		Use->Actor->SetActorHiddenInGame(false);
+		if (Use->Paint)
+		{
+			const FLinearColor Colour = !Piece.bValid ? GhostBad * (1.f + Pulse) : !Piece.bAffordable ? GhostPoor : GhostGood * (0.75f + 0.25f * Wave);
+			Use->Paint->SetVectorParameterValue(TEXT("Colour"), Colour);
+			Use->Paint->SetVectorParameterValue(TEXT("Color"), Colour);
+			// Blocked is striped as well as red, so it does not depend on telling red from green.
+			Use->Paint->SetScalarParameterValue(TEXT("Blocked"), Piece.bValid ? 0.f : 1.f);
+		}
+		const FDNIBuildRule* PieceRule = UDNIBuildSubsystem::FindRule(Piece.Item);
+		if (!FirstOptic && PieceRule && PieceRule->Category == FName(TEXT("Light")))
+		{
+			FirstOptic = Use->Actor;
+		}
+	}
+	for (FGhost& Ghost : Ghosts)
+	{
+		if (!Ghost.bInUse && IsValid(Ghost.Actor))
+		{
+			Ghost.Actor->SetActorHiddenInGame(true);
+			Ghost.Actor->SetActorLocation(FVector(0.0, 0.0, -50000.0));
+		}
+	}
+	if (UDNIOpticsSubsystem* Optics = GetWorld()->GetSubsystem<UDNIOpticsSubsystem>())
+	{
+		Optics->PreviewGhost(FirstOptic);
+	}
+}
 
-	FActorSpawnParameters Params;
-	Params.ObjectFlags |= RF_Transient;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	Ghost = GetWorld()->SpawnActor<AActor>(AActor::StaticClass(), FTransform::Identity, Params);
-	if (!Ghost)
+void UDNIPlacementComponent::ShowOverlay(bool bOn, const FVector& Centre)
+{
+	UMaterialParameterCollection* Collection = LightCollection();
+	UMaterialParameterCollectionInstance* Instance = Collection && GetWorld() ? GetWorld()->GetParameterCollectionInstance(Collection) : nullptr;
+	if (!Instance || (!bOn && !bOverlayOn))
 	{
 		return;
 	}
-	Ghost->Tags.Add(TEXT("DNIGhost"));
-	USceneComponent* Root = NewObject<USceneComponent>(Ghost, TEXT("Root"));
-	Root->SetMobility(EComponentMobility::Movable);
-	Ghost->SetRootComponent(Root);
-	Root->RegisterComponent();
-
-	const auto AddCopy = [&](UStaticMesh* Mesh, const FTransform& Relative)
+	bOverlayOn = bOn;
+	Instance->SetScalarParameterValue(TEXT("GridOn"), bOn ? 1.f : 0.f);
+	if (bOn)
 	{
-		UStaticMeshComponent* Copy = NewObject<UStaticMeshComponent>(Ghost);
-		Copy->SetupAttachment(Root);
-		Copy->SetMobility(EComponentMobility::Movable);
-		Copy->SetStaticMesh(Mesh);
-		Copy->SetRelativeTransform(Relative);
-		Copy->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Copy->SetCastShadow(false);
-		Copy->bHiddenInSceneCapture = true;      // mirrors show the cave through one
-		Copy->bAffectDistanceFieldLighting = false;
-		Copy->bAffectDynamicIndirectLighting = false;
-		for (int32 Slot = 0; GhostMaterial && Slot < Copy->GetNumMaterials(); ++Slot)
-		{
-			Copy->SetMaterial(Slot, GhostMaterial);
-		}
-		Copy->RegisterComponent();
-	};
-
-	// The real thing, made once out of sight and measured, so the ghost can never look different from what gets built.
-	const FTransform Far(FVector(0.0, 0.0, -50000.0));
-	if (AActor* Model = GetWorld()->SpawnActorDeferred<AActor>(Class, Far, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn))
-	{
-		Model->Tags.Add(TEXT("DNIGhost"));
-		Model->SetFlags(RF_Transient);
-		Model->SetActorEnableCollision(false);
-		Model->FinishSpawning(Far);
-		TInlineComponentArray<UStaticMeshComponent*> Parts(Model);
-		for (const UStaticMeshComponent* Part : Parts)
-		{
-			// Instanced parts (legs, piles) depend on the place and the contents, so they stay out.
-			if (Part->GetStaticMesh() && Part->GetVisibleFlag() && Part->GetClass() == UStaticMeshComponent::StaticClass())
-			{
-				AddCopy(Part->GetStaticMesh(), Part->GetComponentTransform().GetRelativeTransform(Far));
-			}
-		}
-		Model->Destroy();
+		Instance->SetScalarParameterValue(TEXT("GridRadius"), static_cast<float>(GridRadius));
+		Instance->SetVectorParameterValue(TEXT("GridCentre"), FLinearColor(Centre.X, Centre.Y, Centre.Z, 0.f));
+		Instance->SetVectorParameterValue(TEXT("HomeMin"), FLinearColor(DNIHollow::HomeZone.MinX, DNIHollow::HomeZone.MinY, 0.f, 0.f));
+		Instance->SetVectorParameterValue(TEXT("HomeMax"), FLinearColor(DNIHollow::HomeZone.MaxX, DNIHollow::HomeZone.MaxY, 0.f, 0.f));
 	}
-	if (Item == DNIItems::Conveyor || Item == DNIItems::Hopper)
-	{
-		const double Ahead = Item == DNIItems::Hopper ? 80.0 : 0.0;
-		if (UStaticMesh* Arrow = DNIFactoryArt::Mesh(TEXT("SM_Fac_GhostArrow")))
-		{
-			AddCopy(Arrow, FTransform(FVector(Ahead, 0.0, 46.0)));
-		}
-		else
-		{
-			AddCopy(DNIArt::Shape(TEXT("Cone")), FTransform(FRotator(-90.0, 0.0, 0.0), FVector(Ahead, 0.0, 48.0), FVector(0.3, 0.3, 0.45)));
-		}
-	}
-	Ghost->SetActorHiddenInGame(true);
 }
 
-void UDNIPlacementComponent::ClearGhost()
+void UDNIPlacementComponent::PushReadout() const
 {
-	if (Ghost)
+	ADNIHUD* HUD = ADNIHUD::Get(this);
+	if (!HUD)
 	{
-		Ghost->Destroy();
-		Ghost = nullptr;
+		return;
 	}
-	GhostMaterial = nullptr;
+	FDNIGhostReadout Readout;
+	Readout.bVisible = IsPlacing() && Placement.bVisible;
+	Readout.bValid = Plan.NumValid > 0;
+	Readout.bAffordable = Plan.NumValid == 0 || Plan.NumAffordable > 0;
+	Readout.Cost = Plan.NumAffordable > 0 ? Plan.Cost : Plan.CostAll;
+	Readout.Count = FMath::Max(1, Plan.NumAffordable > 0 ? Plan.NumAffordable : Plan.NumValid);
+	Readout.Note = GetNote();
+	HUD->SetGhostReadout(Readout);
 }
 
 void UDNIPlacementComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* Tick)
@@ -179,143 +466,27 @@ void UDNIPlacementComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	const APawn* Pawn = GetPawn();
 	const UDNIInventoryComponent* Bag = Pawn ? Pawn->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
 	FName Held;
-	if (Bag && bAllowed && Pawn->IsLocallyControlled() && !Chosen.IsNone())
+	const bool bMine = Pawn && (Pawn->IsLocallyControlled() || bAimOverride);
+	if (Bag && bAllowed && bMine && !Chosen.IsNone())
 	{
 		Held = Chosen;
 	}
-	else if (Bag && bAllowed && Pawn->IsLocallyControlled() && !Bag->GetHeld().IsEmpty() && UDNIBuildSubsystem::FindSpec(Bag->GetHeld().Item))
+	else if (Bag && bAllowed && bMine && !Bag->GetHeld().IsEmpty() && UDNIBuildSubsystem::FindRule(Bag->GetHeld().Item))
 	{
 		Held = Bag->GetHeld().Item;
 	}
 	SetItem(Held);
-	if (IsPlacing())
-	{
-		UpdateGhost(DeltaTime);
-	}
-}
-
-void UDNIPlacementComponent::DragTowards(const FHitResult& Hit)
-{
-	// Lay a row cell by cell, so a quick flick leaves no holes. Belts turn to follow the hand.
-	UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-	const FDNIBuildSpec& Spec = *UDNIBuildSubsystem::FindSpec(Item);
-	const bool bBelt = Item == DNIItems::Conveyor;
-	const auto Middle = [&Spec](double V) { return FMath::FloorToDouble(V / Spec.Snap) * Spec.Snap + Spec.SnapOffset; };
-	for (int32 Guard = 0; Guard < 8; ++Guard)
-	{
-		AActor* Last = LastDragged.Get();
-		if (!Last || !Hit.bBlockingHit)
-		{
-			return;
-		}
-		// Measured from the cell pointed at, not from the ghost: the ghost of a deck steps aside for existing decks.
-		const FVector From = Last->GetActorLocation();
-		const FVector To = FVector(Middle(Hit.ImpactPoint.X), Middle(Hit.ImpactPoint.Y), From.Z) - From;
-		if (FMath::Max(FMath::Abs(To.X), FMath::Abs(To.Y)) < Spec.Snap * 0.5)
-		{
-			return;
-		}
-		const FVector Step = FMath::Abs(To.X) >= FMath::Abs(To.Y) ? FVector(FMath::Sign(To.X), 0.0, 0.0) : FVector(0.0, FMath::Sign(To.Y), 0.0);
-		const FVector Goal = From + Step * Spec.Snap;
-		FHitResult Aim = Hit;
-		Aim.ImpactPoint = Goal;
-		const float StepYaw = bBelt ? static_cast<float>(Step.Rotation().Yaw) : Yaw;
-		const FDNIPlacement Next = Build->Evaluate(Item, Aim, StepYaw, GetPawn());
-		// Foundations may climb with the ground; belts stay on their level.
-		if (!Next.bValid || FVector::Dist2D(Next.Transform.GetLocation(), Goal) > 1.0 || (bBelt && FMath::Abs(Next.Transform.GetLocation().Z - From.Z) > 3.0))
-		{
-			return;
-		}
-		AActor* Made = Build->Place(Next, GetPawn());
-		if (!Made)
-		{
-			return;
-		}
-		if (bBelt)
-		{
-			Last->SetActorRotation(FRotator(0.0, StepYaw, 0.0));
-			Yaw = StepYaw;
-			GetWorld()->GetSubsystem<UDNIFactorySubsystem>()->MarkDirty();
-		}
-		LastDragged = Made;
-	}
-}
-
-void UDNIPlacementComponent::UpdateGhost(float DeltaTime)
-{
-	APawn* Pawn = GetPawn();
-	const APlayerController* Controller = Cast<APlayerController>(Pawn->GetController());
-	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-	if (!Controller || !Build)
+	if (!IsPlacing())
 	{
 		return;
 	}
-	FVector Eye;
-	FRotator View;
-	Controller->GetPlayerViewPoint(Eye, View);
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIPlace), false, Pawn);
-	FHitResult Hit;
-	const FVector End = Eye + View.Vector() * Reach;
-	if (!GetWorld()->LineTraceSingleByChannel(Hit, Eye, End, ECC_Visibility, Params))
-	{
-		// Looking over the top of everything: use the ground below the far end of the arm.
-		GetWorld()->LineTraceSingleByChannel(Hit, End, End - FVector(0.0, 0.0, 700.0), ECC_Visibility, Params);
-	}
-	if (bDragging)
-	{
-		DragTowards(Hit);
-	}
-
-	const bool bWasVisible = Placement.bVisible;
-	const FVector WasAt = Placement.Transform.GetLocation();
-	Placement = Build->Evaluate(Item, Hit, Yaw, Pawn);
-	if (Placement.bValid)
-	{
-		if (const FDNIBuildOffer Offer = Build->GetOffer(Item, Pawn); Offer.State != EDNIOffer::Ready)
-		{
-			Placement.bValid = false;
-			Placement.Note = Offer.Why;
-		}
-	}
-	else if (bDragging)
-	{
-		Placement.Note = FText::GetEmpty();     // "already there" is no news about the piece just laid
-	}
-
-	if (!Ghost)
-	{
-		return;
-	}
-	Ghost->SetActorHiddenInGame(!Placement.bVisible || (bDragging && !Placement.bValid));
-	if (!Placement.bVisible)
-	{
-		return;
-	}
-	const FVector At = Placement.Transform.GetLocation();
-	const FQuat Turn = Placement.Transform.GetRotation();
-	if (!bWasVisible || FVector::Dist(WasAt, At) > 700.0)
-	{
-		ShownAt = At;
-		ShownRotation = Turn;
-	}
-	const double Ease = 1.0 - FMath::Exp(-DeltaTime * 28.0);
-	ShownAt = FMath::Lerp(ShownAt, At, Ease);
-	ShownRotation = FQuat::Slerp(ShownRotation, Turn, Ease);
-	Pulse = FMath::Max(0.f, Pulse - DeltaTime * 4.f);
-	const float Wave = 0.5f + 0.5f * FMath::Sin(static_cast<float>(GetWorld()->GetTimeSeconds()) * 4.f);
-	// A refused press shakes its head.
-	const FVector Shake = Turn.RotateVector(FVector(0.0, FMath::Sin(Pulse * 25.f) * Pulse * 6.f, 0.0));
-	// A hair larger than life, so it never flickers against what is there.
-	Ghost->SetActorTransform(FTransform(ShownRotation, ShownAt + Shake + FVector(0.0, 0.0, 0.6), FVector(1.004)));
-	if (GhostMaterial)
-	{
-		const FLinearColor Colour = Placement.bValid ? GhostGood * (0.75f + 0.25f * Wave) : GhostBad * (1.f + Pulse);
-		GhostMaterial->SetVectorParameterValue(TEXT("Colour"), Colour);
-		GhostMaterial->SetVectorParameterValue(TEXT("Color"), Colour);
-		// Blocked is striped as well as red, so it does not depend on telling red from green.
-		GhostMaterial->SetScalarParameterValue(TEXT("Blocked"), Placement.bValid ? 0.f : 1.f);
-	}
+	UpdatePlan();
+	ShowGhosts(DeltaTime);
+	ShowOverlay(bHasCursor, DNIGrid::Floor(Cursor));
+	PushReadout();
 }
+
+// ---------------------------------------------------------------- keys
 
 bool UDNIPlacementComponent::PressPlace()
 {
@@ -323,38 +494,92 @@ bool UDNIPlacementComponent::PressPlace()
 	{
 		return false;
 	}
-	ReleasePlace();
-	const FDNIBuildSpec* Spec = UDNIBuildSubsystem::FindSpec(Item);
-	UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-	if (AActor* Made = Build && IsGhostValid() ? Build->Place(Placement, GetPawn()) : nullptr)
+	const FDNIBuildRule* Rule = UDNIBuildSubsystem::FindRule(Item);
+	if (Rule && Rule->bDrag)
 	{
-		LastDragged = Made;
-		bDragging = Spec && Spec->bDrag;
+		// The line starts at the piece under the cursor and is built on release.
+		bDragging = true;
+		// Belts: the wheel before pressing lifted the start; from here on it sets the level the path ends at.
+		DragStart = Placement.Anchor;
+		HeightOffset = 0;
+		FirstAxis = -1;
+		DNIFactoryArt::Play(this, TEXT("Build.Tick"), Placement.Transform.GetLocation());
+		return true;
+	}
+	UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+	if (Build && Plan.CanBuildAny() && !Build->Build(Plan, GetPawn()).IsEmpty())
+	{
 		return true;
 	}
 	Pulse = 1.f;
-	DNIFactoryArt::Play(this, TEXT("S_Fac_No"), Placement.Transform.GetLocation(), 0.5f);
+	DNIFactoryArt::Play(this, TEXT("Build.Deny"), Placement.Transform.GetLocation());
 	return false;
 }
 
 void UDNIPlacementComponent::ReleasePlace()
 {
+	if (!bDragging)
+	{
+		return;
+	}
 	bDragging = false;
-	LastDragged.Reset();
+	UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+	if (Build && Plan.CanBuildAny() && !Build->Build(Plan, GetPawn()).IsEmpty())
+	{
+		HeightOffset = 0;
+		return;
+	}
+	Pulse = 1.f;
+	DNIFactoryArt::Play(this, TEXT("Build.Deny"), Placement.Transform.GetLocation());
+}
+
+bool UDNIPlacementComponent::Cancel()
+{
+	if (bDragging)
+	{
+		bDragging = false;
+		DNIFactoryArt::Play(this, TEXT("UI.Close"), Placement.Transform.GetLocation());
+		return true;
+	}
+	if (!Chosen.IsNone())
+	{
+		StopBuilding();
+		return true;
+	}
+	return false;
 }
 
 void UDNIPlacementComponent::Rotate(int32 Steps)
 {
-	if (const FDNIBuildSpec* Spec = IsPlacing() ? UDNIBuildSubsystem::FindSpec(Item) : nullptr)
+	if (IsPlacing())
 	{
-		Yaw = static_cast<float>(FRotator::NormalizeAxis(Yaw + Steps * Spec->YawStep));
-		DNIFactoryArt::Play(this, TEXT("S_Fac_Turn"), Placement.Transform.GetLocation(), 0.5f);
+		Rot = ((Rot + Steps) % 4 + 4) % 4;
+		DNIFactoryArt::Play(this, TEXT("Build.Rotate"), Placement.Transform.GetLocation());
 	}
+}
+
+bool UDNIPlacementComponent::AdjustHeight(int32 Delta)
+{
+	if (!UsesHeight() || Delta == 0)
+	{
+		return false;
+	}
+	const int32 Base = bDragging ? DragStart.Z : (bHasCursor ? Cursor.Z : 0);
+	const int32 Wanted = FMath::Clamp(Base + HeightOffset + Delta, 0, DNIGrid::MaxLevel - 1) - Base;
+	if (Wanted == HeightOffset)
+	{
+		return false;
+	}
+	HeightOffset = Wanted;
+	DNIFactoryArt::Play(this, TEXT("Build.Tick"), Placement.Transform.GetLocation(), 1.f, 1.f + 0.08f * HeightOffset);
+	return true;
 }
 
 bool UDNIPlacementComponent::Undo()
 {
-	ReleasePlace();
-	UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
+	bDragging = false;
+	UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
 	return Build && Build->UndoLast(GetPawn());
 }
+
+#undef LOCTEXT_NAMESPACE

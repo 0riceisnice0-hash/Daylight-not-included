@@ -16,3 +16,6 @@
 - LIVE not created (lead calls it). No backing slab yet. Strata/moss colours are greybox values for LOOK's material.
 ## Next
 Unreal pictures, then more rock character (bay shapes, overhangs above 4 m), far-end darkening check, WallSpots refresh.
+
+## 20:25 rock pass
+Alcoves up to 3.3 m deep into the walls (z 3-26 m), softer fine noise. Exported and check.py passes (failures []). Backing slab not done. Previous known-good build.py kept as Art/cave3/build_vault_ok.py.

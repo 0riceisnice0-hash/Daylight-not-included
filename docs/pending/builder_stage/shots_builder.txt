@@ -1,17 +1,43 @@
-# BUILDER pictures: the showcase factory, a belt climbing over a belt on supports, the splitter, a ghost, then the self-test and bench.
+# BUILDER pictures on Hollow_Try. Showcase: belt ramps up and bridges a cross belt on auto supports, comes down into the sell chute;
+# second line: crate -> merger (side-fed by a crate) -> splitter -> three crates. Then the ghost green/red/orange with the grid, a bed drag.
 exec dni.Factory.Showcase
-wait 4
-view builder_bridge_side 1250 700 330   1650 1250 110
-view builder_bridge_low 1900 900 140   1450 1250 120
-view builder_overview 900 300 700   1800 1000 50
-view builder_splitter 1150 200 330   1450 450 40
 wait 6
-view builder_items_moving 1350 1000 260   1650 1250 120
-exec dni.Give Conveyor 20
-exec dni.Give Scaffold 5
-stand 1200 1700 0   1200 1300 0
+view builder_bridge_side 1250 700 330   1650 1250 110
+view builder_bridge_low 1900 850 140   1500 1250 120
+view builder_chute_feed 2000 1700 260   2300 1250 60
+view builder_merger_splitter 1100 0 380   1350 450 30
+view builder_overview 700 -300 900   1700 900 50
+wait 4
+view builder_items_moving 1350 950 240   1650 1250 120
+exec dni.Factory.Money 5000
+exec dni.Factory.Hold Conveyor
+exec dni.Factory.Aim 12 16 0
+stand 1250 2000 0   1250 1650 0
+wait 1.5
+shot builder_ghost_green
+exec dni.Factory.Aim 25 16 0
+stand 2050 2050 0   2500 1650 0
+wait 1.5
+shot builder_ghost_red_homezone
+exec dni.Factory.Money 0
+exec dni.Factory.Aim 12 16 0
+stand 1250 2000 0   1250 1650 0
+wait 1.5
+shot builder_ghost_orange_cannot_afford
+exec dni.Factory.Money 5000
+exec dni.Factory.Hold CropBed
+exec dni.Factory.Aim 4 16 0
+stand 650 2150 0   650 1650 0
+wait 1
+press LeftMouseButton
+exec dni.Factory.Aim 9 16 0
+wait 1.5
+shot builder_bed_drag_ghost
+release LeftMouseButton
 wait 2
-shot builder_ghost_belt
+shot builder_bed_drag_built
+exec dni.Factory.Aim off
+exec dni.Factory.Hold none
 exec dni.Factory.SelfTest
 wait 30
 exec dni.Factory.Bench 1200

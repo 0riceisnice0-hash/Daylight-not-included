@@ -1,0 +1,66 @@
+DAYLIGHT NOT INCLUDED - BETA 2 (DRAFT, written by PROGRESSION for INTEGRATOR)
+
+Start: double-click DaylightNotIncluded.exe.
+Lines marked [check] are written from the code and the design, and nobody has seen them work in the game yet. INTEGRATOR: remove the marks
+you have seen working, and delete this line, before shipping.
+
+WHAT IS NEW SINCE BETA 1
+- A new home: one big cosy cave (the Hollow). A long slope leads up to the Perfect Mirror, which sends one steady beam of sunlight down to you. [check]
+- You start at the foot of the slope. A green box on the floor shows where to put your first beds. [check]
+- Everything you build snaps to a grid. Drag to lay a line of beds or belts. [check]
+- New things to build: crop beds, mirrors, a beam splitter, a prism (one beam into four), diffusers (soft light over a whole square), lenses, belts
+  with ramps and bridges, crates, solar generators, pylons, harvesters, sprinklers, scaffolds, stairs, and decorations. [check]
+- Six crops: tomato, carrot, strawberry, chili, pumpkin and glowcap (the mushroom that grows in the dark). [check]
+- Village orders on the board (up to three open at once, some in a hurry), reputation levels that open new things, and upgrades. [check]
+- Aim mode: press E on a mirror and the mouse steers the beam. [check]
+
+CONTROLS
+W A S D         move (one speed, a jog)
+Mouse           look
+Space           jump                      C or Left Ctrl (hold)   crouch
+1 to 9, wheel   choose what you hold
+Left mouse      use it (plant, pour, place; hold and drag to lay a line of beds or belts)
+Right mouse     hand mirror: hold for a steady aim.  Placing: tap to put the item away
+E               pick fruit, use the lift and the chute, fill the can at the spring, press on a mirror to aim it
+E (hold)        dig up a plant and get its seed back
+F               pick up something you placed (full refund)
+R               turn what you are placing        Z   undo the last placement
+B               build menu                       Tab bag        Esc close, or pause and settings
+Aim mode (after E on a mirror): mouse aims the beam, right mouse = precision, arrow keys = fine nudge,
+  Q = snap to the middle of the cell you look at, wheel = zoom, E or Esc or click = done.
+
+THE FIRST TWENTY MINUTES
+ 1. Look up the slope. That is the one beam everything lives on.
+ 2. Press B and place three crop beds in the green box. Plant the three tomato seeds. [check]
+ 3. Fill the can at the spring by the hut (E) and water each bed.
+ 4. Stand in the Sunspot (the worn ring on the floor) with the hand mirror and point it at your beds. They glow when lit. [check]
+ 5. Pick the ripe tomatoes (E) and sell them at the chute by the hut. You will have about 30 coins at the start, enough for the beds.
+ 6. Buy the Mirror at the lift (E), put it in the Sunspot, press E on it and aim it at your beds. Now the farm grows by itself. [check]
+ 7. Then follow the goals panel and the order board. Reputation opens belts first, then power and the harvester, then the prism, diffuser and lens.
+    Roughly: more beds and a splitter at about 8 minutes, belts to the chute at about 11, a generator and harvester at about 14.
+    The economy simulator says this is about right for a careful player. [check]
+
+THINGS WORTH TRYING
+- Beam splitter: half the beam goes straight on, half turns a right angle. Two beams from one. [check]
+- Prism: one beam in, four out. Diffuser on a scaffold: the higher it stands, the wider (and softer) the square it lights. [check]
+- Belts need no power. Ramps climb one level over two cells, bridges cross other belts, and supports appear by themselves. [check]
+- Solar generator in a beam, pylons to link, a harvester beside your beds with a belt in front of it. The harvester needs power. [check]
+- Strawberries like dim light. Chilis want strong light. Glowcaps want the dark end of the hall.
+- Upgrades (mirror tiers, clearer air, bigger can, faster harvesters, better panels) and the warm-home set for the hut.
+
+SAVING
+The game saves by itself and when you leave. Saves are kept inside this folder, so deleting the folder deletes the farm.
+Beta 1 farms do not carry over to the new cave. The game will offer a new farm.
+
+KNOWN GAPS
+- No day and night, no multiplayer, no visit to the town, no pipes (sprinklers need none).
+- The first twenty minutes have been checked on paper and by a simulator, not by a person playing them. [check]
+- Prices and unlocks may feel off after real play. Tell us where it dragged or where money piled up.
+- Some art is still stand-in shapes (plain boxes where a mesh is missing). [check]
+
+WHAT HELPS MOST
+- Where did you get stuck, or not know what to do next? Which goal or hint was unclear?
+- Did the green box and the aim mode feel good? Did the beam land where it looked?
+- Were you ever short of coins with nothing to do, or swimming in coins with nothing to buy?
+- Which orders and letters made you smile, and which were too long?
+- Anything that felt slow, ugly or fiddly. The picture and the time it happened are gold dust.

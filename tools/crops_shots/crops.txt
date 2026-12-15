@@ -1,0 +1,32 @@
+# CROPS: each crop at five growth stages (0.08 .. 1.0) in a merged row of beds near the Sunspot, fixed test light.
+wait 6
+exec DNI.Crop.Clear
+exec DNI.Crop.Row Tomato 1450 1900 0 0.1 1
+wait 3
+view crop_Tomato 1180 2100 115 1450 2100 30
+wait 1
+exec DNI.Crop.Clear
+exec DNI.Crop.Row Carrot 1450 1900 0 0.1 1
+wait 3
+view crop_Carrot 1180 2100 115 1450 2100 30
+wait 1
+exec DNI.Crop.Clear
+exec DNI.Crop.Row Strawberry 1450 1900 0 0.1 1
+wait 3
+view crop_Strawberry 1180 2100 115 1450 2100 30
+wait 1
+exec DNI.Crop.Clear
+exec DNI.Crop.Row Chili 1450 1900 0 0.1 1
+wait 3
+view crop_Chili 1180 2100 115 1450 2100 30
+wait 1
+exec DNI.Crop.Clear
+exec DNI.Crop.Row Pumpkin 1450 1900 0 0.1 1
+wait 3
+view crop_Pumpkin 1180 2100 115 1450 2100 30
+wait 1
+exec DNI.Crop.Clear
+exec DNI.Crop.Row Glowcap 1450 1900 0 0.1 1
+wait 3
+view crop_Glowcap 1180 2100 115 1450 2100 30
+wait 1

@@ -1,20 +1,21 @@
-# LOOK status (15 Dec 2026, ~19:20)
+# LOOK status (15 Dec 2026, ~20:05)
 
 ## Done and verified
-- `ADNILightingRig` rewritten for the Hollow: no DNILayout2 dependency, Hollow frame properties, warm lanterns round home with a candle breath,
-  fireflies (instanced glow sprites), cool blue-green pool lights, warm/teal grade, MPC writer. **Compiles** (DNILightingRig.cpp built clean in
-  the 19:10 compile; the log's errors were all in Crops files).
-- `tools/materials_light.py`: new `M_Hollow_Rock/Floor/Crystal/Glowcap/Lantern` and extended `MPC_DNI_Light`. **Ran headless under the lock
-  (editor commandlet): all assets built, 0 errors, no shader compile errors logged.**
+- Rig (`Optics/DNILightingRig.*`) for the Hollow, defaults from `DNILayout3.h`. Compiled clean earlier; the 20:00 tune edits are compiling (see below).
+- `tools/materials_light.py`: M_Hollow_Rock/Floor/Crystal/Glowcap/Lantern, M_HomeSky, M_GuideBox, extended MPC_DNI_Light.
+  Headless run 19:57: clean, no FAILED. Crash guard (held materials are skipped) works in the real level build (INTEGRATOR, 19:54, no crash).
+- Seen in the engine by the lead and INTEGRATOR (WORLD's hollow_try 1955): the beam with dust and the warm hut glow read well.
 
-## Not yet seen in the engine (no pictures yet)
-Nothing above has been looked at in a running game: the new cave (cave3) is not live, so there is no Hollow to photograph, and the compile tree
-was red from other areas. Before/after pictures go to `Screenshots/_agents/LOOK/` the moment `Art/export/cave3/LIVE` exists.
-Unproven numbers: lantern radii/intensities, firefly brightness (3.5), grade strength, Sunspot ring size, crystal glint range, 60 fps cost.
+## Tuned after the lead's review (not yet seen)
+Floor now natural earth: no tile seams, broad colour drift, worn paths, damp patches, edge moss; grid only on GridOn. Wall bump halved and texture scale
+900 cm with broad colour drift. Home fill and wall lanterns weaker, bloom 0.22, max exposure 1.0. Warm bounce pools over the farm, less blue pool colour,
+stronger shape light. `glow_surface` NameError fixed.
+Pictures requested: `Saved/shot_requests/LOOK.txt` -> `Screenshots/_agents/LOOK/after_tune`. Before pictures: `before_w04_overview.png`, `before_w07_home.png` there.
+
+## Known / open
+- Held by C++ at level-build start so not rebuilt: M_DNI_Mirror, M_Hollow_Crystal/Glowcap/Lantern, M_HomeSky, MPC. Their content stays as last built.
+- Ramp pixel blocks (w01): probably shading resolution or greybox vertex colour; larger texture scale may help; WORLD is told.
+- Unmeasured: cost at 60 fps High (SAVEPERF).
 
 ## Next
-1. Wire into the level: confirm WORLD uses the slot names; set rig defaults from DNILayout3.
-2. Pictures: trial map `DNI_CAVE3=1 DNI_MAP=/Game/Maps/Hollow_Try`, before/after for lanterns, grade, Sunspot, floor grid, crystal, fireflies, beam core/halo/patch edge.
-3. SAVEPERF cost measurement at High 1920x1080; tune counts.
-4. Beam patch edge vs OPTICS' solver; confirm glare clears in 0.3 s in picture.
-5. Sky/blazing Perfect Mirror with HOME; `docs/LIGHTING.md` rewrite for the Hollow.
+Read the after_tune pictures and iterate; beam core/halo/patch edge with OPTICS; sky and Perfect Mirror blaze with HOME; crystals and fireflies pictures; `docs/LIGHTING.md` rewrite.

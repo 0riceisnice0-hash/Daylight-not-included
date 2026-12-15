@@ -1,10 +1,9 @@
 #!/bin/sh
-# One build at a time for everybody. Prints errors only; full log in Saved/compile.log.
+# (lead, 15 Dec 20:50) Compiles no longer take the shared lock. The build train (tools/train.sh) compiles a separate copy of the
+# project in D:/DNI_train and copies green DLLs into this project. This waits for a train compile of Source taken after you
+# called it, then prints its errors and a Result line, as before. Full log: Saved/compile.log (your own copy: COMPILE_LOG=<file>).
+# Red no longer blocks anybody: the main project keeps the last green DLL. Your own errors: Saved/train/red/<OWNER>.txt.
 cd "$(dirname "$0")/.." || exit 1
-. tools/lock.sh
-take_lock compile
-cmd //c "tools\\compile.bat" > Saved/compile.log 2>&1; r=$?
-# The next compile overwrites Saved/compile.log as soon as the lock is free: COMPILE_LOG=<file> keeps your own copy.
-[ -n "$COMPILE_LOG" ] && cp Saved/compile.log "$COMPILE_LOG"
-grep -E "error|Result" Saved/compile.log | sort -u | cut -c1-320 | head -40
+bash tools/train_wait.sh; r=$?
+[ -n "$COMPILE_LOG" ] && cp Saved/compile.log "$COMPILE_LOG" 2>/dev/null
 exit $r

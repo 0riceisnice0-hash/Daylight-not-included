@@ -160,6 +160,9 @@ def extra_icons(which):
         fruit = os.path.join(CROPS, "SM_Tomato_Belt.fbx" if crop == "Tomato" else f"SM_{crop}_Fruit.fbx")
         jobs[crop] = [(fruit, (0, 0, 0), dict(tint=TINT[crop], scale=3.0 if crop != "Pumpkin" else 1.5))]
         jobs[crop + "Seed"] = [(os.path.join(TOOLS, "SM_Tool_SeedPacket.fbx"), (0, 0, 0), dict(scale=3.0)), (fruit, (-6, -30, 0), dict(tint=TINT[crop], scale=2.2 if crop != "Pumpkin" else 1.1))]
+    bed = [(os.path.join(CROPS, "SM_Bed_Soil.fbx"), (0, 0, 0), {})] + [(os.path.join(CROPS, "SM_Bed_Wall.fbx"), (0, 0, 0), dict(yaw=a)) for a in (0, 90, 180, 270)] \
+        + [(os.path.join(CROPS, "SM_Bed_Post.fbx"), (0, 0, 0), dict(yaw=a)) for a in (0, 90, 180, 270)]
+    jobs["CropBed"] = bed
     jobs["Fertiliser"] = [(os.path.join(PROPS, "SM_Prop_SoilBag.fbx"), (0, 0, 0), dict(scale=1.0))]
     jobs["WateringCan"] = [(os.path.join(TOOLS, "SM_Tool_WateringCan.fbx"), (0, 0, 0), {})]
     jobs["HandMirror"] = [(os.path.join(TOOLS, "SM_Tool_HandMirror.fbx"), (0, 0, 0), dict(yaw=0))]

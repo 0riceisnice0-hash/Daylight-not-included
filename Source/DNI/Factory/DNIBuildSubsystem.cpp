@@ -3,20 +3,14 @@
 #include "CollisionQueryParams.h"
 #include "CollisionShape.h"
 #include "Components/CapsuleComponent.h"
-#include "Components/PrimitiveComponent.h"
-#include "Core/DNILayout2.h"
 #include "Core/DNITypes.h"
-#include "Engine/HitResult.h"
-#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIBuildable.h"
+#include "Factory/DNIConveyor.h"
 #include "Factory/DNIFactorySubsystem.h"
-#include "Factory/DNIFoundation.h"
-#include "Factory/DNIProduceLift.h"
 #include "GameFramework/Character.h"
 #include "Misc/PackageName.h"
-#include "Optics/DNIOpticStand.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNIHUD.h"
 
@@ -24,18 +18,39 @@
 
 namespace
 {
-	constexpr double MaxLeg = 150.0;
-	constexpr double MaxRough = 95.0;
-	constexpr int32 MaxHistory = 100;       // a long drag is many placements
+	constexpr int32 MaxHistory = 100;
+	constexpr int32 MaxPathCells = 400;
 
-	const struct { FName Item; FName Category; } Menu[] = {
-		{ DNIItems::MirrorMount, TEXT("Light") },
-		{ DNIItems::Splitter, TEXT("Light") },
-		{ DNIItems::Foundation, TEXT("Floor") },
-		{ DNIItems::Conveyor, TEXT("Belts") },
-		{ DNIItems::Hopper, TEXT("Belts") },
-		{ DNIItems::Crate, TEXT("Belts") },
-		{ DNIItems::SolarPanel, TEXT("Power") },
+	/** The build menu, in display order. Items DNIItems does not know (yet) are left out. */
+	const FDNIBuildRule Rules[] = {
+		{ TEXT("CropBed"), TEXT("Beds"), TEXT("Wood"), true, false },
+		{ TEXT("Mirror"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("MirrorMount"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("BeamSplitter"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("Splitter"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("Prism"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("Diffuser"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("Lens"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("Conveyor"), TEXT("Belts"), TEXT("Belt"), true, true },
+		{ TEXT("BeltMerger"), TEXT("Belts"), TEXT("Belt"), false, false },
+		{ TEXT("BeltSplitter"), TEXT("Belts"), TEXT("Belt"), false, false },
+		{ TEXT("Crate"), TEXT("Belts"), TEXT("Wood"), false, false },
+		{ TEXT("SolarGenerator"), TEXT("Power"), TEXT("Machine"), false, false },
+		{ TEXT("PowerPylon"), TEXT("Power"), TEXT("Metal"), false, false },
+		{ TEXT("Battery"), TEXT("Power"), TEXT("Machine"), false, false },
+		{ TEXT("Harvester"), TEXT("Power"), TEXT("Machine"), false, false },
+		{ TEXT("Sprinkler"), TEXT("Power"), TEXT("Machine"), false, false },
+		{ TEXT("Planter"), TEXT("Power"), TEXT("Machine"), false, false },
+		{ TEXT("Scaffold"), TEXT("Structure"), TEXT("Wood"), true, false },
+		{ TEXT("Platform"), TEXT("Structure"), TEXT("Wood"), false, false },
+		{ TEXT("Stairs"), TEXT("Structure"), TEXT("Wood"), false, false },
+		{ TEXT("PathTile"), TEXT("Decor"), TEXT("Stone"), true, false },
+		{ TEXT("Rug"), TEXT("Decor"), TEXT("Wood"), false, false },
+		{ TEXT("Fence"), TEXT("Decor"), TEXT("Wood"), true, false },
+		{ TEXT("Lantern"), TEXT("Decor"), TEXT("Metal"), false, false },
+		{ TEXT("FlowerPot"), TEXT("Decor"), TEXT("Soil"), false, false },
+		{ TEXT("Bench"), TEXT("Decor"), TEXT("Wood"), false, false },
+		{ TEXT("Sign"), TEXT("Decor"), TEXT("Wood"), false, false },
 	};
 
 	UDNIInventoryComponent* BagOf(const APawn* Player)
@@ -43,25 +58,62 @@ namespace
 		return Player ? Player->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
 	}
 
-	bool InsideXY(const FVector& Centre, double Half, const FVector& Point)
+	FName SoundFor(FName Item, const TCHAR* Verb)
 	{
-		return FMath::Abs(Point.X - Centre.X) <= Half && FMath::Abs(Point.Y - Centre.Y) <= Half;
+		const FDNIBuildRule* Rule = UDNIBuildSubsystem::FindRule(Item);
+		return FName(*FString::Printf(TEXT("%s.%s"), Verb, Rule ? *Rule->Sound.ToString() : TEXT("Machine")));
 	}
 }
 
-const FDNIBuildSpec* UDNIBuildSubsystem::FindSpec(FName Item)
+UDNIBuildSubsystem* UDNIBuildSubsystem::Get(const UObject* WorldContext)
 {
-	using S = EDNIStand;
-	static const TArray<FDNIBuildSpec> Specs = {
-		{ DNIItems::Foundation, S::Ground, FVector(100.0, 100.0, 70.0), 200.f, 100.f, 90.f, true },
-		{ DNIItems::Conveyor, S::Deck, FVector(50.0, 50.0, 44.0), 100.f, 50.f, 90.f, true },
-		{ DNIItems::Hopper, S::Deck, FVector(50.0, 50.0, 105.0), 100.f, 50.f, 90.f, false },
-		{ DNIItems::Crate, S::Deck, FVector(50.0, 50.0, 60.0), 100.f, 50.f, 90.f, false },
-		{ DNIItems::SolarPanel, S::Deck, FVector(50.0, 50.0, 60.0), 100.f, 50.f, 45.f, false },
-		{ DNIItems::MirrorMount, S::Either, FVector(38.0, 38.0, 225.0), 25.f, 0.f, 45.f, false },
-		{ DNIItems::Splitter, S::Either, FVector(38.0, 38.0, 225.0), 25.f, 0.f, 45.f, false },
-	};
-	return Specs.FindByPredicate([Item](const FDNIBuildSpec& Spec) { return Spec.Item == Item; });
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	return World ? World->GetSubsystem<UDNIBuildSubsystem>() : nullptr;
+}
+
+const FDNIBuildRule* UDNIBuildSubsystem::FindRule(FName Item)
+{
+	for (const FDNIBuildRule& Rule : Rules)
+	{
+		if (Rule.Item == Item)
+		{
+			return &Rule;
+		}
+	}
+	return nullptr;
+}
+
+UClass* UDNIBuildSubsystem::ClassFor(FName Item)
+{
+	static TMap<FName, TWeakObjectPtr<UClass>> Cache;
+	if (const TWeakObjectPtr<UClass>* Found = Cache.Find(Item); Found && Found->IsValid())
+	{
+		return Found->Get();
+	}
+	const FDNIItemDef* Def = DNIItems::Find(Item);
+	UClass* Class = Def && Def->ActorClass ? LoadClass<AActor>(nullptr, Def->ActorClass, nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	if (!Class)
+	{
+		// Decor whose plain name is taken elsewhere in the game (DNILantern is the lighting rig's) lives under DNIDecor<Id>.
+		Class = FindObject<UClass>(nullptr, *FString::Printf(TEXT("/Script/DNI.DNIDecor%s"), *Item.ToString()));
+	}
+	if (Class)
+	{
+		Cache.Add(Item, Class);
+	}
+	return Class;
+}
+
+FDNIFootprint UDNIBuildSubsystem::FootprintOf(UClass* Class)
+{
+	const ADNIBuildable* Default = Class ? Cast<ADNIBuildable>(Class->GetDefaultObject()) : nullptr;
+	if (Default)
+	{
+		return Default->GetFootprint();
+	}
+	FDNIFootprint Other;
+	Other.Size = FIntVector(1, 1, 2);      // optics before they move to the base: a stand two levels tall
+	return Other;
 }
 
 FName UDNIBuildSubsystem::ItemFor(const AActor* Actor)
@@ -69,6 +121,10 @@ FName UDNIBuildSubsystem::ItemFor(const AActor* Actor)
 	if (!Actor || Actor->ActorHasTag(TEXT("DNIGhost")))
 	{
 		return NAME_None;
+	}
+	if (Actor->IsA<ADNIBeltRamp>())
+	{
+		return DNIItems::Conveyor;
 	}
 	static const TMap<FName, FName> ByClass = []
 	{
@@ -78,345 +134,287 @@ FName UDNIBuildSubsystem::ItemFor(const AActor* Actor)
 			if (Def.Kind == EDNIItemKind::Buildable && Def.ActorClass)
 			{
 				Map.Add(FName(*FPackageName::ObjectPathToObjectName(FString(Def.ActorClass))), Def.Id);
+				Map.Add(FName(*(TEXT("DNIDecor") + Def.Id.ToString())), Def.Id);
 			}
 		}
 		return Map;
 	}();
-	return ByClass.FindRef(Actor->GetClass()->GetFName());
-}
-
-FIntPoint UDNIBuildSubsystem::CellOf(const FVector& At)
-{
-	return FIntPoint(FMath::FloorToInt32(At.X / Cell), FMath::FloorToInt32(At.Y / Cell));
-}
-
-void UDNIBuildSubsystem::AddDeck(ADNIFoundation* Deck)
-{
-	const FIntPoint Low = CellOf(Deck->GetActorLocation() - FVector(Cell * 0.5, Cell * 0.5, 0.0));
-	for (int32 X = 0; X < 2; ++X)
+	for (const UClass* Class = Actor->GetClass(); Class; Class = Class->GetSuperClass())
 	{
-		for (int32 Y = 0; Y < 2; ++Y)
+		if (const FName* Item = ByClass.Find(Class->GetFName()))
 		{
-			DeckAt.Add(Low + FIntPoint(X, Y), Deck);
+			return *Item;
 		}
 	}
+	return NAME_None;
 }
 
-void UDNIBuildSubsystem::RemoveDeck(ADNIFoundation* Deck)
+// ---------------------------------------------------------------- where
+
+bool UDNIBuildSubsystem::IsSomeoneThere(const TArray<FIntVector>& Cells, FText& Why) const
 {
-	for (auto It = DeckAt.CreateIterator(); It; ++It)
+	for (TActorIterator<ACharacter> It(GetWorld()); It; ++It)
 	{
-		if (!It->Value.IsValid() || It->Value.Get() == Deck)
+		const UCapsuleComponent* Capsule = It->GetCapsuleComponent();
+		const double Radius = Capsule->GetScaledCapsuleRadius() - 4.0;
+		const double Half = Capsule->GetScaledCapsuleHalfHeight();
+		const FVector At = It->GetActorLocation();
+		for (const FIntVector& Spot : Cells)
 		{
-			It.RemoveCurrent();
+			const FVector Low = DNIGrid::Floor(Spot) - FVector(DNIGrid::Cell * 0.5, DNIGrid::Cell * 0.5, 0.0);
+			const bool bX = At.X + Radius > Low.X && At.X - Radius < Low.X + DNIGrid::Cell;
+			const bool bY = At.Y + Radius > Low.Y && At.Y - Radius < Low.Y + DNIGrid::Cell;
+			const bool bZ = At.Z + Half > Low.Z + 2.0 && At.Z - Half < Low.Z + DNIGrid::Level - 2.0;
+			if (bX && bY && bZ)
+			{
+				Why = It->IsPlayerControlled() ? LOCTEXT("You", "You are standing there") : LOCTEXT("Someone", "Somebody is standing there");
+				return true;
+			}
 		}
 	}
+	return false;
 }
 
-ADNIFoundation* UDNIBuildSubsystem::FindDeck(const FIntPoint& InCell) const
+bool UDNIBuildSubsystem::IsRockThere(const TArray<FIntVector>& Cells) const
 {
-	return DeckAt.FindRef(InCell).Get();
-}
-
-bool UDNIBuildSubsystem::FindGround(const FVector& At, double& OutZ, FVector& OutNormal) const
-{
-	// The cave and its fixtures are static; everything the player built is not.
-	FHitResult Hit;
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIGround), true);
-	if (!GetWorld()->LineTraceSingleByObjectType(Hit, At + FVector(0.0, 0.0, 120.0), At - FVector(0.0, 0.0, 320.0),
-			FCollisionObjectQueryParams(ECC_WorldStatic), Params)
-		|| Hit.bStartPenetrating)
+	// The mask is the truth; this only catches rock or fixtures that poke into the buildable floor.
+	FBox Space(ForceInit);
+	for (const FIntVector& At : Cells)
+	{
+		const FVector Floor = DNIGrid::Floor(At);
+		Space += Floor + FVector(-DNIGrid::Cell * 0.5 + 6.0, -DNIGrid::Cell * 0.5 + 6.0, 8.0);
+		Space += Floor + FVector(DNIGrid::Cell * 0.5 - 6.0, DNIGrid::Cell * 0.5 - 6.0, DNIGrid::Level - 4.0);
+	}
+	if (!Space.IsValid)
 	{
 		return false;
 	}
-	OutZ = Hit.ImpactPoint.Z;
-	OutNormal = Hit.ImpactNormal;
-	return true;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIBuildRock), false);
+	return GetWorld()->OverlapAnyTestByObjectType(Space.GetCenter(), FQuat::Identity, FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(Space.GetExtent()), Params);
 }
 
-bool UDNIBuildSubsystem::IsFree(const FDNIBuildSpec& Spec, const FVector& Feet, double YawDeg, const APawn* Player, FText& Why) const
-{
-	const bool bDeck = Spec.Item == DNIItems::Foundation;
-	const FBox Space = FBox::BuildAABB(Feet + FVector(0.0, 0.0, Spec.Size.Z * 0.5), FVector(Spec.Size.X - 2.0, Spec.Size.Y - 2.0, Spec.Size.Z * 0.5));
-
-	// Places to keep clear.
-	for (TActorIterator<ADNIProduceLift> It(GetWorld()); It; ++It)
-	{
-		// Floor may come right up to the lift; machines must leave its front walkable.
-		FBox Keep = It->GetKeepOut().ExpandBy(-1.0);
-		Keep.Max.Y += bDeck ? 0.0 : 110.0;
-		if (Keep.Intersect(Space))
-		{
-			Why = LOCTEXT("Lift", "The lift needs this space");
-			return false;
-		}
-	}
-	const struct { FVector At; double Radius; FText Why; bool bDecksToo; } Clear[] = {
-		{ DNICavern::PlayerStart, 60.0, LOCTEXT("Start", "Leave a way in"), true },
-		{ DNICavern::DripPool, 130.0, LOCTEXT("Pool", "Keep the pool clear"), true },
-		{ DNICavern::BridgeFrom, 120.0, LOCTEXT("Bridge", "Keep the way to the bridge clear"), false },
-		{ DNICavern::BridgeTo, 120.0, LOCTEXT("Bridge", "Keep the way to the bridge clear"), false },
-	};
-	for (const auto& Place : Clear)
-	{
-		const double X = FMath::Max(FMath::Abs(Place.At.X - Feet.X) - Spec.Size.X, 0.0);
-		const double Y = FMath::Max(FMath::Abs(Place.At.Y - Feet.Y) - Spec.Size.Y, 0.0);
-		if ((Place.bDecksToo || !bDeck) && FMath::Abs(Place.At.Z - Feet.Z) < 200.0 && X * X + Y * Y < FMath::Square(Place.Radius))
-		{
-			Why = Place.Why;
-			return false;
-		}
-	}
-
-	// Rock, machines and people. The bottom is lifted so that the floor it stands on does not count.
-	const double Lift = bDeck ? 4.0 : Spec.Stand == EDNIStand::Either ? 16.0 : 5.0;
-	const FVector Half(Spec.Size.X - 4.0, Spec.Size.Y - 4.0, (Spec.Size.Z - Lift) * 0.5);
-	const FVector Middle = Feet + FVector(0.0, 0.0, Lift + Half.Z);
-	const double TurnDeg = Spec.Size.X >= 45.0 ? 0.0 : YawDeg;    // full-cell things always fill their cell
-	const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(TurnDeg));
-	FCollisionObjectQueryParams Kinds;
-	Kinds.AddObjectTypesToQuery(ECC_WorldStatic);
-	Kinds.AddObjectTypesToQuery(ECC_WorldDynamic);
-	Kinds.AddObjectTypesToQuery(ECC_Pawn);
-	const FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIBuildSpace), false);
-	TArray<FOverlapResult> Hits;
-	GetWorld()->OverlapMultiByObjectType(Hits, Middle, Turn, Kinds, FCollisionShape::MakeBox(Half), Params);
-	if (Spec.Item == DNIItems::SolarPanel)
-	{
-		// The face is wider than its cell and turns with it. Belts run underneath; another panel or a hopper would poke through.
-		TArray<FOverlapResult> FaceHits;
-		GetWorld()->OverlapMultiByObjectType(FaceHits, Feet + FVector(0.0, 0.0, 117.0), FQuat(FVector::UpVector, FMath::DegreesToRadians(YawDeg)), Kinds,
-			FCollisionShape::MakeBox(FVector(28.0, 64.0, 48.0)), Params);
-		Hits.Append(FaceHits);
-	}
-	for (const FOverlapResult& Hit : Hits)
-	{
-		const UPrimitiveComponent* Part = Hit.GetComponent();
-		const AActor* Other = Hit.GetActor();
-		if (!Part || !Other)
-		{
-			continue;
-		}
-		if (Other->IsA<APawn>())
-		{
-			if (!bDeck)      // a deck lifts whoever stands there, see Place
-			{
-				Why = Other == Player ? LOCTEXT("You", "You are standing there") : LOCTEXT("Someone", "Somebody is standing there");
-				return false;
-			}
-			continue;
-		}
-		// Triggers and light-only shapes take no room.
-		if (Part->GetCollisionResponseToChannel(ECC_Pawn) != ECR_Block && Part->GetCollisionResponseToChannel(ECC_Visibility) != ECR_Block)
-		{
-			continue;
-		}
-		// A spout or a panel's face may hang over the edge of the floor it stands on; more floor fits underneath.
-		if (bDeck && Other->IsA<ADNIBuildable>() && !Other->IsA<ADNIFoundation>())
-		{
-			continue;
-		}
-		if (!bDeck && Other->IsA<ADNIFoundation>() && Other->GetActorLocation().Z <= Feet.Z + 1.0)
-		{
-			continue;
-		}
-		Why = ItemFor(Other).IsNone() ? LOCTEXT("Rock", "Something is in the way") : LOCTEXT("Taken", "Something is already there");
-		return false;
-	}
-	return true;
-}
-
-FDNIPlacement UDNIBuildSubsystem::EvaluateFoundation(const FHitResult& Aim, const APawn* Player) const
-{
-	const FDNIBuildSpec& Spec = *FindSpec(DNIItems::Foundation);
-	FDNIPlacement Result;
-	Result.Item = Spec.Item;
-	Result.bVisible = true;
-
-	const auto Centre = [](double V) { return FMath::FloorToDouble(V / DeckSize) * DeckSize + DeckSize * 0.5; };
-	FVector At(Centre(Aim.ImpactPoint.X), Centre(Aim.ImpactPoint.Y), Aim.ImpactPoint.Z);
-	if (const ADNIFoundation* Under = FindDeck(CellOf(Aim.ImpactPoint)); Under && FMath::Abs(Under->GetDeckZ() - Aim.ImpactPoint.Z) < 120.0)
-	{
-		// Pointing at an existing deck extends it on the side pointed at.
-		const FVector Off = FVector(Aim.ImpactPoint) - Under->GetActorLocation();
-		if (FMath::Abs(Off.X) > FMath::Abs(Off.Y))
-		{
-			At.X += Off.X < 0.0 ? -DeckSize : DeckSize;
-		}
-		else
-		{
-			At.Y += Off.Y < 0.0 ? -DeckSize : DeckSize;
-		}
-		At.Z = Under->GetDeckZ();
-	}
-	Result.Transform.SetLocation(At);
-
-	double High = -UE_BIG_NUMBER;
-	double Low = UE_BIG_NUMBER;
-	for (int32 X = -2; X <= 2; ++X)
-	{
-		for (int32 Y = -2; Y <= 2; ++Y)
-		{
-			double Z;
-			FVector Normal;
-			if (!FindGround(At + FVector(X * 48.0, Y * 48.0, 0.0), Z, Normal))
-			{
-				Result.Note = LOCTEXT("NoFloor", "Nothing here for the legs to stand on");
-				return Result;
-			}
-			High = FMath::Max(High, Z);
-			Low = FMath::Min(Low, Z);
-		}
-	}
-
-	// Level with the neighbours wherever the floor allows it, so belts run on.
-	const auto Suits = [&](double Z) { return Z >= High + 2.0 && Z - Low <= MaxLeg; };
-	double DeckZ = FMath::CeilToDouble((High + 8.0) / 10.0) * 10.0;
-	TArray<const ADNIFoundation*, TInlineAllocator<4>> Beside;
-	for (const FIntPoint& Side : { FIntPoint(2, 0), FIntPoint(-2, 0), FIntPoint(0, 2), FIntPoint(0, -2) })
-	{
-		if (const ADNIFoundation* Next = FindDeck(CellOf(At) + Side))
-		{
-			Beside.Add(Next);
-		}
-	}
-	if (const ADNIFoundation* const* Level = Beside.FindByPredicate([&](const ADNIFoundation* Next) { return Suits(Next->GetDeckZ()); }))
-	{
-		DeckZ = (*Level)->GetDeckZ();
-	}
-	else
-	{
-		double Nearest = FMath::Square(900.0);
-		for (const auto& Pair : DeckAt)
-		{
-			const ADNIFoundation* Other = Pair.Value.Get();
-			const double Distance = Other ? FVector::DistSquared2D(Other->GetActorLocation(), At) : UE_BIG_NUMBER;
-			if (Distance < Nearest && Suits(Other->GetDeckZ()))
-			{
-				Nearest = Distance;
-				DeckZ = Other->GetDeckZ();
-			}
-		}
-	}
-	At.Z = DeckZ;
-	Result.Transform.SetLocation(At);
-
-	if (FindDeck(CellOf(At)))
-	{
-		Result.Note = LOCTEXT("TakenDeck", "There is a foundation here already");
-		return Result;
-	}
-	if (High - Low > MaxRough || DeckZ - Low > MaxLeg)
-	{
-		Result.Note = LOCTEXT("Rough", "Too uneven, even for the legs");
-		return Result;
-	}
-	if (!IsFree(Spec, At, 0.0, Player, Result.Note))
-	{
-		return Result;
-	}
-	if (const ACharacter* Body = Cast<ACharacter>(Player))
-	{
-		// Never press anyone into the ceiling or jerk them up by half their height.
-		const double HalfHeight = Body->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-		const double FeetZ = Body->GetActorLocation().Z - HalfHeight;
-		const FVector Raised(Body->GetActorLocation().X, Body->GetActorLocation().Y, At.Z + HalfHeight + 3.0);
-		FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIHeadroom), false, Body);
-		if (InsideXY(At, DeckSize * 0.5 + 36.0, Raised) && FeetZ < At.Z && FeetZ > At.Z - MaxLeg
-			&& (At.Z - FeetZ > 60.0 || GetWorld()->OverlapBlockingTestByChannel(Raised, FQuat::Identity, ECC_Pawn, Body->GetCapsuleComponent()->GetCollisionShape(-1.f), Params)))
-		{
-			Result.Note = LOCTEXT("StepOff", "Step off this spot first");
-			return Result;
-		}
-	}
-	Result.bValid = true;
-	if (Beside.ContainsByPredicate([&](const ADNIFoundation* Next) { return FMath::Abs(Next->GetDeckZ() - DeckZ) > 3.0; }))
-	{
-		Result.Note = LOCTEXT("Step", "A step: belts will not cross it");
-	}
-	return Result;
-}
-
-FDNIPlacement UDNIBuildSubsystem::Evaluate(FName Item, const FHitResult& Aim, float Yaw, const APawn* Player) const
+FDNIPlacement UDNIBuildSubsystem::Evaluate(FName Item, UClass* Class, const FIntVector& Anchor, int32 Rot, const APawn* Player) const
 {
 	FDNIPlacement Result;
 	Result.Item = Item;
-	const FDNIBuildSpec* Spec = FindSpec(Item);
-	if (!Spec || !Aim.bBlockingHit)
+	Result.Class = Class ? Class : ClassFor(Item);
+	Result.Anchor = Anchor;
+	Result.Rot = ((Rot % 4) + 4) % 4;
+	Result.Units = Result.Class && Result.Class->IsChildOf(ADNIBeltRamp::StaticClass()) ? 2 : 1;
+	if (!Result.Class)
 	{
+		Result.Note = LOCTEXT("NoClass", "Not built yet");
 		return Result;
 	}
-	if (Spec->Stand == EDNIStand::Ground)
-	{
-		return EvaluateFoundation(Aim, Player);
-	}
-
+	const FDNIFootprint Footprint = FootprintOf(Result.Class);
+	const FVector Origin = UDNIGridSubsystem::OriginFor(Footprint, Anchor, Result.Rot);
+	Result.Transform = FTransform(FRotator(0.0, DNIGrid::YawOf(Result.Rot), 0.0), Origin);
 	Result.bVisible = true;
-	const double Turn = FMath::GridSnap(static_cast<double>(Yaw), static_cast<double>(Spec->YawStep));
-	FVector At = Aim.ImpactPoint;
-	const ADNIFoundation* Deck = FindDeck(CellOf(At));
-	if (Deck && (At.Z < Deck->GetDeckZ() - 30.0 || At.Z > Deck->GetDeckZ() + 260.0))
-	{
-		Deck = nullptr;
-	}
-	const bool bGrid = Deck || Spec->Stand == EDNIStand::Deck;
-	if (bGrid)
-	{
-		const auto Snap = [Spec](double V) { return FMath::GridSnap(V - Spec->SnapOffset, static_cast<double>(Spec->Snap)) + Spec->SnapOffset; };
-		At = FVector(Snap(At.X), Snap(At.Y), Deck ? Deck->GetDeckZ() : At.Z);
-	}
-	Result.Transform = FTransform(FRotator(0.0, Turn, 0.0), At);
 
-	if (!Deck && Spec->Stand == EDNIStand::Deck)
-	{
-		Result.Note = LOCTEXT("NeedsDeck", "Needs a foundation under it");
-		return Result;
-	}
-	if (!Deck)
-	{
-		double High = -UE_BIG_NUMBER;
-		double Low = UE_BIG_NUMBER;
-		for (int32 i = 0; i < 9; ++i)
-		{
-			const double Angle = i * UE_DOUBLE_PI / 4.0;
-			const double Radius = i == 8 ? 0.0 : 34.0;
-			double Z;
-			FVector Normal;
-			if (!FindGround(At + FVector(FMath::Cos(Angle) * Radius, FMath::Sin(Angle) * Radius, 0.0), Z, Normal))
-			{
-				High = UE_BIG_NUMBER;
-				break;
-			}
-			High = FMath::Max(High, Z);
-			Low = FMath::Min(Low, Z);
-		}
-		if (High - Low > 16.0)
-		{
-			Result.Note = LOCTEXT("Slope", "Too uneven. A foundation would do it");
-			return Result;
-		}
-		At.Z = High - 1.0;
-		Result.Transform.SetLocation(At);
-	}
-	Result.bValid = IsFree(*Spec, At, Turn, Player, Result.Note);
-	if (!Result.bValid)
+	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+	if (!Grid || !Grid->Fits(Footprint, Origin, Result.Rot, nullptr, Result.Note))
 	{
 		return Result;
 	}
-
-	const UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>();
-	if (Factory && Item == DNIItems::SolarPanel)
+	const TArray<FIntVector> Cells = UDNIGridSubsystem::CellsOf(Footprint, Origin, Result.Rot);
+	if (IsSomeoneThere(Cells, Result.Note))
 	{
-		const int32 Belts = Factory->CountBeltsFor(CellOf(At), nullptr);
-		Result.Note = Belts > 0
-			? FText::Format(LOCTEXT("WouldRun", "Would run {0} {0}|plural(one=belt,other=belts) on this floor"), Belts)
-			: LOCTEXT("RunsFloor", "Runs the 12 nearest belts on the floor it stands on");
+		return Result;
 	}
-	else if (Factory && Item == DNIItems::Hopper && !Factory->FindBelt(CellOf(At + Result.Transform.GetUnitAxis(EAxis::X) * Cell)))
+	if (IsRockThere(Cells))
 	{
-		Result.Note = LOCTEXT("HopperFront", "The spout goes over a belt");
+		Result.Note = LOCTEXT("Rock", "Rock in the way");
+		return Result;
 	}
+	Result.bValid = true;
 	return Result;
+}
+
+void UDNIBuildSubsystem::Price(FDNIBuildPlan& Plan, const APawn* Player) const
+{
+	const UDNIInventoryComponent* Bag = BagOf(Player);
+	const UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
+	int32 Money = Farm ? Farm->GetMoney() : 0;
+	TMap<FName, int32> Stock;
+	Plan.Cost = 0;
+	Plan.CostAll = 0;
+	Plan.NumValid = 0;
+	Plan.NumAffordable = 0;
+	for (FDNIPlacement& Piece : Plan.Pieces)
+	{
+		const FDNIBuildOffer Offer = GetOffer(Piece.Item, Player);
+		int32& Have = Stock.FindOrAdd(Piece.Item, Bag ? Bag->CountOf(Piece.Item) : 0);
+		Piece.bFromBag = Have >= Piece.Units;
+		Piece.Cost = Piece.bFromBag ? 0 : Offer.Price * Piece.Units;
+		Piece.bAffordable = Offer.State != EDNIOffer::Locked && (Piece.bFromBag || Piece.Cost <= Money);
+		if (!Piece.bValid)
+		{
+			continue;
+		}
+		++Plan.NumValid;
+		Plan.CostAll += Piece.Cost;
+		if (!Piece.bAffordable)
+		{
+			if (Piece.Note.IsEmpty())
+			{
+				Piece.Note = Offer.State == EDNIOffer::Locked ? Offer.Why : LOCTEXT("Money", "Not enough coins");
+			}
+			continue;
+		}
+		++Plan.NumAffordable;
+		Plan.Cost += Piece.Cost;
+		if (Piece.bFromBag)
+		{
+			Have -= Piece.Units;
+		}
+		else
+		{
+			Money -= Piece.Cost;
+		}
+	}
+	// The plan's note is the first thing worth saying.
+	Plan.Note = FText::GetEmpty();
+	for (const FDNIPlacement& Piece : Plan.Pieces)
+	{
+		if (!Piece.Note.IsEmpty() && (!Piece.bValid || !Piece.bAffordable))
+		{
+			Plan.Note = Piece.Note;
+			break;
+		}
+	}
+}
+
+FDNIBuildPlan UDNIBuildSubsystem::PlanLine(FName Item, const FIntVector& Start, const FIntVector& End, int32 Rot, const APawn* Player) const
+{
+	FDNIBuildPlan Plan;
+	UClass* Class = ClassFor(Item);
+	const FIntPoint Delta(End.X - Start.X, End.Y - Start.Y);
+	const bool bAlongX = FMath::Abs(Delta.X) >= FMath::Abs(Delta.Y);
+	const int32 Length = FMath::Min(bAlongX ? FMath::Abs(Delta.X) : FMath::Abs(Delta.Y), MaxPathCells - 1);
+	const FIntPoint Step = bAlongX ? FIntPoint(FMath::Sign(Delta.X), 0) : FIntPoint(0, FMath::Sign(Delta.Y));
+	// Multi-cell things step by their own size, so a row of platforms lies edge to edge.
+	const FDNIFootprint Footprint = FootprintOf(Class);
+	const FIntPoint Size = (Rot % 2 == 0) ? FIntPoint(Footprint.Size.X, Footprint.Size.Y) : FIntPoint(Footprint.Size.Y, Footprint.Size.X);
+	const int32 Stride = FMath::Max(1, bAlongX ? Size.X : Size.Y);
+	for (int32 i = 0; i <= Length; i += Stride)
+	{
+		Plan.Pieces.Add(Evaluate(Item, Class, FIntVector(Start.X + Step.X * i, Start.Y + Step.Y * i, Start.Z), Rot, Player));
+	}
+	Price(Plan, Player);
+	return Plan;
+}
+
+FDNIBuildPlan UDNIBuildSubsystem::PlanBelt(const FIntVector& Start, const FIntPoint& End, int32 TargetLevel, int32 FirstAxis, int32 Rot, const APawn* Player) const
+{
+	FDNIBuildPlan Plan;
+	TargetLevel = FMath::Clamp(TargetLevel, 0, DNIGrid::MaxLevel - 1);
+
+	// The cells in order and the way each one runs.
+	TArray<FIntPoint> Cells;
+	TArray<int32> Dirs;
+	const FIntPoint From(Start.X, Start.Y);
+	const FIntPoint Corner = FirstAxis == 1 ? FIntPoint(From.X, End.Y) : FIntPoint(End.X, From.Y);
+	const auto Walk = [&](const FIntPoint& A, const FIntPoint& B)
+	{
+		const FIntPoint D(FMath::Sign(B.X - A.X), FMath::Sign(B.Y - A.Y));
+		const int32 Dir = D.X > 0 ? 0 : D.Y > 0 ? 1 : D.X < 0 ? 2 : 3;
+		for (FIntPoint P = A; P != B && Cells.Num() < MaxPathCells; P += D)
+		{
+			if (!Dirs.IsEmpty() && Cells.Last() == P)
+			{
+				Dirs.Last() = Dir;      // the corner cell turns towards the second leg
+				continue;
+			}
+			Cells.Add(P);
+			Dirs.Add(Dir);
+		}
+	};
+	Walk(From, Corner);
+	if (Cells.IsEmpty())
+	{
+		Cells.Add(From);
+		Dirs.Add(Rot);
+	}
+	Walk(Cells.Last() == Corner ? Corner : Corner, End);
+	if (Cells.Last() != End)
+	{
+		Cells.Add(End);
+		Dirs.Add(Dirs.Last());
+	}
+	if (Cells.Num() == 1)
+	{
+		Dirs[0] = Rot;
+	}
+
+	// Ramps: climbing at the start, coming down at the end. A ramp takes two cells running the same way.
+	const int32 Climb = TargetLevel - Start.Z;
+	TArray<int32> Kind;      // 0 belt, 1 first cell of a ramp up, -1 first cell of a ramp down, 2 second cell of a ramp
+	Kind.Init(0, Cells.Num());
+	int32 Needed = FMath::Abs(Climb);
+	if (Climb > 0)
+	{
+		for (int32 i = 0; i + 1 < Cells.Num() && Needed > 0;)
+		{
+			if (Dirs[i] == Dirs[i + 1])
+			{
+				Kind[i] = 1;
+				Kind[i + 1] = 2;
+				--Needed;
+				i += 2;
+			}
+			else
+			{
+				++i;
+			}
+		}
+	}
+	else if (Climb < 0)
+	{
+		for (int32 i = Cells.Num() - 2; i >= 0 && Needed > 0;)
+		{
+			if (Dirs[i] == Dirs[i + 1] && Kind[i + 1] == 0)
+			{
+				Kind[i] = -1;
+				Kind[i + 1] = 2;
+				--Needed;
+				i -= 2;
+			}
+			else
+			{
+				--i;
+			}
+		}
+	}
+
+	int32 Level = Start.Z;
+	for (int32 i = 0; i < Cells.Num(); ++i)
+	{
+		if (Kind[i] == 2)
+		{
+			continue;
+		}
+		const FIntPoint& At = Cells[i];
+		if (Kind[i] == 1)
+		{
+			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIBeltRamp::StaticClass(), FIntVector(At.X, At.Y, Level), Dirs[i], Player));
+			++Level;
+		}
+		else if (Kind[i] == -1)
+		{
+			--Level;
+			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIBeltRampDown::StaticClass(), FIntVector(At.X, At.Y, Level), Dirs[i], Player));
+		}
+		else
+		{
+			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIConveyor::StaticClass(), FIntVector(At.X, At.Y, Level), Dirs[i], Player));
+		}
+	}
+	Price(Plan, Player);
+	if (Needed > 0 && Plan.Note.IsEmpty())
+	{
+		Plan.Note = LOCTEXT("Short", "Too short to change level: a ramp needs 2 straight cells per level");
+	}
+	return Plan;
 }
 
 // ---------------------------------------------------------------- what it costs
@@ -426,35 +424,38 @@ FDNIBuildOffer UDNIBuildSubsystem::GetOffer(FName Item, const APawn* Player) con
 	FDNIBuildOffer Offer;
 	Offer.Item = Item;
 	Offer.State = EDNIOffer::Locked;
-	for (const auto& Line : Menu)
+	Offer.Icon = FName(*FString::Printf(TEXT("T_Icon_%s"), *Item.ToString()));
+	if (const FDNIBuildRule* Rule = FindRule(Item))
 	{
-		Offer.Category = Line.Item == Item ? Line.Category : Offer.Category;
+		Offer.Category = Rule->Category;
 	}
 	const FDNIItemDef* Def = DNIItems::Find(Item);
 	const UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
 	const UDNIInventoryComponent* Bag = BagOf(Player);
-	if (!Def || !Farm || !Bag || !FindSpec(Item))
+	if (!Def || !Farm)
 	{
 		return Offer;
 	}
-	Offer.InBag = Bag->CountOf(Item);
+	Offer.Name = Def->Name;
+	Offer.Blurb = Def->Blurb;
+	Offer.InBag = Bag ? Bag->CountOf(Item) : 0;
 	Offer.Price = Def->Price;
 	if (Offer.InBag > 0)
 	{
 		Offer.State = EDNIOffer::Ready;      // what is already owned can always be put down
 	}
-	else if (Item == DNIItems::MirrorMount && !Farm->Has(DNIMilestones::MountPlaced))
+	else if (!ClassFor(Item))
 	{
-		Offer.Why = LOCTEXT("FirstMount", "Buy the first one at the lift");
+		Offer.Why = LOCTEXT("Soon", "Coming soon");
 	}
 	else if (!Farm->IsForSale(*Def))
 	{
-		Offer.Why = LOCTEXT("NotYet", "Not yet");
+		Offer.Why = LOCTEXT("NotYet", "Not unlocked yet");
 	}
 	else if (Farm->GetMoney() < Def->Price)
 	{
 		Offer.State = EDNIOffer::TooExpensive;
-		Offer.Why = FText::Format(LOCTEXT("Short", "{0} short"), Def->Price - Farm->GetMoney());
+		Offer.Why = FText::Format(LOCTEXT("ShortBy", "{0} short"), Def->Price - Farm->GetMoney());
 	}
 	else
 	{
@@ -466,127 +467,154 @@ FDNIBuildOffer UDNIBuildSubsystem::GetOffer(FName Item, const APawn* Player) con
 TArray<FDNIBuildOffer> UDNIBuildSubsystem::GetOffers(const APawn* Player) const
 {
 	TArray<FDNIBuildOffer> Offers;
-	for (const auto& Line : Menu)
+	TArray<FName> Order;
+	for (const FDNIBuildRule& Rule : Rules)
 	{
-		if (DNIItems::IsReleased(Line.Item))
+		Order.AddUnique(Rule.Category);
+	}
+	for (const FName& Category : Order)
+	{
+		for (const FDNIBuildRule& Rule : Rules)
 		{
-			Offers.Add(GetOffer(Line.Item, Player));
+			if (Rule.Category == Category && DNIItems::Find(Rule.Item) && DNIItems::IsReleased(Rule.Item))
+			{
+				Offers.Add(GetOffer(Rule.Item, Player));
+			}
 		}
 	}
 	return Offers;
 }
 
-AActor* UDNIBuildSubsystem::Place(const FDNIPlacement& Where, APawn* Player)
-{
-	const FDNIBuildSpec* Spec = FindSpec(Where.Item);
-	const FDNIItemDef* Def = DNIItems::Find(Where.Item);
-	UDNIInventoryComponent* Bag = BagOf(Player);
-	if (!Spec || !Def || !Def->ActorClass || !Bag || !Where.bVisible || !Where.bValid)
-	{
-		return nullptr;
-	}
-	const FDNIBuildOffer Offer = GetOffer(Where.Item, Player);
-	UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
-	if (Offer.State != EDNIOffer::Ready || !Farm)
-	{
-		return nullptr;
-	}
-	// The world may have moved since the ghost was drawn.
-	FText Why;
-	const FVector At = Where.Transform.GetLocation();
-	if (!IsFree(*Spec, At, Where.Transform.Rotator().Yaw, Player, Why) || (Spec->Stand == EDNIStand::Ground && FindDeck(CellOf(At))))
-	{
-		return nullptr;
-	}
-	UClass* Class = LoadClass<AActor>(nullptr, Def->ActorClass);
-	if (!Class)
-	{
-		UE_LOG(LogDNI, Error, TEXT("Build: no class %s"), Def->ActorClass);
-		return nullptr;
-	}
-	FActorSpawnParameters Params;
-	Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-	AActor* Actor = GetWorld()->SpawnActor<AActor>(Class, Where.Transform, Params);
-	if (!Actor)
-	{
-		return nullptr;
-	}
-	// Taken only now that it stands, and exactly once: from the bag or from the purse, never both and never neither.
-	const int32 Paid = Offer.InBag > 0 ? 0 : Offer.Price;
-	if (Offer.InBag > 0 ? !Bag->Remove(Where.Item, 1) : !Farm->Spend(Paid))
-	{
-		Actor->Destroy();
-		return nullptr;
-	}
+// ---------------------------------------------------------------- building
 
-	if (Where.Item == DNIItems::Foundation)
+TArray<AActor*> UDNIBuildSubsystem::Build(const FDNIBuildPlan& InPlan, APawn* Player)
+{
+	TArray<AActor*> Made;
+	UDNIInventoryComponent* Bag = BagOf(Player);
+	UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
+	if (!Bag || !Farm)
 	{
-		// Whoever stood on the bare floor now stands on the deck.
-		for (TActorIterator<ACharacter> It(GetWorld()); It; ++It)
+		return Made;
+	}
+	// The world may have moved since the ghost was drawn: check each piece again, in order.
+	FDNIBuildPlan Plan = InPlan;
+	for (FDNIPlacement& Piece : Plan.Pieces)
+	{
+		if (Piece.bValid)
 		{
-			const double Half = It->GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-			const double Radius = It->GetCapsuleComponent()->GetScaledCapsuleRadius();
-			const FVector Body = It->GetActorLocation();
-			if (InsideXY(At, DeckSize * 0.5 + Radius, Body) && Body.Z - Half < At.Z + 2.0 && Body.Z - Half > At.Z - MaxLeg)
-			{
-				It->SetActorLocation(FVector(Body.X, Body.Y, At.Z + Half + 3.0), false, nullptr, ETeleportType::TeleportPhysics);
-			}
+			const FDNIPlacement Again = Evaluate(Piece.Item, Piece.Class, Piece.Anchor, Piece.Rot, Player);
+			Piece.bValid = Again.bValid;
 		}
 	}
-	if (ADNIOpticStand* Stand = Cast<ADNIOpticStand>(Actor))
-	{
-		Stand->OnPlaced(Player);
-	}
+	Price(Plan, Player);
 
-	History.Add({ Actor, Paid });
-	if (History.Num() > MaxHistory)
+	FStep Step;
+	int32 Index = 0;
+	for (const FDNIPlacement& Piece : Plan.Pieces)
 	{
-		History.RemoveAt(0);
+		++Index;
+		if (!Piece.bValid || !Piece.bAffordable || !Piece.Class)
+		{
+			continue;
+		}
+		// A piece earlier in this plan may have taken the cells.
+		FText Why;
+		const FDNIFootprint Footprint = FootprintOf(Piece.Class);
+		const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+		if (!Grid || !Grid->Fits(Footprint, Piece.Transform.GetLocation(), Piece.Rot, nullptr, Why))
+		{
+			continue;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AActor* Actor = GetWorld()->SpawnActor<AActor>(Piece.Class, Piece.Transform, Params);
+		if (!Actor)
+		{
+			continue;
+		}
+		// Taken only now that it stands, and exactly once: from the bag or from the purse, never both and never neither.
+		if (Piece.bFromBag ? !Bag->Remove(Piece.Item, Piece.Units) : !Farm->Spend(Piece.Cost))
+		{
+			Actor->Destroy();
+			continue;
+		}
+		if (ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor))
+		{
+			Buildable->SetPaid(Piece.bFromBag ? 0 : Piece.Cost, Piece.bFromBag ? Piece.Units : 0);
+			Buildable->OnPlaced(Player);
+		}
+		Step.Actors.Add(Actor);
+		Made.Add(Actor);
+		Farm->Count(FName(*FString::Printf(TEXT("Placed.%s"), *Piece.Item.ToString())));
+		if (Piece.Item == DNIItems::MirrorMount || Piece.Item == FName(TEXT("Mirror")))
+		{
+			Farm->Reach(DNIMilestones::MountPlaced);
+		}
+		// One sound for a lone piece; a drag ticks along its length.
+		const FVector At = Piece.Transform.GetLocation();
+		if (Plan.Pieces.Num() == 1)
+		{
+			DNIFactoryArt::Play(this, SoundFor(Piece.Item, TEXT("Place")), At);
+		}
+		else
+		{
+			DNIFactoryArt::Play(this, Index == Plan.Pieces.Num() ? SoundFor(Piece.Item, TEXT("Place")) : FName(TEXT("Build.Tick")), At, 1.f, 1.f + 0.02f * FMath::Min(Index, 20));
+		}
+		OnBuilt.Broadcast(Piece.Item, Actor);
 	}
-	if (UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>())
+	if (!Step.Actors.IsEmpty())
 	{
-		Factory->MarkDirty();
+		History.Add(MoveTemp(Step));
+		if (History.Num() > MaxHistory)
+		{
+			History.RemoveAt(0);
+		}
+		if (UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>())
+		{
+			Factory->MarkDirty();
+		}
 	}
-	Farm->Count(FName(*FString::Printf(TEXT("Placed.%s"), *Where.Item.ToString())));
-	if (Where.Item == DNIItems::MirrorMount)
-	{
-		Farm->Reach(DNIMilestones::MountPlaced);
-	}
-	DNIFactoryArt::Play(this, Where.Item == DNIItems::Conveyor ? TEXT("S_Fac_PlaceBelt") : TEXT("S_Fac_Place"), At, 0.8f, FMath::FRandRange(0.94f, 1.06f));
-	OnBuilt.Broadcast(Where.Item, Actor);
-	return Actor;
+	return Made;
 }
+
+AActor* UDNIBuildSubsystem::Place(const FDNIPlacement& Where, APawn* Player)
+{
+	FDNIBuildPlan Plan;
+	Plan.Pieces.Add(Where);
+	Price(Plan, Player);
+	const TArray<AActor*> Made = Build(Plan, Player);
+	return Made.IsEmpty() ? nullptr : Made[0];
+}
+
+// ---------------------------------------------------------------- taking back
 
 bool UDNIBuildSubsystem::FitsInventory(const AActor* Actor, const APawn* Player, bool bWithItem, TArray<FDNIStack>& Out, FText& Why) const
 {
-	const FName Item = ItemFor(Actor);
 	const UDNIInventoryComponent* Bag = BagOf(Player);
-	if (Item.IsNone() || !Bag)
+	if (!Bag || !Actor)
 	{
 		return false;
 	}
-	if (const ADNIFoundation* Deck = Cast<ADNIFoundation>(Actor))
+	const ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor);
+	if (Buildable && !Buildable->CanPickUp(Why))
 	{
-		const FVector Top = Deck->GetActorLocation();
-		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
-		{
-			if (*It != Actor && !ItemFor(*It).IsNone() && !It->IsA<ADNIFoundation>()
-				&& InsideXY(Top, DeckSize * 0.5, It->GetActorLocation()) && FMath::Abs(It->GetActorLocation().Z - Top.Z) < 20.0)
-			{
-				Why = LOCTEXT("ClearFirst", "Clear the foundation first");
-				return false;
-			}
-		}
+		return false;
 	}
-
-	if (bWithItem)
+	if (bWithItem && Buildable && Buildable->GetBagUnits() > 0)
 	{
 		FDNIStack Self;
-		Self.Item = Item;
+		Self.Item = ItemFor(Actor);
+		Self.Count = Buildable->GetBagUnits();
+		Out.Add(Self);
+	}
+	else if (bWithItem && !Buildable)
+	{
+		FDNIStack Self;
+		Self.Item = ItemFor(Actor);
 		Self.Count = 1;
 		Out.Add(Self);
 	}
-	if (const ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor))
+	if (Buildable)
 	{
 		Buildable->GetContents(Out);
 	}
@@ -594,7 +622,10 @@ bool UDNIBuildSubsystem::FitsInventory(const AActor* Actor, const APawn* Player,
 	TMap<FName, int32> Need;
 	for (const FDNIStack& Stack : Out)
 	{
-		Need.FindOrAdd(Stack.Item) += Stack.Count;
+		if (!Stack.IsEmpty())
+		{
+			Need.FindOrAdd(Stack.Item) += Stack.Count;
+		}
 	}
 	int32 Empty = 0;
 	TMap<FName, int32> Gaps;
@@ -628,15 +659,30 @@ FText UDNIBuildSubsystem::GetPickUpHint(const AActor* Actor, const APawn* Player
 {
 	TArray<FDNIStack> Stacks;
 	FText Why;
-	return FitsInventory(Actor, Player, true, Stacks, Why) ? LOCTEXT("PickUp", "Pick up") : Why;
+	if (!FitsInventory(Actor, Player, true, Stacks, Why))
+	{
+		return Why;
+	}
+	const ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor);
+	return Buildable && Buildable->GetPaid() > 0 ? FText::Format(LOCTEXT("PickUpPaid", "Pick up (+{0} coins)"), Buildable->GetPaid()) : LOCTEXT("PickUp", "Pick up");
 }
 
 bool UDNIBuildSubsystem::PickUp(AActor* Actor, APawn* Player)
 {
-	return TakeBack(Actor, Player, true);
+	if (!TakeBack(Actor, Player))
+	{
+		return false;
+	}
+	// Picked up by hand: it leaves the undo list, so Z never refunds it twice.
+	for (FStep& Step : History)
+	{
+		Step.Actors.RemoveAll([](const TWeakObjectPtr<AActor>& Entry) { return !Entry.IsValid() || Entry->IsActorBeingDestroyed(); });
+	}
+	History.RemoveAll([](const FStep& Step) { return Step.Actors.IsEmpty(); });
+	return true;
 }
 
-bool UDNIBuildSubsystem::TakeBack(AActor* Actor, APawn* Player, bool bWithItem)
+bool UDNIBuildSubsystem::TakeBack(AActor* Actor, APawn* Player)
 {
 	if (!IsValid(Actor) || Actor->IsActorBeingDestroyed())
 	{
@@ -645,9 +691,13 @@ bool UDNIBuildSubsystem::TakeBack(AActor* Actor, APawn* Player, bool bWithItem)
 	TArray<FDNIStack> Stacks;
 	FText Why;
 	const FName Item = ItemFor(Actor);
-	if (!FitsInventory(Actor, Player, bWithItem, Stacks, Why))
+	if (!FitsInventory(Actor, Player, true, Stacks, Why))
 	{
-		DNIFactoryArt::Play(this, TEXT("S_Fac_No"), Actor->GetActorLocation(), 0.5f);
+		DNIFactoryArt::Play(this, TEXT("Build.Deny"), Actor->GetActorLocation());
+		if (ADNIHUD* HUD = ADNIHUD::Get(this))
+		{
+			HUD->Notify(Why);
+		}
 		return false;
 	}
 	UDNIInventoryComponent* Bag = BagOf(Player);
@@ -658,9 +708,16 @@ bool UDNIBuildSubsystem::TakeBack(AActor* Actor, APawn* Player, bool bWithItem)
 	}
 	if (ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor))
 	{
+		if (Buildable->GetPaid() > 0)
+		{
+			if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+			{
+				Farm->AddMoney(Buildable->GetPaid());
+			}
+		}
 		Buildable->ClearContents();
 	}
-	DNIFactoryArt::Play(this, TEXT("S_Fac_PickUp"), Actor->GetActorLocation(), 0.8f, FMath::FRandRange(0.95f, 1.05f));
+	DNIFactoryArt::Play(this, SoundFor(Item, TEXT("PickUp")), Actor->GetActorLocation());
 	OnPickedUp.Broadcast(Item, Actor);
 	Actor->Destroy();
 	if (UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>())
@@ -676,155 +733,44 @@ bool UDNIBuildSubsystem::TakeBack(AActor* Actor, APawn* Player, bool bWithItem)
 
 bool UDNIBuildSubsystem::CanUndo() const
 {
-	return History.ContainsByPredicate([](const FStep& Step) { return Step.Actor.IsValid(); });
+	return History.ContainsByPredicate([](const FStep& Step)
+	{
+		return Step.Actors.ContainsByPredicate([](const TWeakObjectPtr<AActor>& Entry) { return Entry.IsValid(); });
+	});
 }
 
 bool UDNIBuildSubsystem::UndoLast(APawn* Player)
 {
 	while (!History.IsEmpty())
 	{
-		const FStep Step = History.Last();
-		AActor* Last = Step.Actor.Get();
-		if (!Last)
+		FStep& Step = History.Last();
+		Step.Actors.RemoveAll([](const TWeakObjectPtr<AActor>& Entry) { return !Entry.IsValid() || Entry->IsActorBeingDestroyed(); });
+		if (Step.Actors.IsEmpty())
 		{
-			History.Pop();      // picked up by hand since: the item went to the bag and the coins stay spent
+			History.Pop();
 			continue;
 		}
-		if (!TakeBack(Last, Player, Step.Paid == 0))
+		// Newest first, so a deck comes back after what stands on it.
+		bool bAny = false;
+		for (int32 i = Step.Actors.Num() - 1; i >= 0; --i)
 		{
-			// Nothing need be in view here, so the reason has to be said.
-			TArray<FDNIStack> Stacks;
-			FText Why;
-			FitsInventory(Last, Player, Step.Paid == 0, Stacks, Why);
-			if (ADNIHUD* HUD = ADNIHUD::Get(this))
+			if (TakeBack(Step.Actors[i].Get(), Player))
 			{
-				HUD->Notify(Why);
+				bAny = true;
+				Step.Actors.RemoveAt(i);
 			}
-			return false;
 		}
-		History.Pop();
-		if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>(); Farm && Step.Paid > 0)
+		if (Step.Actors.IsEmpty())
 		{
-			Farm->AddMoney(Step.Paid);
+			History.Pop();
 		}
-		return true;
+		if (bAny)
+		{
+			DNIFactoryArt::Play(this, TEXT("Build.Undo"), Player ? Player->GetActorLocation() : FVector::ZeroVector);
+		}
+		return bAny;
 	}
 	return false;
-}
-
-// ---------------------------------------------------------------- an old farm in a new cave
-
-bool UDNIBuildSubsystem::StillStands(AActor* Actor) const
-{
-	const FDNIBuildSpec& Spec = *FindSpec(ItemFor(Actor));
-	const bool bDeck = Spec.Item == DNIItems::Foundation;
-	const FVector At = Actor->GetActorLocation();
-	double High = -UE_BIG_NUMBER;
-	double Low = UE_BIG_NUMBER;
-	const auto Probe = [&](double Reach)
-	{
-		for (int32 X = -2; X <= 2; ++X)
-		{
-			for (int32 Y = -2; Y <= 2; ++Y)
-			{
-				double Z;
-				FVector Normal;
-				if (!FindGround(At + FVector(X * Reach, Y * Reach, 0.0), Z, Normal))
-				{
-					return false;
-				}
-				High = FMath::Max(High, Z);
-				Low = FMath::Min(Low, Z);
-			}
-		}
-		return true;
-	};
-	double Lift = 5.0;
-	if (bDeck)
-	{
-		Lift = 4.0;
-		if (!Probe(48.0) || High > At.Z - 1.0 || At.Z - Low > MaxLeg)
-		{
-			return false;
-		}
-	}
-	else if (const ADNIFoundation* Deck = FindDeck(CellOf(At)); !Deck || FMath::Abs(Deck->GetDeckZ() - At.Z) > 3.0)
-	{
-		if (Spec.Stand == EDNIStand::Deck || !Probe(17.0) || High - Low > 16.0 || FMath::Abs(High - 1.0 - At.Z) > 60.0)
-		{
-			return false;
-		}
-		// The floor is a little higher or lower than it was: stand on it, aim unchanged.
-		Actor->SetActorLocation(FVector(At.X, At.Y, High - 1.0), false, nullptr, ETeleportType::TeleportPhysics);
-		Lift = 16.0;
-	}
-	// A mirror was checked at its own angle when it was placed, so only the middle of its foot counts here.
-	const double Slack = Spec.Size.X >= 45.0 ? 4.0 : 12.0;
-	const FVector Half(Spec.Size.X - Slack, Spec.Size.Y - Slack, (Spec.Size.Z - Lift) * 0.5);
-	return !GetWorld()->OverlapAnyTestByObjectType(Actor->GetActorLocation() + FVector(0.0, 0.0, Lift + Half.Z), FQuat::Identity,
-		FCollisionObjectQueryParams(ECC_WorldStatic), FCollisionShape::MakeBox(Half), FCollisionQueryParams(SCENE_QUERY_STAT(DNISettle), false, Actor));
-}
-
-void UDNIBuildSubsystem::SettleAfterLoad(APawn* Player)
-{
-	int32 Moved = 0;
-	// Floors first, so that whatever stood on a lost one is found without its floor in the second round.
-	for (const bool bDecks : { true, false })
-	{
-		TArray<AActor*> Lost;
-		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
-		{
-			if (!It->HasAnyFlags(RF_Transient) && FindSpec(ItemFor(*It)) && It->IsA<ADNIFoundation>() == bDecks && !StillStands(*It))
-			{
-				Lost.Add(*It);
-			}
-		}
-		for (AActor* Actor : Lost)
-		{
-			TArray<FDNIStack> Stacks;
-			FDNIStack& Self = Stacks.AddDefaulted_GetRef();
-			Self.Item = ItemFor(Actor);
-			Self.Count = 1;
-			ADNIBuildable* Buildable = Cast<ADNIBuildable>(Actor);
-			if (Buildable)
-			{
-				Buildable->GetContents(Stacks);
-			}
-			UDNIInventoryComponent* Bag = BagOf(Player);
-			ADNIProduceLift* Lift = ADNIProduceLift::Get(this);
-			if (!Bag && !Lift)
-			{
-				UE_LOG(LogDNI, Error, TEXT("Build: %s does not fit any more, but there is nowhere to put it; left standing"), *Actor->GetName());
-				continue;
-			}
-			for (const FDNIStack& Stack : Stacks)
-			{
-				const int32 Left = Stack.Count - (Bag ? Bag->Add(Stack.Item, Stack.Count) : 0);
-				if (Left > 0 && Lift)
-				{
-					Lift->Deliver(Stack.Item, Left);
-				}
-				else if (Left > 0)
-				{
-					UE_LOG(LogDNI, Error, TEXT("Build: no room for %d %s"), Left, *Stack.Item.ToString());
-				}
-			}
-			if (Buildable)
-			{
-				Buildable->ClearContents();
-			}
-			Actor->Destroy();
-			++Moved;
-		}
-	}
-	if (Moved > 0)
-	{
-		UE_LOG(LogDNI, Display, TEXT("Build: %d things no longer fit the cave and were handed back"), Moved);
-		if (ADNIHUD* HUD = ADNIHUD::Get(this))
-		{
-			HUD->Notify(FText::Format(LOCTEXT("Settled", "The cave has changed. {0} {0}|plural(one=thing,other=things) went back to your bag or the lift"), Moved));
-		}
-	}
 }
 
 #undef LOCTEXT_NAMESPACE

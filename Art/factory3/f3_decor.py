@@ -1,6 +1,17 @@
 """Decor. Cheap and cozy. All 1 x 1 unless noted, origin bottom centre, facing +X."""
 from f3lib import *
 
+_pb0, _wb0, _J = pb, wb, np.random.default_rng(11)
+
+
+def _jit(R, mag=.9):
+    """A few tenths of a degree of hand-made wobble about each box's own centre."""
+    j = rot(_J.normal(0, mag), _J.normal(0, mag), _J.normal(0, mag)); return j if R is None else R @ j
+
+
+def pb(m, c, s, col, R=None, taper=1.): _pb0(m, c, s, col, _jit(R), taper)
+def wb(m, c, s, R=None, taper=1.): _wb0(m, c, s, _jit(R, 1.2), taper)
+
 
 @part("SM_Decor_Lantern", "decor", .5, note="Standing lantern on a post, 1x1, 98 tall. Glow bulb is SM_Decor_Lantern_Glow (M_Fac_Lamp State 0.5 = warm amber). Warm light socket (0,0,76). Decor light does not grow plants.",
       sockets={"light": [0, 0, 76]}, footprint="1x1x1")
@@ -57,6 +68,7 @@ def f(m):
         pb(m, (0, 42 * s, 22), (38, 6, 44), TEAL, taper=.96); pb(m, (-17, 42 * s, 64), (6, 6, 40), TEAL, rot(0, 8)); pb(m, (0, 42 * s, 2), (40, 9, 4), CHAR)
         pb(m, (1, 42 * s, 55), (38, 7, 3), YELLOW); bolt(m, (0, 45.6 * s, 36), (0, s, 0), 1.7, 1.1)
     pb(m, (-6, 0, 30), (4, 80, 4), CHAR)
+    pb(m, (-2, 18, 49), (26, 30, 7), RED, rot(4)); pb(m, (-2, 18, 52.6), (22, 26, 1.4), PINK, rot(4))                  # a squashy cushion
 
 
 def fence_rails(m, dirs):
@@ -92,4 +104,20 @@ def f(m):
             x0 = [-50, -18, 20][i] + (3 if j == 1 else 0); x1 = [-22, 16, 50][i] + (3 if j == 1 else 0) if False else [-22, 16, 50][i]
             y0, y1 = [-50, -20, 17][j], [-23, 14, 50][j]
             col = (CARD, GREY, CREAM, CARD, CREAM, GREY, CREAM, CARD, GREY)[3 * i + j]
-            pb(m, ((x0 + x1) / 2, (y0 + y1) / 2, 2.4), (x1 - x0 - 3, y1 - y0 - 3, 4), col)
+            pb(m, ((x0 + x1) / 2, (y0 + y1) / 2, 2.4), (x1 - x0 - 3, y1 - y0 - 3, 4), col, rot(_J.normal(0, 2.5)))
+    for k in range(5): lathe(m, [(.02, 3.8), (3.2, 4.1), (2.4, 5.4), (.02, 5.9)], P, 6, (-44 + 22 * k + _J.normal(0, 3), -20 + 20 * (k % 3) + _J.normal(0, 4), 0), uv=("cell", LIME if k % 2 else GREEN))
+
+
+@part("SM_Decor_Rug", "decor", .5, note="Woven rug, 92 x 92 x 1.6 (fits one cell, walkable), border stripes and a diamond, fringe on two sides. Rotate in 90 degree steps.", footprint="1x1x0")
+def f(m):
+    _pb0(m, (0, 0, .8), (92, 92, 1.6), CREAM)
+    _pb0(m, (0, 0, 1.5), (82, 82, 1.2), RED); _pb0(m, (0, 0, 1.9), (74, 74, 1.2), CREAM); _pb0(m, (0, 0, 2.3), (68, 68, 1.2), NAVY)
+    _pb0(m, (0, 0, 2.7), (62, 62, 1.2), TEAL); _pb0(m, (0, 0, 3.1), (36, 36, 1.2), YELLOW, rot(45)); _pb0(m, (0, 0, 3.5), (22, 22, 1.2), ORANGE, rot(45)); _pb0(m, (0, 0, 3.9), (9, 9, 1.2), CREAM, rot(45))
+    for s in (-1, 1):
+        for k in range(15): pt(m, [(-42 + 6 * k, 46 * s, 1), (-42 + 6 * k + _J.normal(0, 1), 50 * s, .8)], .7, CREAM, 5)
+
+
+@part("SM_Decor_Moss", "decor", .3, coll="none", note="ACTOR FRAME tuft of moss for path tiles and fence feet (optional).", footprint="part")
+def f(m):
+    for k in range(7):
+        a = _J.random() * 6.28; r = 3 + 7 * _J.random(); lathe(m, [(.02, 0), (2.6, .6), (2.2, 2.4), (.02, 3.2)], P, 6, (r * math.cos(a), r * math.sin(a), 0), uv=("cell", LIME if k % 2 else GREEN))

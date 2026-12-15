@@ -1,0 +1,5 @@
+wait 3
+exec dni.Factory.SelfTest
+wait 25
+exec dni.Factory.Bench 1200
+wait 20

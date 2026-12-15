@@ -416,10 +416,10 @@ def f(m):
 
 
 # ================================================================ THE PERFECT MIRROR
-MR_W, MR_H = 600, 420
+MR_W, MR_H = 800, 560
 
 
-@asset("SM_Home_PerfectMirror_Panel", "pivot at the glass centre; glass normal is +X (rotate with the sun and tunnel directions). 600 wide (Y) x 420 tall", "simple", .8, 2,
+@asset("SM_Home_PerfectMirror_Panel", "pivot at the glass centre; glass normal is +X (rotate with the sun and tunnel directions). 800 wide (Y) x 560 tall", "simple", .8, 2,
        note="Brass frame with a sunburst crown; glass is a separate slot (M_Glass_Mirror, which the level build swaps for M_DNI_Mirror)")
 def f(m):
     hw, hh = MR_W / 2, MR_H / 2
@@ -595,10 +595,10 @@ def moss(m, seed, n, size):
     r = rnd(seed)
     for i in range(n):
         a = r.uniform(0, 2 * math.pi); d = r.uniform(0, size); c = np.array([math.cos(a) * d, math.sin(a) * d, 0])
-        blob(m, c + [0, 0, 1.2], (r.uniform(10, 24) * size / 50, r.uniform(10, 24) * size / 50, r.uniform(2.5, 6)), MOSS, None, 8, 4)
+        blob(m, c + [0, 0, .6], (r.uniform(12, 28) * size / 50, r.uniform(12, 28) * size / 50, r.uniform(1.4, 3.0)), MOSS, None, 10, 4)
     for i in range(n // 2):
         a = r.uniform(0, 2 * math.pi); d = r.uniform(0, size * .8); c = np.array([math.cos(a) * d, math.sin(a) * d, 4])
-        for b in range(3): dd = rot(r.uniform(0, 360))[:, 0]; beam(m, c, c + dd * 2 + [0, 0, r.uniform(5, 9)], 1.3, .8, "M_Leaf")
+        for b in range(3): dd = rot(r.uniform(0, 360))[:, 0]; beam(m, c, c + dd * 2 + [0, 0, r.uniform(3, 5)], 1.1, .7, "M_Leaf")
 
 
 @asset("SM_Home_Moss_A", "wall contact centre; +Z is away from the wall; 90 across, 6 deep", "none", .1, 1)
@@ -632,7 +632,7 @@ def glowcaps(m, seed, n, size):
     r = rnd(seed)
     for i in range(n):
         a = r.uniform(0, 2 * math.pi); d = r.uniform(0, size) * (1 if i else 0); x, y = math.cos(a) * d, math.sin(a) * d
-        h = r.uniform(6, 18) * (1.4 if i == 0 else 1); cr = r.uniform(4.5, 9) * (1.3 if i == 0 else 1); lean = r.uniform(-4, 4, 2)
+        h = r.uniform(10, 28) * (1.4 if i == 0 else 1); cr = r.uniform(7, 14) * (1.3 if i == 0 else 1); lean = r.uniform(-4, 4, 2)
         tube(m, [(x, y, 0), (x + lean[0] * .4, y + lean[1] * .4, h / 2), (x + lean[0], y + lean[1], h)], [1.9, 1.4, 1.2], P, 7, ("cell", CREAM))
         blob(m, (x + lean[0], y + lean[1], h + cr * .2), (cr, cr, cr * .62), GLOW, None, 12, 6)
         blob(m, (x + lean[0], y + lean[1], h - cr * .08), (cr * .9, cr * .9, cr * .12), P, YELLOW, 10, 3) if False else None
@@ -640,11 +640,11 @@ def glowcaps(m, seed, n, size):
 
 
 @asset("SM_Home_Glowcap_A", "wall contact; cluster of five, 40 across, up to 28 tall (+Z out of the wall)", "none", .1, 1)
-def f(m): glowcaps(m, 1, 5, 16)
+def f(m): glowcaps(m, 1, 7, 26)
 @asset("SM_Home_Glowcap_B", "wall contact; cluster of eight, 70 across", "none", .1, 1)
-def f(m): glowcaps(m, 2, 8, 28)
+def f(m): glowcaps(m, 2, 12, 42)
 @asset("SM_Home_Glowcap_C", "wall contact; a pair", "none", .1, 1)
-def f(m): glowcaps(m, 3, 2, 7)
+def f(m): glowcaps(m, 3, 5, 20)
 
 
 def crystals(m, seed, n, size):
@@ -662,11 +662,11 @@ def crystals(m, seed, n, size):
 
 
 @asset("SM_Home_Crystal_A", "wall contact; cluster of five crystals, 60 tall (+Z out of the wall)", "none", .1, 1)
-def f(m): crystals(m, 1, 5, 30)
+def f(m): crystals(m, 1, 6, 44)
 @asset("SM_Home_Crystal_B", "wall contact; cluster of three, 36 tall", "none", .1, 1)
-def f(m): crystals(m, 2, 3, 20)
+def f(m): crystals(m, 2, 4, 30)
 @asset("SM_Home_Crystal_C", "wall contact; one vein of seven, 90 tall", "none", .1, 1)
-def f(m): crystals(m, 3, 7, 44)
+def f(m): crystals(m, 3, 8, 64)
 
 
 # ================================================================ TUNNEL, RAMP, COZY TOUCHES
@@ -739,6 +739,31 @@ def f(m):
         p = [np.array([0, 0, 32]) + d * 2, np.array([0, 0, 32]) + d * (L * .45) + [0, 0, L * .45], np.array([0, 0, 32]) + d * (L * .85) + [0, 0, L * .5 - 6]]
         tube(m, p, [1.3, .9, .35], "M_Leaf", 5, caps=False)
         for q in range(5): blob(m, p[1] + (p[2] - p[1]) * q / 4.5 + [0, 0, 0], (3.4, 1.2, .35), "M_Leaf", None, 6, 3, rot(a))
+
+
+@asset("SM_Home_Deck", "floor centre; 770 (X) x 780 (Y), top at z=6. A warm plank deck under the hut and its yard", "simple", .4, 1)
+def f(m):
+    for i in range(39): wb(m, (0, -390 + 10 + 20 * i, 3 - .2 * (i % 3)), (770, 19.2, 6))
+    for s_ in (-1, 1): wb(m, (s_ * 380, 0, 5), (12, 780, 8)); wb(m, (0, s_ * 385, 5), (770, 12, 8))
+    for x in (-260, 0, 260): wb(m, (x, 0, -1), (14, 780, 4))
+
+
+@asset("SM_Home_Crate", "floor centre; 60 cube slatted crate with a rope handle", "simple", .4, 1)
+def f(m):
+    for sx in (-1, 1):
+        for sy in (-1, 1): wb(m, (sx * 27, sy * 27, 30), (6, 6, 60))
+    for z in (10, 30, 50):
+        for s_ in (-1, 1): wb(m, (0, s_ * 29, z), (54, 3, 16)); wb(m, (s_ * 29, 0, z), (3, 54, 16))
+    wb(m, (0, 0, 2), (54, 54, 4)); pt(m, [(30, -10, 38), (36, 0, 40), (30, 10, 38)], 1.2, CARD, 5)
+    pb(m, (30.2, 0, 22), (.8, 16, 12), CREAM)
+
+
+@asset("SM_Home_Barrel", "floor centre; barrel 82 tall, 56 across", "simple", .4, 1)
+def f(m):
+    lathe(m, [(.1, 0), (22, 0), (27, 16), (28, 41), (27, 66), (22, 82), (.1, 82)], W, 18)
+    for z in (10, 30, 52, 72):
+        r_ = 22.5 + 5.2 * math.sin(math.pi * z / 82); pt(m, arc((0, 0, z), (1, 0, 0), (0, 1, 0), r_ + .6, 0, 360, 25), 1.3, CHAR, 6, caps=False)
+    lathe(m, [(.1, 82), (21, 82), (21, 83.4), (.1, 83.4)], W, 18)
 
 
 # ================================================================ FENCE

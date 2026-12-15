@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Core/DNILayout3.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Player/DNIArt.h"
@@ -14,7 +15,10 @@ namespace
 	{
 		UStaticMeshComponent* C = Owner->CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		C->SetupAttachment(Parent);
+		if (!Owner->HasAnyFlags(RF_ClassDefaultObject))
+	{
 		C->SetStaticMesh(DNIArt::Mesh(Mesh));
+	}
 		C->SetMobility(EComponentMobility::Movable);
 		if (!bCollide)
 		{
@@ -27,6 +31,9 @@ namespace
 ADNIPerfectMirror::ADNIPerfectMirror()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// Everything follows WORLD's header, never a hard-coded copy.
+	OutDirection = DNIHollow::SunDirection;
+	GroundZ = DNIHollow::SurfaceZ;
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent = Root;
 	Stand = Make(this, Root, TEXT("Stand"), TEXT("SM_Home_PerfectMirror_Stand"), true);
@@ -65,15 +72,18 @@ void ADNIPerfectMirror::Layout()
 	Panel->SetRelativeRotation(Normal.Rotation());
 	Glint->SetRelativeLocation(Normal * 40.f);
 	const float Plateau = GroundZ - GetActorLocation().Z;             // negative: below the glass
-	Ground->SetVisibility(bPortal);
+	Ground->SetVisibility(false); // WORLD builds the plaza at SurfaceZ
 	Mound->SetVisibility(bPortal);
 	Town->SetVisibility(bPortal);
 	Sky->SetVisibility(bPortal);
 	// The plateau reaches back (-X) from the tunnel mouth; the stand sits on it. A grassy rise behind carries the village roofs into view.
-	Ground->SetRelativeLocation(FVector(-950.f, 0.f, Plateau));
-	Mound->SetRelativeLocation(FVector(-2400.f, 0.f, Plateau + 900.f));
+	// The plateau's +X edge stops 70 cm short of the tunnel mouth so the mouth stays open.
+	const float GroundX = DNIHollow::TunnelMouthX - 70.f - 1300.f - GetActorLocation().X;
+	const float BackX = -5200.f - 1100.f - GetActorLocation().X; // beyond the end of the plaza
+	Ground->SetRelativeLocation(FVector(GroundX, 0.f, Plateau));
+	Mound->SetRelativeLocation(FVector(BackX, 0.f, Plateau + 900.f));
 	Mound->SetRelativeScale3D(FVector(0.8f, 0.8f, 12.f));
-	Town->SetRelativeLocation(FVector(-2400.f, 0.f, Plateau + 900.f));
+	Town->SetRelativeLocation(FVector(BackX, 0.f, Plateau + 900.f));
 	Sky->SetRelativeLocation(FVector(0.f, 0.f, Plateau - 300.f));
 }
 
@@ -109,11 +119,11 @@ void ADNIPerfectMirror::Tick(float Dt)
 	const float Along = FVector::DotProduct(Dir, OutDirection.GetSafeNormal());
 	const float Blaze = FMath::Pow(FMath::Clamp(Along, 0.f, 1.f), 6.f);
 	Glint->SetWorldRotation(FRotationMatrix::MakeFromX(Dir).Rotator());
-	const float Size = FMath::Clamp(Dist * 0.06f, 80.f, 1200.f) * (0.35f + 0.65f * Blaze) / 1200.f;
+	const float Size = FMath::Clamp(Dist * 0.14f, 120.f, 2600.f) * (0.35f + 0.65f * Blaze) / 1200.f;
 	Glint->SetWorldScale3D(FVector(1.f, Size, Size));
 	if (GlintMat)
 	{
-		GlintMat->SetScalarParameterValue(TEXT("Strength"), 8.f * Blaze);
+		GlintMat->SetScalarParameterValue(TEXT("Strength"), 24.f * Blaze);
 	}
 	Glint->SetVisibility(Blaze > 0.02f);
 }

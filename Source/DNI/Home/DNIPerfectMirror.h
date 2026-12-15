@@ -22,7 +22,7 @@ public:
 	/** Direction the sunlight travels before the mirror (unit). Any plausible sun: the panel tilts to send it down OutDirection. */
 	UPROPERTY(EditAnywhere, Category = "DNI") FVector SunTravel = FVector(-0.30f, 0.15f, -0.94f);
 	/** Direction the reflected beam travels (unit): down the tunnel. */
-	UPROPERTY(EditAnywhere, Category = "DNI") FVector OutDirection = FVector(0.8660254f, 0.f, -0.5f);
+	UPROPERTY(EditAnywhere, Category = "DNI") FVector OutDirection = FVector(0.8660254f, 0.f, -0.5f);   // set from DNIHollow::SunDirection in the constructor
 	/** World Z of the plateau the stand stands on. The stand is stretched to reach the glass. */
 	UPROPERTY(EditAnywhere, Category = "DNI") float GroundZ = 6400.f;
 	UPROPERTY(EditAnywhere, Category = "DNI") bool bPortal = true;

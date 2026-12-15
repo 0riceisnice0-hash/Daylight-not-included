@@ -9,7 +9,7 @@ def opt(k, d): return type(d)(A[A.index(k) + 1]) if k in A else d
 def ue(c): return Vector((c[0] / 100, -c[1] / 100, c[2] / 100))
 up = lambda p: (-math.cos(math.radians(p)), 0, math.sin(math.radians(p)))
 VIEWS = {"start": ((1700, 1950, 165), (1700 - 5000, 1950, 165 + 5000 * math.tan(math.radians(22))), 80), "home": ((2850, 1000, 165), (-3500, -500, 120), 90), "slope": ((1300, 2000, 165), tuple(MIRROR), 70),
-         "over": ((-6000, -3100, 2600), (1200, 1200, 200), 95), "tunnel": ((-5200, 2150, zf(-5200) + 200), tuple(MIRROR), 70), "farm": ((1000, 1500, 165), (-6500, -2500, 300), 100)}
+         "over": ((3000, -3300, 450), (-4500, 900, 500), 100), "tunnel": ((-5200, 2150, zf(-5200) + 200), tuple(MIRROR), 70), "farm": ((1000, 1500, 165), (-6500, -2500, 300), 100), "cheek": ((-2500, 300, 165), (-2500, 1700, 700), 90), "wide": ((2800, -3000, 165), (-4000, 800, 500), 100)}
 
 
 def rockmat(name, base):
@@ -35,7 +35,7 @@ def main():
         for a, v in k.items(): setattr(l, a, v)
         o = bpy.data.objects.new("l", l); o.location = ue(loc); sc.collection.objects.link(o); return o
     s = lamp(MIRROR, 900000, (1, .82, .55), .3, "SPOT", spot_size=2 * math.atan(70 / 13700), spot_blend=.1); s.rotation_euler = (ue(SUNSPOT) - ue(MIRROR)).to_track_quat("-Z", "Y").to_euler()
-    for c, e, col in (((2900, 1700, 250), 2500, (1, .65, .35)), ((1500, 0, 1800), 9000, (.9, .85, .8)), ((-2000, -1000, 2200), 9000, (.7, .8, 1)), ((-5500, -500, 1800), 5000, (.6, .7, 1)), ((-2500, 2150, 2800), 800, (1, .9, .7))): lamp(c, e, col, 4)
+    for c, e, col in (((2900, 1700, 250), 2500, (1, .65, .35)), ((1500, -500, 650), 9000, (.9, .85, .8)), ((-1500, -1000, 650), 9000, (.8, .85, 1)), ((-4500, -500, 650), 7000, (.6, .75, 1)), ((-1500, 1000, 700), 5000, (1, .9, .7)), ((2200, -2000, 600), 5000, (1, .85, .6))): lamp(c, e, col, 4)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam; cam.data.clip_start = .05; cam.data.clip_end = 3000
     for n in [a for a in A if a in VIEWS] or list(VIEWS):
         e, t, f = VIEWS[n]; cam.location = ue(e); cam.rotation_euler = (ue(t) - ue(e)).to_track_quat("-Z", "Y").to_euler(); cam.data.angle = math.radians(f); sc.render.filepath = os.path.join(OUT, "blender_" + n + ".png"); bpy.ops.render.render(write_still=True); print("RENDER", n, flush=True)

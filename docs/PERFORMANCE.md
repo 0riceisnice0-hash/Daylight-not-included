@@ -104,3 +104,10 @@ Check the packaged game after `bSkipEditorContent`: the beam uses `/Engine/Basic
 First-run hitches: PSO precaching is on by default in 5.9 and holds back objects until their pipelines are ready, so keep it
 on. Precaching cannot foresee every pipeline. If a first run on a cleared driver cache still hitches, record a bundled
 pipeline cache. Do not switch that on in advance: it needs recorded files to be of use.
+
+## Save round trip on the stress farm (SAVEPERF, 15 Dec 2026, editor game off-screen, Development)
+`sh tools/saveperf_roundtrip.sh` (`dni.Save.Stress 1`, `dni.Save.RoundTrip`): 1420 built things (1050 belts with 2100 items, 300 beds, 40 harvesters, 8 mirrors, 8 beam splitters, 7 diffusers, 7 prisms) + 6 named, 286,545 bytes.
+- Write 17.6 ms. **Read 4847 ms** (destroys and respawns 1420 actors, then loads state). Result: **PASS, 0 differences**, 0 built things off a quarter turn.
+- Hot spot to look at: the 4.8 s load is spawn cost of 1420 actors (component creation, BeginPlay registration); a real farm load will hide it behind the loading screen, but BUILDER should check BeginPlay/grid registration per actor.
+- Not saved (by design or for the owner to confirm): DNICropPlant x301 (bed saves its plants), SunSource, LightingRig, DripPool, NoticeBoard, Farmer.
+- Not measured yet: frame rate on the stress farm, PSO cache, cold/warm start.

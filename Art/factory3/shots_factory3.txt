@@ -1,0 +1,14 @@
+# FACTORYART in-engine pictures on the Hollow trial map. Spawns come from MACHINES' and OPTICS' console commands.
+exec dni.Machines.Demo -32 -10 fake
+exec dni.Optics.Spawn Mirror -22 -8 0 0
+exec dni.Optics.Spawn Splitter -22 -6 0 0
+exec dni.Optics.Spawn Prism -22 -4 0 0
+exec dni.Optics.Spawn Diffuser -22 -2 0 0
+exec dni.Optics.Spawn Lens -22 0 0 0
+wait 4
+view f01_machines_overview -1800 -250 520  -2900 -1100 40
+view f02_harvester_close   -2150 -1500 170  -2550 -1550 60
+view f03_generator_close   -2600 -250 190   -3150 -950 40
+view f04_belt_beds         -2000 -1100 200  -2450 -1350 30
+view f05_optics_row        -1700 -1000 260  -2150 -400 60
+view f06_optics_side       -2100 -1250 150  -2150 -300 70

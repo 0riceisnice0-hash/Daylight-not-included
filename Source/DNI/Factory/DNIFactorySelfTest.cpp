@@ -1,23 +1,22 @@
-// Console command dni.Factory.SelfTest: builds a real line on the terrace through the same functions the player uses, runs it
-// fast-forward, and checks that no tomato is ever lost, duplicated or pushed into another. Puts everything back afterwards.
-// Result goes to the log ("FactorySelfTest: ...") and to Saved/factory_selftest.txt.
+// Console command dni.Factory.SelfTest: builds real lines on the farm floor through the same functions the player's ghost uses, runs them
+// fast-forward, and checks the grid, prices, refunds, ramps, supports, mergers, splitters, crates, the chute, saving and undo.
+// Puts everything back afterwards. Result to the log ("FactorySelfTest: ...") and to Saved/factory_selftest.txt.
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
 
 #include "Core/DNIGame.h"
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
-#include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIBuildSubsystem.h"
 #include "Factory/DNIConveyor.h"
 #include "Factory/DNICrate.h"
 #include "Factory/DNIFactorySubsystem.h"
-#include "Factory/DNIFoundation.h"
-#include "Factory/DNIHopper.h"
-#include "Factory/DNIProduceLift.h"
-#include "Factory/DNISolarPanel.h"
+#include "Factory/DNIGrid.h"
+#include "Factory/DNISellChute.h"
+#include "Factory/DNIStructures.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/FileHelper.h"
@@ -28,92 +27,6 @@
 
 namespace
 {
-	struct FRun
-	{
-		UWorld* World;
-		APawn* Player;
-		UDNIInventoryComponent* Bag;
-		UDNIBuildSubsystem* Build;
-		UDNIFactorySubsystem* Factory;
-		UDNIFarmState* Farm;
-		TArray<FString> Lines;
-		TArray<TWeakObjectPtr<AActor>> Made;
-		int32 Failed = 0;
-
-		void Check(bool bOk, const FString& What)
-		{
-			Failed += !bOk;
-			Lines.Add(FString(bOk ? TEXT("ok    ") : TEXT("FAIL  ")) + What);
-		}
-
-		FDNIPlacement Try(FName Item, double X, double Y, double Z, float Yaw = 0.f) const
-		{
-			FHitResult Aim;
-			Aim.bBlockingHit = true;
-			Aim.ImpactPoint = FVector(X, Y, Z);
-			return Build->Evaluate(Item, Aim, Yaw, Player);
-		}
-
-		AActor* Put(FName Item, double X, double Y, double Z, float Yaw = 0.f)
-		{
-			const FDNIPlacement Where = Try(Item, X, Y, Z, Yaw);
-			AActor* Actor = Build->Place(Where, Player);
-			Check(Actor != nullptr, FString::Printf(TEXT("place %s at %.0f %.0f %s"), *Item.ToString(), X, Y, *Where.Note.ToString()));
-			if (Actor)
-			{
-				Made.Add(Actor);
-			}
-			return Actor;
-		}
-
-		int32 Tomatoes() const
-		{
-			int32 Total = Bag->CountOf(DNIItems::Tomato);
-			for (const TWeakObjectPtr<AActor>& Entry : Made)
-			{
-				TArray<FDNIStack> Inside;
-				if (const ADNIBuildable* Thing = Cast<ADNIBuildable>(Entry.Get()))
-				{
-					Thing->GetContents(Inside);
-				}
-				for (const FDNIStack& Stack : Inside)
-				{
-					Total += Stack.Item == DNIItems::Tomato ? Stack.Count : 0;
-				}
-			}
-			return Total;
-		}
-
-		/** Runs the line; returns false the moment the count or the spacing is wrong. */
-		bool Run(float Seconds, ADNISolarPanel* Panel, float Light, int32 Expect)
-		{
-			bool bGood = true;
-			FDNIReceivedLight Shine;
-			Shine.Power = FLinearColor(Light, Light, Light);
-			for (float Time = 0.f; Time < Seconds; Time += 1.f / 30.f)
-			{
-				if (Panel)
-				{
-					Panel->ReceiveLight(Shine);
-					Panel->Tick(1.f / 30.f);
-				}
-				Factory->Step(1.f / 30.f);
-				bGood &= Tomatoes() == Expect;
-				for (const TWeakObjectPtr<AActor>& Entry : Made)
-				{
-					if (const ADNIConveyor* Belt = Cast<ADNIConveyor>(Entry.Get()))
-					{
-						for (int32 i = 1; i < Belt->Items.Num(); ++i)
-						{
-							bGood &= Belt->Items[i].Left - Belt->Items[i - 1].Left >= UDNIFactorySubsystem::Spacing - 0.1;
-						}
-					}
-				}
-			}
-			return bGood;
-		}
-	};
-
 	TArray<uint8> Write(TFunctionRef<void(FArchive&)> Save)
 	{
 		TArray<uint8> Bytes;
@@ -130,283 +43,285 @@ namespace
 		Load(Ar);
 	}
 
-	TArray<double> Places(const FRun& R)
+	struct FRun
 	{
-		TArray<double> All;
-		for (const TWeakObjectPtr<AActor>& Entry : R.Made)
+		UWorld* World = nullptr;
+		APawn* Player = nullptr;
+		UDNIInventoryComponent* Bag = nullptr;
+		UDNIBuildSubsystem* Build = nullptr;
+		UDNIFactorySubsystem* Factory = nullptr;
+		UDNIGridSubsystem* Grid = nullptr;
+		UDNIFarmState* Farm = nullptr;
+		TArray<FString> Lines;
+		TArray<TWeakObjectPtr<AActor>> Made;
+		int32 Failed = 0;
+		/** Test area: a quiet corner of the big farm floor, far from home and the start. */
+		FIntPoint Origin = FIntPoint(-55, -28);
+
+		void Check(bool bOk, const FString& What)
 		{
-			if (const ADNIConveyor* Belt = Cast<ADNIConveyor>(Entry.Get()))
+			Failed += !bOk;
+			Lines.Add(FString(bOk ? TEXT("ok    ") : TEXT("FAIL  ")) + What);
+		}
+
+		FIntVector At(int32 X, int32 Y, int32 Z = 0) const { return FIntVector(Origin.X + X, Origin.Y + Y, Z); }
+
+		TArray<AActor*> Keep(const TArray<AActor*>& Built)
+		{
+			for (AActor* Actor : Built)
 			{
-				for (const FDNIBeltItem& Item : Belt->Items)
+				Made.Add(Actor);
+			}
+			return Built;
+		}
+
+		TArray<AActor*> Belt(const FIntVector& From, const FIntPoint& To, int32 Level, int32 Axis = 0, int32 Rot = 0)
+		{
+			const FDNIBuildPlan Plan = Build->PlanBelt(From, To, Level, Axis, Rot, Player);
+			return Keep(Build->Build(Plan, Player));
+		}
+
+		AActor* Put(FName Item, const FIntVector& Cell, int32 Rot = 0)
+		{
+			FDNIBuildPlan Plan;
+			Plan.Pieces.Add(Build->Evaluate(Item, nullptr, Cell, Rot, Player));
+			Build->Price(Plan, Player);
+			const TArray<AActor*> Built = Keep(Build->Build(Plan, Player));
+			Check(Built.Num() == 1, FString::Printf(TEXT("place %s at %s %s"), *Item.ToString(), *Cell.ToString(), *Plan.Note.ToString()));
+			return Built.Num() == 1 ? Built[0] : nullptr;
+		}
+
+		void Steps(float Seconds)
+		{
+			for (float Time = 0.f; Time < Seconds; Time += 1.f / 30.f)
+			{
+				Factory->Step(1.f / 30.f);
+			}
+		}
+
+		int32 OnBelts() const { return Factory->NumItems(); }
+
+		bool SpacingOk() const
+		{
+			for (TActorIterator<ADNIBeltPiece> It(World); It; ++It)
+			{
+				for (int32 i = 1; i < It->Items.Num(); ++i)
 				{
-					All.Add(Belt->GetItemTransform(Item).GetLocation().X * 1000.0 + Item.Left);
+					if (It->Items[i].Left - It->Items[i - 1].Left < ADNIBeltPiece::Spacing - 0.1)
+					{
+						return false;
+					}
 				}
 			}
+			return true;
 		}
-		return All;
+	};
+
+	void TestGrid(FRun& R)
+	{
+		bool bRound = true;
+		for (const FIntVector Size : { FIntVector(1, 1, 1), FIntVector(2, 2, 1), FIntVector(2, 1, 2), FIntVector(1, 2, 1) })
+		{
+			FDNIFootprint Print;
+			Print.Size = Size;
+			for (int32 Rot = 0; Rot < 4; ++Rot)
+			{
+				const FIntVector Anchor(-7, 3, 2);
+				const FVector Origin = UDNIGridSubsystem::OriginFor(Print, Anchor, Rot);
+				const TArray<FIntVector> Cells = UDNIGridSubsystem::CellsOf(Print, Origin, Rot);
+				bRound &= Cells.Num() == Size.X * Size.Y * Size.Z && Cells[0] == Anchor;
+			}
+		}
+		R.Check(bRound, TEXT("footprints: anchor and cell count survive every quarter turn"));
+		const FIntPoint Home((DNIHollow::HomeZone.MinX + 150.f) / 100.f, (DNIHollow::HomeZone.MinY + 150.f) / 100.f);
+		R.Check(R.Grid->IsNoBuild(Home) && !R.Grid->IsBuildableGround(Home), TEXT("home zone is no-build"));
+		R.Check(R.Grid->IsBuildableGround(FIntPoint(R.Origin.X, R.Origin.Y)), TEXT("test area is buildable floor"));
+		R.Check(!R.Build->Evaluate(DNIItems::Conveyor, nullptr, FIntVector(Home.X, Home.Y, 0), 0, R.Player).bValid, TEXT("no belt in the home zone"));
+		R.Check(!R.Build->Evaluate(DNIItems::Conveyor, nullptr, FIntVector(-200, 0, 0), 0, R.Player).bValid, TEXT("no belt outside the farm floor"));
 	}
 
-	/** Coins, bag and undo: whatever the order, nothing is made and nothing is lost. */
 	void TestMoney(FRun& R)
 	{
-		const FName Mount = DNIItems::MirrorMount;
-		const int32 Price = DNIItems::Find(Mount)->Price;
-		R.Bag->Remove(Mount, R.Bag->CountOf(Mount));
-		R.Farm->Spend(R.Farm->GetMoney());
-		R.Farm->Reach(DNIMilestones::MountPlaced);
-		R.Farm->AddMoney(Price * 2 + 5);
-		const auto Is = [&R, Mount](int32 Money, int32 InBag) { return R.Farm->GetMoney() == Money && R.Bag->CountOf(Mount) == InBag; };
-		const auto Now = [&R, Mount]() { return FString::Printf(TEXT(" (%d coins, %d in the bag)"), R.Farm->GetMoney(), R.Bag->CountOf(Mount)); };
-
-		AActor* First = R.Put(Mount, 300.0, -300.0, 0.0);
-		R.Check(First && Is(Price + 5, 0), TEXT("placing without stock costs one price") + Now());
-		R.Put(Mount, 600.0, 100.0, 0.0);
-		R.Check(Is(5, 0), TEXT("and once more") + Now());
-		R.Check(!R.Build->Place(R.Try(Mount, 600.0, 350.0, 0.0), R.Player) && Is(5, 0), TEXT("too poor for a third, nothing taken") + Now());
-		R.Check(R.Build->UndoLast(R.Player) && Is(Price + 5, 0), TEXT("undo of a paid placement gives the coins, not the item") + Now());
-		R.Check(R.Build->PickUp(First, R.Player) && Is(Price + 5, 1), TEXT("F gives the item, not the coins") + Now());
+		const int32 Before = R.Farm->GetMoney();
+		const int32 Price = DNIItems::Find(DNIItems::Conveyor)->Price;
+		const int32 BagBelts = R.Bag->CountOf(DNIItems::Conveyor);
+		R.Bag->Remove(DNIItems::Conveyor, BagBelts);
+		const TArray<AActor*> Line = R.Belt(R.At(0, 0), FIntPoint(R.Origin.X + 4, R.Origin.Y), 0);
+		R.Check(Line.Num() == 5, FString::Printf(TEXT("drag of 5 belts builds 5 (%d)"), Line.Num()));
+		R.Check(R.Farm->GetMoney() == Before - 5 * Price, FString::Printf(TEXT("paid 5 x %d"), Price));
+		R.Check(R.Build->UndoLast(R.Player) && R.Farm->GetMoney() == Before, TEXT("Z takes the whole drag back with a full refund"));
+		const TArray<AActor*> Again = R.Belt(R.At(0, 0), FIntPoint(R.Origin.X + 2, R.Origin.Y), 0);
+		R.Check(Again.Num() == 3 && R.Build->PickUp(Again[1], R.Player) && R.Farm->GetMoney() == Before - 2 * Price, TEXT("F refunds one piece in full"));
 		R.Build->UndoLast(R.Player);
-		R.Check(Is(Price + 5, 1), TEXT("undo after F refunds nothing again") + Now());
-		R.Put(Mount, 300.0, -300.0, 0.0);
-		R.Check(Is(Price + 5, 0), TEXT("stock goes first, coins untouched") + Now());
-		R.Check(R.Build->UndoLast(R.Player) && Is(Price + 5, 1), TEXT("undo of that gives the item, not coins") + Now());
-
-		// The bag packed with tomatoes: an undo that would give the item has to wait, and may lose nothing.
-		AActor* Waiting = R.Put(Mount, 300.0, -300.0, 0.0);
-		int32 Filled = R.Bag->Add(DNIItems::Tomato, 100000);
-		R.Check(!R.Build->UndoLast(R.Player) && IsValid(Waiting) && Is(Price + 5, 0), TEXT("full bag: undo refused, the mirror stays") + Now());
-		R.Bag->Remove(DNIItems::Tomato, Filled);
-		R.Check(R.Build->UndoLast(R.Player) && Is(Price + 5, 1), TEXT("with room again the same undo works") + Now());
-
-		// Paid at one price, undone at another, bag full: coins need no room, and it is the old price that counts.
-		R.Bag->Remove(Mount, 1);
-		R.Put(Mount, 300.0, -300.0, 0.0);
-		R.Check(Is(5, 0), TEXT("paid again") + Now());
-		Filled = R.Bag->Add(DNIItems::Tomato, 100000);
-		FDNIItemDef* Def = const_cast<FDNIItemDef*>(DNIItems::Find(Mount));
-		Def->Price = Price * 3;
-		const bool bUndone = R.Build->UndoLast(R.Player);
-		Def->Price = Price;
-		R.Bag->Remove(DNIItems::Tomato, Filled);
-		R.Check(bUndone && Is(Price + 5, 0), TEXT("price tripled meanwhile: undo returns what was paid, even with a full bag") + Now());
+		R.Check(R.Farm->GetMoney() == Before, TEXT("undo after a pick-up refunds only what is left"));
+		R.Bag->Add(DNIItems::Conveyor, BagBelts);
 	}
 
-	/** A floor that no longer fits hands back everything on it. */
-	void TestSettle(FRun& R)
+	void TestPaths(FRun& R)
 	{
-		AActor* Good = R.Put(DNIItems::Foundation, 700.0, 500.0, 0.0);
-		AActor* Deck = R.Put(DNIItems::Foundation, 900.0, 500.0, 0.0);
-		ADNIConveyor* Belt = Deck ? Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, 850.0, 450.0, Deck->GetActorLocation().Z)) : nullptr;
-		if (!Good || !Belt)
+		FDNIBuildPlan L = R.Build->PlanBelt(R.At(0, 2), FIntPoint(R.Origin.X + 3, R.Origin.Y + 5), 0, 0, 0, R.Player);
+		R.Check(L.Pieces.Num() == 7 && L.Pieces[3].Rot == 1 && L.Pieces[0].Rot == 0, FString::Printf(TEXT("L path: 7 cells, turns at the corner (%d)"), L.Pieces.Num()));
+		FDNIBuildPlan Up = R.Build->PlanBelt(R.At(0, 2), FIntPoint(R.Origin.X + 5, R.Origin.Y + 2), 1, 0, 0, R.Player);
+		R.Check(Up.Pieces.Num() == 5 && Up.Pieces[0].Class == ADNIBeltRamp::StaticClass() && Up.Pieces.Last().Anchor.Z == 1,
+			TEXT("climbing path: ramp first (2 cells), then belts one level up"));
+		FDNIBuildPlan Short = R.Build->PlanBelt(R.At(0, 2), FIntPoint(R.Origin.X, R.Origin.Y + 2), 1, 0, 0, R.Player);
+		R.Check(!Short.Note.IsEmpty(), FString::Printf(TEXT("a one-cell climb says why not: %s"), *Short.Note.ToString()));
+		FDNIBuildPlan Down = R.Build->PlanBelt(R.At(0, 2, 2), FIntPoint(R.Origin.X + 6, R.Origin.Y + 2), 0, 0, 0, R.Player);
+		R.Check(Down.Pieces.Num() == 5 && Down.Pieces.Last().Class == ADNIBeltRampDown::StaticClass() && Down.Pieces.Last().Anchor.Z == 0,
+			TEXT("coming down: two ramps at the end, last one lands on level 0"));
+		R.Check(!R.Build->PlanBelt(R.At(0, 2, 0), FIntPoint(R.Origin.X + 4, R.Origin.Y + 2), -1, 0, 0, R.Player).Pieces.ContainsByPredicate(
+			[](const FDNIPlacement& P) { return P.Anchor.Z < 0; }), TEXT("never below level 0"));
+	}
+
+	void TestBridge(FRun& R)
+	{
+		// A raised run over a ground belt, ending in a crate; items climb, cross and come down.
+		const int32 Y = 8;
+		const TArray<AActor*> Ground = R.Belt(R.At(4, Y - 3), FIntPoint(R.Origin.X + 4, R.Origin.Y + Y + 3), 0, 1, 1);
+		R.Check(Ground.Num() == 7, TEXT("ground belt across the bridge's path"));
+		const TArray<AActor*> Up = R.Belt(R.At(0, Y), FIntPoint(R.Origin.X + 6, R.Origin.Y + Y), 1, 0, 0);
+		R.Check(Up.Num() == 6, FString::Printf(TEXT("ramp up and raised belts over it (%d pieces)"), Up.Num()));
+		const TArray<AActor*> Down = R.Belt(R.At(7, Y, 1), FIntPoint(R.Origin.X + 9, R.Origin.Y + Y), 0, 0, 0);
+		R.Check(Down.Num() == 2, FString::Printf(TEXT("then down again (%d pieces)"), Down.Num()));
+		ADNICrate* Crate = Cast<ADNICrate>(R.Put(DNIItems::Crate, R.At(10, Y)));
+		R.Factory->Step(0.01f);
+		const ADNIBeltPiece* Over = R.Factory->FindPiece(R.At(4, Y, 1));
+		const ADNIBeltPiece* Under = R.Factory->FindPiece(R.At(4, Y, 0));
+		R.Check(Over && Under && Over != Under, TEXT("the raised belt and the ground belt share a column"));
+		int32 Holding = 0;
+		for (const FDNISupport& Support : R.Factory->GetSupports())
+		{
+			Holding += FMath::Abs(Support.Base.Y - DNIGrid::Floor(R.At(0, Y)).Y) < 1.0;
+		}
+		R.Check(Holding >= 2, FString::Printf(TEXT("supports stand under the bridge (%d)"), Holding));
+		if (!Crate || Up.IsEmpty())
 		{
 			return;
 		}
-		Belt->Enter(DNIItems::Tomato, 0, 60.0, 5, 0.f);
-		const int32 Standing = R.Made.Num();
-		const int32 Decks = R.Bag->CountOf(DNIItems::Foundation);
-		const int32 Belts = R.Bag->CountOf(DNIItems::Conveyor);
-		const int32 Fruit = R.Bag->CountOf(DNIItems::Tomato);
-		Deck->AddActorWorldOffset(FVector(0.0, 0.0, -60.0));
-		R.Build->SettleAfterLoad(R.Player);
-		int32 Left = 0;
-		for (const TWeakObjectPtr<AActor>& Entry : R.Made)
+		int32 Put = 0;
+		for (int32 i = 0; i < 12; ++i)
 		{
-			Left += Entry.IsValid();
+			Put += R.Factory->InsertItem(R.At(0, Y), DNIItems::Tomato, FIntPoint(R.Origin.X, R.Origin.Y + Y - 1), DNIGrid::Floor(R.At(0, Y - 1)));
+			R.Steps(0.4f);
 		}
-		R.Check(R.Bag->CountOf(DNIItems::Foundation) == Decks + 1 && R.Bag->CountOf(DNIItems::Conveyor) == Belts + 1 && R.Bag->CountOf(DNIItems::Tomato) == Fruit + 1,
-			TEXT("a buried floor, its belt and the tomato on it all come back"));
-		R.Check(IsValid(Good), FString::Printf(TEXT("what still fits stays (%d of %d)"), Left, Standing));
-
-		// Undo of something that carries goods hands those over as well, and a floor in use is refused.
-		ADNIConveyor* Again = Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, 650.0, 450.0, Good->GetActorLocation().Z));
-		if (Again)
-		{
-			R.Check(!R.Build->PickUp(Good, R.Player), TEXT("a floor with a belt on it stays"));
-			const int32 HadBelts = R.Bag->CountOf(DNIItems::Conveyor);
-			const int32 HadFruit = R.Bag->CountOf(DNIItems::Tomato);
-			Again->Enter(DNIItems::Tomato, 0, 60.0, 5, 0.f);
-			const int32 Filled = R.Bag->Add(DNIItems::Tomato, 100000);
-			TArray<FDNIStack> Riding;
-			const bool bRefused = !R.Build->UndoLast(R.Player);
-			if (IsValid(Again))
-			{
-				Again->GetContents(Riding);
-			}
-			R.Bag->Remove(DNIItems::Tomato, Filled);
-			R.Check(bRefused && Riding.Num() == 1 && R.Bag->CountOf(DNIItems::Conveyor) == HadBelts && R.Bag->CountOf(DNIItems::Tomato) == HadFruit,
-				TEXT("full bag: undo of a loaded belt refused, belt and tomato stay"));
-			R.Check(R.Build->UndoLast(R.Player) && R.Bag->CountOf(DNIItems::Conveyor) == HadBelts + 1 && R.Bag->CountOf(DNIItems::Tomato) == HadFruit + 1,
-				TEXT("undo of a loaded belt returns the belt and its tomato"));
-		}
-		R.Build->PickUp(Good, R.Player);
+		R.Steps(12.f);
+		R.Check(Put >= 8 && Crate->GetCount() == Put, FString::Printf(TEXT("%d dropped on, %d came over the bridge into the crate"), Put, Crate->GetCount()));
+		R.Check(R.SpacingOk(), TEXT("no two items ever closer than the spacing"));
 	}
 
-	void TestLine(FRun& R)
+	void TestQueue(FRun& R)
 	{
-		// Decks x -400..600, y 400..600: open terrace, clear of bed, pool, lift and shaft.
-		double Z = 0.0;
-		for (const double X : { -300.0, -100.0, 100.0, 300.0 })
+		const int32 Y = 14;
+		const TArray<AActor*> Line = R.Belt(R.At(0, Y), FIntPoint(R.Origin.X + 2, R.Origin.Y + Y), 0);
+		int32 Put = 0;
+		for (int32 i = 0; i < 20; ++i)
 		{
-			if (const AActor* Deck = R.Put(DNIItems::Foundation, X, 500.0, 0.0))
-			{
-				R.Check(Z == 0.0 || FMath::IsNearlyEqual(Deck->GetActorLocation().Z, Z, 0.01), TEXT("deck is level with the first"));
-				Z = Deck->GetActorLocation().Z;
-			}
+			Put += R.Factory->InsertItem(R.At(0, Y), DNIItems::Tomato, FIntPoint(R.Origin.X, R.Origin.Y + Y - 1), DNIGrid::Floor(R.At(0, Y)));
+			R.Steps(0.25f);
 		}
-		R.Check(!R.Try(DNIItems::Conveyor, 50.0, 1350.0, 0.0).bValid, TEXT("no belt on bare ground"));
-
-		ADNIHopper* Hopper = Cast<ADNIHopper>(R.Put(DNIItems::Hopper, 350.0, 450.0, Z, 180.f));
-		TArray<ADNIConveyor*> Belts;
-		for (const double X : { 250.0, 150.0, 50.0, -50.0, -150.0 })
+		R.Steps(8.f);
+		int32 On = 0;
+		for (AActor* Actor : Line)
 		{
-			Belts.Add(Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, X, 450.0, Z, 180.f)));
+			On += Cast<ADNIBeltPiece>(Actor)->NumItems();
 		}
-		ADNIConveyor* Corner = Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, -250.0, 450.0, Z, 90.f));
-		Belts.Add(Corner);
-		Belts.Add(Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, -250.0, 550.0, Z, 180.f)));
-		ADNICrate* Crate = Cast<ADNICrate>(R.Put(DNIItems::Crate, -350.0, 550.0, Z));
-		ADNISolarPanel* Panel = Cast<ADNISolarPanel>(R.Put(DNIItems::SolarPanel, 150.0, 550.0, Z, 90.f));
-		R.Check(!R.Try(DNIItems::Conveyor, 50.0, 450.0, Z).bValid, TEXT("two belts cannot share a cell"));
-		if (!Hopper || !Crate || !Panel || Belts.Contains(nullptr))
-		{
-			return;
-		}
-
-		R.Bag->Add(DNIItems::Tomato, 40);
-		const int32 All = R.Tomatoes();
-		R.Bag->Remove(DNIItems::Tomato, 15);
-		R.Check(Hopper->Fill(15) == 15, TEXT("hopper takes 15"));
-
-		R.Check(R.Run(4.f, Panel, 0.05f, All) && Hopper->GetCount() == 15 && Panel->BeltsRun == 0, TEXT("dim light: nothing moves"));
-		R.Check(R.Run(12.f, Panel, 0.4f, All), TEXT("full light: 12 s without loss or overlap"));
-		R.Check(Panel->BeltsRun == 7, FString::Printf(TEXT("panel runs all 7 belts (%d)"), Panel->BeltsRun));
-		R.Check(FMath::IsNearlyEqual(Belts[2]->GetSpeed(), UDNIFactorySubsystem::FullSpeed, 0.1f), TEXT("full light is full speed"));
-		R.Check(Hopper->GetCount() < 15 && Places(R).Num() > 3, FString::Printf(TEXT("%d riding, %d still in the hopper"), Places(R).Num(), Hopper->GetCount()));
-
-		R.Run(4.f, Panel, 0.f, All);
-		const TArray<double> Stopped = Places(R);
-		R.Run(3.f, Panel, 0.f, All);
-		R.Check(Places(R) == Stopped && Stopped.Num() > 0, TEXT("no power: everything stands still where it was"));
+		R.Check(On == Put && Put >= 9 && Put <= 13, FString::Printf(TEXT("a dead end queues: %d put on, %d still there, none lost"), Put, On));
+		R.Check(R.SpacingOk(), TEXT("the queue keeps its spacing"));
 
 		// Save and load in place.
 		TArray<TArray<uint8>> Saved;
-		// Anything the test made may since have gone (settled away, picked up): skip it, never dereference it.
-		for (const TWeakObjectPtr<AActor>& Entry : R.Made)
+		TArray<double> Places;
+		for (AActor* Actor : Line)
 		{
-			IDNISaveable* Saveable = Cast<IDNISaveable>(Entry.Get());
-			Saved.Add(Saveable ? Write([&](FArchive& Ar) { Saveable->SaveState(Ar); }) : TArray<uint8>());
-		}
-		for (ADNIConveyor* Belt : Belts)
-		{
-			Belt->ClearContents();
-		}
-		Crate->ClearContents();
-		Hopper->ClearContents();
-		for (int32 i = 0; i < Saved.Num(); ++i)
-		{
-			if (IDNISaveable* Saveable = Cast<IDNISaveable>(R.Made[i].Get()); Saveable && Saved[i].Num() > 0)
+			for (const FDNIBeltItem& Item : Cast<ADNIBeltPiece>(Actor)->Items)
 			{
-				Read(Saved[i], [&](FArchive& Ar) { Saveable->SaveState(Ar); });
+				Places.Add(Item.Left);
+			}
+			Saved.Add(Write([&](FArchive& Ar) { Cast<IDNISaveable>(Actor)->SaveState(Ar); }));
+			Cast<ADNIBeltPiece>(Actor)->ClearContents();
+		}
+		for (int32 i = 0; i < Line.Num(); ++i)
+		{
+			Read(Saved[i], [&](FArchive& Ar) { Cast<IDNISaveable>(Line[i])->SaveState(Ar); });
+		}
+		TArray<double> After;
+		for (AActor* Actor : Line)
+		{
+			for (const FDNIBeltItem& Item : Cast<ADNIBeltPiece>(Actor)->Items)
+			{
+				After.Add(Item.Left);
 			}
 		}
-		R.Check(R.Tomatoes() == All && Places(R) == Stopped, TEXT("save and load: same tomatoes in the same places"));
-
-		R.Run(6.f, Panel, 0.18f, All);
-		R.Check(Belts[2]->GetSpeed() > 5.f && Belts[2]->GetSpeed() < UDNIFactorySubsystem::FullSpeed * 0.9f, FString::Printf(TEXT("weak light runs slowly (%.0f cm/s)"), Belts[2]->GetSpeed()));
-		R.Check(R.Run(60.f, Panel, 0.4f, All) && Crate->GetCount() == 15 && Hopper->GetCount() == 0, FString::Printf(TEXT("all 15 arrive in the crate (%d)"), Crate->GetCount()));
-
-		// Far more than the crate holds: the belt has to back up and the hopper has to wait.
-		R.Bag->Add(DNIItems::Tomato, 80);
-		const int32 More = R.Tomatoes();
-		for (int32 Round = 0; Round < 3; ++Round)
-		{
-			const int32 Put = FMath::Min(R.Bag->CountOf(DNIItems::Tomato), ADNIHopper::Capacity - Hopper->GetCount());
-			R.Bag->Remove(DNIItems::Tomato, Put);
-			Hopper->Fill(Put);
-			R.Check(R.Run(70.f, Panel, 0.4f, More), FString::Printf(TEXT("overfilling, round %d"), Round + 1));
-		}
-		const int32 Queue = Places(R).Num();
-		R.Check(Crate->GetCount() == ADNICrate::Capacity && Queue > 15, FString::Printf(TEXT("crate full at %d, %d queueing, %d waiting in the hopper"), Crate->GetCount(), Queue, Hopper->GetCount()));
-		const TArray<double> Jam = Places(R);
-		R.Run(5.f, Panel, 0.4f, More);
-		R.Check(Places(R) == Jam, TEXT("a full queue stands still"));
-
-		// Take the corner away while it is loaded, run, and put it back.
-		const int32 OnCorner = Corner->GetItems().Num();
-		const int32 Before = R.Bag->CountOf(DNIItems::Tomato);
-		R.Check(OnCorner > 0 && R.Build->PickUp(Corner, R.Player) && R.Bag->CountOf(DNIItems::Tomato) == Before + OnCorner, FString::Printf(TEXT("picking up a loaded belt returns its %d tomatoes"), OnCorner));
-		R.Check(R.Run(3.f, Panel, 0.4f, More), TEXT("the line survives a missing belt"));
-		R.Put(DNIItems::Conveyor, -250.0, 450.0, Z, 90.f);
-		R.Check(R.Run(8.f, Panel, 0.4f, More), TEXT("and carries on when it is back"));
-
-		AActor* Deck = R.Made[0].Get();
-		R.Check(!R.Build->PickUp(Deck, R.Player), TEXT("a foundation with something on it stays"));
-
-		// This one's face hangs over the edge at y 600.
-		if (AActor* Edge = R.Put(DNIItems::SolarPanel, -50.0, 550.0, Z))
-		{
-			R.Check(R.Try(DNIItems::Foundation, -100.0, 700.0, 0.0).bValid, TEXT("the floor can be extended under a panel's edge"));
-			const TArray<uint8> Bytes = Write([Edge](FArchive& Ar) { Cast<IDNISaveable>(Edge)->SaveState(Ar); });
-			bool bRead = false;
-			Read(Bytes, [Edge, &bRead](FArchive& Ar) { Cast<IDNISaveable>(Edge)->SaveState(Ar); bRead = !Ar.IsError() && Ar.AtEnd(); });
-			R.Check(bRead && R.Build->PickUp(Edge, R.Player), TEXT("the second panel saves, loads and comes back"));
-		}
+		R.Check(After == Places, TEXT("save and load: the same items in the same places"));
 	}
 
-	void TestLift(FRun& R)
+	void TestMergeSplit(FRun& R)
 	{
-		ADNIProduceLift* Lift = ADNIProduceLift::Get(R.World);
-		R.Check(Lift != nullptr, TEXT("there is a lift"));
-		if (!Lift)
+		// Two feeds into a merger, then a splitter to three crates.
+		const int32 Y = 20;
+		R.Belt(R.At(0, Y), FIntPoint(R.Origin.X + 2, R.Origin.Y + Y), 0);
+		R.Belt(R.At(3, Y - 3), FIntPoint(R.Origin.X + 3, R.Origin.Y + Y - 1), 0, 1, 1);
+		AActor* Merger = R.Put(TEXT("BeltMerger"), R.At(3, Y), 0);
+		R.Belt(R.At(4, Y), FIntPoint(R.Origin.X + 4, R.Origin.Y + Y), 0);
+		AActor* Splitter = R.Put(TEXT("BeltSplitter"), R.At(5, Y), 0);
+		ADNICrate* Left = Cast<ADNICrate>(R.Put(DNIItems::Crate, R.At(5, Y - 1)));
+		ADNICrate* Ahead = Cast<ADNICrate>(R.Put(DNIItems::Crate, R.At(6, Y)));
+		ADNICrate* Right = Cast<ADNICrate>(R.Put(DNIItems::Crate, R.At(5, Y + 1)));
+		if (!Merger || !Splitter || !Left || !Ahead || !Right)
+		{
+			R.Check(false, TEXT("merger and splitter test could not be built"));
+			return;
+		}
+		int32 Put = 0;
+		for (int32 i = 0; i < 30; ++i)
+		{
+			Put += R.Factory->InsertItem(R.At(0, Y), DNIItems::Tomato, FIntPoint(R.Origin.X, R.Origin.Y + Y - 1), DNIGrid::Floor(R.At(0, Y)));
+			Put += R.Factory->InsertItem(R.At(3, Y - 3), DNIItems::Tomato, FIntPoint(R.Origin.X + 2, R.Origin.Y + Y - 3), DNIGrid::Floor(R.At(3, Y - 3)));
+			R.Steps(0.2f);
+		}
+		R.Steps(15.f);
+		const int32 Got = Left->GetCount() + Ahead->GetCount() + Right->GetCount();
+		R.Check(Got == Put, FString::Printf(TEXT("merger and splitter lose nothing: %d in, %d in crates"), Put, Got));
+		const int32 Low = FMath::Min3(Left->GetCount(), Ahead->GetCount(), Right->GetCount());
+		const int32 High = FMath::Max3(Left->GetCount(), Ahead->GetCount(), Right->GetCount());
+		R.Check(Low > 0 && High - Low <= 2, FString::Printf(TEXT("splitter shares in turn: %d / %d / %d"), Left->GetCount(), Ahead->GetCount(), Right->GetCount()));
+
+		// The crate passes items on to a belt that leaves its front.
+		const TArray<AActor*> Out = R.Belt(R.At(7, Y), FIntPoint(R.Origin.X + 9, R.Origin.Y + Y), 0);
+		const int32 Before = Ahead->GetCount();
+		R.Steps(3.f);
+		R.Check(Before > 0 && Ahead->GetCount() < Before, FString::Printf(TEXT("a crate feeds a belt leaving its front (%d -> %d)"), Before, Ahead->GetCount()));
+	}
+
+	void TestChute(FRun& R)
+	{
+		ADNISellChute* Chute = ADNISellChute::Get(R.World);
+		R.Check(Chute != nullptr, TEXT("the sell chute stands at the home-zone edge"));
+		if (!Chute)
 		{
 			return;
 		}
-		R.Check(!R.Try(DNIItems::Foundation, -500.0, -900.0, 0.0).bValid, TEXT("no building inside the lift"));
-		const AActor* Deck = R.Put(DNIItems::Foundation, -300.0, -900.0, 0.0);
-		ADNIConveyor* Belt = Deck ? Cast<ADNIConveyor>(R.Put(DNIItems::Conveyor, -350.0, -850.0, Deck->GetActorLocation().Z, 180.f)) : nullptr;
-		ADNISolarPanel* Panel = Deck ? Cast<ADNISolarPanel>(R.Put(DNIItems::SolarPanel, -250.0, -950.0, Deck->GetActorLocation().Z)) : nullptr;
-		if (Belt && Panel)
-		{
-			const int32 Money = R.Farm->GetMoney();
-			const int32 Held = R.Tomatoes();
-			Belt->Enter(DNIItems::Tomato, 0, 100.0, 77, 0.f);
-			FDNIReceivedLight Shine;
-			Shine.Power = FLinearColor(0.5f, 0.5f, 0.5f);
-			for (int32 i = 0; i < 150; ++i)
-			{
-				Panel->ReceiveLight(Shine);
-				Panel->Tick(1.f / 30.f);
-				R.Factory->Step(1.f / 30.f);
-			}
-			R.Check(R.Farm->GetMoney() == Money + DNIItems::Find(DNIItems::Tomato)->SellPrice && R.Tomatoes() == Held, FString::Printf(TEXT("a belt sells one tomato to the lift once (%d to %d)"), Money, R.Farm->GetMoney()));
-		}
+		const int32 Before = R.Farm->GetMoney();
+		const FIntVector Mouth = Chute->GetGrid();
+		R.Check(R.Factory->InsertItem(Mouth, DNIItems::Tomato, FIntPoint(Mouth.X - 1, Mouth.Y), Chute->GetActorLocation() + FVector(-80.0, 0.0, 60.0)), TEXT("the chute takes an item"));
+		R.Check(R.Farm->GetMoney() == Before + DNIItems::Find(DNIItems::Tomato)->SellPrice, TEXT("and pays its price"));
+		const FIntVector Feed(DNIHollow::SellChuteCell.X, DNIHollow::SellChuteCell.Y, 0);
+		R.Check(R.Build->Evaluate(DNIItems::Conveyor, nullptr, Feed, 0, R.Player).bValid || R.Grid->GetAt(Feed) != nullptr, TEXT("a belt can stand in the cell that feeds the chute"));
+	}
 
-		// By hand, then spend it and ride the purchase down.
-		R.Bag->Add(DNIItems::Tomato, 12);
-		const int32 Tomatoes = R.Bag->CountOf(DNIItems::Tomato);
-		const int32 Money = R.Farm->GetMoney();
-		const int32 Sold = Lift->Sell(R.Player, DNIItems::Tomato, 12);
-		R.Check(Sold == 12 && R.Bag->CountOf(DNIItems::Tomato) == Tomatoes - 12 && R.Farm->GetMoney() == Money + 12 * 5, TEXT("selling 12 by hand pays 60"));
-		R.Check(R.Farm->Has(DNIMilestones::FirstSale), TEXT("first sale is noted"));
-		R.Farm->AddMoney(100);
-		const int32 Mirrors = R.Bag->CountOf(DNIItems::MirrorMount);
-		const int32 Purse = R.Farm->GetMoney();
+	void TestDecks(FRun& R)
+	{
+		const int32 Y = 26;
+		AActor* Scaffold = R.Put(TEXT("Scaffold"), R.At(0, Y));
+		R.Check(!R.Build->Evaluate(TEXT("Crate"), nullptr, R.At(2, Y, 1), 0, R.Player).bValid, TEXT("a crate in the air without a deck is refused"));
+		AActor* OnTop = R.Put(DNIItems::Crate, R.At(0, Y, 1));
+		AActor* Second = R.Put(TEXT("Scaffold"), R.At(1, Y));
+		AActor* Stacked = R.Put(TEXT("Scaffold"), R.At(1, Y, 1));
+		R.Check(Scaffold && OnTop && Second && Stacked, TEXT("scaffolds stack and carry things on their deck"));
 		FText Why;
-		R.Check(Lift->Buy(R.Player, DNIItems::MirrorMount, 1, Why) && R.Farm->GetMoney() == Purse - 60, FString::Printf(TEXT("buying a mirror mount costs 60 %s"), *Why.ToString()));
-		float Waited = 0.f;
-		while (Waited < 60.f && !(Lift->GetPhase() == EDNILiftPhase::Waiting && Waited > 3.f))
-		{
-			Lift->Tick(1.f / 30.f);
-			Waited += 1.f / 30.f;
-		}
-		R.Check(Lift->Collect(R.Player) >= 1 && R.Bag->CountOf(DNIItems::MirrorMount) == Mirrors + 1, FString::Printf(TEXT("it arrives after %.1f s and goes into the bag"), Waited));
-
-		// Bare ground, where the shaft lands.
-		AActor* Mirror = R.Put(DNIItems::MirrorMount, 300.0, -300.0, 0.0, 45.f);
-		R.Check(Mirror && R.Build->PickUp(Mirror, R.Player) && R.Bag->CountOf(DNIItems::MirrorMount) >= Mirrors + 1, TEXT("a mirror stands on bare ground and comes back whole"));
-		R.Check(!R.Try(DNIItems::MirrorMount, 1000.0, -250.0, 45.0).bValid, TEXT("no mirror in the crop bed"));
-		const FVector Feet = R.Player->GetActorLocation();
-		R.Check(!R.Try(DNIItems::MirrorMount, Feet.X, Feet.Y, 0.0).bValid, TEXT("no mirror on top of the player"));
+		R.Check(Scaffold && !Cast<ADNIBuildable>(Scaffold)->CanPickUp(Why), FString::Printf(TEXT("a scaffold with something on it stays: %s"), *Why.ToString()));
+		R.Put(TEXT("Platform"), R.At(3, Y));
+		R.Put(TEXT("Stairs"), R.At(6, Y));
 	}
 
 	void SelfTest(UWorld* World)
@@ -423,29 +338,34 @@ namespace
 		}
 		R.Build = World->GetSubsystem<UDNIBuildSubsystem>();
 		R.Factory = World->GetSubsystem<UDNIFactorySubsystem>();
+		R.Grid = World->GetSubsystem<UDNIGridSubsystem>();
 		R.Farm = World->GetSubsystem<UDNIFarmState>();
 		const TArray<uint8> OldBag = Write([&](FArchive& Ar) { R.Bag->SaveState(Ar); });
 		const TArray<uint8> OldFarm = Write([&](FArchive& Ar) { R.Farm->SaveState(Ar); });
 
-		TestMoney(R);
+		// Everything unlocked and plenty of coins, for the length of the test.
 		for (const FDNIItemDef& Def : DNIItems::All())
 		{
-			if (Def.Kind == EDNIItemKind::Buildable)
+			if (!Def.Requires.IsNone())
 			{
-				R.Bag->Add(Def.Id, FMath::Min(Def.MaxStack, 12));
+				R.Farm->Reach(Def.Requires);
 			}
 		}
-		const int32 BeltsBefore = R.Bag->CountOf(DNIItems::Conveyor);
-		const int32 DecksBefore = R.Bag->CountOf(DNIItems::Foundation);
-		TestSettle(R);
-		TestLine(R);
-		TestLift(R);
+		R.Farm->AddMoney(100000);
+
+		TestGrid(R);
+		TestMoney(R);
+		TestPaths(R);
+		TestBridge(R);
+		TestQueue(R);
+		TestMergeSplit(R);
+		TestChute(R);
+		TestDecks(R);
 
 		// Newest first by undo, until nothing is left.
-		R.Bag->Remove(DNIItems::Tomato, R.Bag->CountOf(DNIItems::Tomato));
-		const int32 Inside = R.Tomatoes();
+		const int32 MoneyBeforeUndo = R.Farm->GetMoney();
 		int32 Undone = 0;
-		while (Undone < 60 && R.Build->UndoLast(R.Player))
+		while (Undone < 200 && R.Build->UndoLast(R.Player))
 		{
 			++Undone;
 		}
@@ -455,8 +375,7 @@ namespace
 			Standing += Entry.IsValid() && !Entry->IsActorBeingDestroyed();
 		}
 		R.Check(Standing == 0, FString::Printf(TEXT("undo takes everything back, %d steps, %d left standing"), Undone, Standing));
-		R.Check(R.Bag->CountOf(DNIItems::Conveyor) == BeltsBefore && R.Bag->CountOf(DNIItems::Foundation) == DecksBefore, TEXT("belts and foundations come back at full count"));
-		R.Check(R.Bag->CountOf(DNIItems::Tomato) == Inside, FString::Printf(TEXT("and %d tomatoes with them"), Inside));
+		R.Check(R.Farm->GetMoney() > MoneyBeforeUndo, TEXT("and refunds coins"));
 		for (const TWeakObjectPtr<AActor>& Entry : R.Made)
 		{
 			if (AActor* Left = Entry.Get(); Left && !Left->IsActorBeingDestroyed())
@@ -475,7 +394,7 @@ namespace
 		FFileHelper::SaveStringArrayToFile(R.Lines, *(FPaths::ProjectSavedDir() / TEXT("factory_selftest.txt")));
 	}
 
-	FAutoConsoleCommandWithWorld SelfTestCommand(TEXT("dni.Factory.SelfTest"), TEXT("Builds, runs and removes a test line, then reports."),
+	FAutoConsoleCommandWithWorld SelfTestCommand(TEXT("dni.Factory.SelfTest"), TEXT("Builds, runs and removes test lines, then reports."),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&SelfTest), ECVF_Cheat);
 }
 

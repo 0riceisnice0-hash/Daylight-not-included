@@ -5,6 +5,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Factory/DNIStructures.h"
 #include "Optics/DNIAimModeComponent.h"
 #include "Optics/DNIAimable.h"
 #include "Optics/DNIBeamSplitter.h"
@@ -47,6 +48,19 @@ namespace
 		TEXT("dni.Optics.Spawn Mirror|Splitter|Prism|Diffuser|Lens CellX CellY [Level] [Yaw]: place an optic as if built (auto-aims if lit)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
+			if (Args.Num() >= 3 && World && Args[0].Equals(TEXT("Scaffold"), ESearchCase::IgnoreCase))
+			{
+				// A scaffold to stand an optic on (one level up); removed by dni.Optics.Clear.
+				const FVector At((Arg(Args, 1) + 0.5) * 100.0, (Arg(Args, 2) + 0.5) * 100.0, Arg(Args, 3) * 100.0);
+				FActorSpawnParameters Params;
+				Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+				if (AActor* Made = World->SpawnActor<ADNIScaffold>(ADNIScaffold::StaticClass(), At, FRotator::ZeroRotator, Params))
+				{
+					Made->Tags.Add(TEXT("DNIOpticsTest"));
+					UE_LOG(LogDNI, Display, TEXT("dni.Optics.Spawn: scaffold at %s"), *At.ToCompactString());
+				}
+				return;
+			}
 			UClass* Class = Args.Num() >= 3 ? OpticClass(Args[0]) : nullptr;
 			if (!Class || !World)
 			{
@@ -96,6 +110,14 @@ namespace
 			for (ADNIOpticStand* Optic : Optics(World))
 			{
 				Optic->Destroy();
+			}
+			// And the scaffolds dni.Optics.Spawn Scaffold put up.
+			for (TActorIterator<AActor> It(World); It; ++It)
+			{
+				if (It->Tags.Contains(TEXT("DNIOpticsTest")))
+				{
+					It->Destroy();
+				}
 			}
 		}));
 

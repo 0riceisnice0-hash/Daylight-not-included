@@ -1,47 +1,66 @@
-// The one place that decides where things may stand, puts them there, takes them back and remembers the order for undo.
+// Decides what may be built where (through the grid), builds it, takes it back at full value and remembers the order for undo.
+// Also the build menu's data. See docs/design/BUILDER.md.
 #pragma once
 
 #include "Core/DNIGame.h"
+#include "Factory/DNIGrid.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "Templates/SubclassOf.h"
 #include "DNIBuildSubsystem.generated.h"
 
-class ADNIFoundation;
+class ADNIBuildable;
 class APawn;
 
-enum class EDNIStand : uint8 { Ground, Deck, Either };
-
-struct FDNIBuildSpec
-{
-	FName Item;
-	EDNIStand Stand = EDNIStand::Deck;
-	/** Room it takes, half sizes in cm. Z is the full height. */
-	FVector Size = FVector(50.0, 50.0, 60.0);
-	float Snap = 100.f;          // grid step on a foundation
-	float SnapOffset = 50.f;     // where in the step the centre goes
-	float YawStep = 90.f;
-	/** Drag with the mouse button held to lay a row. */
-	bool bDrag = false;
-};
-
+/** One piece that would be built. */
 struct FDNIPlacement
 {
 	FName Item;
+	TSubclassOf<AActor> Class;
+	/** Origin = bottom centre of the footprint; yaw is a multiple of 90. */
 	FTransform Transform;
+	FIntVector Anchor = FIntVector::ZeroValue;
+	int32 Rot = 0;
+	/** How many of Item it uses up (a ramp is two belts). */
+	int32 Units = 1;
+	/** Coins it would take: 0 when it comes out of the bag. */
+	int32 Cost = 0;
+	bool bFromBag = false;
 	/** False when there is nothing sensible to show at all, e.g. looking at the sky. */
 	bool bVisible = false;
+	/** Room for it and something to stand on. */
 	bool bValid = false;
+	/** There is money (or stock) for it, counting the pieces before it in the same drag. */
+	bool bAffordable = true;
 	/** Why not, or a gentle remark when valid. May be empty. */
 	FText Note;
 };
 
+/** Everything one press or drag would build. */
+struct FDNIBuildPlan
+{
+	TArray<FDNIPlacement> Pieces;
+	/** Coins for the pieces that are valid and affordable. */
+	int32 Cost = 0;
+	/** Coins for every valid piece, affordable or not. */
+	int32 CostAll = 0;
+	int32 NumValid = 0;
+	int32 NumAffordable = 0;
+	FText Note;
+	bool CanBuildAny() const { return NumAffordable > 0; }
+};
+
 enum class EDNIOffer : uint8 { Ready, TooExpensive, Locked };
 
-/** One line of the build menu. Name and blurb are in DNIItems. */
+/** One line of the build menu. */
 struct FDNIBuildOffer
 {
 	FName Item;
-	/** "Light", "Floor", "Belts", "Power". */
+	/** Beds, Light, Belts, Power, Structure, Decor. */
 	FName Category;
+	FText Name;
+	FText Blurb;
+	/** Texture name: T_Icon_<Item>. */
+	FName Icon;
 	/** Above 0: placing uses these up first and costs nothing. */
 	int32 InBag = 0;
 	int32 Price = 0;
@@ -50,72 +69,89 @@ struct FDNIBuildOffer
 	FText Why;
 };
 
+/** How an item behaves in the hand. */
+struct FDNIBuildRule
+{
+	FName Item;
+	FName Category;
+	/** AUDIO's material word: Place.<Sound>, PickUp.<Sound>. */
+	FName Sound;
+	/** Hold and drag lays a straight line. */
+	bool bDrag = false;
+	/** Belts: L paths, height, ramps. */
+	bool bBeltPath = false;
+};
+
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDNIOnBuilt, FName /*Item*/, AActor*);
 
 UCLASS()
-class UDNIBuildSubsystem : public UWorldSubsystem
+class DNI_API UDNIBuildSubsystem : public UWorldSubsystem
 {
 	GENERATED_BODY()
 
 public:
-	/** World grid: cells of this size, lines on multiples of it, axes along the world's. */
-	static constexpr double Cell = 100.0;
-	static constexpr double DeckSize = 200.0;
+	/** Kept for older callers: the grid's cell size. */
+	static constexpr double Cell = DNIGrid::Cell;
 
-	static const FDNIBuildSpec* FindSpec(FName Item);
-	/** Which item an actor was placed from; None if it is not a buildable. Works for mirrors and splitters too. */
+	static UDNIBuildSubsystem* Get(const UObject* WorldContext);
+
+	/** Null for anything that is not in the build menu. */
+	static const FDNIBuildRule* FindRule(FName Item);
+	/** The class an item builds, from DNIItems. */
+	static UClass* ClassFor(FName Item);
+	/** The footprint the class declares (its default object). 1 x 1 x 1 for actors that are not ADNIBuildable. */
+	static FDNIFootprint FootprintOf(UClass* Class);
+	/** Which item an actor was placed from; None if it is not a buildable. Ramps answer Conveyor. */
 	static FName ItemFor(const AActor* Actor);
-	static FIntPoint CellOf(const FVector& At);
+	/** Kept for older callers. */
+	static FIntPoint CellOf(const FVector& At) { return DNIGrid::Flat(DNIGrid::ToGrid(At)); }
 
-	/** Where Item would go if the player aims at Aim. Yaw in degrees. */
-	FDNIPlacement Evaluate(FName Item, const FHitResult& Aim, float Yaw, const APawn* Player) const;
+	// ---------------------------------------------------------------- what would be built
+	/** One Item with its anchor (own-frame back-left bottom cell) at Anchor. */
+	FDNIPlacement Evaluate(FName Item, UClass* Class, const FIntVector& Anchor, int32 Rot, const APawn* Player) const;
+	/** A straight line from Start towards End along the longer axis, every piece turned Rot. */
+	FDNIBuildPlan PlanLine(FName Item, const FIntVector& Start, const FIntVector& End, int32 Rot, const APawn* Player) const;
+	/**
+	 * A belt path from Start (its level is where it starts) to End's cell: straight, or an L whose first leg runs along FirstAxis
+	 * (0 = X, 1 = Y). It ends at TargetLevel: ramps go at the start when climbing and at the end when coming down.
+	 * A path of one cell faces Rot.
+	 */
+	FDNIBuildPlan PlanBelt(const FIntVector& Start, const FIntPoint& End, int32 TargetLevel, int32 FirstAxis, int32 Rot, const APawn* Player) const;
+	/** Works out affordability across the plan (bag stock, then coins) and fills the totals. */
+	void Price(FDNIBuildPlan& Plan, const APawn* Player) const;
 
-	/** The build menu, in display order, grouped by category. Unreleased items are left out. */
-	TArray<FDNIBuildOffer> GetOffers(const APawn* Player) const;
-	/** What placing one Item would take right now. */
-	FDNIBuildOffer GetOffer(FName Item, const APawn* Player) const;
-
-	/** Takes one Item from the bag, or its price if there is none, and builds it. Null if refused. The only way things get built in play. */
+	/** Builds every valid, affordable piece of the plan, in order, as one undo step. Returns what was built. */
+	TArray<AActor*> Build(const FDNIBuildPlan& Plan, APawn* Player);
+	/** One piece. Kept for older callers and tests. */
 	AActor* Place(const FDNIPlacement& Where, APawn* Player);
 
-	/** Full value back, contents included; refused if it does not all fit. Mirrors and splitters call this from AltInteract. */
+	// ---------------------------------------------------------------- the build menu
+	/** In display order, grouped by category. Unreleased items are left out. */
+	TArray<FDNIBuildOffer> GetOffers(const APawn* Player) const;
+	FDNIBuildOffer GetOffer(FName Item, const APawn* Player) const;
+
+	// ---------------------------------------------------------------- taking back
+	/** Full value back (coins paid, or the item if it came from the bag), contents included; refused if the contents do not fit. */
 	bool PickUp(AActor* Actor, APawn* Player);
-	/** For GetAltHint: "Pick up", or why not. */
+	/** "Pick up", or why not. */
 	FText GetPickUpHint(const AActor* Actor, const APawn* Player) const;
-
-	/** After loading: whatever rock, floor or river no longer lets stand goes to the bag with its contents, the rest of it to the lift. */
-	void SettleAfterLoad(APawn* Player);
-
-	/** Undoes the newest placement of this session exactly: the item comes back, or the coins if it was paid for in coins. */
+	/** Undoes the newest build step of this session (a whole drag at once), refunding exactly what was paid. */
 	bool UndoLast(APawn* Player);
 	bool CanUndo() const;
-
-	/** Called by ADNIFoundation. */
-	void AddDeck(ADNIFoundation* Deck);
-	void RemoveDeck(ADNIFoundation* Deck);
-	/** Deck under a cell of the world grid. */
-	ADNIFoundation* FindDeck(const FIntPoint& InCell) const;
 
 	FDNIOnBuilt OnBuilt;
 	FDNIOnBuilt OnPickedUp;
 
 private:
-	/** Rock, machines, people and places to keep clear. Feet is the height the thing stands at. */
-	bool IsFree(const FDNIBuildSpec& Spec, const FVector& Feet, double YawDeg, const APawn* Player, FText& Why) const;
-	/** Everything the player would get for Actor, and whether it fits. Without bWithItem only the contents: the item itself is refunded. */
+	/** Contents that would go to the bag, and whether they fit. */
 	bool FitsInventory(const AActor* Actor, const APawn* Player, bool bWithItem, TArray<FDNIStack>& Out, FText& Why) const;
-	bool TakeBack(AActor* Actor, APawn* Player, bool bWithItem);
-	bool StillStands(AActor* Actor) const;
-	FDNIPlacement EvaluateFoundation(const FHitResult& Aim, const APawn* Player) const;
-	bool FindGround(const FVector& At, double& OutZ, FVector& OutNormal) const;
-
-	TMap<FIntPoint, TWeakObjectPtr<ADNIFoundation>> DeckAt;
+	bool TakeBack(AActor* Actor, APawn* Player);
+	bool IsSomeoneThere(const TArray<FIntVector>& Cells, FText& Why) const;
+	bool IsRockThere(const TArray<FIntVector>& Cells) const;
 
 	struct FStep
 	{
-		TWeakObjectPtr<AActor> Actor;
-		/** Coins this placement took; 0 when it came out of the bag. */
-		int32 Paid = 0;
+		TArray<TWeakObjectPtr<AActor>> Actors;
 	};
 	TArray<FStep> History;
 };

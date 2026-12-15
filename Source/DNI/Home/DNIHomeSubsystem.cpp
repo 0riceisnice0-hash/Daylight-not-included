@@ -60,7 +60,7 @@ bool UDNIHomeSubsystem::Rest(APawn* Player, const FVector& RespawnAt, float Yaw)
 		}
 		if (UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(Self))
 		{
-			Save->SaveNow();
+			Save->Rest();
 		}
 		if (ADNIHUD* Hud = ADNIHUD::Get(Self))
 		{

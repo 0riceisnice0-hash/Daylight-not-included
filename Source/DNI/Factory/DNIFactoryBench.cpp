@@ -1,145 +1,222 @@
-// Console command dni.Factory.Bench [belts]: how much game-thread time a big factory costs. Builds lines far below the cave,
-// runs them fast-forward and removes them. Run it in a scratch farm: money and milestones are put back, but the story may have reacted. Result: log and Saved/factory_bench.txt.
+// Console commands for measuring and showing the factory.
+//   dni.Factory.Bench [N] [keep]  builds N belt pieces (half raised, with supports), fills them, times the factory, writes Saved/factory_bench.txt.
+//   dni.Factory.Showcase          builds a small working factory by the start for pictures: a crate feeding a belt that climbs over another
+//                                 belt on supports and comes down into the sell chute, and a splitter sharing into three crates. Kept.
+//   dni.Factory.Clear             removes every player-built belt piece, crate and structure (no refunds; for tests and pictures only).
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
 
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Factory/DNIBuildSubsystem.h"
 #include "Factory/DNIConveyor.h"
 #include "Factory/DNICrate.h"
 #include "Factory/DNIFactorySubsystem.h"
-#include "Factory/DNIFoundation.h"
-#include "Factory/DNISolarPanel.h"
-#include "HAL/FileManager.h"
+#include "Factory/DNIGrid.h"
+#include "Factory/DNISellChute.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Serialization/MemoryReader.h"
-#include "Serialization/MemoryWriter.h"
-#include "Serialization/ObjectAndNameAsStringProxyArchive.h"
 
 namespace
 {
+	template <class T>
+	T* Spawn(UWorld* World, UClass* Class, const FIntVector& Anchor, int32 Rot)
+	{
+		const FDNIFootprint Footprint = UDNIBuildSubsystem::FootprintOf(Class);
+		const FVector Origin = UDNIGridSubsystem::OriginFor(Footprint, Anchor, Rot);
+		FText Why;
+		const UDNIGridSubsystem* Grid = World->GetSubsystem<UDNIGridSubsystem>();
+		if (!Grid || !Grid->Fits(Footprint, Origin, Rot, nullptr, Why))
+		{
+			return nullptr;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		return Cast<T>(World->SpawnActor<AActor>(Class, FTransform(FRotator(0.0, DNIGrid::YawOf(Rot), 0.0), Origin), Params));
+	}
+
+	/** A straight run of belts from Start in direction Rot, climbing to Level with a ramp when it is higher. */
+	int32 Run(UWorld* World, FIntVector Start, int32 Rot, int32 Cells, int32 Level, TArray<AActor*>* Out = nullptr)
+	{
+		int32 Made = 0;
+		const FIntPoint Step = DNIGrid::Step(Rot);
+		FIntVector At = Start;
+		for (int32 i = 0; i < Cells;)
+		{
+			AActor* Piece = nullptr;
+			int32 Used = 1;
+			if (At.Z < Level && i + 1 < Cells)
+			{
+				Piece = Spawn<AActor>(World, ADNIBeltRamp::StaticClass(), At, Rot);
+				Used = 2;
+				At.Z += Piece ? 1 : 0;
+			}
+			else if (At.Z > Level && i + 1 < Cells)
+			{
+				At.Z -= 1;
+				Piece = Spawn<AActor>(World, ADNIBeltRampDown::StaticClass(), At, Rot);
+				Used = 2;
+			}
+			else
+			{
+				Piece = Spawn<AActor>(World, ADNIConveyor::StaticClass(), At, Rot);
+			}
+			if (Piece)
+			{
+				++Made;
+				if (Out)
+				{
+					Out->Add(Piece);
+				}
+			}
+			At = DNIGrid::Offset(At, FIntPoint(Step.X * Used, Step.Y * Used));
+			i += Used;
+		}
+		return Made;
+	}
+
+	void Clear(UWorld* World)
+	{
+		for (TActorIterator<ADNIBuildable> It(World); It; ++It)
+		{
+			if (!It->IsGhost() && !It->IsA<ADNISellChute>())
+			{
+				It->Destroy();
+			}
+		}
+	}
+
 	void Bench(const TArray<FString>& Args, UWorld* World)
 	{
+		const int32 Wanted = Args.Num() > 0 ? FMath::Clamp(FCString::Atoi(*Args[0]), 10, 20000) : 1000;
+		const bool bKeep = Args.Contains(TEXT("keep"));
 		UDNIFactorySubsystem* Factory = World ? World->GetSubsystem<UDNIFactorySubsystem>() : nullptr;
-		UDNIFarmState* Farm = World ? World->GetSubsystem<UDNIFarmState>() : nullptr;
-		if (!Factory || !Farm)
+		if (!Factory)
 		{
 			return;
 		}
-		TArray<uint8> Before;
+		// Rows of 40 along X on the big floor; every other row is raised one level over its whole length (ramp at the start).
+		TArray<AActor*> Built;
+		int32 Row = 0;
+		const double BuildStart = FPlatformTime::Seconds();
+		while (Built.Num() < Wanted && Row < 60)
 		{
-			FMemoryWriter Memory(Before);
-			FObjectAndNameAsStringProxyArchive Ar(Memory, false);
-			Farm->SaveState(Ar);
+			const FIntVector Start(-64, -32 + Row, 0);
+			Run(World, Start, 0, FMath::Min(40, Wanted - Built.Num()), Row % 2, &Built);
+			++Row;
 		}
-		constexpr int32 PerLine = 24;
-		const int32 Lines = FMath::Clamp((Args.IsEmpty() ? 1000 : FCString::Atoi(*Args[0])) / PerLine, 1, 400);
-		const FVector Corner(100000.0, 100000.0, -5000.0);
-		TArray<AActor*> Made;
-		TArray<ADNISolarPanel*> Panels;
-		const auto Spawn = [&](UClass* Class, double X, double Y, double Yaw)
-		{
-			FActorSpawnParameters Params;
-			Params.ObjectFlags |= RF_Transient;      // never saved
-			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			AActor* Actor = World->SpawnActor<AActor>(Class, FTransform(FRotator(0.0, Yaw, 0.0), Corner + FVector(X, Y, 0.0)), Params);
-			Made.Add(Actor);
-			return Actor;
-		};
-		double Clock = FPlatformTime::Seconds();
+		const double BuildMs = (FPlatformTime::Seconds() - BuildStart) * 1000.0;
 		int32 Items = 0;
-		for (int32 Line = 0; Line < Lines; ++Line)
+		for (AActor* Actor : Built)
 		{
-			const double Y = Line * 200.0;
-			for (int32 i = 0; i <= PerLine / 2; ++i)
+			if (ADNIBeltPiece* Piece = Cast<ADNIBeltPiece>(Actor))
 			{
-				Spawn(ADNIFoundation::StaticClass(), i * 200.0 + 100.0, Y + 100.0, 0.0);
-			}
-			for (int32 i = 0; i < PerLine; ++i)
-			{
-				ADNIConveyor* Belt = Cast<ADNIConveyor>(Spawn(ADNIConveyor::StaticClass(), i * 100.0 + 50.0, Y + 50.0, 0.0));
-				for (int32 k = 0; k < 2; ++k, ++Items)
+				for (int32 k = 0; k < 3; ++k)
 				{
-					Belt->Enter(DNIItems::Tomato, 0, 30.0 + k * 50.0, static_cast<uint16>(Items * 7919), 0.f);
+					const double Left = 10.0 + k * 30.0;
+					if (Left < Piece->LengthFor(0))
+					{
+						Piece->Enter(DNIItems::Tomato, 0, Left, static_cast<uint16>(FMath::Rand()), 0.f);
+						++Items;
+					}
 				}
 			}
-			Spawn(ADNICrate::StaticClass(), PerLine * 100.0 + 50.0, Y + 50.0, 0.0);
-			for (int32 i = 0; i < PerLine / 12; ++i)
-			{
-				Panels.Add(Cast<ADNISolarPanel>(Spawn(ADNISolarPanel::StaticClass(), i * 1200.0 + 650.0, Y + 150.0, 0.0)));
-			}
 		}
-		const double Build = (FPlatformTime::Seconds() - Clock) * 1000.0;
-
-		FDNIReceivedLight Shine;
-		Shine.Power = FLinearColor(0.5f, 0.5f, 0.5f);
-		const auto Light = [&]()
-		{
-			for (ADNISolarPanel* Panel : Panels)
-			{
-				Panel->ReceiveLight(Shine);
-				Panel->Tick(1.f / 60.f);
-			}
-		};
-		// Up to speed first; the first step also works out every connection, as after each placement.
 		Factory->MarkDirty();
-		Clock = FPlatformTime::Seconds();
+		double Start = FPlatformTime::Seconds();
 		Factory->Step(1.f / 60.f);
-		const double Connect = (FPlatformTime::Seconds() - Clock) * 1000.0;
-		for (int32 i = 0; i < 120; ++i)
-		{
-			Light();
-			Factory->Step(1.f / 60.f);
-		}
-		// Factory only, then everything a frame does, drawing lists included.
-		double Worst = 0.0;
-		double Sum = 0.0;
-		double All = 0.0;
+		const double RebuildMs = (FPlatformTime::Seconds() - Start) * 1000.0;
 		constexpr int32 Frames = 240;
+		double StepTotal = 0.0;
+		double StepWorst = 0.0;
+		double DrawTotal = 0.0;
 		for (int32 i = 0; i < Frames; ++i)
 		{
-			Clock = FPlatformTime::Seconds();
+			Start = FPlatformTime::Seconds();
 			Factory->Step(1.f / 60.f);
-			const double Took = (FPlatformTime::Seconds() - Clock) * 1000.0;
-			Sum += Took;
-			Worst = FMath::Max(Worst, Took);
+			const double Ms = (FPlatformTime::Seconds() - Start) * 1000.0;
+			StepTotal += Ms;
+			StepWorst = FMath::Max(StepWorst, Ms);
+			Start = FPlatformTime::Seconds();
+			Factory->DrawItems(1.f / 60.f);
+			DrawTotal += (FPlatformTime::Seconds() - Start) * 1000.0;
 		}
-		for (int32 i = 0; i < Frames; ++i)
+		TArray<FString> Lines;
+		Lines.Add(FString::Printf(TEXT("dni.Factory.Bench %d: %d pieces in %d rows (odd rows raised), %d items, %d supports"),
+			Wanted, Factory->NumPieces(), Row, Factory->NumItems(), Factory->NumSupports()));
+		Lines.Add(FString::Printf(TEXT("spawn %.1f ms, first rebuild %.2f ms"), BuildMs, RebuildMs));
+		Lines.Add(FString::Printf(TEXT("step: average %.3f ms, worst %.3f ms over %d frames of 1/60 s"), StepTotal / Frames, StepWorst, Frames));
+		Lines.Add(FString::Printf(TEXT("draw items: average %.3f ms"), DrawTotal / Frames));
+		Lines.Add(FString::Printf(TEXT("items put on: %d, items now: %d (%s)"), Items, Factory->NumItems(), Items == Factory->NumItems() ? TEXT("none lost") : TEXT("LOST ITEMS")));
+		for (const FString& Line : Lines)
 		{
-			Light();
-			Clock = FPlatformTime::Seconds();
-			Factory->Tick(1.f / 60.f);
-			All += (FPlatformTime::Seconds() - Clock) * 1000.0;
+			UE_LOG(LogDNI, Display, TEXT("FactoryBench: %s"), *Line);
 		}
-		const int32 Riding = Factory->CountOnBelts(DNIItems::Tomato);
-		for (AActor* Actor : Made)
+		FFileHelper::SaveStringArrayToFile(Lines, *(FPaths::ProjectSavedDir() / TEXT("factory_bench.txt")));
+		if (!bKeep)
 		{
-			if (ADNIBuildable* Thing = Cast<ADNIBuildable>(Actor))
+			for (AActor* Actor : Built)
 			{
-				Thing->ClearContents();
+				Actor->Destroy();
 			}
-			Actor->Destroy();
 		}
-		{
-			FMemoryReader Memory(Before);
-			FObjectAndNameAsStringProxyArchive Ar(Memory, false);
-			Farm->SaveState(Ar);
-		}
-		const FString Text = FString::Printf(
-			TEXT("belts %d, items %d at the start and %d at the end, panels %d: building %.0f ms in all, connections %.2f ms per change, movement %.3f ms a frame (worst %.2f), whole factory tick %.3f ms a frame"),
-			Lines * PerLine, Items, Riding, Panels.Num(), Build, Connect, Sum / Frames, Worst, All / Frames);
-		UE_LOG(LogDNI, Display, TEXT("FactoryBench: %s"), *Text);
-		FFileHelper::SaveStringToFile(Text + LINE_TERMINATOR, *(FPaths::ProjectSavedDir() / TEXT("factory_bench.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,
-			&IFileManager::Get(), FILEWRITE_Append);
 	}
 
-	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Factory.Bench"), TEXT("dni.Factory.Bench [belts]: times a big factory, then removes it."),
+	void Showcase(UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		// Line 1, along +X at the chute's row: a full crate, a ramp up, four raised belts over a cross belt, a ramp down, into the chute.
+		const FIntPoint Feed = DNIHollow::SellChuteCell;
+		const int32 Y = Feed.Y;
+		if (ADNICrate* Crate = Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 12, Y, 0), 0))
+		{
+			Crate->Fill(DNIItems::Tomato, ADNICrate::Capacity);
+		}
+		Run(World, FIntVector(Feed.X - 11, Y, 0), 0, 8, 1);
+		Run(World, FIntVector(Feed.X - 3, Y, 1), 0, 4, 0);
+		// The belt it bridges, running across underneath (+Y), fed by its own crate.
+		if (ADNICrate* Crate = Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 7, Y - 5, 0), 1))
+		{
+			Crate->Fill(DNIItems::Tomato, 20);
+		}
+		Run(World, FIntVector(Feed.X - 7, Y - 4, 0), 1, 8, 0);
+		Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 7, Y + 4, 0), 1);
+
+		// Line 2, a few rows over: crate, belt, splitter, three crates.
+		const int32 Y2 = Y - 8;
+		if (ADNICrate* Crate = Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 12, Y2, 0), 0))
+		{
+			Crate->Fill(DNIItems::Tomato, ADNICrate::Capacity);
+		}
+		Run(World, FIntVector(Feed.X - 11, Y2, 0), 0, 3, 0);
+		Spawn<AActor>(World, ADNIBeltSplitter::StaticClass(), FIntVector(Feed.X - 8, Y2, 0), 0);
+		Run(World, FIntVector(Feed.X - 7, Y2, 0), 0, 2, 0);
+		Run(World, FIntVector(Feed.X - 8, Y2 - 1, 0), 3, 2, 0);
+		Run(World, FIntVector(Feed.X - 8, Y2 + 1, 0), 1, 2, 0);
+		Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 5, Y2, 0), 0);
+		Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 8, Y2 - 3, 0), 3);
+		Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 8, Y2 + 3, 0), 1);
+		if (UDNIFactorySubsystem* Factory = World->GetSubsystem<UDNIFactorySubsystem>())
+		{
+			Factory->MarkDirty();
+			UE_LOG(LogDNI, Display, TEXT("FactoryShowcase: %d pieces, %d supports"), Factory->NumPieces(), Factory->NumSupports());
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Factory.Bench"), TEXT("dni.Factory.Bench [N] [keep]: times N belt pieces with items."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench), ECVF_Cheat);
+	FAutoConsoleCommandWithWorld ShowcaseCommand(TEXT("dni.Factory.Showcase"), TEXT("Builds a small working factory near the start, for pictures."),
+		FConsoleCommandWithWorldDelegate::CreateStatic(&Showcase), ECVF_Cheat);
+	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Factory.Clear"), TEXT("Removes every player-built piece, without refunds."),
+		FConsoleCommandWithWorldDelegate::CreateStatic(&Clear), ECVF_Cheat);
 }
 
 #endif

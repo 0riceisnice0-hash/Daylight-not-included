@@ -167,6 +167,7 @@ public:
 
 	virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
@@ -267,4 +268,5 @@ private:
 	bool bSolveRequested = true;
 	bool bSolving = false;
 	bool bHumming = false;
+	FDelegateHandle AfterReadHandle;
 };

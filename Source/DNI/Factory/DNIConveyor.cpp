@@ -1,120 +1,107 @@
 #include "Factory/DNIConveyor.h"
 
+#include "Audio/DNIAudioSubsystem.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Factory/DNIBuildSubsystem.h"
 #include "Factory/DNIFactorySubsystem.h"
-#include "Factory/DNISolarPanel.h"
+#include "GameFramework/Pawn.h"
 #include "Player/DNIHUD.h"
 
 #define LOCTEXT_NAMESPACE "DNIConveyor"
 
 namespace
 {
-	constexpr double HalfCell = UDNIBuildSubsystem::Cell * 0.5;
-	constexpr double RollerRadius = 8.0;
-	constexpr double RollerHeight = ADNIConveyor::BeltHeight - RollerRadius;
+	constexpr double Half = DNIGrid::Cell * 0.5;
+	constexpr double ArcLength = Half * UE_DOUBLE_HALF_PI;
+	/** Rise of a ramp over its run, as an angle. */
+	const double RampPitch = FMath::Atan2(DNIGrid::Level, 2.0 * DNIGrid::Cell);
+	/** Old belt art (SM_Fac_*) has its rubber 4 cm higher than the agreed 30. */
+	constexpr double OldArtDrop = 4.0;
 }
 
-ADNIConveyor::ADNIConveyor()
+// ---------------------------------------------------------------- the shared lane
+
+ADNIBeltPiece::ADNIBeltPiece()
 {
-	Frame = MakePart(TEXT("Frame"));
-	Rubber = MakePart(TEXT("Rubber"));
-	RollerIn = MakePart(TEXT("RollerIn"), nullptr, false);
-	RollerOut = MakePart(TEXT("RollerOut"), nullptr, false);
-	RollerIn->SetRelativeLocation(FVector(-42.0, 0.0, RollerHeight));
-	RollerOut->SetRelativeLocation(FVector(42.0, 0.0, RollerHeight));
-	Lamp = MakePart(TEXT("Lamp"), nullptr, false);
-	Lamp->SetCastShadow(false);
+	Footprint.Size = FIntVector(1, 1, 1);
+	Footprint.bFloats = true;
 }
 
-void ADNIConveyor::BeginPlay()
+void ADNIBeltPiece::BeginPlay()
 {
-	for (UStaticMeshComponent* Roller : { RollerIn.Get(), RollerOut.Get() })
-	{
-		if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Fac_Roller")))
-		{
-			Roller->SetStaticMesh(Art);
-		}
-	}
-	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Fac_BeltLamp")))
-	{
-		Lamp->SetStaticMesh(Art);
-	}
-	SetShape(0);
-	// Every belt's scuffs start somewhere else, or the repeat shows.
-	const FIntPoint Cell = GetCell();
-	Tread = (FMath::Abs(Cell.X * 37 + Cell.Y * 61) % 100) / 100.0;
-	ShowTread(0.0);
 	Super::BeginPlay();
-}
-
-void ADNIConveyor::SetShape(int8 Corner)
-{
-	if (Shape == Corner)
+	if (!IsGhost())
 	{
-		return;
-	}
-	Shape = Corner;
-	const bool bCorner = Corner != 0;
-	for (UStaticMeshComponent* Part : { Frame.Get(), Rubber.Get() })
-	{
-		Part->SetRelativeTransform(FTransform::Identity);
-	}
-	DNIFactoryArt::Dress(Frame, bCorner ? TEXT("SM_Fac_BeltCornerFrame") : TEXT("SM_Fac_BeltFrame"), FVector(98.0, 72.0, 24.0), FVector(0.0, 0.0, 16.0));
-	DNIFactoryArt::Dress(Rubber, bCorner ? TEXT("SM_Fac_BeltCornerRubber") : TEXT("SM_Fac_BeltRubber"), FVector(100.0, 60.0, 6.0), FVector(0.0, 0.0, 31.0));
-	if (bCorner && Corner > 0)
-	{
-		// The corner mesh is fed from the left; the other hand is its mirror image.
-		for (UStaticMeshComponent* Part : { Frame.Get(), Rubber.Get() })
+		if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
 		{
-			const FVector Scale = Part->GetRelativeScale3D();
-			Part->SetRelativeScale3D(FVector(Scale.X, -Scale.Y, Scale.Z));
+			Audio->SetLoopEmitter(TEXT("Belt.Loop"), this, 1.f);
 		}
 	}
-	// On a corner the first roller sits under the side the belt comes in from.
-	const double Side = Corner;
-	RollerIn->SetRelativeLocation(bCorner ? FVector(0.0, Side * 42.0, RollerHeight) : FVector(-42.0, 0.0, RollerHeight));
-	RollerIn->SetRelativeRotation(FRotator(0.0, bCorner ? -90.0 * Side : 0.0, 0.0));
 }
 
-FIntPoint ADNIConveyor::GetCell() const
+void ADNIBeltPiece::EndPlay(const EEndPlayReason::Type Reason)
 {
-	return UDNIBuildSubsystem::CellOf(GetActorLocation());
-}
-
-FIntPoint ADNIConveyor::GetDirection() const
-{
-	const FVector Forward = GetActorForwardVector();
-	return FIntPoint(FMath::RoundToInt32(Forward.X), FMath::RoundToInt32(Forward.Y));
-}
-
-double ADNIConveyor::LengthFor(int8 From)
-{
-	return From == 0 ? UDNIBuildSubsystem::Cell : HalfCell * UE_DOUBLE_HALF_PI;
-}
-
-int8 ADNIConveyor::SideOf(const FIntPoint& FromCell) const
-{
-	const FIntPoint Way = FromCell - GetCell();
-	const FIntPoint Forward = GetDirection();
-	const int32 Along = Way.X * Forward.X + Way.Y * Forward.Y;
-	const int32 Across = Forward.X * Way.Y - Forward.Y * Way.X;     // +1 = on the right (Y is right of X)
-	if (FMath::Abs(Way.X) + FMath::Abs(Way.Y) != 1 || Along > 0)
+	if (!IsGhost())
 	{
-		return 2;
+		if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
+		{
+			Audio->ClearLoopEmitter(TEXT("Belt.Loop"), this);
+		}
 	}
-	return Along < 0 ? 0 : static_cast<int8>(Across);
+	Super::EndPlay(Reason);
 }
 
-double ADNIConveyor::RoomFor(int8 From) const
+void ADNIBeltPiece::GetInputs(TArray<FDNIBeltPort>& Out) const
 {
-	// Ways on meet at the far edge, so distance left is the one measure they share.
-	const double Start = LengthFor(From);
+	const FIntVector Cell = GetGrid();
+	const FIntPoint Forward = GetFacing();
+	const FIntPoint Right = DNIGrid::Step(GetRot() + 1);
+	Out.Add({ Cell, Forward, 0 });
+	Out.Add({ Cell, Right, -1 });          // from the left neighbour, travelling right
+	Out.Add({ Cell, FIntPoint(-Right.X, -Right.Y), 1 });
+}
+
+void ADNIBeltPiece::GetOutputs(TArray<FDNIBeltPort>& Out) const
+{
+	Out.Add({ GetGrid(), GetFacing(), 0 });
+}
+
+double ADNIBeltPiece::LengthFor(int8 From) const
+{
+	return From == 0 ? DNIGrid::Cell - ExitInset() : ArcLength;
+}
+
+FVector ADNIBeltPiece::LocalPoint(int8 From, double Left, double& OutYaw, double& OutPitch) const
+{
+	OutPitch = 0.0;
+	const double Exit = Half - ExitInset();
+	if (From == 0)
+	{
+		OutYaw = 0.0;
+		return FVector(Exit - Left, 0.0, DNIGrid::BeltSurface);
+	}
+	const double Side = From;
+	const double Length = LengthFor(From);
+	if (Left > Length)
+	{
+		// Still on its way in from the side edge.
+		OutYaw = -Side * UE_DOUBLE_HALF_PI;
+		return FVector(0.0, Side * (Half + Left - Length), DNIGrid::BeltSurface);
+	}
+	const double Angle = (1.0 - Left / Length) * UE_DOUBLE_HALF_PI;
+	OutYaw = -Side * (UE_DOUBLE_HALF_PI - Angle);
+	return FVector(Half - Half * FMath::Cos(Angle), Side * (Half - Half * FMath::Sin(Angle)), DNIGrid::BeltSurface);
+}
+
+double ADNIBeltPiece::RoomFor(int8 From, double Overshoot) const
+{
+	// Ways in meet at the exit, so distance left is the one measure they share.
+	const double Start = LengthFor(From) + Overshoot;
 	double Room = Start;
 	for (const FDNIBeltItem& Item : Items)
 	{
-		if (Item.Left < Start + UDNIFactorySubsystem::Spacing)
+		if (Item.Left < Start + Spacing)
 		{
 			Room = FMath::Min(Room, Start - Item.Left);
 		}
@@ -122,7 +109,7 @@ double ADNIConveyor::RoomFor(int8 From) const
 	return Room;
 }
 
-void ADNIConveyor::Enter(FName Item, int8 From, double Left, uint16 Look, float Travelled)
+void ADNIBeltPiece::Enter(FName Item, int8 From, double Left, uint16 Look, float Travelled)
 {
 	FDNIBeltItem New;
 	New.Item = Item;
@@ -136,90 +123,75 @@ void ADNIConveyor::Enter(FName Item, int8 From, double Left, uint16 Look, float 
 		--At;
 	}
 	Items.Insert(New, At);
+	OnEntered(From);
 }
 
-FTransform ADNIConveyor::GetItemTransform(const FDNIBeltItem& Item) const
+bool ADNIBeltPiece::CanInsertMiddle() const
 {
-	const double Length = LengthFor(Item.From);
-	FVector At;
-	double Heading = 0.0;
-	if (Item.From == 0)
+	const double Middle = LengthFor(0) * 0.5;
+	for (const FDNIBeltItem& Item : Items)
 	{
-		At = FVector(HalfCell - Item.Left, 0.0, 0.0);
+		if (FMath::Abs(Item.Left - Middle) < Spacing)
+		{
+			return false;
+		}
 	}
-	else
-	{
-		const double Angle = (1.0 - Item.Left / Length) * UE_DOUBLE_HALF_PI;
-		const double Side = Item.From;
-		At = FVector(HalfCell - HalfCell * FMath::Cos(Angle), Side * (HalfCell - HalfCell * FMath::Sin(Angle)), 0.0);
-		Heading = -Side * (UE_DOUBLE_HALF_PI - Angle);
-	}
+	return true;
+}
 
-	// Each tomato keeps its own lane, facing and gait, so a queue never looks stamped out.
-	const double Lane = ((Item.Look & 15) / 15.0 - 0.5) * 11.0;
+void ADNIBeltPiece::InsertMiddle(FName Item, float Hidden)
+{
+	Enter(Item, 0, LengthFor(0) * 0.5, static_cast<uint16>(FMath::RandRange(0, 65535)), 0.f);
+	for (FDNIBeltItem& On : Items)
+	{
+		if (On.Item == Item && FMath::IsNearlyEqual(On.Left, LengthFor(0) * 0.5))
+		{
+			On.Hidden = Hidden;
+		}
+	}
+}
+
+FTransform ADNIBeltPiece::GetItemTransform(const FDNIBeltItem& Item) const
+{
+	double Yaw = 0.0;
+	double Pitch = 0.0;
+	const FVector At = LocalPoint(Item.From, Item.Left, Yaw, Pitch);
+
+	// Each item keeps its own lane, facing and gait, so a queue never looks stamped out.
+	const double Lane = ((Item.Look & 15) / 15.0 - 0.5) * 9.0;
 	const double Facing = ((Item.Look >> 4) & 63) / 63.0 * UE_DOUBLE_TWO_PI;
 	const double Gait = ((Item.Look >> 10) & 31) / 31.0;
-	const FVector Along(FMath::Cos(Heading), FMath::Sin(Heading), 0.0);
-	const FVector Across(-Along.Y, Along.X, 0.0);
+	const FVector Along(FMath::Cos(Yaw) * FMath::Cos(Pitch), FMath::Sin(Yaw) * FMath::Cos(Pitch), FMath::Sin(Pitch));
+	const FVector Across(-FMath::Sin(Yaw), FMath::Cos(Yaw), 0.0);
+	const FVector Up = FVector::CrossProduct(Along, Across);
 
 	const double Phase = Item.Travelled / (8.5 + 3.0 * Gait);
-	const double Pitch = FMath::Sin(Phase) * (0.10 + 0.07 * Gait);
-	const double Roll = FMath::Sin(Phase * 0.63 + Facing) * 0.08;
-	// The belts curve down round their rollers, so everything dips a little on its way across the gap.
-	const double Seam = FMath::Min(FMath::Abs(Item.Left), FMath::Abs(Length - Item.Left)) / 4.5;
-	const double Bump = -2.0 * FMath::Exp(-Seam * Seam);
+	const double Wobble = FMath::Sin(Phase) * (0.08 + 0.06 * Gait);
+	const double Roll = FMath::Sin(Phase * 0.63 + Facing) * 0.07;
+	const FQuat Tilt = FQuat(Across, -Pitch + Wobble) * FQuat(Along, Roll) * FQuat(FVector::UpVector, Facing);
 
-	const FQuat Tilt = FQuat(Across, Pitch) * FQuat(Along, Roll) * FQuat(FVector::UpVector, Facing);
-	const FTransform Local = DNIFactoryArt::FruitAt(At + Across * Lane + FVector(0.0, 0.0, BeltHeight + Bump), Tilt);
-	return Local * FTransform(GetActorQuat(), GetActorLocation());
+	bool bTomatoStyle = true;
+	DNIFactoryArt::BeltMesh(Item.Item, bTomatoStyle);
+	const FVector Point = At + Across * Lane + Up * 0.5;
+	const FTransform Local = bTomatoStyle ? DNIFactoryArt::FruitAt(Point, Tilt) : FTransform(Tilt, Point);
+	return Local * GetActorTransform();
 }
 
-double ADNIConveyor::TreadNow() const
+void ADNIBeltPiece::GetSupportPoints(TArray<TPair<FIntVector, double>>& Out) const
 {
-	return FMath::Frac(Tread + ShownSpeed * GetWorld()->GetTimeSeconds());
-}
-
-void ADNIConveyor::ShowTread(double MetresPerSecond)
-{
-	const double Now = TreadNow();
-	ShownSpeed = MetresPerSecond;
-	Tread = FMath::Frac(Now - ShownSpeed * GetWorld()->GetTimeSeconds());
-	Rubber->SetCustomPrimitiveDataFloat(0, static_cast<float>(Tread));
-	Rubber->SetCustomPrimitiveDataFloat(1, static_cast<float>(ShownSpeed));
-}
-
-void ADNIConveyor::Animate(float DeltaTime, bool bNear)
-{
-	// 0 = no power, 0.5 = slow, 1 = full speed. The lamp material turns that into a colour.
-	const float Share = TargetSpeed / UDNIFactorySubsystem::FullSpeed;
-	const float Wanted = Share <= 0.f ? 0.f : Share < 0.98f ? 0.5f : 1.f;
-	if (Wanted != LampShown)
+	const FIntVector Cell = GetGrid();
+	if (Cell.Z > 0)
 	{
-		LampShown = Wanted;
-		Lamp->SetCustomPrimitiveDataFloat(0, Wanted);
+		Out.Emplace(Cell, Cell.Z * DNIGrid::Level + 8.0);
 	}
-	// At a steady speed the material moves the tread by itself and the belt costs nothing here.
-	if (Speed / 100.0 != ShownSpeed)
-	{
-		ShowTread(Speed / 100.0);
-	}
-	if (Speed <= 0.f || !bNear)
-	{
-		return;
-	}
-	RollerAngle = FMath::Fmod(RollerAngle + FMath::RadiansToDegrees(Speed * DeltaTime / static_cast<float>(RollerRadius)), 360.f);
-	const FQuat Spin(FVector::RightVector, FMath::DegreesToRadians(RollerAngle));
-	RollerOut->SetRelativeRotation(Spin);
-	RollerIn->SetRelativeRotation(FQuat(FVector::UpVector, Shape != 0 ? -Shape * UE_DOUBLE_HALF_PI : 0.0) * Spin);
 }
 
-FText ADNIConveyor::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
+FText ADNIBeltPiece::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
 {
-	return Items.IsEmpty() ? FText::GetEmpty()
-		: FText::Format(LOCTEXT("TakeOff", "Take {0} {0}|plural(one=tomato,other=tomatoes) off the belt"), Items.Num());
+	return Items.IsEmpty() ? FText::GetEmpty() : FText::Format(LOCTEXT("TakeOff", "Take {0} off the belt"), Items.Num());
 }
 
-void ADNIConveyor::Interact(APawn* Player, UPrimitiveComponent* Part)
+void ADNIBeltPiece::Interact(APawn* Player, UPrimitiveComponent* Part)
 {
 	UDNIInventoryComponent* Bag = Player ? Player->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
 	if (!Bag || Items.IsEmpty())
@@ -236,7 +208,7 @@ void ADNIConveyor::Interact(APawn* Player, UPrimitiveComponent* Part)
 	}
 	if (Items.Num() < Before)
 	{
-		DNIFactoryArt::Play(this, TEXT("S_Fac_PopOut"), GetActorLocation(), 0.6f);
+		DNIFactoryArt::Play(this, TEXT("Plant.Pick"), GetActorLocation());
 	}
 	else if (ADNIHUD* HUD = ADNIHUD::Get(this))
 	{
@@ -244,7 +216,7 @@ void ADNIConveyor::Interact(APawn* Player, UPrimitiveComponent* Part)
 	}
 }
 
-void ADNIConveyor::GetContents(TArray<FDNIStack>& Out) const
+void ADNIBeltPiece::GetContents(TArray<FDNIStack>& Out) const
 {
 	for (const FDNIBeltItem& Item : Items)
 	{
@@ -258,40 +230,281 @@ void ADNIConveyor::GetContents(TArray<FDNIStack>& Out) const
 	}
 }
 
-void ADNIConveyor::ClearContents()
+void ADNIBeltPiece::ClearContents()
 {
 	Items.Reset();
 }
 
-void ADNIConveyor::SaveState(FArchive& Ar)
+void ADNIBeltPiece::SaveContents(FArchive& Ar)
 {
 	int32 Version = 1;
 	int32 Num = Items.Num();
-	float Scroll = static_cast<float>(TreadNow() * 100.0);
-	Ar << Version << Num << Speed << Scroll;
+	Ar << Version << Num;
 	if (Ar.IsLoading())
 	{
 		Items.Reset();
+		Num = FMath::Clamp(Num, 0, 64);
 	}
 	for (int32 i = 0; i < Num && !Ar.IsError(); ++i)
 	{
 		FDNIBeltItem Item = Ar.IsLoading() ? FDNIBeltItem() : Items[i];
 		Ar << Item.Item << Item.Left << Item.From << Item.Look << Item.Travelled;
-		if (Ar.IsLoading() && DNIItems::Find(Item.Item))
+		if (Ar.IsLoading() && DNIItems::Find(Item.Item) && FMath::IsFinite(Item.Left))
 		{
+			Item.From = FMath::Clamp<int8>(Item.From, -1, 1);
 			Items.Add(Item);
 		}
 	}
 	if (Ar.IsLoading())
 	{
-		ShownSpeed = 0.0;
-		Tread = FMath::IsFinite(Scroll) ? FMath::Frac(Scroll / 100.0) : 0.0;
-		ShowTread(0.0);
+		Items.StableSort([](const FDNIBeltItem& A, const FDNIBeltItem& B) { return A.Left < B.Left; });
 		if (UDNIFactorySubsystem* Factory = GetWorld()->GetSubsystem<UDNIFactorySubsystem>())
 		{
 			Factory->MarkDirty();
 		}
 	}
+}
+
+void ADNIBeltPiece::ShowTread(UStaticMeshComponent* Rubber)
+{
+	// The material moves the tread by itself: position = data 0 + data 1 * time (metres). One speed, so this is set once.
+	const FIntVector Cell = GetGrid();
+	Rubber->SetCustomPrimitiveDataFloat(0, (FMath::Abs(Cell.X * 37 + Cell.Y * 61 + Cell.Z * 13) % 100) / 100.f);
+	Rubber->SetCustomPrimitiveDataFloat(1, static_cast<float>(Speed / 100.0));
+}
+
+void ADNIBeltPiece::DressBelt(UStaticMeshComponent* Frame, UStaticMeshComponent* Rubber, bool bTurn, int8 Side)
+{
+	Frame->SetRelativeTransform(FTransform::Identity);
+	Rubber->SetRelativeTransform(FTransform::Identity);
+	Rubber->SetVisibility(true);
+	const TCHAR* Whole = bTurn ? TEXT("SM_Belt_Turn") : TEXT("SM_Belt_Straight");
+	if (UStaticMesh* Art = DNIFactoryArt::Mesh(Whole))
+	{
+		Frame->SetStaticMesh(Art);
+		Rubber->SetVisibility(false);
+		ShowTread(Frame);
+	}
+	else if (DNIFactoryArt::Mesh(TEXT("SM_Fac_BeltFrame")))
+	{
+		DNIFactoryArt::DressAny(Frame, { bTurn ? TEXT("SM_Fac_BeltCornerFrame") : TEXT("SM_Fac_BeltFrame") }, FVector(98.0, 72.0, 24.0), FVector(0.0, 0.0, 12.0));
+		DNIFactoryArt::DressAny(Rubber, { bTurn ? TEXT("SM_Fac_BeltCornerRubber") : TEXT("SM_Fac_BeltRubber") }, FVector(100.0, 60.0, 6.0), FVector(0.0, 0.0, 27.0));
+		Frame->SetRelativeLocation(FVector(0.0, 0.0, -OldArtDrop));
+		Rubber->SetRelativeLocation(FVector(0.0, 0.0, -OldArtDrop));
+		ShowTread(Rubber);
+	}
+	else
+	{
+		DNIFactoryArt::DressAny(Frame, {}, FVector(98.0, 72.0, 24.0), FVector(0.0, 0.0, 12.0));
+		DNIFactoryArt::DressAny(Rubber, {}, FVector(100.0, 60.0, 6.0), FVector(0.0, 0.0, 27.0));
+	}
+	if (bTurn && Side > 0)
+	{
+		// The turn art is fed from the left; the other hand is its mirror image.
+		for (UStaticMeshComponent* Part : { Frame, Rubber })
+		{
+			const FVector Scale = Part->GetRelativeScale3D();
+			Part->SetRelativeScale3D(FVector(Scale.X, -Scale.Y, Scale.Z));
+		}
+	}
+}
+
+// ---------------------------------------------------------------- straight and turns
+
+ADNIConveyor::ADNIConveyor()
+{
+	Frame = MakePart(TEXT("Frame"));
+	Rubber = MakePart(TEXT("Rubber"), nullptr, false);
+}
+
+void ADNIConveyor::BeginPlay()
+{
+	SetFed(1);
+	Super::BeginPlay();
+}
+
+void ADNIConveyor::SetFed(uint8 Fed)
+{
+	const int8 Wanted = Fed == 2 ? -1 : Fed == 4 ? 1 : 0;
+	if (Wanted == Shape)
+	{
+		return;
+	}
+	Shape = Wanted;
+	DressBelt(Frame, Rubber, Shape != 0, Shape);
+}
+
+// ---------------------------------------------------------------- ramps
+
+ADNIBeltRamp::ADNIBeltRamp()
+{
+	Footprint.Size = FIntVector(2, 1, 2);
+	// Low end in the back cell; the far cell is taken on both levels, as the belt rises through it.
+	Footprint.Only = { FIntVector(0, 0, 0), FIntVector(1, 0, 0), FIntVector(1, 0, 1) };
+	Frame = MakePart(TEXT("Frame"));
+	Rubber = MakePart(TEXT("Rubber"), nullptr, false);
+}
+
+ADNIBeltRampDown::ADNIBeltRampDown()
+{
+	Footprint.Only = { FIntVector(0, 0, 0), FIntVector(0, 0, 1), FIntVector(1, 0, 0) };
+}
+
+void ADNIBeltRamp::BeginPlay()
+{
+	// Down is the same ramp turned round, with the items running the other way.
+	const double Yaw180 = IsDown() ? 180.0 : 0.0;
+	Frame->SetRelativeTransform(FTransform::Identity);
+	Rubber->SetRelativeTransform(FTransform::Identity);
+	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Ramp")))
+	{
+		Frame->SetStaticMesh(Art);
+		Frame->SetRelativeRotation(FRotator(0.0, Yaw180, 0.0));
+		Rubber->SetVisibility(false);
+		ShowTread(Frame);
+	}
+	else
+	{
+		// Old belt art stretched along the slope, its surface line from (-100, 30) to (100, 130).
+		const double Degrees = FMath::RadiansToDegrees(RampPitch);
+		const double Rubber34 = DNIFactoryArt::Mesh(TEXT("SM_Fac_BeltFrame")) ? 34.0 : 30.0;
+		const FQuat Tilt = FQuat(FRotator(0.0, Yaw180, 0.0)) * FQuat(FRotator(Degrees, 0.0, 0.0));
+		const FVector Mid(0.0, 0.0, 80.0);
+		const FVector Origin = Mid - Tilt.RotateVector(FVector(0.0, 0.0, Rubber34));
+		DNIFactoryArt::DressAny(Frame, { TEXT("SM_Fac_BeltFrame") }, FVector(98.0, 72.0, 24.0), FVector(0.0, 0.0, 12.0));
+		DNIFactoryArt::DressAny(Rubber, { TEXT("SM_Fac_BeltRubber") }, FVector(100.0, 60.0, 6.0), FVector(0.0, 0.0, 27.0));
+		for (UStaticMeshComponent* Part : { Frame.Get(), Rubber.Get() })
+		{
+			const FVector Grey = Part->GetRelativeLocation();
+			const FVector Scale = Part->GetRelativeScale3D();
+			Part->SetRelativeRotation(Tilt);
+			Part->SetRelativeLocation(Origin + Tilt.RotateVector(Grey));
+			Part->SetRelativeScale3D(FVector(Scale.X * 2.236, Scale.Y, Scale.Z));
+		}
+		ShowTread(Rubber);
+	}
+	Super::BeginPlay();
+}
+
+void ADNIBeltRamp::GetInputs(TArray<FDNIBeltPort>& Out) const
+{
+	// Up: in at the low back cell. Down: in at the high back cell.
+	const FIntVector Low = GetGrid();
+	Out.Add({ IsDown() ? Low + FIntVector(0, 0, 1) : Low, GetFacing(), 0 });
+}
+
+void ADNIBeltRamp::GetOutputs(TArray<FDNIBeltPort>& Out) const
+{
+	const FIntVector Front = DNIGrid::Offset(GetGrid(), GetFacing());
+	Out.Add({ IsDown() ? Front : Front + FIntVector(0, 0, 1), GetFacing(), 0 });
+}
+
+FVector ADNIBeltRamp::LocalPoint(int8 From, double Left, double& OutYaw, double& OutPitch) const
+{
+	OutYaw = 0.0;
+	const double X = DNIGrid::Cell - Left;             // -100 at the start, +100 at the exit
+	const double Run = FMath::Clamp(X + DNIGrid::Cell, 0.0, 2.0 * DNIGrid::Cell);
+	const double Rise = IsDown() ? DNIGrid::Level - Run * 0.5 : Run * 0.5;
+	OutPitch = Left > 200.0 ? 0.0 : (IsDown() ? -RampPitch : RampPitch);
+	return FVector(X, 0.0, DNIGrid::BeltSurface + Rise);
+}
+
+void ADNIBeltRamp::GetSupportPoints(TArray<TPair<FIntVector, double>>& Out) const
+{
+	const FIntVector Low = GetGrid();
+	const FIntVector Front = DNIGrid::Offset(Low, GetFacing());
+	const FIntVector High = IsDown() ? Low : Front;
+	const FIntVector Under = IsDown() ? Front : Low;
+	const double Base = Low.Z * DNIGrid::Level;
+	Out.Emplace(High, Base + 78.0);
+	if (Low.Z > 0)
+	{
+		Out.Emplace(Under, Base + 28.0);
+	}
+}
+
+// ---------------------------------------------------------------- merger
+
+ADNIBeltMerger::ADNIBeltMerger()
+{
+	Frame = MakePart(TEXT("Frame"));
+	Rubber = MakePart(TEXT("Rubber"), nullptr, false);
+	Cap = MakePart(TEXT("Cap"), nullptr, false);
+}
+
+void ADNIBeltMerger::BeginPlay()
+{
+	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Merger")))
+	{
+		Frame->SetStaticMesh(Art);
+		Rubber->SetVisibility(false);
+		Cap->SetVisibility(false);
+		ShowTread(Frame);
+	}
+	else
+	{
+		DressBelt(Frame, Rubber, false, 0);
+		// A little funnel frame over the middle so it reads as something other than a belt.
+		DNIFactoryArt::DressAny(Cap, {}, FVector(30.0, 96.0, 6.0), FVector(-20.0, 0.0, 62.0));
+	}
+	Super::BeginPlay();
+}
+
+void ADNIBeltMerger::Want(int8 From)
+{
+	WantedNow |= From == 0 ? 1 : From < 0 ? 2 : 4;
+}
+
+bool ADNIBeltMerger::Admits(int8 From) const
+{
+	const uint8 Bit = Favoured == 0 ? 1 : Favoured < 0 ? 2 : 4;
+	return From == Favoured || !(WantedBefore & Bit);
+}
+
+void ADNIBeltMerger::OnEntered(int8 From)
+{
+	// Back, left, right, back...
+	Favoured = From == 0 ? -1 : From < 0 ? 1 : 0;
+}
+
+// ---------------------------------------------------------------- splitter
+
+ADNIBeltSplitter::ADNIBeltSplitter()
+{
+	Frame = MakePart(TEXT("Frame"));
+	Rubber = MakePart(TEXT("Rubber"), nullptr, false);
+	Cap = MakePart(TEXT("Cap"), nullptr, false);
+}
+
+void ADNIBeltSplitter::BeginPlay()
+{
+	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Splitter")))
+	{
+		Frame->SetStaticMesh(Art);
+		Rubber->SetVisibility(false);
+		Cap->SetVisibility(false);
+		ShowTread(Frame);
+	}
+	else
+	{
+		DressBelt(Frame, Rubber, false, 0);
+		DNIFactoryArt::DressAny(Cap, {}, FVector(12.0, 12.0, 40.0), FVector(30.0, 0.0, 50.0), TEXT("Cylinder"));
+	}
+	Super::BeginPlay();
+}
+
+void ADNIBeltSplitter::GetInputs(TArray<FDNIBeltPort>& Out) const
+{
+	Out.Add({ GetGrid(), GetFacing(), 0 });
+}
+
+void ADNIBeltSplitter::GetOutputs(TArray<FDNIBeltPort>& Out) const
+{
+	const FIntVector Cell = GetGrid();
+	const FIntPoint Right = DNIGrid::Step(GetRot() + 1);
+	Out.Add({ Cell, FIntPoint(-Right.X, -Right.Y), 0 });
+	Out.Add({ Cell, GetFacing(), 0 });
+	Out.Add({ Cell, Right, 0 });
 }
 
 #undef LOCTEXT_NAMESPACE

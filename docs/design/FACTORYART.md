@@ -49,12 +49,16 @@ All 1x1, under 100 cm, so they fit one level. Shared `SM_Opt_Base` (yaw socket (
 - `SM_Decor_Lantern` (+ `SM_Decor_Lantern_Glow`, M_Fac_Lamp State .5; light socket (0,0,76)), `SM_Decor_Sign` (cream label panel 56x24 at x 3.4, centre (3.8,0,74)), `SM_Decor_FlowerPot`, `SM_Decor_Bench` (100 wide along Y, sit facing +X), `SM_Decor_FenceStraight` / `FenceCorner` / `FencePost`, `SM_Decor_PathTile` (100x100x4).
 - Crop beds: not mine (CROPS: `Art/crops`).
 
+## Wear, grime and decor (added after the first pass)
+- Meshes carry a vertex colour layer `Col` (linear, per face corner): R = grime multiplier (darker towards the floor, mottled), G = edge wear on bevel faces. Only `M_Fac_Paint` and `M_Fac_Steel` read it (`ue_import.py`); every other material ignores it. These two replace `M_MetalPainted`/`M_Metal` on all factory3 meshes (rougher, no emissive, base colour x0.8) because the shared ones made bevel edges bloom.
+- Decor is jittered by hand: each box has a fraction of a degree of wobble. New: `SM_Decor_Rug` (92 x 92, walkable, item id Rug), `SM_Decor_Moss` (optional actor-frame tuft), bench cushion, mossy path tiles.
+
 ## Materials
 Existing: `M_MetalPainted` (4x4 palette), `M_Metal`, `M_Wood`, `M_Glass_Mirror`, `M_Fac_Rubber`, `M_Fac_Lamp` (State, Blink), `M_Fac_Strip` (Power), `M_Fac_Solar` (Output).
 New in `Art/factory3/ue_import.py`: `M_Fac_Glass` (clear, translucent), `M_Fac_GlassHalf` (half-silvered), `M_Fac_GlassFrost` (milky dome, Glow), `M_Fac_Soil` (placeholder for the pot). Rubber/lamp/strip/solar are re-made from `Art/factory/import_factory.py` so the area is self-contained.
 
 ## Icons
-`Art/export/factory3/icons/T_Icon_<Item>.png`, 256 px, transparent, 3/4 view. Item names (ask PROGRESSION if their ids differ and I rename):
+`Art/export/factory3/icons/T_Icon_<Item>.png`, 256 px, transparent, 3/4 view. Named by PROGRESSION's item ids (47+ files incl. CropBed, Rug, seeds, produce, tools). Earlier descriptive names also exist:
 BeltStraight, BeltTurn, BeltRamp, BeltMerger, BeltSplitter, BeltSupport, StorageCrate, SellChute, Mirror, Splitter, Prism, Diffuser, Lens, SolarGenerator, PowerPylon, Battery, Harvester, Sprinkler, Scaffold, Platform, Stairs, Lantern, Sign, FlowerPot, Bench, Fence, PathTile.
 
 ## Needs

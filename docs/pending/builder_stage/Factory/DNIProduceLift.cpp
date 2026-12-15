@@ -157,7 +157,11 @@ ADNIProduceLift* ADNIProduceLift::Get(const UObject* WorldContext)
 
 void ADNIProduceLift::BeginPlay()
 {
-	SetActorLocationAndRotation(DNIHollow::LiftPos, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+	// The level places the lift (WORLD: DNIHollow::LiftPos, under HOME's headframe). Only a lift dropped somewhere odd is moved there.
+	if (FVector::Dist2D(GetActorLocation(), DNIHollow::LiftPos) > 600.0)
+	{
+		SetActorLocation(DNIHollow::LiftPos, false, nullptr, ETeleportType::TeleportPhysics);
+	}
 
 	using DNIFactoryArt::Dress;
 	Cage->SetRelativeLocation(FVector(0.0, -14.0, CageFloor));

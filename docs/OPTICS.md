@@ -18,14 +18,14 @@ The patch is drawn from `Arrived`.
 - Grid cells are 100 cm, levels 100 cm, origin at world zero (`DNIHollow::CellOf`).
 
 ## The source
-- The Perfect Mirror, outside at the top of the slope tunnel, `DNIHollow::PerfectMirror` (-10300, 2150, 6842).
+- The Perfect Mirror, outside at the top of the slope tunnel, `DNIHollow::PerfectMirror` (-3080, 2150, 2673), 46 m from the Sunspot (WORLD, 20:30). The code reads the layout, so moves need no code change.
 - Its beam runs straight down the tunnel axis (30 degrees down, towards +X) and lands as the **Sunspot**, `DNIHollow::SunspotCentre` (1550, 2150, 0):
   an oval 90 cm wide and 180 cm long. Radius **45 cm**, parallel rays (no spread), never moves.
 - Profile: rays packed a little closer in the middle (`CoreExponent` 1.7), so the beam has a bright core and a soft rim; total power does not depend on it.
 
 ## Loss with distance
 - **0.4% per metre** travelled *inside the cave* (`LossPerMetre` 0.004). The 84 m from the mirror to the tunnel mouth (`SlopePortal`) are free.
-  The portal to the Sunspot is 52.4 m, so the Sunspot gets exp(-0.004 x 52.4) = **0.81** of the beam.
+  The portal (WORLD moved it to (-1200, 2150, 1588) at 20:10) to the Sunspot is 31.8 m, so the Sunspot gets exp(-0.004 x 31.8) = **0.88** of the beam.
   > Note: if that feels too dim at the very first step, tune `LossPerMetre` or move the free length to the Sunspot; it is one number.
 - The **beam clarity** upgrade multiplies the loss: 1.0, 0.6, 0.35 (PROGRESSION's `UDNIUpgrades::GetBeamClarity`).
 - Loss is exponential and continuous: every segment, every bounce. A far patch is visibly dimmer and is credited less.

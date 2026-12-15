@@ -7,6 +7,7 @@
 #include "HAL/PlatformTime.h"
 #include "Machines/DNIMachineLinks.h"
 #include "Player/DNIArt.h"
+#include "Save/DNISaveFormat.h"
 
 #define LOCTEXT_NAMESPACE "DNIPower"
 
@@ -460,6 +461,10 @@ void UDNIPowerSubsystem::Step(float DeltaTime)
 void UDNIPowerSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (DNISaveFormat::IsLoading())
+	{
+		return; // SAVEPERF: during a load nodes only mark the net dirty; it rebuilds once on the first tick after.
+	}
 	Clock += DeltaTime;
 	const float Period = 1.f / StepRate;
 	if (Clock >= Period || bDirty)

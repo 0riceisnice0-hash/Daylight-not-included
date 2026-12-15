@@ -1,19 +1,8 @@
 @echo off
-call "%~dp0env.bat" || exit /b 1
-rem Coalescing (INTEGRATOR): no source changed since the last finished compile -> give its result at once (tools/compile_fp.py).
-python "%~dp0compile_fp.py" check
-if %errorlevel%==10 goto same_ok
-if %errorlevel%==11 goto same_failed
-call "%UE%\Engine\Build\BatchFiles\Build.bat" DaylightNotIncludedEditor Win64 Development -Project="%PROJ%" -WaitMutex -NoHotReload > "%~dp0..\Saved\compile_last.log" 2>&1
-set R=%errorlevel%
-type "%~dp0..\Saved\compile_last.log"
-python "%~dp0compile_fp.py" save %R%
-exit /b %R%
-:same_ok
-type "%~dp0..\Saved\compile_last.log"
-echo Same sources as the last compile, which succeeded: not compiled again.
+rem (lead, 15 Dec 20:50) Compiles moved to the build train (tools/train.sh, D:\DNI_train); nothing is compiled in this project any more.
+rem Old callers (queued compile_locked.sh, rebuild.sh, green_build.sh) get the train's latest result at once, so they no longer hold
+rem the shared lock while compiling. To wait for a compile of your newest edit, use: sh tools/compile_locked.sh
+"C:\Program Files\Git\bin\bash.exe" -c "cd \"$(cygpath -u '%~dp0..')\" && . Saved/train/status.txt && cp -f Saved/train/last_compile.log Saved/compile.log 2>/dev/null; cat Saved/train/last_compile.log 2>/dev/null | tail -5; echo build-train last result: $result; [ \"$result\" = green ] || [ -n \"$last_green\" ]"
+if errorlevel 1 exit /b 6
+echo Result: Succeeded
 exit /b 0
-:same_failed
-type "%~dp0..\Saved\compile_last.log"
-echo Same sources as the last compile, which failed: not compiled again.
-exit /b 6

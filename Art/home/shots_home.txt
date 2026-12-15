@@ -1,0 +1,31 @@
+# HOME: the home zone and its neighbours in Hollow_Try. Run: DNI_MAP=/Game/Maps/Hollow_Try sh tools/shots.sh Art/home/shots_home.txt
+stand 2200 1950 0   2990 1950 120
+wait 2
+shot home_door
+stand 2750 1850 0   3140 2125 40
+wait 2
+shot home_stove_cat
+stand 2800 1950 0   3140 1750 60
+wait 1
+shot home_bed
+stand 1900 1500 0   2900 1900 150
+wait 1
+shot home_wide
+stand 2250 2100 0   2450 2380 60
+wait 1
+shot home_spring
+stand 1900 1250 0   2300 1250 50
+wait 1
+shot home_chute
+stand 2400 1300 0   3000 1200 150
+wait 1
+shot home_lift
+stand 1700 1950 0   -10300 2150 6842
+wait 1
+shot home_mirror_far
+stand -3000 2150 2427   -6000 2150 4150
+wait 1
+shot home_tunnel
+stand 1100 2100 0   -600 1900 1100
+wait 1
+shot home_ramp_lamps

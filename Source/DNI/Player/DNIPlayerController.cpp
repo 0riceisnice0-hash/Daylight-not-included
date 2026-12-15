@@ -46,6 +46,7 @@ namespace DNIAim
 	static bool Begin(const ADNICharacter* F, AActor* Optic, int32 Head) { UDNIAimModeComponent* C = Of(F); return C && C->Begin(Optic, Head); }
 	static void End(const ADNICharacter* F) { if (UDNIAimModeComponent* C = Of(F); C && C->IsActive()) { C->End(true); } }
 	static bool IsActive(const ADNICharacter* F) { const UDNIAimModeComponent* C = Of(F); return C && C->IsActive(); }
+	static AActor* Optic(const ADNICharacter* F) { const UDNIAimModeComponent* C = Of(F); return C ? C->GetOptic() : nullptr; }
 	static void Look(const ADNICharacter* F, const FVector2D& D, bool bFine) { if (UDNIAimModeComponent* C = Of(F)) { C->AddLook(D, bFine); } }
 	static void Nudge(const ADNICharacter* F, const FVector2D& A) { if (UDNIAimModeComponent* C = Of(F)) { C->Nudge(A); } }
 	static void Snap(const ADNICharacter* F) { if (UDNIAimModeComponent* C = Of(F)) { C->Snap(); } }
@@ -54,6 +55,7 @@ namespace DNIAim
 	static bool Begin(const ADNICharacter*, AActor*, int32) { return false; }
 	static void End(const ADNICharacter*) {}
 	static bool IsActive(const ADNICharacter*) { return false; }
+	static AActor* Optic(const ADNICharacter*) { return nullptr; }
 	static void Look(const ADNICharacter*, const FVector2D&, bool) {}
 	static void Nudge(const ADNICharacter*, const FVector2D&) {}
 	static void Snap(const ADNICharacter*) {}
@@ -218,6 +220,28 @@ void ADNIPlayerController::PlayerTick(float DeltaTime)
 {
 	// Input handlers run inside Super, so everything below reacts to this frame's mouse.
 	Super::PlayerTick(DeltaTime);
+
+	// OPTICS' optic Interact starts aim mode on the component itself; take it on here so every key path sees "adjusting".
+	if (ADNICharacter* AimFarmer = GetFarmer())
+	{
+		const bool bAimOn = DNIAim::IsActive(AimFarmer);
+		if (bAimOn && !IsAdjusting())
+		{
+			Adjusted = DNIAim::Optic(AimFarmer);
+			AdjustedHead = 0;
+			AimedDegrees = 0.f;
+			AimFarmer->SetHandsBusy(true);
+			if (UDNIOpticsSubsystem* Optics = GetWorld()->GetSubsystem<UDNIOpticsSubsystem>())
+			{
+				Optics->SetAiming(Adjusted.Get(), true);
+			}
+		}
+		else if (!bAimOn && IsAdjusting() && AimWasComponent)
+		{
+			EndAdjust();
+		}
+		AimWasComponent = bAimOn;
+	}
 
 	const bool bBlocked = IsBlocked();
 	if (bBlocked && IsAdjusting())

@@ -1,5 +1,8 @@
 #include "Factory/DNIGrid.h"
 
+#include "Save/DNISaveFormat.h"
+#include "Factory/DNIFactorySubsystem.h"
+
 #include "Core/DNILayout3.h"
 #include "Engine/World.h"
 #include "Factory/DNIBuildable.h"
@@ -71,8 +74,39 @@ UDNIGridSubsystem* UDNIGridSubsystem::Get(const UObject* WorldContext)
 	return World ? World->GetSubsystem<UDNIGridSubsystem>() : nullptr;
 }
 
+void UDNIGridSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	AfterLoadHandle = DNISaveFormat::OnAfterRead().AddUObject(this, &UDNIGridSubsystem::AfterLoad);
+}
+
+void UDNIGridSubsystem::AfterLoad(UWorld& World)
+{
+	if (&World != GetWorld())
+	{
+		return;
+	}
+	TSet<ADNIBuildable*> All;
+	for (const TPair<FIntVector, TWeakObjectPtr<AActor>>& Entry : Cells)
+	{
+		if (ADNIBuildable* Built = Cast<ADNIBuildable>(Entry.Value.Get()))
+		{
+			All.Add(Built);
+		}
+	}
+	for (ADNIBuildable* Built : All)
+	{
+		Built->OnNeighbourChanged();
+	}
+	if (UDNIFactorySubsystem* Factory = World.GetSubsystem<UDNIFactorySubsystem>())
+	{
+		Factory->MarkDirty();
+	}
+}
+
 void UDNIGridSubsystem::Deinitialize()
 {
+	DNISaveFormat::OnAfterRead().Remove(AfterLoadHandle);
 	Cells.Reset();
 	ByActor.Reset();
 	Super::Deinitialize();
@@ -259,6 +293,10 @@ void UDNIGridSubsystem::Release(AActor* Actor)
 
 void UDNIGridSubsystem::TellNeighbours(const TArray<FIntVector>& Changed, const AActor* Except)
 {
+	if (DNISaveFormat::IsLoading())
+	{
+		return;      // AfterLoad tells everyone once
+	}
 	TSet<ADNIBuildable*> Told;
 	for (const FIntVector& Grid : Changed)
 	{

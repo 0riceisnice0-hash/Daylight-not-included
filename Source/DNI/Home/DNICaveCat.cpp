@@ -19,7 +19,10 @@ namespace
 	{
 		UStaticMeshComponent* C = Owner->CreateDefaultSubobject<UStaticMeshComponent>(Name);
 		C->SetupAttachment(Parent);
+		if (!Owner->HasAnyFlags(RF_ClassDefaultObject))
+	{
 		C->SetStaticMesh(DNIArt::Mesh(Mesh));
+	}
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(true);
 		C->SetMobility(EComponentMobility::Movable);

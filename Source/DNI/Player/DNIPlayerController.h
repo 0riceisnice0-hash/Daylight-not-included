@@ -137,6 +137,7 @@ private:
 	FVector2D FollowVelocity = FVector2D::ZeroVector;
 	bool bFineMouse = false;
 	int32 CrouchKeys = 0;
+	bool AimWasComponent = false;
 	float DigTime = 0.f;
 	bool bInteractDown = false;
 	double NextPick = 0.0;

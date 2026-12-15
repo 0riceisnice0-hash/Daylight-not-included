@@ -186,6 +186,8 @@ void UDNIAudioSubsystem::BuildTable()
 	Alias(TEXT("Generator_Hum"), TEXT("Generator.Hum"));
 	Alias(TEXT("Harvester_Whirr"), TEXT("Harvester.Whirr"));
 	Alias(TEXT("Belt_Loop"), TEXT("Belt.Loop"));
+	Alias(TEXT("Planter_Plant"), TEXT("Plant.Seed"));
+	Alias(TEXT("Planter_Load"), TEXT("Harvester.Drop"));
 	Alias(TEXT("Coin"), TEXT("Sell.Coin"));
 	Alias(TEXT("Place"), TEXT("Place.Machine"));
 	Alias(TEXT("PickUp"), TEXT("PickUp.Machine"));

@@ -1,45 +1,26 @@
 #include "Factory/DNIFactorySubsystem.h"
 
-#include "Components/AudioComponent.h"
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Factory/DNIBeltItems.h"
-#include "Factory/DNIBuildSubsystem.h"
 #include "Factory/DNIConveyor.h"
-#include "Factory/DNIFoundation.h"
-#include "Factory/DNIHopper.h"
-#include "Factory/DNISolarPanel.h"
-#include "GameFramework/PlayerController.h"
+#include "Factory/DNIGrid.h"
+#include "Factory/DNISellChute.h"
+#include "HAL/PlatformTime.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
-#include "Sound/SoundBase.h"
 
 namespace
 {
-	constexpr float DeadBelow = 0.10f;
-	constexpr float FullFrom = 0.30f;
-	constexpr float SlowestRun = 0.25f;
-	constexpr float SpinUpSeconds = 0.8f;
 	constexpr float MaxStep = 0.05f;
-	/** Where the first item waits when there is nowhere to go, measured from the end of the belt. */
+	/** Where the first item waits when there is nowhere to go, measured back from the end of a belt. */
 	constexpr double StopShort = 9.0;
-	constexpr double SameLevel = 3.0;
-	/** Rollers turn only this close to the eye, cm. Further off nobody can tell, and every moving part costs. */
-	constexpr double RollersSeen = 1800.0;
 
-	template <typename T>
-	void Prune(TArray<TWeakObjectPtr<T>>& List)
+	int32 PositiveMod(int32 A, int32 B)
 	{
-		List.RemoveAll([](const TWeakObjectPtr<T>& Entry) { return !Entry.IsValid(); });
+		return ((A % B) + B) % B;
 	}
-}
-
-float UDNIFactorySubsystem::SpeedForLight(float Light)
-{
-	if (Light < DeadBelow)
-	{
-		return 0.f;
-	}
-	return FMath::Lerp(SlowestRun, 1.f, FMath::Clamp((Light - DeadBelow) / (FullFrom - DeadBelow), 0.f, 1.f));
 }
 
 bool UDNIFactorySubsystem::DoesSupportWorldType(const EWorldType::Type WorldType) const
@@ -52,78 +33,83 @@ TStatId UDNIFactorySubsystem::GetStatId() const
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UDNIFactorySubsystem, STATGROUP_Tickables);
 }
 
+void UDNIFactorySubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	// The chute belongs on the home zone's edge. If the level does not have one yet, it gets one at WORLD's anchor.
+	if (!ADNISellChute::Get(&InWorld))
+	{
+		const FIntPoint Cell = DNIHollow::SellChuteCell + DNIHollow::SellChuteDir;
+		const FVector At = DNIGrid::Floor(FIntVector(Cell.X, Cell.Y, 0));
+		const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(static_cast<double>(DNIHollow::SellChuteDir.Y), static_cast<double>(DNIHollow::SellChuteDir.X)));
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		InWorld.SpawnActor<ADNISellChute>(ADNISellChute::StaticClass(), FTransform(FRotator(0.0, Yaw, 0.0), At), Params);
+	}
+}
+
 void UDNIFactorySubsystem::Deinitialize()
 {
-	Belts.Reset();
-	Decks.Reset();
-	Panels.Reset();
-	Hoppers.Reset();
-	Sinks.Reset();
-	BeltAt.Reset();
+	Pieces.Reset();
+	Supports.Reset();
 	Items = nullptr;
-	Hum = nullptr;
 	Super::Deinitialize();
 }
 
 void UDNIFactorySubsystem::Add(AActor* Machine)
 {
-	if (ADNIConveyor* Belt = Cast<ADNIConveyor>(Machine))
+	if (ADNIBeltPiece* Piece = Cast<ADNIBeltPiece>(Machine))
 	{
-		Belts.AddUnique(Belt);
-	}
-	else if (ADNIFoundation* Deck = Cast<ADNIFoundation>(Machine))
-	{
-		Decks.AddUnique(Deck);
-	}
-	else if (ADNISolarPanel* Panel = Cast<ADNISolarPanel>(Machine))
-	{
-		Panels.AddUnique(Panel);
-	}
-	else if (ADNIHopper* Hopper = Cast<ADNIHopper>(Machine))
-	{
-		Hoppers.AddUnique(Hopper);
-	}
-	if (Cast<IDNIItemSink>(Machine))
-	{
-		Sinks.AddUnique(Machine);
+		Pieces.AddUnique(Piece);
 	}
 	MarkDirty();
 }
 
 void UDNIFactorySubsystem::Remove(AActor* Machine)
 {
-	Belts.RemoveAll([Machine](const auto& Entry) { return Entry.Get() == Machine; });
-	Decks.RemoveAll([Machine](const auto& Entry) { return Entry.Get() == Machine; });
-	Panels.RemoveAll([Machine](const auto& Entry) { return Entry.Get() == Machine; });
-	Hoppers.RemoveAll([Machine](const auto& Entry) { return Entry.Get() == Machine; });
-	Sinks.RemoveAll([Machine](const auto& Entry) { return Entry.Get() == Machine; });
+	Pieces.RemoveAll([Machine](const TWeakObjectPtr<ADNIBeltPiece>& Entry) { return !Entry.IsValid() || Entry.Get() == Machine; });
 	MarkDirty();
+}
+
+ADNIBeltPiece* UDNIFactorySubsystem::FindPiece(const FIntVector& Cell) const
+{
+	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+	ADNIBeltPiece* Piece = Grid ? Grid->FindAt<ADNIBeltPiece>(Cell) : nullptr;
+	return Piece && !Piece->IsGhost() ? Piece : nullptr;
+}
+
+ADNIConveyor* UDNIFactorySubsystem::FindBelt(const FIntVector& Cell) const
+{
+	return Cast<ADNIConveyor>(FindPiece(Cell));
 }
 
 ADNIConveyor* UDNIFactorySubsystem::FindBelt(const FIntPoint& Cell) const
 {
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
-	{
-		if (ADNIConveyor* Belt = Entry.Get(); Belt && Belt->GetCell() == Cell)
-		{
-			return Belt;
-		}
-	}
-	return nullptr;
+	return FindBelt(FIntVector(Cell.X, Cell.Y, 0));
 }
 
 int32 UDNIFactorySubsystem::CountOnBelts(FName Item) const
 {
 	int32 Total = 0;
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 	{
-		if (const ADNIConveyor* Belt = Entry.Get())
+		if (const ADNIBeltPiece* Piece = Entry.Get())
 		{
-			for (const FDNIBeltItem& On : Belt->Items)
+			for (const FDNIBeltItem& On : Piece->Items)
 			{
 				Total += On.Item == Item;
 			}
 		}
+	}
+	return Total;
+}
+
+int32 UDNIFactorySubsystem::NumItems() const
+{
+	int32 Total = 0;
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
+	{
+		Total += Entry.IsValid() ? Entry->Items.Num() : 0;
 	}
 	return Total;
 }
@@ -139,89 +125,69 @@ ADNIBeltItems* UDNIFactorySubsystem::GetItems()
 	return Items;
 }
 
+// ---------------------------------------------------------------- who feeds whom
+
 void UDNIFactorySubsystem::Rebuild()
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(DNI_FactoryRebuild);
 	bDirty = false;
-	Prune(Belts);
-	Prune(Decks);
-	Prune(Panels);
-	Prune(Hoppers);
-	Prune(Sinks);
-
-	BeltAt.Reset();
-	for (const TWeakObjectPtr<ADNIConveyor>& Belt : Belts)
+	Pieces.RemoveAll([](const TWeakObjectPtr<ADNIBeltPiece>& Entry) { return !Entry.IsValid() || Entry->IsActorBeingDestroyed(); });
+	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+	if (!Grid)
 	{
-		BeltAt.Add(Belt->GetCell(), Belt);
+		return;
 	}
-	const auto BeltIn = [this](const FIntPoint& Cell, double Z) -> ADNIConveyor*
-	{
-		ADNIConveyor* Belt = BeltAt.FindRef(Cell).Get();
-		return Belt && FMath::Abs(Belt->GetActorLocation().Z - Z) < SameLevel ? Belt : nullptr;
-	};
 
-	// Who feeds whom. Bits: 1 = from behind, 2 = from the left, 4 = from the right.
-	TMap<ADNIConveyor*, uint8> Fed;
-	const auto Note = [&Fed](ADNIConveyor* Belt, int8 From) { Fed.FindOrAdd(Belt) |= From == 0 ? 1 : From < 0 ? 2 : 4; };
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+	TMap<const ADNIBeltPiece*, uint8> Fed;
+	TArray<FDNIBeltPort> Ports;
+	TArray<FDNIBeltPort> Inputs;
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 	{
-		ADNIConveyor* Belt = Entry.Get();
-		const double Z = Belt->GetActorLocation().Z;
-		Belt->Next.Reset();
-		Belt->Sink.Reset();
-		if (ADNIConveyor* Ahead = BeltIn(Belt->GetNextCell(), Z))
+		ADNIBeltPiece* Piece = Entry.Get();
+		Piece->Next.Reset();
+		Ports.Reset();
+		Piece->GetOutputs(Ports);
+		for (const FDNIBeltPort& Out : Ports)
 		{
-			const int8 From = Ahead->SideOf(Belt->GetCell());
-			if (From != 2)
+			const FIntVector Target = DNIGrid::Offset(Out.Cell, Out.Dir);
+			ADNIBeltPiece* Other = Grid->FindAt<ADNIBeltPiece>(Target);
+			if (!Other || Other == Piece || Other->IsGhost())
 			{
-				Belt->Next = Ahead;
-				Belt->NextFrom = From;
-				Note(Ahead, From);
+				continue;
 			}
-			continue;
-		}
-		for (const TWeakObjectPtr<AActor>& SinkEntry : Sinks)
-		{
-			const IDNIItemSink* End = Cast<IDNIItemSink>(SinkEntry.Get());
-			if (End && End->TakesFrom(Belt->GetCell(), Belt->GetNextCell(), Z))
+			Inputs.Reset();
+			Other->GetInputs(Inputs);
+			for (const FDNIBeltPort& In : Inputs)
 			{
-				Belt->Sink = SinkEntry;
-				break;
-			}
-		}
-	}
-	for (const TWeakObjectPtr<ADNIHopper>& Entry : Hoppers)
-	{
-		ADNIHopper* Hopper = Entry.Get();
-		Hopper->Next.Reset();
-		if (ADNIConveyor* Ahead = BeltIn(Hopper->GetNextCell(), Hopper->GetActorLocation().Z))
-		{
-			const int8 From = Ahead->SideOf(UDNIBuildSubsystem::CellOf(Hopper->GetActorLocation()));
-			if (From != 2)
-			{
-				Hopper->Next = Ahead;
-				Hopper->NextFrom = From;
-				Note(Ahead, From);
+				if (In.Cell == Target && In.Dir == Out.Dir)
+				{
+					ADNIBeltPiece::FLink& Link = Piece->Next.AddDefaulted_GetRef();
+					Link.Piece = Other;
+					Link.From = In.From;
+					Link.Overshoot = Piece->ExitInset();
+					Fed.FindOrAdd(Other) |= In.From == 0 ? 1 : In.From < 0 ? 2 : 4;
+					break;
+				}
 			}
 		}
 	}
 
-	// Steps from each belt to the end of its line, every belt worked out once.
-	TMap<const ADNIConveyor*, int32> Depth;
-	Depth.Reserve(Belts.Num());
-	TArray<const ADNIConveyor*> Chain;
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+	// Steps from each piece to the end of its line, every piece worked out once. Ends of lines move first,
+	// so a queue closes up without gaps opening between pieces.
+	TMap<const ADNIBeltPiece*, int32> Depth;
+	Depth.Reserve(Pieces.Num());
+	TArray<const ADNIBeltPiece*> Chain;
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 	{
-		ADNIConveyor* Belt = Entry.Get();
-		const uint8 Sides = Fed.FindRef(Belt);
-		Belt->SetShape(Sides == 2 ? -1 : Sides == 4 ? 1 : 0);
-
+		ADNIBeltPiece* Piece = Entry.Get();
+		Piece->SetFed(Fed.FindRef(Piece));
 		Chain.Reset();
-		const ADNIConveyor* At = Belt;
+		const ADNIBeltPiece* At = Piece;
 		while (At && !Depth.Contains(At))
 		{
 			Depth.Add(At, 0);      // also marks it, so a ring stops where it was entered
 			Chain.Add(At);
-			At = At->Next.Get();
+			At = At->Next.IsEmpty() ? nullptr : At->Next[0].Piece.Get();
 		}
 		int32 Steps = At ? Depth[At] + 1 : 0;
 		for (int32 i = Chain.Num() - 1; i >= 0; --i)
@@ -229,296 +195,199 @@ void UDNIFactorySubsystem::Rebuild()
 			Depth[Chain[i]] = Steps++;
 		}
 	}
-	// Ends of lines move first, so a queue closes up without gaps opening between belts.
-	Belts.StableSort([&Depth](const TWeakObjectPtr<ADNIConveyor>& A, const TWeakObjectPtr<ADNIConveyor>& B) { return Depth[A.Get()] < Depth[B.Get()]; });
+	Pieces.StableSort([&Depth](const TWeakObjectPtr<ADNIBeltPiece>& A, const TWeakObjectPtr<ADNIBeltPiece>& B) { return Depth.FindRef(A.Get()) < Depth.FindRef(B.Get()); });
 
-	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-	for (const TWeakObjectPtr<ADNIFoundation>& Entry : Decks)
+	// Supports: every third cell of a raised run, and at every turn, end, ramp, merger and splitter.
+	Supports.Reset();
+	TArray<TPair<FIntVector, double>> Points;
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 	{
-		ADNIFoundation* Deck = Entry.Get();
-		Deck->Joined.Reset();
-		const FIntPoint Cell = UDNIBuildSubsystem::CellOf(Deck->GetActorLocation());
-		// The deck's origin is a grid corner, which belongs to its far cell; two cells on is the neighbour's.
-		for (const FIntPoint& Side : { FIntPoint(2, 0), FIntPoint(-2, 0), FIntPoint(0, 2), FIntPoint(0, -2) })
-		{
-			ADNIFoundation* Other = Build ? Build->FindDeck(Cell + Side) : nullptr;
-			if (Other && FMath::Abs(Other->GetDeckZ() - Deck->GetDeckZ()) < SameLevel)
-			{
-				Deck->Joined.Add(Other);
-			}
-		}
-	}
-	BeltsOn.Reset();
-	for (const TWeakObjectPtr<ADNIConveyor>& Belt : Belts)
-	{
-		if (const ADNIFoundation* Deck = Build ? Build->FindDeck(Belt->GetCell()) : nullptr)
-		{
-			BeltsOn.FindOrAdd(Deck).Add(Belt);
-		}
-	}
-	SharePower();
-}
-
-void UDNIFactorySubsystem::BeltsOutwards(ADNIFoundation* Start, const FVector& From, TArray<FWay>& Way, TFunctionRef<bool(ADNIConveyor*, int32)> Visit) const
-{
-	Way.Reset();
-	if (!Start)
-	{
-		return;
-	}
-	TSet<const ADNIFoundation*> Seen;
-	Way.Add({ Start, INDEX_NONE });
-	Seen.Add(Start);
-	TArray<TPair<ADNIConveyor*, int32>> Ring;
-	// One ring of foundations at a time.
-	for (int32 First = 0; First < Way.Num();)
-	{
-		const int32 End = Way.Num();
-		Ring.Reset();
-		for (int32 i = First; i < End; ++i)
-		{
-			if (const auto* Here = BeltsOn.Find(Way[i].Deck))
-			{
-				for (const TWeakObjectPtr<ADNIConveyor>& Entry : *Here)
-				{
-					if (ADNIConveyor* Belt = Entry.Get())
-					{
-						Ring.Emplace(Belt, i);
-					}
-				}
-			}
-		}
-		Ring.Sort([&From](const TPair<ADNIConveyor*, int32>& A, const TPair<ADNIConveyor*, int32>& B)
-		{
-			// Whole centimetres: belts the same way off must compare equal, whatever the rounding.
-			const int64 DistanceA = FMath::RoundToInt64(FVector::Dist2D(A.Key->GetActorLocation(), From));
-			const int64 DistanceB = FMath::RoundToInt64(FVector::Dist2D(B.Key->GetActorLocation(), From));
-			if (DistanceA != DistanceB)
-			{
-				return DistanceA < DistanceB;
-			}
-			// Any fixed order will do, as long as it is the same one every time.
-			const FIntPoint CellA = A.Key->GetCell();
-			const FIntPoint CellB = B.Key->GetCell();
-			return CellA.X != CellB.X ? CellA.X < CellB.X : CellA.Y < CellB.Y;
-		});
-		for (const TPair<ADNIConveyor*, int32>& Belt : Ring)
-		{
-			if (!Visit(Belt.Key, Belt.Value))
-			{
-				return;
-			}
-		}
-		for (int32 i = First; i < End; ++i)
-		{
-			const ADNIFoundation* Deck = Way[i].Deck;
-			for (const TWeakObjectPtr<ADNIFoundation>& Entry : Deck->Joined)
-			{
-				ADNIFoundation* Next = Entry.Get();
-				if (Next && !Seen.Contains(Next))
-				{
-					Seen.Add(Next);
-					Way.Add({ Next, i });
-				}
-			}
-		}
-		First = End;
-	}
-}
-
-int32 UDNIFactorySubsystem::CountBeltsFor(const FIntPoint& PanelCell, const ADNISolarPanel* Panel) const
-{
-	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-	const FVector At((PanelCell.X + 0.5) * UDNIBuildSubsystem::Cell, (PanelCell.Y + 0.5) * UDNIBuildSubsystem::Cell, 0.0);
-	TArray<FWay> Way;
-	int32 Free = 0;
-	BeltsOutwards(Build ? Build->FindDeck(PanelCell) : nullptr, At, Way, [&Free, Panel](const ADNIConveyor* Belt, int32)
-	{
-		Free += !Belt->PoweredBy.IsValid() || Belt->PoweredBy == Panel;
-		return Free < BeltsPerPanel;
-	});
-	return Free;
-}
-
-bool UDNIFactorySubsystem::HasPowerChanged() const
-{
-	for (const TWeakObjectPtr<ADNISolarPanel>& Entry : Panels)
-	{
-		const ADNISolarPanel* Panel = Entry.Get();
-		if (!Panel)
+		const ADNIBeltPiece* Piece = Entry.Get();
+		Points.Reset();
+		Piece->GetSupportPoints(Points);
+		if (Points.IsEmpty())
 		{
 			continue;
 		}
-		const float Output = Panel->GetOutput();
-		const float Shared = Panel->SharedOutput;
-		// Reaching nothing or full always counts, however small the last step was.
-		if (FMath::Abs(Output - Shared) > 0.01f || (Output > 0.f) != (Shared > 0.f) || (Output >= 1.f) != (Shared >= 1.f))
+		if (const ADNIConveyor* Belt = Cast<ADNIConveyor>(Piece))
 		{
-			return true;
+			const FIntVector Cell = Belt->GetGrid();
+			const bool bEnd = Piece->Next.IsEmpty() || !Fed.Contains(Piece);
+			const int32 Along = Belt->GetFacing().X != 0 ? Cell.X : Cell.Y;
+			if (Belt->GetShape() == 0 && !bEnd && PositiveMod(Along, 3) != 0)
+			{
+				continue;
+			}
+		}
+		for (const TPair<FIntVector, double>& Point : Points)
+		{
+			const int32 FloorLevel = Grid->FloorBelow(DNIGrid::Flat(Point.Key), Point.Key.Z);
+			const double Base = FloorLevel * DNIGrid::Level;
+			if (Point.Value - Base < 12.0)
+			{
+				continue;      // resting on a deck or the floor already
+			}
+			FDNISupport& Support = Supports.AddDefaulted_GetRef();
+			const FVector Centre = DNIGrid::Floor(Point.Key);
+			Support.Base = FVector(Centre.X, Centre.Y, Base);
+			Support.Top = Point.Value;
+			Support.Yaw = Piece->GetActorRotation().Yaw;
 		}
 	}
-	return false;
+	SupportCount = Supports.Num();
+	DrawSupports();
 }
 
-void UDNIFactorySubsystem::SharePower()
+void UDNIFactorySubsystem::DrawSupports()
 {
-	TRACE_CPUPROFILER_EVENT_SCOPE(DNI_SharePower);
-	const UDNIBuildSubsystem* Build = GetWorld()->GetSubsystem<UDNIBuildSubsystem>();
-
-	// The brightest panels choose first, in coarse steps so that a flickering beam does not shuffle belts between panels.
-	TArray<ADNISolarPanel*> Lit;
-	for (const TWeakObjectPtr<ADNISolarPanel>& Entry : Panels)
+	if (ADNIBeltItems* Drawer = GetItems())
 	{
-		if (ADNISolarPanel* Panel = Entry.Get())
-		{
-			Panel->BeltsRun = 0;
-			Panel->SharedOutput = Panel->GetOutput();
-			if (Panel->GetOutput() > 0.f)
-			{
-				Lit.Add(Panel);
-			}
-		}
-	}
-	Lit.StableSort([](const ADNISolarPanel& A, const ADNISolarPanel& B)
-	{
-		return FMath::RoundToInt32(A.GetOutput() * 4.f) > FMath::RoundToInt32(B.GetOutput() * 4.f);
-	});
-
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
-	{
-		if (ADNIConveyor* Belt = Entry.Get())
-		{
-			Belt->PoweredBy.Reset();
-			Belt->TargetSpeed = 0.f;
-		}
-	}
-	TMap<ADNIFoundation*, float> Glow;
-	TArray<FWay> Way;
-	for (ADNISolarPanel* Panel : Lit)
-	{
-		ADNIFoundation* Start = Build ? Build->FindDeck(UDNIBuildSubsystem::CellOf(Panel->GetActorLocation())) : nullptr;
-		if (!Start)
-		{
-			continue;
-		}
-		const float Output = Panel->GetOutput();
-		float& Under = Glow.FindOrAdd(Start);
-		Under = FMath::Max(Under, Output);
-		BeltsOutwards(Start, Panel->GetActorLocation(), Way, [&](ADNIConveyor* Belt, int32 Via)
-		{
-			if (!Belt->PoweredBy.IsValid())
-			{
-				Belt->PoweredBy = Panel;
-				Belt->TargetSpeed = FullSpeed * Output;
-				++Panel->BeltsRun;
-				for (int32 At = Via; At != INDEX_NONE; At = Way[At].Back)
-				{
-					float& Shown = Glow.FindOrAdd(Way[At].Deck);
-					Shown = FMath::Max(Shown, Output);
-				}
-			}
-			return Panel->BeltsRun < BeltsPerPanel;
-		});
-	}
-	for (const TWeakObjectPtr<ADNIFoundation>& Entry : Decks)
-	{
-		if (ADNIFoundation* Deck = Entry.Get())
-		{
-			Deck->SetPower(Glow.FindRef(Deck));
-		}
+		Drawer->SetSupports(Supports);
 	}
 }
+
+// ---------------------------------------------------------------- moving
 
 void UDNIFactorySubsystem::MoveItems(float DeltaTime)
 {
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
+	const double Move = ADNIBeltPiece::Speed * DeltaTime;
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 	{
-		ADNIConveyor* Belt = Entry.Get();
-		if (!Belt)
+		if (ADNIBeltPiece* Piece = Entry.Get())
+		{
+			Piece->NextStep();
+		}
+	}
+	UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();
+	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
+	{
+		ADNIBeltPiece* Piece = Entry.Get();
+		if (!Piece)
 		{
 			continue;
 		}
-		Belt->Speed = FMath::FInterpConstantTo(Belt->Speed, Belt->TargetSpeed, DeltaTime, FullSpeed / SpinUpSeconds);
-		const double Move = Belt->Speed * DeltaTime;
-		if (Move <= 0.0)
+		// A crate hands its oldest item to a belt leaving its front, one spacing at a time.
+		if (const FName Out = Piece->PeekSource(); !Out.IsNone() && !Piece->Next.IsEmpty())
 		{
-			continue;
+			const ADNIBeltPiece::FLink& Link = Piece->Next[0];
+			if (ADNIBeltPiece* Next = Link.Piece.Get())
+			{
+				Next->Want(Link.From);
+				if (Next->Admits(Link.From) && Next->RoomFor(Link.From, Link.Overshoot) >= ADNIBeltPiece::Spacing)
+				{
+					Next->Enter(Out, Link.From, Next->LengthFor(Link.From) + Link.Overshoot, static_cast<uint16>(FMath::Rand() & 0xFFFF), 0.f);
+					Piece->PopSource();
+				}
+			}
 		}
-		ADNIConveyor* Next = Belt->Next.Get();
-		IDNIItemSink* Sink = Cast<IDNIItemSink>(Belt->Sink.Get());
-		for (int32 i = 0; i < Belt->Items.Num(); ++i)
+
+		TArray<FDNIBeltItem>& List = Piece->Items;
+		for (int32 i = 0; i < List.Num(); ++i)
 		{
-			FDNIBeltItem& Item = Belt->Items[i];
+			FDNIBeltItem& Item = List[i];
+			Item.Hidden = FMath::Max(0.f, Item.Hidden - DeltaTime);
 			double Limit = StopShort;
+			int32 Chosen = INDEX_NONE;
 			if (i > 0)
 			{
-				Limit = Belt->Items[i - 1].Left + Spacing;
+				Limit = List[i - 1].Left + ADNIBeltPiece::Spacing;
 			}
-			else if (Next)
+			else if (Piece->Consumes())
 			{
-				Limit = Spacing - Next->RoomFor(Belt->NextFrom);
+				Limit = 0.0;
 			}
-			else if (Sink && Sink->CanTake(Item.Item))
+			else if (!Piece->Next.IsEmpty())
 			{
-				Limit = -UE_BIG_NUMBER;
+				// Splitters try each way out in turn and take the first with room; belts have only one.
+				Limit = Piece->ExitInset() > 0.0 ? 0.0 : StopShort;
+				const int32 Ways = Piece->Next.Num();
+				for (int32 k = 0; k < Ways; ++k)
+				{
+					const int32 Index = (Piece->Turn + k) % Ways;
+					const ADNIBeltPiece::FLink& Link = Piece->Next[Index];
+					ADNIBeltPiece* Next = Link.Piece.Get();
+					if (!Next)
+					{
+						continue;
+					}
+					if (Item.Left < ADNIBeltPiece::Spacing)
+					{
+						Next->Want(Link.From);
+					}
+					if (!Next->Admits(Link.From))
+					{
+						continue;
+					}
+					const double Room = Next->RoomFor(Link.From, Link.Overshoot);
+					if (Ways == 1 || Room >= ADNIBeltPiece::Spacing)
+					{
+						Limit = ADNIBeltPiece::Spacing - Room;
+						Chosen = Index;
+						break;
+					}
+				}
+			}
+			else if (Piece->ExitInset() > 0.0)
+			{
+				Limit = 0.0;
 			}
 			// Never backwards, even if something was put down too close in front.
 			const double Left = FMath::Max(Item.Left - Move, FMath::Min(Item.Left, Limit));
 			Item.Travelled += static_cast<float>(Item.Left - Left);
 			Item.Left = Left;
-			if (i > 0 || Left > 0.0 || (!Next && !Sink))
+			if (i > 0 || Left > 0.0)
 			{
 				continue;
 			}
 
 			// Over the edge. The copy below leaves this list before it enters the next owner's.
 			const FDNIBeltItem Moved = Item;
-			const FVector At = Belt->GetItemTransform(Moved).GetLocation();
-			Belt->Items.RemoveAt(0);
-			--i;
-			if (Next)
+			if (Piece->Consumes())
 			{
-				Next->Enter(Moved.Item, Belt->NextFrom, ADNIConveyor::LengthFor(Belt->NextFrom) + Moved.Left, Moved.Look, Moved.Travelled);
-			}
-			else
-			{
-				Sink->Take(Moved.Item, At);
-				if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+				const FVector At = Piece->GetItemTransform(Moved).GetLocation();
+				if (Piece->Consume(Moved.Item, At))
 				{
-					Farm->Reach(DNIMilestones::FirstAutoDelivery);
+					List.RemoveAt(0);
+					--i;
+					if (Farm)
+					{
+						Farm->Reach(DNIMilestones::FirstAutoDelivery);
+					}
 				}
+				else
+				{
+					Item.Left = 0.0;
+				}
+				continue;
 			}
-		}
-	}
-	for (const TWeakObjectPtr<ADNIHopper>& Entry : Hoppers)
-	{
-		if (ADNIHopper* Hopper = Entry.Get())
-		{
-			Hopper->Feed(DeltaTime);
+			if (Chosen == INDEX_NONE)
+			{
+				Item.Left = FMath::Max(Item.Left, 0.0);
+				continue;
+			}
+			const ADNIBeltPiece::FLink Link = Piece->Next[Chosen];
+			ADNIBeltPiece* Next = Link.Piece.Get();
+			List.RemoveAt(0);
+			--i;
+			Next->Enter(Moved.Item, Link.From, Next->LengthFor(Link.From) + Link.Overshoot + Moved.Left, Moved.Look, Moved.Travelled);
+			Piece->Turn = (Chosen + 1) % FMath::Max(1, Piece->Next.Num());
 		}
 	}
 }
 
 void UDNIFactorySubsystem::Step(float DeltaTime)
 {
+	const double Start = FPlatformTime::Seconds();
 	if (bDirty)
 	{
 		Rebuild();
-	}
-	PowerClock += DeltaTime;
-	if (PowerClock > 0.1f)
-	{
-		PowerClock = 0.f;
-		if (HasPowerChanged())
-		{
-			SharePower();
-		}
 	}
 	// Small steps, so a hitch cannot push an item through the one in front. After a long freeze, time is simply lost.
 	for (float Left = FMath::Min(DeltaTime, 0.5f); Left > 0.f; Left -= MaxStep)
 	{
 		MoveItems(FMath::Min(Left, MaxStep));
 	}
+	LastStepMs = (FPlatformTime::Seconds() - Start) * 1000.0;
 }
 
 void UDNIFactorySubsystem::Tick(float DeltaTime)
@@ -526,99 +395,90 @@ void UDNIFactorySubsystem::Tick(float DeltaTime)
 	TRACE_CPUPROFILER_EVENT_SCOPE(DNI_Factory);
 	Super::Tick(DeltaTime);
 	Step(DeltaTime);
-
-	FVector Eye = FVector::ZeroVector;
-	FRotator View;
-	if (const APlayerController* Controller = GetWorld()->GetFirstPlayerController())
-	{
-		Controller->GetPlayerViewPoint(Eye, View);
-	}
-	TArray<FTransform> OnBelts;
-	bool bRunning = false;
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
-	{
-		if (ADNIConveyor* Belt = Entry.Get())
-		{
-			Belt->Animate(DeltaTime, FVector::DistSquared(Belt->GetActorLocation(), Eye) < FMath::Square(RollersSeen));
-			bRunning |= Belt->Speed > 5.f;
-			for (const FDNIBeltItem& Item : Belt->Items)
-			{
-				OnBelts.Add(Belt->GetItemTransform(Item));
-			}
-		}
-	}
-	if (ADNIBeltItems* Drawer = GetItems())
-	{
-		Drawer->Draw(MoveTemp(OnBelts), DeltaTime);
-	}
-	UpdateSound(DeltaTime);
-
-	MilestoneRun = bRunning ? MilestoneRun + DeltaTime : 0.f;
-	if (MilestoneRun > 0.7f)
-	{
-		if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>(); Farm && !Farm->Has(DNIMilestones::LinePowered))
-		{
-			Farm->Reach(DNIMilestones::LinePowered);
-		}
-	}
+	DrawItems(DeltaTime);
 }
 
-void UDNIFactorySubsystem::UpdateSound(float DeltaTime)
+void UDNIFactorySubsystem::DrawItems(float DeltaTime)
 {
-	// One motor for the whole line, heard from whichever moving belt is nearest.
-	const APlayerController* Controller = GetWorld()->GetFirstPlayerController();
-	AActor* Drawer = GetItems();
-	if (!Controller || !Drawer)
+	const double Start = FPlatformTime::Seconds();
+	if (ADNIBeltItems* Drawer = GetItems())
 	{
-		return;
-	}
-	FVector Ear;
-	FRotator View;
-	Controller->GetPlayerViewPoint(Ear, View);
-	const ADNIConveyor* Nearest = nullptr;
-	double Best = FMath::Square(1800.0);
-	for (const TWeakObjectPtr<ADNIConveyor>& Entry : Belts)
-	{
-		const ADNIConveyor* Belt = Entry.Get();
-		const double Distance = Belt && Belt->Speed > 1.f ? FVector::DistSquared(Belt->GetActorLocation(), Ear) : UE_BIG_NUMBER;
-		if (Distance < Best)
+		Drawer->Begin();
+		for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 		{
-			Best = Distance;
-			Nearest = Belt;
+			if (const ADNIBeltPiece* Piece = Entry.Get())
+			{
+				for (const FDNIBeltItem& Item : Piece->Items)
+				{
+					if (Item.Hidden <= 0.f)
+					{
+						Drawer->Add(Item.Item, Piece->GetItemTransform(Item));
+					}
+				}
+			}
 		}
+		Drawer->Finish(DeltaTime);
 	}
-	if (!Hum && Nearest)
+	LastDrawMs = (FPlatformTime::Seconds() - Start) * 1000.0;
+}
+
+// ---------------------------------------------------------------- machines drop things on belts
+
+bool UDNIFactorySubsystem::CanAcceptItem(const FIntVector& Cell, const FIntPoint& FromCell) const
+{
+	ADNIBeltPiece* Piece = FindPiece(Cell);
+	if (!Piece)
 	{
-		USoundBase* Sound = LoadObject<USoundBase>(nullptr, TEXT("/Game/Sounds/S_Fac_BeltLoop.S_Fac_BeltLoop"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		if (!Sound)
+		return false;
+	}
+	if (Piece->Consumes())
+	{
+		// Ask without taking: a crate has room under its cap, the chute buys anything sellable.
+		if (const ADNISellChute* Chute = Cast<ADNISellChute>(Piece))
 		{
-			return;
+			return true;
 		}
-		Hum = NewObject<UAudioComponent>(Drawer);
-		Hum->SetSound(Sound);
-		Hum->bAutoActivate = false;
-		Hum->bOverrideAttenuation = true;
-		Hum->AttenuationOverrides.FalloffDistance = 1200.f;
-		Hum->AttenuationOverrides.AttenuationShapeExtents = FVector(120.0);
-		Hum->RegisterComponent();
-	}
-	if (!Hum)
-	{
-		return;
-	}
-	if (Nearest)
-	{
-		Hum->SetWorldLocation(FMath::VInterpTo(Hum->IsPlaying() ? Hum->GetComponentLocation() : Nearest->GetActorLocation(), Nearest->GetActorLocation(), DeltaTime, 5.f));
-		const float Share = Nearest->Speed / FullSpeed;
-		Hum->SetVolumeMultiplier(0.25f + 0.35f * Share);
-		Hum->SetPitchMultiplier(0.65f + 0.35f * Share);
-		if (!Hum->IsPlaying())
+		TArray<FDNIStack> Inside;
+		Piece->GetContents(Inside);
+		int32 Count = 0;
+		for (const FDNIStack& Stack : Inside)
 		{
-			Hum->Play();
+			Count += Stack.Count;
 		}
+		return Count < 50;
 	}
-	else if (Hum->IsPlaying())
+	return Piece->CanInsertMiddle();
+}
+
+bool UDNIFactorySubsystem::InsertItem(const FIntVector& Cell, FName Item, const FIntPoint& FromCell, const FVector& DropAt)
+{
+	if (!DNIItems::Find(Item) || !CanAcceptItem(Cell, FromCell))
 	{
-		Hum->Stop();
+		return false;
 	}
+	ADNIBeltPiece* Piece = FindPiece(Cell);
+	constexpr float Flight = 0.25f;
+	if (Piece->Consumes())
+	{
+		const FVector Mouth = DNIGrid::Floor(Cell) + FVector(0.0, 0.0, DNIGrid::BeltSurface + 20.0);
+		if (!Piece->Consume(Item, Mouth))
+		{
+			return false;
+		}
+		if (ADNIBeltItems* Drawer = GetItems())
+		{
+			Drawer->Hop(DropAt, Mouth, Flight, 0.f, Item);
+		}
+		return true;
+	}
+	Piece->InsertMiddle(Item, Flight);
+	if (ADNIBeltItems* Drawer = GetItems())
+	{
+		FDNIBeltItem Probe;
+		Probe.Item = Item;
+		Probe.Left = Piece->LengthFor(0) * 0.5;
+		Drawer->Hop(DropAt, Piece->GetItemTransform(Probe).GetLocation(), Flight, 0.f, Item);
+	}
+	DNIFactoryArt::Play(this, TEXT("Belt.ItemDrop"), DNIGrid::Floor(Cell));
+	return true;
 }

@@ -3,68 +3,15 @@ FBX version: 7400
 FBX version: 7400
 FBX version: 7400
 FBX version: 7400
-CHECK bounds {'worst_cm': 0.047, 'assets': 5}
-CHECK header_matches {'sunspot': [1550.0, 2150.0, 0.0], 'mirror': [-10300.0, 2150.0, 6842.0], 'start': [1700.0, 1950.0, 0.0]}
+FBX version: 7400
+CHECK bounds {'worst_cm': 0.047, 'assets': 6}
+CHECK header_matches {'sunspot': [1550.0, 2150.0, 0.0], 'mirror': [-3080.0, 2150.0, 2673.2], 'start': [1700.0, 1950.0, 0.0]}
 CHECK floor_flat {'samples': 19588, 'max_abs_z_cm': 0.0, 'clear_3m': 19588, 'area_m2': 4897.0}
 CHECK farm_floor_size {'size_m': [77.0, 50.0]}
 CHECK rects_on_grid {'rects': [(-6500.0, -3300.0, 1200.0, 1700.0), (1200.0, -3300.0, 2300.0, 2400.0), (2300.0, -3300.0, 3300.0, 900.0)]}
 CHECK home_not_buildable {'zone': (2300.0, 900.0, 3300.0, 2400.0)}
-CHECK beam_clear_r142 {'blocked': 0, 'last_hit': None, 'length_m': 136.8}
-CHECK beam_lands_on_sunspot {'hit': ['SM_Hollow_Floor', [1550.0, 2150.0, 0.0]]}
+CHECK beam_clear_r142 {'blocked': 0, 'last_hit': None, 'length_m': 53.5}
+CHECK beam_lands_on_sunspot {'hit': ['SM_Hollow_Floor', [1550.0, 2150.0, -0.0]]}
 CHECK sunspot_on_buildable_floor {'margin_to_ramp_foot_cm': 256}
-CHECK sun_ray_length {'distance_cm': 13683, 'mirror': [-10300.0, 2150.0, 6841.6]}
+CHECK sun_ray_length {'distance_cm': 5346, 'mirror': [-3080.0, 2150.0, 2673.1]}
 CHECK mirror_visible_from_start {'blocked_by': None}
-RAMPDBG (-12342.7, 3257.3, 6400.0)
-CHECK walk_area {'cells': 26439, 'x': [-12343, 3257], 'y': [-3344, 3306], 'z': [0, 6400]}
-CHECK walk_headroom_190 {'bad': 0, 'examples': []}
-CHECK walk_no_ledges {'drop_cells': 0, 'examples': []}
-CHECK key_places_reachable {'missing': []}
-CHECK walkers_stay_in_bounds {'outside': [], 'plaza_walls_closed': True}
-OPENDBG 736
-OPENDBG [-6600.0, -3400.0, 0.0]
-OPENDBG [-6600.0, 1100.0, 0.0]
-OPENDBG [-6600.0, -2700.0, 0.0]
-OPENDBG [-6500.0, 1700.0, 0.0]
-OPENDBG [-5600.0, 1700.0, 0.0]
-OPENDBG [-4700.0, 1700.0, 0.0]
-OPENDBG [-3800.0, 1700.0, 0.0]
-OPENDBG [-3000.0, 2300.0, 3400.0]
-OPENDBG [-3000.0, 2450.0, 2415.0]
-OPENDBG [-3000.0, 2450.0, 3052.0]
-OPENDBG [-3000.0, 2450.0, 2531.0]
-OPENDBG [-3000.0, 1700.0, 1700.0]
-OPENDBG [-3000.0, 1682.0, 100.0]
-OPENDBG [-3000.0, 1852.0, 913.0]
-OPENDBG [-3000.0, 1800.0, 3400.0]
-OPENDBG [-2800.0, 1850.0, 0.0]
-OPENDBG [-2650.0, 1878.0, 2228.0]
-OPENDBG [-2371.0, 1889.0, 2043.0]
-OPENDBG [-2100.0, -3400.0, 0.0]
-OPENDBG [-1900.0, 1850.0, 1800.0]
-OPENDBG [-1700.0, 1850.0, 1684.0]
-OPENDBG [-1411.0, 1837.0, 1489.0]
-OPENDBG [-1200.0, 2450.0, 1376.0]
-OPENDBG [-1000.0, 1850.0, 1280.0]
-OPENDBG [-756.0, 1893.0, 1120.0]
-OPENDBG [-466.0, 1863.0, 935.0]
-OPENDBG [-300.0, 2450.0, 856.0]
-OPENDBG [-100.0, 2450.0, 741.0]
-OPENDBG [200.0, 2450.0, 567.0]
-OPENDBG [494.0, 1863.0, 381.0]
-OPENDBG [600.0, 1850.0, 356.0]
-OPENDBG [859.0, 1889.0, 196.0]
-OPENDBG [1138.0, 1878.0, 11.0]
-OPENDBG [1204.0, 1850.0, 5.0]
-OPENDBG [1204.0, 1850.0, 0.0]
-OPENDBG [1800.0, -3400.0, 0.0]
-OPENDBG [2700.0, 2450.0, 0.0]
-OPENDBG [3100.0, 2450.0, 0.0]
-OPENDBG [3300.0, 800.0, 0.0]
-OPENDBG [3300.0, 2200.0, 0.0]
-OPENDBG [3300.0, -2100.0, 0.0]
-CHECK no_holes_no_leaks {'rays': 30000, 'out_via_tunnel': 20, 'bad': 0, 'examples': []}
-CHECK lift_shaft_open_to_town {'top_z': 6400, 'shaft_x': (2800.0, 3200.0), 'shaft_y': (1000.0, 1400.0)}
-CHECK slope_is_30 {'tunnel_height_cm': 550}
-CHECK tunnel_long_enough {'slope_length_m': 128.0}
-CHECK failures []
-Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)

@@ -31,6 +31,7 @@ ADNIHome::ADNIHome()
 	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 	RootComponent = Root;
 
+	AddPart(TEXT("Deck"), TEXT("SM_Home_Deck"), FVector(-95.f, 0.f, -1.f));
 	AddPart(TEXT("Hut"), TEXT("SM_Home_Hut"), FVector::ZeroVector);
 	AddPart(TEXT("Bed"), TEXT("SM_Home_Bed"), BedAt);
 	AddPart(TEXT("Stove"), TEXT("SM_Home_Stove"), StoveAt);
@@ -47,6 +48,14 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("Woodpile"), TEXT("SM_Home_Woodpile"), FVector(-60.f, -345.f, 0.f), -90.f);
 	AddPart(TEXT("WashingLine"), TEXT("SM_Home_WashingLine"), FVector(0.f, 405.f, 0.f), 90.f, false);
 	AddPart(TEXT("Doormat"), TEXT("SM_Home_Doormat"), FVector(-352.f, 0.f, 0.f), 0.f, false);
+	// Crates and barrels, so the yard looks lived in: by the chute, the lift and the spring.
+	AddPart(TEXT("CrateA"), TEXT("SM_Home_Crate"), FVector(-610.f, -540.f, 0.f), 12.f);
+	AddPart(TEXT("CrateB"), TEXT("SM_Home_Crate"), FVector(-560.f, -480.f, 0.f), -20.f);
+	AddPart(TEXT("CrateC"), TEXT("SM_Home_Crate"), FVector(-585.f, -515.f, 60.f), 35.f);
+	AddPart(TEXT("BarrelA"), TEXT("SM_Home_Barrel"), FVector(-640.f, -450.f, 0.f));
+	AddPart(TEXT("BarrelB"), TEXT("SM_Home_Barrel"), FVector(-430.f, 330.f, 0.f));
+	AddPart(TEXT("BarrelC"), TEXT("SM_Home_Barrel"), FVector(-300.f, -470.f, 0.f));
+	AddPart(TEXT("CrateD"), TEXT("SM_Home_Crate"), FVector(-250.f, -520.f, 0.f), 70.f);
 	AddPart(TEXT("FernPot"), TEXT("SM_Home_FernPot"), FVector(-330.f, -92.f, 0.f), 25.f);
 
 	BedBox = CreateDefaultSubobject<UBoxComponent>(TEXT("BedBox"));
@@ -60,16 +69,19 @@ ADNIHome::ADNIHome()
 
 	Fence = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Fence"));
 	Fence->SetupAttachment(Root);
-	Fence->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_FenceSeg")));
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		Fence->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_FenceSeg")));
+	}
 	Fence->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Fence->SetMobility(EComponentMobility::Movable);
 
-	Lights.Add(AddLight(TEXT("LightRidge"), FVector(0.f, 0.f, 300.f), 900.f, 760.f, FLinearColor(1.f, 0.66f, 0.34f), true));
-	Lights.Add(AddLight(TEXT("LightFrontL"), FVector(-90.f, -150.f, 262.f), 500.f, 600.f, FLinearColor(1.f, 0.62f, 0.3f), false));
-	Lights.Add(AddLight(TEXT("LightFrontR"), FVector(-90.f, 150.f, 262.f), 500.f, 600.f, FLinearColor(1.f, 0.62f, 0.3f), false));
-	Lights.Add(AddLight(TEXT("LightPostL"), FVector(-430.f, -250.f, 160.f), 700.f, 700.f, FLinearColor(1.f, 0.64f, 0.32f), false));
-	Lights.Add(AddLight(TEXT("LightPostR"), FVector(-430.f, 250.f, 160.f), 700.f, 700.f, FLinearColor(1.f, 0.64f, 0.32f), false));
-	StoveGlow = AddLight(TEXT("StoveGlow"), StoveAt + FVector(-12.f, -14.f, 34.f), 420.f, 420.f, FLinearColor(1.f, 0.42f, 0.14f), false);
+	Lights.Add(AddLight(TEXT("LightRidge"), FVector(0.f, 0.f, 300.f), 300.f, 520.f, FLinearColor(1.f, 0.58f, 0.26f), true));
+	Lights.Add(AddLight(TEXT("LightFrontL"), FVector(-90.f, -150.f, 262.f), 150.f, 420.f, FLinearColor(1.f, 0.56f, 0.24f), false));
+	Lights.Add(AddLight(TEXT("LightFrontR"), FVector(-90.f, 150.f, 262.f), 150.f, 420.f, FLinearColor(1.f, 0.56f, 0.24f), false));
+	Lights.Add(AddLight(TEXT("LightPostL"), FVector(-430.f, -250.f, 160.f), 170.f, 450.f, FLinearColor(1.f, 0.56f, 0.24f), false));
+	Lights.Add(AddLight(TEXT("LightPostR"), FVector(-430.f, 250.f, 160.f), 170.f, 450.f, FLinearColor(1.f, 0.56f, 0.24f), false));
+	StoveGlow = AddLight(TEXT("StoveGlow"), StoveAt + FVector(-12.f, -14.f, 34.f), 130.f, 300.f, FLinearColor(1.f, 0.4f, 0.12f), false);
 	Lights.Add(StoveGlow);
 	for (int32 i = 0; i < Lights.Num(); ++i)
 	{
@@ -82,7 +94,10 @@ UStaticMeshComponent* ADNIHome::AddPart(const TCHAR* Name, const TCHAR* Mesh, FV
 {
 	UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 	C->SetupAttachment(Root);
-	C->SetStaticMesh(DNIArt::Mesh(Mesh));
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		C->SetStaticMesh(DNIArt::Mesh(Mesh));
+	}
 	C->SetRelativeLocation(Loc);
 	C->SetRelativeRotation(FRotator(0.f, Yaw, 0.f));
 	C->SetMobility(EComponentMobility::Movable);

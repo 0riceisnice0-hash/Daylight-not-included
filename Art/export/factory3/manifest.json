@@ -6,8 +6,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Rubber"
    ],
    "collision": "simple",
@@ -44,8 +44,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Rubber"
    ],
    "collision": "simple",
@@ -92,8 +92,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Rubber"
    ],
    "collision": "simple",
@@ -135,8 +135,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Rubber"
    ],
    "collision": "simple",
@@ -183,8 +183,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Rubber"
    ],
    "collision": "simple",
@@ -226,8 +226,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 448,
@@ -251,8 +251,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 536,
@@ -276,8 +276,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 672,
@@ -308,8 +308,8 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Rubber"
    ],
    "collision": "simple",
@@ -352,8 +352,8 @@
    "pivot": "see note",
    "materials": [
     "M_Wood",
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 2756,
@@ -394,7 +394,7 @@
    "kind": "belt",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 328,
@@ -419,20 +419,20 @@
    "pivot": "see note",
    "materials": [
     "M_Wood",
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
-   "tris": 796,
+   "tris": 884,
    "bounds_min": [
-    -22.7,
-    -48.0,
-    0.0
+    -22.8,
+    -48.1,
+    -0.6
    ],
    "bounds_max": [
-    20.7,
-    48.0,
-    88.6
+    21.0,
+    48.1,
+    89.1
    ],
    "note": "Park bench, 1 cell wide (along Y: 100) and 44 deep (X); sit facing +X; seat height 44, back to 84.",
    "nanite": false,
@@ -444,20 +444,20 @@
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood",
-    "M_Metal"
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 560,
    "bounds_min": [
-    -7.0,
-    -7.0,
-    0.0
+    -7.1,
+    -7.1,
+    -0.1
    ],
    "bounds_max": [
-    50.0,
-    50.0,
+    50.1,
+    50.1,
     88.0
    ],
    "note": "Corner: rails to +X and +Y.",
@@ -470,18 +470,18 @@
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 248,
    "bounds_min": [
-    -7.0,
-    -7.0,
-    0.0
+    -7.1,
+    -7.1,
+    -0.3
    ],
    "bounds_max": [
-    7.0,
-    7.0,
+    7.1,
+    7.1,
     88.0
    ],
    "note": "Post only (ends, T junctions use Straight + Corner overlap).",
@@ -494,20 +494,20 @@
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood",
-    "M_Metal"
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 560,
    "bounds_min": [
-    -50.0,
-    -7.0,
-    0.0
+    -50.1,
+    -7.1,
+    -0.2
    ],
    "bounds_max": [
-    50.0,
-    7.0,
+    50.1,
+    7.1,
     88.0
    ],
    "note": "Fence run along X: rails full cell length so neighbours join, post at the cell centre. Rotate 90 for Y.",
@@ -520,7 +520,7 @@
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Fac_Soil"
    ],
    "collision": "simple",
@@ -545,9 +545,9 @@
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood",
-    "M_Metal"
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1340,
@@ -597,26 +597,74 @@
    "footprint": "part"
   },
   {
+   "name": "SM_Decor_Moss",
+   "file": "SM_Decor_Moss.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "none",
+   "tris": 644,
+   "bounds_min": [
+    -8.5,
+    -4.7,
+    0.0
+   ],
+   "bounds_max": [
+    8.3,
+    10.0,
+    3.2
+   ],
+   "note": "ACTOR FRAME tuft of moss for path tiles and fence feet (optional).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Decor_PathTile",
    "file": "SM_Decor_PathTile.fbx",
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
-   "tris": 440,
+   "tris": 900,
    "bounds_min": [
-    -50.0,
-    -50.0,
+    -50.5,
+    -50.6,
+    -3.1
+   ],
+   "bounds_max": [
+    50.5,
+    50.6,
+    5.9
+   ],
+   "note": "Flagstone tile, 100 x 100 x 4 (top z 4), walkable. Tiles join in any direction.",
+   "nanite": false,
+   "footprint": "1x1x0"
+  },
+  {
+   "name": "SM_Decor_Rug",
+   "file": "SM_Decor_Rug.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 2032,
+   "bounds_min": [
+    -46.0,
+    -50.1,
     0.0
    ],
    "bounds_max": [
-    50.0,
-    50.0,
-    4.4
+    46.0,
+    50.1,
+    4.5
    ],
-   "note": "Flagstone tile, 100 x 100 x 4 (top z 4), walkable. Tiles join in any direction.",
+   "note": "Woven rug, 92 x 92 x 1.6 (fits one cell, walkable), border stripes and a diamond, fringe on two sides. Rotate in 90 degree steps.",
    "nanite": false,
    "footprint": "1x1x0"
   },
@@ -626,21 +674,21 @@
    "kind": "decor",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood",
-    "M_Metal"
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 580,
    "bounds_min": [
-    -11.0,
-    -36.0,
-    0.0
+    -11.3,
+    -36.1,
+    -0.2
    ],
    "bounds_max": [
-    11.0,
-    36.0,
-    91.0
+    11.3,
+    36.1,
+    91.2
    ],
    "note": "Post and board, 1x1, 92 tall. Board faces +X; cream paint panel is a flat 56 x 24 quad area at x=+3.6 (z 62..86) for a label.",
    "nanite": false,
@@ -664,8 +712,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 2040,
@@ -732,8 +780,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Wood"
    ],
    "collision": "simple",
@@ -780,7 +828,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 936,
@@ -811,8 +859,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Fac_Solar"
    ],
    "collision": "simple",
@@ -844,8 +892,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1444,
@@ -886,7 +934,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 336,
@@ -924,8 +972,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 868,
@@ -956,7 +1004,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 332,
@@ -994,8 +1042,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 272,
@@ -1036,8 +1084,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1268,
@@ -1068,8 +1116,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 692,
@@ -1100,8 +1148,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 572,
@@ -1140,8 +1188,8 @@
    "pivot": "see note",
    "materials": [
     "M_Fac_Lamp",
-    "M_Metal",
-    "M_MetalPainted"
+    "M_Fac_Steel",
+    "M_Fac_Paint"
    ],
    "collision": "none",
    "tris": 644,
@@ -1172,7 +1220,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "none",
    "tris": 136,
@@ -1203,7 +1251,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 756,
@@ -1239,8 +1287,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 368,
@@ -1278,8 +1326,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1132,
@@ -1311,8 +1359,8 @@
    "pivot": "see note",
    "materials": [
     "M_Wood",
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 2444,
@@ -1372,8 +1420,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 564,
@@ -1404,8 +1452,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 376,
@@ -1436,7 +1484,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 260,
@@ -1467,8 +1515,8 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1242,
@@ -1499,7 +1547,7 @@
    "kind": "machine",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Fac_Lamp"
    ],
    "collision": "simple",
@@ -1524,8 +1572,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 2252,
@@ -1556,8 +1604,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1440,
@@ -1588,7 +1636,7 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Fac_GlassFrost"
    ],
    "collision": "simple",
@@ -1644,8 +1692,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1904,
@@ -1676,8 +1724,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1192,
@@ -1732,8 +1780,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 772,
@@ -1788,8 +1836,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1412,
@@ -1844,8 +1892,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1848,
@@ -1883,8 +1931,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1848,
@@ -1922,8 +1970,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1848,
@@ -1961,8 +2009,8 @@
    "kind": "optic",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Fac_Paint",
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 1848,
@@ -2000,9 +2048,9 @@
    "kind": "structure",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood",
-    "M_Metal"
+    "M_Fac_Steel"
    ],
    "collision": "simple",
    "tris": 2512,
@@ -2033,7 +2081,7 @@
    "kind": "structure",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood"
    ],
    "collision": "simple",
@@ -2065,8 +2113,8 @@
    "kind": "structure",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal",
+    "M_Fac_Paint",
+    "M_Fac_Steel",
     "M_Wood"
    ],
    "collision": "simple",
@@ -2103,7 +2151,7 @@
    "kind": "structure",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted"
+    "M_Fac_Paint"
    ],
    "collision": "simple",
    "tris": 792,
@@ -2127,7 +2175,7 @@
    "kind": "structure",
    "pivot": "see note",
    "materials": [
-    "M_MetalPainted",
+    "M_Fac_Paint",
     "M_Wood"
    ],
    "collision": "simple",

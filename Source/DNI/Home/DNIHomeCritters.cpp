@@ -9,7 +9,10 @@ ADNIHomeCritters::ADNIHomeCritters()
 	PrimaryActorTick.bCanEverTick = true;
 	Mesh = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Moths"));
 	RootComponent = Mesh;
-	Mesh->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_Moth")));
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		Mesh->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_Moth")));
+	}
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetCastShadow(false);
 	Mesh->SetMobility(EComponentMobility::Movable);

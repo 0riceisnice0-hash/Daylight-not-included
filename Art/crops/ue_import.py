@@ -19,6 +19,10 @@ def main():
     name = "M_DNI_Crop"
     path = f"{FOLDER}/{name}"
     if assets.does_asset_exist(path):
+        # Rebuilding a material that C++ or the map has already loaded crashes the editor: leave a held one alone.
+        if unreal.find_object(None, f"{path}.{name}") is not None:
+            unreal.log(f"crops: {name} is already loaded, left as it is")
+            return
         material = assets.load_asset(path)
         edit.delete_all_material_expressions(material)
     else:

@@ -3,7 +3,9 @@
 #include "Camera/PlayerCameraManager.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "GameFramework/PlayerController.h"
 #include "Machines/DNIMachineLinks.h"
 #include "Machines/DNIPowerSubsystem.h"
@@ -111,6 +113,35 @@ void ADNIMachine::BeginPlay()
 		Preview = nullptr;
 	}
 	Super::BeginPlay();
+
+	// Log once per class which art path was taken: FACTORYART meshes or engine-shape stand-ins.
+	if (!IsGhost())
+	{
+		GetWorldTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(this, [this]()
+		{
+			static TSet<FName> Logged;
+			if (Logged.Contains(GetClass()->GetFName()))
+			{
+				return;
+			}
+			Logged.Add(GetClass()->GetFName());
+			TArray<UStaticMeshComponent*> Parts;
+			GetComponents<UStaticMeshComponent>(Parts);
+			TArray<FString> Art, Stand;
+			for (const UStaticMeshComponent* Part : Parts)
+			{
+				if (Part->IsA<UInstancedStaticMeshComponent>() || !Part->GetStaticMesh())
+				{
+					continue;
+				}
+				const FString Name = Part->GetStaticMesh()->GetName();
+				(Name.StartsWith(TEXT("SM_")) ? Art : Stand).AddUnique(Name);
+			}
+			UE_LOG(LogDNI, Display, TEXT("Machines art: %s uses %s (%d FACTORYART meshes: %s; %d stand-in shapes%s%s)"),
+				*GetClass()->GetName(), Stand.Num() == 0 ? TEXT("FACTORYART meshes") : (Art.Num() == 0 ? TEXT("STAND-INS") : TEXT("FACTORYART meshes plus some stand-ins")),
+				Art.Num(), *FString::Join(Art, TEXT(", ")), Stand.Num(), Stand.Num() ? TEXT(": ") : TEXT(""), *FString::Join(Stand, TEXT(", ")));
+		}));
+	}
 }
 
 void ADNIMachine::EndPlay(const EEndPlayReason::Type Reason)

@@ -80,3 +80,9 @@ the optic itself on `OnPlaced` when it stands in a beam (Sunspot: back towards t
 - **UI:** `FDNIAimHud` (done by UI in DNIHUD.h); I push it each frame.
 - **FACTORYART:** SM_Optic_Mirror (pivot at 150), SM_Optic_Splitter, SM_Optic_Prism, SM_Optic_Diffuser (dome top at 90), SM_Optic_Lens, origin at
   the footprint's bottom centre; glass planes face +X.
+
+## Added 19:56: telescoping stands, sound
+- **Stands telescope to the light.** On placing, an optic's head moves between 45 and 195 cm above the floor to the height that catches the most light crossing its cell in the last solve (`ADNIOpticStand::FitHeightToLight`, `DNIOpticsPreview::FindLightAtColumn`). The ghost preview uses the same rule and draws a ring at the head: bright when it catches the whole beam, dark grey when it catches no light. The height is saved (`SaveContents`). The Diffuser does not telescope.
+  - Why: the main beam comes down at 30 degrees, so at a fixed 145 cm head it crosses cell x=12/13, not the Sunspot cells. Best cells to catch the full beam are x=13 (head ~115) and x=14 (head ~58). In cell 15/16 (the bleached floor itself) the beam is at the floor, so even the lowest head catches only part of it.
+- **Sound** (AUDIO's names): Mirror.Grab / Mirror.Set when aim mode starts and ends; a Mirror.Creak loop whose volume follows how fast the aim turns; a Beam.Hum loop while the player's eye or chest is inside a lit beam; Place.Glass when any optic is placed.
+- Meshes and materials load only for actors in a game world (`CanDress`). If the class defaults loaded them, the editor could no longer rebuild those materials.

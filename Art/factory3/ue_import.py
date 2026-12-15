@@ -55,6 +55,43 @@ def soil():
     g.done()
 
 
+def tex(name):
+    return unreal.EditorAssetLibrary.load_asset(f"/Game/Textures/{name}")
+
+
+def calm(name, stem, rough_floor, metal_scale, tint):
+    """Painted metal / steel without the hot edge highlights: roughness never below rough_floor, metal scaled down,
+    base colour pulled down a little, NO emissive at all (the belts and crates must not glow)."""
+    g = F.Graph(name)
+    kinds = unreal.MaterialSamplerType
+    def sample(kind, sampler):
+        t = tex(f"T_{stem}_{kind}")
+        return g.node(E.MaterialExpressionTextureSample, texture=t, sampler_type=sampler) if t else None
+    bc = sample("BC", kinds.SAMPLERTYPE_COLOR)
+    vc = g.node(E.MaterialExpressionVertexColor)                         # R grime multiplier, G edge wear (baked by Art/factory3/f3lib.py)
+    if bc:
+        grime = g.mix(g.const(0.55), g.const(1.0), (vc, "R"))
+        aged = g.mul(g.mul((bc, "RGB"), g.colour(tint, tint, tint)), grime)
+        g.out(g.mix(aged, g.colour(0.38, 0.36, 0.34), g.mul((vc, "G"), g.const(0.75))), P.MP_BASE_COLOR)
+    else:
+        g.out(g.colour(0.5 * tint, 0.5 * tint, 0.5 * tint), P.MP_BASE_COLOR)
+    n = sample("N", kinds.SAMPLERTYPE_NORMAL)
+    if n:
+        g.out(n, P.MP_NORMAL, "RGB")
+    orm = sample("ORM", kinds.SAMPLERTYPE_MASKS)
+    if orm:
+        g.out(orm, P.MP_AMBIENT_OCCLUSION, "R")
+        g.out(g.add(g.mul((orm, "G"), g.const(1.0 - rough_floor)), g.const(rough_floor)), P.MP_ROUGHNESS)
+        g.out(g.mul((orm, "B"), g.const(metal_scale)), P.MP_METALLIC)
+    else:
+        g.out(g.const(rough_floor + 0.1), P.MP_ROUGHNESS)
+    g.out(g.const(0.3), P.MP_SPECULAR)
+    g.out(g.colour(0, 0, 0), P.MP_EMISSIVE_COLOR)
+    g.done()
+
+
 def main():
+    calm("M_Fac_Paint", "MetalPainted", 0.72, 0.0, 0.8)
+    calm("M_Fac_Steel", "Metal", 0.6, 0.6, 0.8)
     glass(); half(); frost(); soil()
     unreal.log("factory3 ue_import: done")

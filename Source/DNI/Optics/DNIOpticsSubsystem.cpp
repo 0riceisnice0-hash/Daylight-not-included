@@ -1,6 +1,7 @@
 #include "Optics/DNIOpticsSubsystem.h"
 
 #include "Audio/DNIAudioSubsystem.h"
+#include "Save/DNISaveFormat.h"
 #include "CollisionQueryParams.h"
 #include "Components/LineBatchComponent.h"
 #include "Components/PrimitiveComponent.h"
@@ -104,6 +105,19 @@ TStatId UDNIOpticsSubsystem::GetStatId() const
 	RETURN_QUICK_DECLARE_CYCLE_STAT(UDNIOpticsSubsystem, STATGROUP_Tickables);
 }
 
+void UDNIOpticsSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	// While a save is read nothing is solved; one solve once everything is back.
+	AfterReadHandle = DNISaveFormat::OnAfterRead().AddWeakLambda(this, [this](UWorld& Loaded)
+	{
+		if (&Loaded == GetWorld())
+		{
+			SolveNow();
+		}
+	});
+}
+
 void UDNIOpticsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
@@ -128,6 +142,7 @@ void UDNIOpticsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 
 void UDNIOpticsSubsystem::Deinitialize()
 {
+	DNISaveFormat::OnAfterRead().Remove(AfterReadHandle);
 	Sources.Reset();
 	Receivers.Reset();
 	Received.Reset();
@@ -471,6 +486,10 @@ void UDNIOpticsSubsystem::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 
 	TimeSinceSolve += DeltaTime;
+	if (DNISaveFormat::IsLoading())
+	{
+		return;
+	}
 	if (bSolveRequested || TimeSinceSolve * IdleSolveRate >= 1.f)
 	{
 		SolveNow();

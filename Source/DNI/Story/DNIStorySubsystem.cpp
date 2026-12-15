@@ -107,7 +107,8 @@ void UDNIStorySubsystem::Tick(float DeltaTime)
 		return;
 	}
 	PlayTime += DeltaTime;
-	CheckStuck(DeltaTime);
+	// The lift has its own charity check (ADNIProduceLift::CheckCharity), so this one stays off to avoid a double gift.
+	// CheckStuck(DeltaTime);
 	if (IsTutorialActive())
 	{
 		StepSeconds += DeltaTime;

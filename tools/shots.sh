@@ -7,5 +7,5 @@ list=${1:-tools/shots.txt}; [ $# -gt 0 ] && shift
 . tools/user_playing.sh; wait_for_user
 take_lock shots
 rm -rf Saved/Shots
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIShots=\"$(cygpath -m "$PWD/$list")\" -DNIPlay -DNITestSaves $*" -Minutes 10
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIShots=\"$(cygpath -m "$PWD/$list")\" -DNIPlay -DNITestSaves $*" -Minutes ${SHOTS_MINUTES:-10}
 ls Saved/Shots

@@ -16,6 +16,8 @@
 - `Art/audio/ue_import.py` (build_level already runs it). Not yet run in the editor.
 - Nothing has been listened to (no audio device for me): the sounds are checked by numbers and design only. Needs a human ear.
 
+- Level build 19:54 imported 110 sounds (log "ue_import (audio): 110 sounds imported"); in-game log shows the subsystem running with real assets: Amb.Drip x12, Amb.Wind x2, Amb.Resonance x1, music starts, Generator loops, no missing assets. Added aliases Planter_Plant, Planter_Load (CROPS/MACHINES used them).
+
 ## Next
 1. Green compile, then level build (INTEGRATOR), then a playthrough with `-log` to read the `PlaySfx ... played|skipped` lines and `DNI.AudioStats`.
 2. Ask callers to wire the names: BUILDER (Place/PickUp/Build.Tick/Belt.*/Sell.Coin), PLAYER (Step.*), CROPS (Plant.*, Water.*), UI (UI.*, bus sliders via SetBusVolume), HOME (Cat.*), OPTICS (Mirror.*, Beam.Hum).

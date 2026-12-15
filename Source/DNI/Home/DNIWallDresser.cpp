@@ -28,7 +28,10 @@ UInstancedStaticMeshComponent* ADNIWallDresser::Group(const TCHAR* Name, const T
 {
 	UInstancedStaticMeshComponent* C = CreateDefaultSubobject<UInstancedStaticMeshComponent>(Name);
 	C->SetupAttachment(RootComponent);
-	C->SetStaticMesh(DNIArt::Mesh(MeshName));
+	if (!HasAnyFlags(RF_ClassDefaultObject))
+	{
+		C->SetStaticMesh(DNIArt::Mesh(MeshName));
+	}
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetCastShadow(false);
 	C->SetCullDistances(0, 9000);
@@ -87,7 +90,7 @@ void ADNIWallDresser::BeginPlay()
 		{
 			if (Find(R.FRandRange(-250.f, 250.f), R.FRandRange(30.f, 280.f), P, Nrm))
 			{
-				Place(Moss[R.RandRange(0, 2)], P, Nrm, 0.9f, 1.8f, 1.f);
+				Place(Moss[R.RandRange(0, 2)], P, Nrm, 1.2f, 2.4f, -1.5f);
 			}
 		}
 		const int32 GlowN = FMath::RoundToInt(R.FRandRange(0.7f, 2.2f) * Amount);
@@ -95,12 +98,12 @@ void ADNIWallDresser::BeginPlay()
 		{
 			if (Find(R.FRandRange(-250.f, 250.f), R.FRandRange(25.f, 120.f), P, Nrm))
 			{
-				Place(Glow[R.RandRange(0, 2)], P, Nrm, 0.9f, 1.5f, 0.f);
+				Place(Glow[R.RandRange(0, 2)], P, Nrm, 1.1f, 2.0f, -1.f);
 			}
 		}
 		if (R.FRand() < 0.55f * Amount && Find(R.FRandRange(-200.f, 200.f), R.FRandRange(90.f, 260.f), P, Nrm))
 		{
-			Place(Crystal[R.RandRange(0, 2)], P, Nrm, 0.9f, 1.7f, -1.f);
+			Place(Crystal[R.RandRange(0, 2)], P, Nrm, 1.3f, 2.4f, -2.f);
 		}
 		if (R.FRand() < 0.5f * Amount && Find(R.FRandRange(-220.f, 220.f), R.FRandRange(330.f, 480.f), P, Nrm))
 		{
@@ -125,8 +128,8 @@ void ADNIWallDresser::BeginPlay()
 			L->RegisterComponent();
 			L->SetWorldLocation(P + FVector(-26.f, 0.f, -14.f));
 			L->SetIntensityUnits(ELightUnits::Candelas);
-			L->SetIntensity(500.f);
-			L->SetAttenuationRadius(650.f);
+			L->SetIntensity(110.f);
+			L->SetAttenuationRadius(380.f);
 			L->SetLightColor(FLinearColor(1.f, 0.64f, 0.32f));
 			L->SetCastShadows(false);
 		}

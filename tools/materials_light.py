@@ -338,6 +338,9 @@ float3 Earth = lerp(dot(DirtZ.rgb, float3(0.3, 0.59, 0.11)).xxx, DirtZ.rgb, 0.55
 float Ground = smoothstep(0.30, 0.60, Paint.g + Tone * 0.2) * smoothstep(0.7, 0.92, N.z);
 C = lerp(C, Earth, Ground);
 C *= 1.0 + 0.5 * smoothstep(0.35, 0.9, Edge) * (1.0 - Ground) * (1.0 - Moss);
+// Broad colour drift: warm patches and cool patches over many metres, so no wall is one colour.
+float Broad = sin(W.x * 0.0011 + 1.4 * sin(W.y * 0.0008 + W.z * 0.0006)) + sin(W.y * 0.0014 - W.z * 0.0009 + 2.0) + sin(W.z * 0.0021 + W.x * 0.0005);
+C *= lerp(float3(0.88, 0.97, 1.05), float3(1.12, 1.03, 0.90), saturate(Broad * 0.28 + 0.5));
 C *= lerp(0.38, 1.0, Paint.r);
 
 float Wet = saturate(Paint.b * 1.2) * (1.0 - Moss * 0.7);
@@ -347,7 +350,7 @@ Roughness = lerp(Roughness, 0.98, Moss);
 Occlusion = Paint.r;
 
 float3 TX = NormX * 2.0 - 1.0, TY = NormY * 2.0 - 1.0, TZ = NormZ * 2.0 - 1.0;
-float Bump = lerp(0.45, 0.22, max(Ground, Wet * 0.6));
+float Bump = lerp(0.20, 0.11, max(Ground, Wet * 0.6));
 TX.xy *= Bump; TY.xy *= Bump; TZ.xy *= Bump;
 TX = float3(TX.xy + N.yz, abs(TX.z) * N.x);
 TY = float3(TY.xy + N.xz, abs(TY.z) * N.y);
@@ -363,20 +366,37 @@ HOLLOW_FLOOR_HLSL = r"""
 float2 P = WorldPos.xy;
 float3 N = normalize(Normal);
 
-// Swept stone: low-contrast big patches plus fine grain from the shared earth texture.
+// Packed earth and stone: flat, organic, never tiles. Soft broad colour drift, damp patches, worn paths, moss by the walls.
 float Patch = sin(P.x * 0.0047 + 1.7 * sin(P.y * 0.0031)) * sin(P.y * 0.0059 + 1.4 * sin(P.x * 0.0043 + 1.0)) + 0.4 * sin(P.x * 0.017 + P.y * 0.009) * sin(P.y * 0.021 - P.x * 0.007);
-float3 Stone = lerp(float3(0.150, 0.118, 0.088), float3(0.205, 0.160, 0.115), saturate(Patch * 0.5 + 0.5));
+float Drift = sin(P.x * 0.0013 + 2.0 * sin(P.y * 0.0009)) + sin(P.y * 0.0017 - P.x * 0.0007 + 1.0);
+float3 Dry = float3(0.330, 0.262, 0.190);
+float3 Dark = float3(0.235, 0.190, 0.140);
+float3 Stone = lerp(Dark, Dry, saturate(Patch * 0.5 + 0.5));
+Stone = lerp(Stone, Stone * float3(0.86, 0.98, 1.02), saturate(Drift * 0.4 + 0.3) * 0.6);
 float Grain = dot(DirtZ.rgb, float3(0.3, 0.59, 0.11));
-Stone *= 0.78 + 0.5 * Grain;
-
-// The cell seams: a hairline every 100 cm, so the eye learns the grid before it is asked to use it. Varied per tile.
+Stone *= 0.88 + 0.3 * Grain;
 float2 Cell = frac(P / 100.0);
-float2 Tile = floor(P / 100.0);
-float Tint = frac(sin(dot(Tile, float2(12.9898, 78.233))) * 43758.5453);
-Stone *= 0.94 + 0.12 * Tint;
 float2 ToLine = min(Cell, 1.0 - Cell) * 100.0;
-float Seam = 1.0 - smoothstep(0.5, 2.4, min(ToLine.x, ToLine.y));
-Stone *= 1.0 - 0.14 * Seam;
+
+// Worn paths: lighter, swept earth along the ways people walk (ramp foot to home door, to the chute and spring, out into the farm).
+float2 Ends[8] = { float2(1200, 1780), float2(2500, 1750), float2(2200, 1750), float2(2250, 1250), float2(2200, 1750), float2(2420, 2250), float2(1200, 1780), float2(-1400, 1000) };
+float Path = 1e5;
+for (int I = 0; I < 8; I += 2)
+{
+    float2 Along = Ends[I + 1] - Ends[I], From = P - Ends[I];
+    Path = min(Path, length(From - Along * saturate(dot(From, Along) / dot(Along, Along))));
+}
+float Worn = 1.0 - smoothstep(60.0, 190.0, Path + Patch * 40.0);
+Stone = lerp(Stone, Stone * float3(1.14, 1.10, 1.02) + 0.01, Worn * 0.7);
+
+// Damp patches: darker, a little cooler, a little glossier.
+float Damp = smoothstep(0.55, 1.05, -Patch + 0.35 * Drift) * (1.0 - Worn);
+Stone = lerp(Stone, Stone * float3(0.62, 0.78, 0.82), Damp * 0.8);
+
+// Moss creeping in from the edges of the hall (the hall is x -6600..3300, y -3400..2450).
+float Edge = min(min(P.x + 6600.0, 3300.0 - P.x), min(P.y + 3400.0, 2450.0 - P.y));
+float MossAmount = (1.0 - smoothstep(60.0, 420.0, Edge + 220.0 * Patch)) * smoothstep(-0.6, 0.4, Patch + 0.3 * Drift) * (1.0 - Worn);
+Stone = lerp(Stone, lerp(float3(0.070, 0.150, 0.055), float3(0.120, 0.215, 0.075), saturate(Patch * 0.5 + 0.5)), MossAmount * 0.8);
 
 // The Sunspot: bleached, near white-gold at the middle, a worn darker ring around it. Ellipse because the beam lands slanted.
 float2 Rel = (P - SunspotCentre.xy) / SunspotRadii.xy;
@@ -396,7 +416,7 @@ float2 InHome = step(HomeMin.xy, P) * step(P, HomeMax.xy);
 float Home = InHome.x * InHome.y;
 Stone = lerp(Stone, float3(0.36, 0.10, 0.08), Home * GridOn * 0.45);
 
-Roughness = lerp(0.92, 0.78, Bleach);
+Roughness = lerp(lerp(0.93, 0.62, Damp), 0.78, Bleach);
 Occlusion = 1.0;
 Emissive = Glow;
 // Flat floor: only a whisper of bump from the earth grain.
@@ -745,6 +765,7 @@ return min(lerp(Memory * Painted, Seen, Blend) * float3(0.92, 0.95, 0.97), 400.0
     finish(mirror)
 
     attempt("hollow materials", hollow_materials, locals())
+    attempt("optic materials", optic_materials, dict(locals(), attempt=attempt))
     if FAILURES:
         unreal.log_error("materials_light: " + str(len(FAILURES)) + " step(s) failed: " + "; ".join(FAILURES))
 
@@ -924,7 +945,7 @@ def hollow_materials(kit):
         pins.append(("Paint", joined, ""))
         y = 0
         for axis, axes in (("X", "yz"), ("Y", "xz"), ("Z", "xy")):
-            where = plane(axes, 420.0, y)
+            where = plane(axes, 900.0, y)
             pins.append((f"Rock{axis}", sample(base, where, kinds.SAMPLERTYPE_LINEAR_COLOR, y), "RGB"))
             normal = sample(bump, where, kinds.SAMPLERTYPE_NORMAL, y + 200)
             packed = node(material, unreal.MaterialExpressionMultiply, -1050, y + 200, const_b=0.5)
@@ -944,6 +965,21 @@ def hollow_materials(kit):
 
     def collection(material, name, y, vector=False):
         return node(material, unreal.MaterialExpressionCollectionParameter, -800, y, collection=shared, parameter_name=name)
+
+    # Crystal, glowcap, lantern: surface materials with emissive from HLSL.
+    def glow_surface(name, hlsl, extra_pins, extra_outputs=()):
+        material = kit["open_material"](name, HOLLOW_FOLDER)
+        material.set_editor_property("tangent_space_normal", False)
+        pins = [("WorldPos", near(material, unreal.MaterialExpressionWorldPosition, -700), ""),
+                ("CamPos", near(material, unreal.MaterialExpressionCameraPositionWS, -550), ""),
+                ("Normal", node(material, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
+                ("Clock", node(material, unreal.MaterialExpressionTime, -900, -300), "")]
+        pins += extra_pins(material)
+        skin = custom(material, name, hlsl, pins, [("Roughness", F1), ("Emissive", F3)])
+        emit(skin, material, P.MP_BASE_COLOR, "return")
+        emit(skin, material, P.MP_ROUGHNESS, "Roughness")
+        emit(skin, material, P.MP_EMISSIVE_COLOR, "Emissive")
+        finish(material)
 
     def _rock():
         # Rock
@@ -990,20 +1026,6 @@ def hollow_materials(kit):
         emit(skin, floor, P.MP_NORMAL, "WorldNormal")
         finish(floor)
 
-        # Crystal, glowcap, lantern: surface materials with emissive from HLSL.
-        def glow_surface(name, hlsl, extra_pins, extra_outputs=()):
-            material = kit["open_material"](name, HOLLOW_FOLDER)
-            material.set_editor_property("tangent_space_normal", False)
-            pins = [("WorldPos", near(material, unreal.MaterialExpressionWorldPosition, -700), ""),
-                    ("CamPos", near(material, unreal.MaterialExpressionCameraPositionWS, -550), ""),
-                    ("Normal", node(material, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
-                    ("Clock", node(material, unreal.MaterialExpressionTime, -900, -300), "")]
-            pins += extra_pins(material)
-            skin = custom(material, name, hlsl, pins, [("Roughness", F1), ("Emissive", F3)])
-            emit(skin, material, P.MP_BASE_COLOR, "return")
-            emit(skin, material, P.MP_ROUGHNESS, "Roughness")
-            emit(skin, material, P.MP_EMISSIVE_COLOR, "Emissive")
-            finish(material)
 
     attempt("floor", _floor)
 
@@ -1060,6 +1082,85 @@ def hollow_materials(kit):
     attempt("glow surface", lambda: glow_surface("M_Hollow_Glowcap", GLOWCAP_HLSL, lambda m: [("Strength", scalar_node(m, "Strength", 2.2, 0), "")]))
     attempt("glow surface", lambda: glow_surface("M_Hollow_Lantern", LANTERN_HLSL, lambda m: [
         ("Strength", scalar_node(m, "Strength", 6.0, 0), ""), ("Phase", scalar_node(m, "Phase", 0.0, 100), "")]))
+
+
+DIFFUSE_GLOW_HLSL = r"""
+// A soft square of light on the floor with a crisp outline: the diffuser's footprint. Cells = side length in 100 cm cells.
+float2 P = UV * 2.0 - 1.0;
+float Box = max(abs(P.x), abs(P.y));
+float Line = 0.04 / max(Cells, 1.0) * 2.0;
+float Fill = 1.0 - smoothstep(0.55, 1.0, Box);
+float Outline = (1.0 - smoothstep(1.0 - Line * 2.0, 1.0 - Line, Box)) * 0.0 + smoothstep(1.0 - Line * 2.0, 1.0 - Line, Box) * (1.0 - smoothstep(1.0 - Line * 0.3, 1.0, Box));
+float Dust = 0.9 + 0.1 * sin(Clock * 0.8 + P.x * 9.0 + P.y * 7.0);
+return Colour.rgb * (Strength * (Fill * 0.30 * Dust + Outline * 0.9) * step(Box, 1.0));
+"""
+
+RING_HLSL = r"""
+// An unlit ring: lands round a patch, or marks a bed or machine the beam is feeding.
+float D = length(UV - 0.5) * 2.0;
+float Ring = smoothstep(0.80, 0.90, D) * (1.0 - smoothstep(0.93, 1.0, D));
+float Soft = exp(-pow((D - 0.9) / 0.14, 2.0)) * 0.35;
+return Colour.rgb * (Strength * (Ring + Soft));
+"""
+
+
+def optic_materials(kit):
+    """What OPTICS' parts look for in /Game/Materials/Light: M_DNI_Glass, M_DNI_Frost, M_DNI_DiffuseGlow, M_DNI_Ring."""
+    import unreal
+
+    P = unreal.MaterialProperty
+    node, link, emit, custom, finish = (kit[k] for k in ("node", "link", "emit", "custom", "finish"))
+    scalar, vector, additive, open_material = kit["scalar"], kit["vector"], kit["additive"], kit["open_material"]
+
+    def constant(material, value, y):
+        return node(material, unreal.MaterialExpressionConstant, -400, y, r=value)
+
+    def build_glass():
+        glass = open_material("M_DNI_Glass")
+        glass.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        glass.set_editor_property("two_sided", True)
+        emit(node(glass, unreal.MaterialExpressionConstant3Vector, -600, 0, constant=unreal.LinearColor(0.55, 0.78, 0.86, 1)), glass, P.MP_BASE_COLOR)
+        emit(constant(glass, 0.16, 100), glass, P.MP_OPACITY)
+        emit(constant(glass, 0.05, 200), glass, P.MP_ROUGHNESS)
+        emit(constant(glass, 0.9, 300), glass, P.MP_SPECULAR)
+        finish(glass)
+
+    def build_frost():
+        frost = open_material("M_DNI_Frost")
+        frost.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        frost.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        frost.set_editor_property("two_sided", True)
+        out = custom(frost, "DNI frost", """
+float3 V = normalize(CamPos - WorldPos);
+float3 N = normalize(Normal);
+float Rim = pow(1.0 - saturate(dot(N, V)), 2.0);
+float3 Milk = float3(0.62, 0.70, 0.76);
+float3 Warm = float3(1.0, 0.80, 0.50);
+Alpha = saturate(0.55 + 0.3 * Rim + 0.15 * Glow);
+return lerp(Milk, Warm, saturate(Glow)) * (0.12 + Glow * 3.2 + Rim * 0.25);
+""", [("WorldPos", kit["near_position"](frost, unreal.MaterialExpressionWorldPosition, -700), ""),
+      ("CamPos", kit["near_position"](frost, unreal.MaterialExpressionCameraPositionWS, -550), ""),
+      ("Normal", node(frost, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
+      ("Glow", scalar(frost, "Glow", 0.0, 0), "")], [("Alpha", unreal.CustomMaterialOutputType.CMOT_FLOAT1)])
+        emit(out, frost, P.MP_EMISSIVE_COLOR, "return")
+        emit(out, frost, P.MP_OPACITY, "Alpha")
+        finish(frost)
+
+    def build_sprite(name, hlsl, extra):
+        material = open_material(name)
+        additive(material, instanced=False)
+        pins = [("UV", node(material, unreal.MaterialExpressionTextureCoordinate, -800, 0), ""),
+                ("Clock", node(material, unreal.MaterialExpressionTime, -800, 100), ""),
+                ("Strength", scalar(material, "Strength", 1.0, 200), ""),
+                ("Colour", vector(material, "Colour", (1.0, 0.82, 0.5, 1.0), 300), "")]
+        pins += extra(material)
+        emit(custom(material, name, hlsl, pins), material)
+        finish(material)
+
+    kit["attempt"]("optic glass", build_glass)
+    kit["attempt"]("optic frost", build_frost)
+    kit["attempt"]("optic diffuse glow", build_sprite, "M_DNI_DiffuseGlow", DIFFUSE_GLOW_HLSL, lambda m: [("Cells", scalar(m, "Cells", 2.0, 400), "")])
+    kit["attempt"]("optic ring", build_sprite, "M_DNI_Ring", RING_HLSL, lambda m: [])
 
 
 if __name__ == "__main__":

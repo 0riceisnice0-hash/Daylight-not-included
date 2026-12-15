@@ -83,6 +83,17 @@ namespace
 	};
 
 	DNISaveFormat::FOnAfterRead GAfterRead;
+	bool GLoading = false;
+
+	/** Time per class, to see what a slow load is made of. */
+	struct FClassTime { int32 Count = 0; double Spawn = 0.0; double Load = 0.0; };
+	TMap<FString, FClassTime> GLoadTimes;
+
+	FString ShortClass(const FString& Path)
+	{
+		FString Left, Right;
+		return Path.Split(TEXT("."), &Left, &Right, ESearchCase::CaseSensitive, ESearchDir::FromEnd) ? Right : Path;
+	}
 
 	TArray<uint8> Pack(TFunctionRef<void(FArchive&)> Save)
 	{
@@ -345,6 +356,8 @@ bool DNISaveFormat::ReadWorld(UWorld& World, APawn* Pawn, const TArray<uint8>& I
 
 	// Every actor exists before any of them loads, so they may look each other up.
 	FRefScope Refs;
+	struct FLoadingFlag { FLoadingFlag() { GLoading = true; GLoadTimes.Reset(); } ~FLoadingFlag() { GLoading = false; } } LoadingFlag;
+	const double ReadStarted = FPlatformTime::Seconds();
 	TArray<TPair<AActor*, const FRecord*>> Built;
 	for (const FRecord& Record : Records)
 	{
@@ -357,7 +370,11 @@ bool DNISaveFormat::ReadWorld(UWorld& World, APawn* Pawn, const TArray<uint8>& I
 		UClass* Class = LoadObject<UClass>(nullptr, *Record.Class);
 		FActorSpawnParameters Spawn;
 		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const double SpawnStarted = FPlatformTime::Seconds();
 		AActor* Actor = Class && Class->IsChildOf<AActor>() ? World.SpawnActor(Class, &Record.Transform, Spawn) : nullptr;
+		FClassTime& Time = GLoadTimes.FindOrAdd(ShortClass(Record.Class));
+		Time.Count++;
+		Time.Spawn += FPlatformTime::Seconds() - SpawnStarted;
 		if (!Actor || !AsSaveable(Actor))
 		{
 			UE_LOG(LogDNI, Error, TEXT("Save: could not put back a %s"), *Record.Class);
@@ -389,11 +406,24 @@ bool DNISaveFormat::ReadWorld(UWorld& World, APawn* Pawn, const TArray<uint8>& I
 	{
 		if (IsValid(Pair.Key))
 		{
+			const double LoadStarted = FPlatformTime::Seconds();
+			struct FStop { FClassTime& T; double S; ~FStop() { T.Load += FPlatformTime::Seconds() - S; } } Stop{ GLoadTimes.FindOrAdd(ShortClass(Pair.Value->Class)), LoadStarted };
 			Unpack(Pair.Key->GetName(), Pair.Value->Data, [&Pair](FArchive& A) { AsSaveable(Pair.Key)->SaveState(A); });
 		}
 	}
 
+	const double AfterStarted = FPlatformTime::Seconds();
+	GLoading = false;
 	GAfterRead.Broadcast(World);
+	{
+		FString Lines;
+		for (const TPair<FString, FClassTime>& P : GLoadTimes)
+		{
+			Lines += FString::Printf(TEXT("\n  %s x%d: spawn %.0f ms, state %.0f ms"), *P.Key, P.Value.Count, P.Value.Spawn * 1000.0, P.Value.Load * 1000.0);
+		}
+		UE_LOG(LogDNI, Display, TEXT("Save: load took %.0f ms to spawn and load, %.0f ms in OnAfterRead.%s"),
+			(AfterStarted - ReadStarted) * 1000.0, (FPlatformTime::Seconds() - AfterStarted) * 1000.0, *Lines);
+	}
 
 	for (const FRecord& Record : Records)
 	{
@@ -456,6 +486,11 @@ DNISaveFormat::FGridPlace DNISaveFormat::GridPlaceOf(const FTransform& Transform
 	Place.bSquare = FMath::Abs(Quarters - FMath::RoundToDouble(Quarters)) < 0.02 && FMath::Abs(Transform.Rotator().Pitch) < 1.0 && FMath::Abs(Transform.Rotator().Roll) < 1.0;
 	Place.Quarter = ((FMath::RoundToInt32(Quarters) % 4) + 4) % 4;
 	return Place;
+}
+
+bool DNISaveFormat::IsLoading()
+{
+	return GLoading;
 }
 
 DNISaveFormat::FOnAfterRead& DNISaveFormat::OnAfterRead()

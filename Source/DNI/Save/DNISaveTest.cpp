@@ -134,17 +134,48 @@ DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVe
 			++Out.Beds;
 		}
 	}
+	// Harvesters as MACHINES describes: bottom centre of a cell, a belt in the cell it faces, beds in the other neighbours, power nearby.
 	const double HarvestY = BedY + (BedCount / 30 + 2) * 100.0;
+	UClass* GeneratorClass = FirstClass({ TEXT("DNISolarGenerator") });
+	UClass* PylonClass = FirstClass({ TEXT("DNIPowerPylon") });
 	for (int32 i = 0; i < HarvesterCount; ++i)
 	{
-		const FVector At = Corner + FVector((i % 20) * 100.0 + 50.0, HarvestY + (i / 20) * 100.0 + 50.0, 0.0);
-		if (AActor* H = Put(World, HarvesterClass, At, (i % 4) * 90.0))
+		const int32 Quarter = i % 4;
+		const FIntPoint Face(Quarter == 0 ? 1 : Quarter == 2 ? -1 : 0, Quarter == 1 ? 1 : Quarter == 3 ? -1 : 0);
+		const FVector Centre = Corner + FVector((i % 10) * 500.0 + 250.0, HarvestY + (i / 10) * 500.0 + 250.0, 0.0);
+		if (AActor* H = Put(World, HarvesterClass, Centre, Quarter * 90.0))
 		{
 			Out.Made.Add(H);
 			++Out.Harvesters;
 		}
+		for (int32 dx = -1; dx <= 1; ++dx)
+		for (int32 dy = -1; dy <= 1; ++dy)
+		{
+			if (dx == 0 && dy == 0)
+			{
+				continue;
+			}
+			const FVector At = Centre + FVector(dx * 100.0, dy * 100.0, 0.0);
+			const bool bFront = dx == Face.X && dy == Face.Y;
+			if (AActor* N = Put(World, bFront ? ADNIConveyor::StaticClass() : (BedClass ? BedClass : ADNICrate::StaticClass()), At, bFront ? Quarter * 90.0 : 0.0))
+			{
+				Out.Made.Add(N);
+				(bFront ? Out.Belts : Out.Beds)++;
+			}
+		}
+		if (PylonClass && i % 2 == 0)
+		{
+			if (AActor* P = Put(World, PylonClass, Centre + FVector(200.0, 200.0, 0.0), 0.0)) { Out.Made.Add(P); ++Out.Other; }
+		}
 	}
-	const double OpticY = HarvestY + 500.0;
+	if (GeneratorClass)
+	{
+		for (int32 g = 0; g < FMath::Max(1, HarvesterCount / 10); ++g)
+		{
+			if (AActor* G = Put(World, GeneratorClass, Corner + FVector(g * 500.0 + 50.0, HarvestY - 300.0, 0.0), 0.0)) { Out.Made.Add(G); ++Out.Other; }
+		}
+	}
+	const double OpticY = HarvestY + (HarvesterCount / 10 + 1) * 500.0 + 200.0;
 	UClass* Choices[] = { ADNIMirror::StaticClass(), SplitterClass, DiffuserClass, PrismClass };
 	for (int32 i = 0; i < OpticCount; ++i)
 	{

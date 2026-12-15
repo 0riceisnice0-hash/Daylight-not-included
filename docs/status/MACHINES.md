@@ -1,4 +1,4 @@
-# MACHINES status (Beta 2, 15 Dec, 19:50)
+# MACHINES status (Beta 2, 15 Dec, 20:35)
 
 ## Done and verified
 - Whole tree green at ~19:43 with all of Machines/** (compile only).
@@ -8,7 +8,14 @@
   -> BUILDER's belt** (1 fruit put on the belt in 8 s of stepped time), **planter planted an empty bed**. The 1 failure was the test's own
   timing (generator fade still charging); test fixed, rerun pending.
 - Bench: 2000 nodes, 2712 links: rebuild 5.3 ms (only when something is built/removed), balance step 0.25 ms (10 per second).
-- Not yet seen rendered: no pictures yet (waiting for the Hollow_Try map to exist so the generator stands in the real beam).
+- **Seen rendered** (INTEGRATOR batch 20:10, `Screenshots/_agents/MACHINES/01 first look`): demo rig in the real game; log says
+  "Solar generator ...: light through an OPTICS volume". Pictures show FACTORYART's meshes (generator base and panel, pylon, segmented
+  harvester arm with claw, sprinkler), cables between pylon and machines, and the lone harvester's unplugged pose. The scene is heavily
+  over-exposed at the demo spot (lighting, not Machines), so the generator dial, lamps and droplets are hard to read; asked for close-ups.
+- 20:30: added a one-line log per machine class, "Machines art: <class> uses FACTORYART meshes / STAND-INS (...)", so the art path is
+  provable from the game log. Power net now skips all work while `DNISaveFormat::IsLoading()` (SAVEPERF) and rebuilds once after.
+  Compile queued (tree was red from OPTICS' DNIOpticsSubsystem.cpp at 20:25, not Machines).
+- New shot request `Saved/shot_requests/MACHINES.txt` -> `Screenshots/_agents/MACHINES/02 art check` (close-ups of each machine).
 
 ## In Source, not yet verified
 - `Machines/DNIPowerComponent` + `DNIPowerSubsystem` (+ `ADNIPowerCables`): networks, links (pylon 8 cells, generator/battery 3 cells),
@@ -33,8 +40,7 @@
 - AUDIO: `UDNIAudioSubsystem::Sfx`, `SetLoopEmitter/ClearLoopEmitter` ("Generator.Hum", "Harvester.Whirr", "Sprinkler.Spray").
 
 ## Waiting on
-- PROGRESSION: item defs for SolarGenerator, PowerPylon, Battery, Harvester, Sprinkler; how upgrades are read (assumed counter `Upgrade.<Name>`).
-- FACTORYART: `SM_Mac_*` meshes (engine-shape stand-ins until then).
+- PROGRESSION: Planter item def (others done; upgrade counters `Upgrade.HarvesterSpeed`/`GeneratorEfficiency` confirmed).
 - BUILDER: spec/footprint landing so the machines can be placed from the build menu.
 
 ## Next

@@ -19,7 +19,7 @@ DECLARE_MULTICAST_DELEGATE_FourParams(FDNIOnSold, FName /*Item*/, int32 /*Count*
 DECLARE_MULTICAST_DELEGATE_TwoParams(FDNIOnBought, FName /*Item*/, int32 /*Count*/);
 
 UCLASS()
-class ADNIProduceLift : public AActor, public IDNIInteractable, public IDNISaveable, public IDNIItemSink
+class ADNIProduceLift : public AActor, public IDNIInteractable, public IDNISaveable
 {
 	GENERATED_BODY()
 
@@ -68,9 +68,10 @@ public:
 	virtual FName GetSaveId() const override { return TEXT("Lift"); }
 	virtual void SaveState(FArchive& Ar) override;
 
-	virtual bool TakesFrom(const FIntPoint& FromCell, const FIntPoint& ToCell, double Z) const override;
-	virtual bool CanTake(FName Item) const override;
-	virtual void Take(FName Item, const FVector& At) override;
+	/** The sell chute sold this by belt: coins, counters, OnSold, and now and then a trip up with the load. */
+	void CreditBeltSale(FName Item, int32 Count);
+	/** The sell chute sold this from someone's hands. */
+	void CreditHandSale(FName Item, int32 Count) { Credit(Item, Count, false); }
 
 	/** Room nobody may build in, world space, doorway included. */
 	FBox GetKeepOut() const;

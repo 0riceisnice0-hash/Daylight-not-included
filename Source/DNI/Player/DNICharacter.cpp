@@ -45,10 +45,10 @@ namespace DNIBody
 	constexpr float MaxStepLag = 35.f;
 
 	/** In camera space. The mirror stays right of the crosshair so its own back never hides where the light goes. */
-	const FVector MirrorAt(59.0, 46.0, -23.0);
+	const FVector MirrorAt(60.0, 50.0, -28.0);
 	const FVector MirrorAtSteady(58.0, 52.0, -29.0);
 	/** Away from the light it hangs lower, out of the way of the view. It still catches light there, and comes up when it does. */
-	const FVector MirrorIdleShift(0.0, 5.0, -15.0);
+	const FVector MirrorIdleShift(0.0, 4.0, -12.0);
 	const FVector MirrorGripAt(-6.0, -13.0, -2.0);
 	const FVector CanAt(58.0, 28.0, -17.0);
 	const FVector CanAtPouring(58.0, 20.0, -9.0);
@@ -477,6 +477,15 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 		PalmMesh->SetRelativeScale3D(Art ? FVector::OneVector : bSeed ? FVector(0.01, 0.07, 0.10) : FVector(0.08));
 		if (Art && !bSeed)
 		{
+			if (!PalmMesh->GetMaterial(0))
+			{
+				// A fruit mesh with no material bound would draw as a rainbow checker: borrow the tomato's.
+				UE_LOG(LogDNI, Warning, TEXT("Held fruit %s has no material in slot 0"), *Art->GetName());
+				if (UMaterialInterface* Fallback = DNIArt::Material(TEXT("M_Tomato")))
+				{
+					PalmMesh->SetMaterial(0, Fallback);
+				}
+			}
 			PalmMesh->SetScalarParameterValueOnMaterials(TEXT("Ripeness"), 1.f);
 		}
 		if (bSeed)
@@ -599,6 +608,11 @@ void ADNICharacter::UpdateHandMirror()
 	At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
 	At += HeldBob(0.5);
 
+	// Small while idle (it must not fill the screen), bigger once it has caught light. Art mesh only.
+	if (MirrorMesh->GetStaticMesh() && MirrorMesh->GetStaticMesh()->GetName().StartsWith(TEXT("SM_")))
+	{
+		MirrorMesh->SetRelativeScale3D(FVector(FMath::Lerp(0.55, 0.8, static_cast<double>(Ready))));
+	}
 	HandMirror->SetRaised(Raised > 0.5f);
 	const FVector Location = Eye + View.RotateVector(At);
 	if (HandMirror->IsRaised())

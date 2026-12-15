@@ -1,6 +1,28 @@
 {
  "assets": [
   {
+   "name": "SM_Home_Barrel",
+   "file": "SM_Home_Barrel.fbx",
+   "kind": "home",
+   "pivot": "floor centre; barrel 82 tall, 56 across",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 2836,
+   "bounds_min": [
+    -28.9,
+    -28.9,
+    0.0
+   ],
+   "bounds_max": [
+    28.9,
+    28.9,
+    83.4
+   ]
+  },
+  {
    "name": "SM_Home_Bed",
    "file": "SM_Home_Bed.fbx",
    "kind": "home",
@@ -137,6 +159,28 @@
    "note": "Receiving bin behind FACTORYART's SM_Belt_ChuteMouth: timber, brass band, till barrel with coins. Replaces SM_Home_ChuteMouth"
   },
   {
+   "name": "SM_Home_Crate",
+   "file": "SM_Home_Crate.fbx",
+   "kind": "home",
+   "pivot": "floor centre; 60 cube slatted crate with a rope handle",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 884,
+   "bounds_min": [
+    -30.5,
+    -30.5,
+    0.0
+   ],
+   "bounds_max": [
+    36.8,
+    30.5,
+    60.0
+   ]
+  },
+  {
    "name": "SM_Home_Crystal_A",
    "file": "SM_Home_Crystal_A.fbx",
    "kind": "home",
@@ -146,16 +190,16 @@
     "M_Hollow_Crystal"
    ],
    "collision": "none",
-   "tris": 464,
+   "tris": 532,
    "bounds_min": [
-    -18.1,
-    -18.1,
-    -3.0
+    -26.6,
+    -31.6,
+    -3.3
    ],
    "bounds_max": [
-    18.1,
-    18.1,
-    25.8
+    26.6,
+    26.6,
+    39.3
    ]
   },
   {
@@ -168,16 +212,16 @@
     "M_Hollow_Crystal"
    ],
    "collision": "none",
-   "tris": 328,
+   "tris": 396,
    "bounds_min": [
-    -12.1,
-    -12.1,
+    -18.1,
+    -18.1,
     -3.0
    ],
    "bounds_max": [
-    12.1,
-    12.1,
-    20.7
+    18.1,
+    18.1,
+    31.1
    ]
   },
   {
@@ -190,16 +234,37 @@
     "M_Hollow_Crystal"
    ],
    "collision": "none",
-   "tris": 600,
+   "tris": 668,
    "bounds_min": [
-    -26.6,
-    -26.6,
+    -38.8,
+    -38.8,
+    -4.1
+   ],
+   "bounds_max": [
+    46.1,
+    38.8,
+    57.7
+   ]
+  },
+  {
+   "name": "SM_Home_Deck",
+   "file": "SM_Home_Deck.fbx",
+   "kind": "home",
+   "pivot": "floor centre; 770 (X) x 780 (Y), top at z=6. A warm plank deck under the hut and its yard",
+   "materials": [
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 2024,
+   "bounds_min": [
+    -386.0,
+    -391.0,
     -3.0
    ],
    "bounds_max": [
-    31.7,
-    26.6,
-    39.6
+    386.0,
+    391.0,
+    9.0
    ]
   },
   {
@@ -302,16 +367,16 @@
     "M_Moss"
    ],
    "collision": "none",
-   "tris": 1604,
+   "tris": 2196,
    "bounds_min": [
-    -16.6,
-    -16.6,
+    -27.0,
+    -27.0,
     -2.5
    ],
    "bounds_max": [
-    16.6,
-    16.8,
-    20.2
+    27.0,
+    27.3,
+    32.2
    ]
   },
   {
@@ -325,16 +390,16 @@
     "M_Moss"
    ],
    "collision": "none",
-   "tris": 2492,
+   "tris": 3676,
    "bounds_min": [
-    -29.1,
-    -29.1,
+    -43.8,
+    -43.6,
     -2.5
    ],
    "bounds_max": [
-    29.1,
-    31.2,
-    27.3
+    43.6,
+    47.6,
+    42.7
    ]
   },
   {
@@ -348,16 +413,16 @@
     "M_Moss"
    ],
    "collision": "none",
-   "tris": 716,
+   "tris": 1604,
    "bounds_min": [
-    -12.5,
-    -9.8,
+    -26.0,
+    -20.8,
     -2.5
    ],
    "bounds_max": [
-    7.2,
-    8.7,
-    29.4
+    20.7,
+    20.7,
+    46.0
    ]
   },
   {
@@ -537,14 +602,14 @@
    "collision": "none",
    "tris": 1572,
    "bounds_min": [
-    -47.5,
-    -38.2,
-    -4.7
+    -49.3,
+    -40.1,
+    -2.4
    ],
    "bounds_max": [
-    21.3,
-    29.4,
-    12.6
+    21.2,
+    31.1,
+    8.9
    ]
   },
   {
@@ -557,16 +622,16 @@
     "M_Leaf"
    ],
    "collision": "none",
-   "tris": 2212,
+   "tris": 2548,
    "bounds_min": [
-    -64.3,
-    -63.6,
-    -3.7
+    -68.5,
+    -66.0,
+    -1.9
    ],
    "bounds_max": [
-    61.8,
-    79.4,
-    12.9
+    66.2,
+    82.4,
+    9.0
    ]
   },
   {
@@ -579,16 +644,16 @@
     "M_Leaf"
    ],
    "collision": "none",
-   "tris": 1012,
+   "tris": 844,
    "bounds_min": [
-    -15.8,
-    -10.3,
-    -4.4
+    -17.0,
+    -11.3,
+    -2.2
    ],
    "bounds_max": [
-    27.6,
-    15.1,
-    12.4
+    28.7,
+    16.0,
+    8.8
    ]
   },
   {
@@ -738,7 +803,7 @@
    "name": "SM_Home_PerfectMirror_Panel",
    "file": "SM_Home_PerfectMirror_Panel.fbx",
    "kind": "home",
-   "pivot": "pivot at the glass centre; glass normal is +X (rotate with the sun and tunnel directions). 600 wide (Y) x 420 tall",
+   "pivot": "pivot at the glass centre; glass normal is +X (rotate with the sun and tunnel directions). 800 wide (Y) x 560 tall",
    "materials": [
     "M_Glass_Mirror",
     "M_Brass",
@@ -749,13 +814,13 @@
    "tris": 18340,
    "bounds_min": [
     -23.0,
-    -352.0,
-    -240.0
+    -452.0,
+    -310.0
    ],
    "bounds_max": [
     20.0,
-    352.0,
-    374.0
+    452.0,
+    444.0
    ],
    "note": "Brass frame with a sunburst crown; glass is a separate slot (M_Glass_Mirror, which the level build swaps for M_DNI_Mirror)"
   },
@@ -773,12 +838,12 @@
    "tris": 1896,
    "bounds_min": [
     -70.0,
-    -459.8,
+    -559.8,
     0.0
    ],
    "bounds_max": [
     74.0,
-    459.8,
+    559.8,
     348.0
    ]
   },

@@ -11,7 +11,7 @@ from props import *
 sys.argv = _argv
 common.EXPORT = os.path.join(ART, "export", "factory3")
 common.FALLBACK.update({"M_Fac_Rubber": (.035, .035, .04), "M_Fac_Lamp": (.1, .9, .3), "M_Fac_Strip": (1., .55, .12), "M_Fac_Solar": (.03, .07, .22),
-                        "M_Fac_Glass": (.75, .92, 1), "M_Fac_GlassHalf": (.8, .88, .95), "M_Fac_GlassFrost": (.95, .93, .85), "M_Fac_Soil": (.1, .055, .035)})
+                        "M_Fac_Glass": (.75, .92, 1), "M_Fac_GlassHalf": (.8, .88, .95), "M_Fac_GlassFrost": (.95, .93, .85), "M_Fac_Soil": (.1, .055, .035), "M_Fac_Paint": (.9, .4, .08), "M_Fac_Steel": (.5, .52, .55)})
 RUB, LAMP, STRIP, SOLAR = "M_Fac_Rubber", "M_Fac_Lamp", "M_Fac_Strip", "M_Fac_Solar"
 GLASS, HALF, FROST = "M_Fac_Glass", "M_Fac_GlassHalf", "M_Fac_GlassFrost"
 ring, hexa, beltloop = F0.ring, F0.hexa, F0.beltloop
@@ -58,7 +58,55 @@ def build3(name):
     bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.material_index not in solar]); bm.to_mesh(ob.data); bm.free()
     finish(ob, p["bevel"], p["seg"])
     if m.late: lt = m.late.build(name + "_text", weighted=False); outward(lt); join(ob, lt)
+    for i, s in enumerate(ob.material_slots):                                       # own tamer paint and steel (see ue_import.py): no hot edge highlights under the Hollow's light
+        alias = {"M_MetalPainted": "M_Fac_Paint", "M_Metal": "M_Fac_Steel"}.get(s.material.name if s.material else "")
+        if alias:
+            if alias not in bpy.data.materials: c = s.material.copy(); c.name = alias; wear_preview(c)
+            s.material = bpy.data.materials[alias]
+    bake_wear(ob, p["bevel"])
     return ob
+
+
+def wear_preview(mt):
+    """Preview only (UE reads the same colours in ue_import.calm): grime darkens, edge wear shows chipped grey."""
+    nt = mt.node_tree; b = nt.nodes["Principled BSDF"]; link = next((k for k in nt.links if k.to_socket == b.inputs["Base Color"]), None)
+    src = link.from_socket if link else None
+    vc = nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name = "Col"; sp = nt.nodes.new("ShaderNodeSeparateColor"); nt.links.new(vc.outputs[0], sp.inputs[0])
+    mul = nt.nodes.new("ShaderNodeMix"); mul.data_type = "RGBA"; mul.blend_type = "MULTIPLY"; mul.inputs[0].default_value = 1
+    if src: nt.links.new(src, mul.inputs[6])
+    else: mul.inputs[6].default_value = b.inputs["Base Color"].default_value
+    g = nt.nodes.new("ShaderNodeMath"); g.operation = "MULTIPLY_ADD"; nt.links.new(sp.outputs[0], g.inputs[0]); g.inputs[1].default_value = .45; g.inputs[2].default_value = .55
+    gv = nt.nodes.new("ShaderNodeCombineColor"); [nt.links.new(g.outputs[0], gv.inputs[i]) for i in range(3)]
+    nt.links.new(gv.outputs[0], mul.inputs[7])
+    wr = nt.nodes.new("ShaderNodeMix"); wr.data_type = "RGBA"; wr.inputs[7].default_value = (.12, .11, .1, 1)
+    nt.links.new(mul.outputs[2], wr.inputs[6]); w2 = nt.nodes.new("ShaderNodeMath"); w2.operation = "MULTIPLY"; w2.inputs[1].default_value = .75
+    nt.links.new(sp.outputs[1], w2.inputs[0]); nt.links.new(w2.outputs[0], wr.inputs[0]); nt.links.new(wr.outputs[2], b.inputs["Base Color"])
+
+
+def bake_wear(ob, bevel_cm):
+    """Vertex colour per face corner (linear): R = grime multiplier (darker towards the floor, mottled), G = edge wear (only on the narrow bevel faces, ragged).
+    Read by M_Fac_Paint / M_Fac_Steel in ue_import.py. Other materials ignore it."""
+    import bmesh
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+    limit = max(1.5, bevel_cm * 2.4); narrow = []
+    for f in bm.faces:
+        per = sum(e.calc_length() for e in f.edges)
+        narrow.append(f.calc_area() / (per / 2 + 1e-9) * 100 < limit)
+    bm.free()
+    worn = {k for k, s in enumerate(me.materials) if s and s.name in ("M_Fac_Paint", "M_Fac_Steel")}
+    V = np.array([v.co for v in me.vertices]) * 100                       # cm, Blender axes
+    hsh = lambda p: (np.sin(p @ np.array([12.9898, 78.233, 37.719])) * 43758.5453) % 1.0
+    noise = hsh(np.round(V, 1)); z = V[:, 2]
+    n = len(me.loops); col = np.ones((n, 4), np.float32)
+    for poly in me.polygons:
+        if poly.material_index not in worn: continue
+        for li in poly.loop_indices:
+            vi = me.loops[li].vertex_index
+            col[li, 0] = 1.0 - .45 * math.exp(-max(z[vi], 0) / 24.) * (.6 + .4 * noise[vi]) - .08 * noise[vi]
+            col[li, 1] = (.3 + .7 * noise[vi]) if narrow[poly.index] else 0.0
+            col[li, 2] = 1.0
+    attr = me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER"); attr.data.foreach_set("color", col.ravel())
+    me.color_attributes.active_color = attr
 
 
 def export_all(filters=()):

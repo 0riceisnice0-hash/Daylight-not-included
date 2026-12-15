@@ -8,7 +8,7 @@
 
 /** Flip to 1 when ADNIBuildable has SaveContents (BUILDER's new base). */
 #ifndef DNI_CROPS_SAVECONTENTS
-#define DNI_CROPS_SAVECONTENTS 0
+#define DNI_CROPS_SAVECONTENTS 1
 #endif
 
 class ADNICropPlant;

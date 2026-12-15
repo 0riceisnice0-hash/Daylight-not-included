@@ -31,7 +31,7 @@
  * plus the bed's cell, credited by the solver; the Receptor and the meshes ignore LightBeam. Define it to 1 when RegisterVolume compiles.
  */
 #ifndef DNI_CROPS_OPTICS_VOLUMES
-#define DNI_CROPS_OPTICS_VOLUMES 0
+#define DNI_CROPS_OPTICS_VOLUMES 1
 #endif
 
 #define LOCTEXT_NAMESPACE "DNICrop"

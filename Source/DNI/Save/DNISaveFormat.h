@@ -48,6 +48,13 @@ namespace DNISaveFormat
 	};
 	FGridPlace GridPlaceOf(const FTransform& Transform);
 
+	/**
+	 * True while ReadWorld is spawning and loading. During it, BUILDER (grid neighbour notifications, belt connections),
+	 * OPTICS (RequestSolve) and MACHINES (power links) should only mark themselves dirty and skip real work;
+	 * OnAfterRead then fires once and each rebuilds once.
+	 */
+	bool IsLoading();
+
 	/** Fired once ReadWorld has put everything back and before the player is placed. BUILDER rebuilds its occupancy and connections here. */
 	DECLARE_MULTICAST_DELEGATE_OneParam(FOnAfterRead, UWorld&);
 	FOnAfterRead& OnAfterRead();

@@ -87,12 +87,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarPools = 2.2f;
 
 	/** Barely-there light over everything, from above and weaker from below, so dark rock keeps its shape. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.46f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.50f, 0.60f, 0.78f);
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.62f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.64f, 0.66f, 0.72f);
 
 	/** Soft sky glow falling in through the opening. Gives the rock a lit side and a dark side. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor SkySpillColour = FLinearColor(0.42f, 0.60f, 0.86f);
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float SkySpillIntensity = 3.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float SkySpillIntensity = 0.5f;
 
 	/** Sky light with Lumen on (occluded by the cave) and off (not occluded, so lower). */
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float SkyIntensityLumen = 0.1f;
@@ -110,14 +110,16 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rig|Fog") FLinearColor FogColour = FLinearColor(0.018f, 0.036f, 0.044f);
 
 	/** Exposure limits (EV100). A narrow range: looking away from the beam must not turn night into day. */
+	/** A fixed exposure (EV100: higher = darker picture), so the eyes never adapt and home never burns out. Below -50 = use the auto range below. dni.Look.EV overrides it. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float FixedExposureEV = 2.2f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MinExposureEV = 0.4f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MaxExposureEV = 1.4f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float ExposureCompensation = 0.f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float Bloom = 0.35f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float Bloom = 0.22f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float Vignette = 0.28f;
 
 	/** Warm sun on the broken edge of the opening, so the light plainly comes from out there. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Outside", meta = (ClampMin = 0)) float RimSunIntensity = 26.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Outside", meta = (ClampMin = 0)) float RimSunIntensity = 3.f;
 
 	/** Looking into the sun or a beam: seconds to dazzle and to clear (gone within about 0.3 s of looking away), and how far the eyes get used to it while they stay there. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Glare", meta = (ClampMin = 0.05)) float GlareRise = 0.10f;

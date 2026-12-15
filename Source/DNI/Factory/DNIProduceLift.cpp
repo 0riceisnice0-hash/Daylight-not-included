@@ -4,7 +4,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Core/DNILayout2.h"
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "Crops/DNICropPlant.h"
 #include "Engine/HitResult.h"
@@ -157,7 +157,11 @@ ADNIProduceLift* ADNIProduceLift::Get(const UObject* WorldContext)
 
 void ADNIProduceLift::BeginPlay()
 {
-	SetActorLocationAndRotation(DNICavern::Lift, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+	// The level places the lift (WORLD: DNIHollow::LiftPos, under HOME's headframe). Only a lift dropped somewhere odd is moved there.
+	if (FVector::Dist2D(GetActorLocation(), DNIHollow::LiftPos) > 600.0)
+	{
+		SetActorLocation(DNIHollow::LiftPos, false, nullptr, ETeleportType::TeleportPhysics);
+	}
 
 	using DNIFactoryArt::Dress;
 	Cage->SetRelativeLocation(FVector(0.0, -14.0, CageFloor));
@@ -312,38 +316,18 @@ void ADNIProduceLift::AddLoad(int32 Count, const FVector& From)
 	}
 }
 
-bool ADNIProduceLift::TakesFrom(const FIntPoint& FromCell, const FIntPoint& ToCell, double Z) const
+void ADNIProduceLift::CreditBeltSale(FName Item, int32 Count)
 {
-	const FIntPoint Low = UDNIBuildSubsystem::CellOf(GetActorLocation() - FVector(HalfWidth - 1.0, HalfWidth - 1.0, 0.0));
-	const bool bInside = ToCell.X >= Low.X && ToCell.X <= Low.X + 1 && ToCell.Y >= Low.Y && ToCell.Y <= Low.Y + 1;
-	// Chutes are in the two sides; the front belongs to people.
-	return bInside && FromCell.Y == ToCell.Y && FMath::Abs(GetActorLocation().Z - Z) < 70.0;
-}
-
-bool ADNIProduceLift::CanTake(FName Item) const
-{
-	const FDNIItemDef* Def = DNIItems::Find(Item);
-	return Def && Def->SellPrice > 0;
-}
-
-void ADNIProduceLift::Take(FName Item, const FVector& At)
-{
-	const bool bRight = At.X > GetActorLocation().X;
-	ChuteKick[bRight ? 1 : 0] = 1.f;
-	if (Phase == EDNILiftPhase::Waiting && Load->GetInstanceCount() < LoadShown)
+	if (Count <= 0)
 	{
-		AddLoad(1, At);
+		return;
 	}
-	else if (ADNIBeltItems* Items = GetWorld()->GetSubsystem<UDNIFactorySubsystem>()->GetItems())
-	{
-		Items->Hop(At, FVector(GetActorLocation().X + (bRight ? 55.0 : -55.0), At.Y, GetActorLocation().Z + 12.0), 0.35f);
-	}
-	DNIFactoryArt::Play(this, TEXT("S_Fac_Bell"), At, 0.45f, FMath::FRandRange(1.15f, 1.3f));
-	if (++BeltSoldSinceTrip >= BeltLoad && Phase == EDNILiftPhase::Waiting && InCage.IsEmpty() && WantTrip < 0.f)
+	BeltSoldSinceTrip += Count;
+	if (BeltSoldSinceTrip >= BeltLoad && Phase == EDNILiftPhase::Waiting && InCage.IsEmpty() && WantTrip < 0.f)
 	{
 		WantTrip = SellDelay;
 	}
-	Credit(Item, 1, true);
+	Credit(Item, Count, true);
 }
 
 // ---------------------------------------------------------------- buying

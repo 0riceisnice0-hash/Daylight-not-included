@@ -30,6 +30,8 @@ static TAutoConsoleVariable<int32> CVarSkySpillShadows(
 static TAutoConsoleVariable<float> CVarSunGlare(
 	TEXT("dni.SunGlare"), 70.f, TEXT("How much looking into the sun or a beam dazzles, 0 to 100. 0 = not at all."));
 
+static TAutoConsoleVariable<float> CVarLookEV(
+	TEXT("dni.Look.EV"), -99.f, TEXT("Fixed exposure in EV100 (higher = darker). -99 = the rig's own FixedExposureEV."));
 static TAutoConsoleVariable<int32> CVarFireflies(
 	TEXT("dni.Fireflies"), 24, TEXT("Most fireflies drifting round home. 0 = none."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarLanternShadows(
@@ -158,23 +160,26 @@ ADNILightingRig::ADNILightingRig()
 	RimSun->OuterConeAngle = 36.f;
 
 	// Cool blue-green shade over the farm hall (x runs away from home towards -X), a little weaker towards the dark far end.
-	const FLinearColor Shade(0.46f, 0.64f, 0.68f), Teal(0.38f, 0.62f, 0.60f), Blue(0.44f, 0.56f, 0.76f), Moss(0.46f, 0.66f, 0.50f);
+	const FLinearColor Shade(0.56f, 0.66f, 0.66f), Teal(0.42f, 0.64f, 0.60f), Blue(0.50f, 0.60f, 0.76f), Moss(0.46f, 0.66f, 0.50f);
 	Pools = {
-		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.15f, Shade),
-		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 1.0f, Shade),
+		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.55f, Shade),
+		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 1.35f, Shade),
 		MakePool(FVector(-5600.0, -1800.0, 1600.0), 3000.f, 0.8f, Teal),
 		MakePool(FVector(-2200.0, -2500.0, 1900.0), 3000.f, 0.9f, Moss),
 		MakePool(FVector(-5200.0, 1000.0, 1900.0), 3000.f, 0.7f, Blue),
 		MakePool(FVector(900.0, -2400.0, 1800.0), 3000.f, 0.9f, Teal),
 		MakePool(FVector(-1500.0, 1800.0, 2300.0), 2600.f, 0.9f, FLinearColor(0.60f, 0.70f, 0.80f), true),
-		MakePool(FVector(-6000.0, -500.0, 900.0), 2600.f, 0.45f, Blue) };
+		MakePool(FVector(-6000.0, -500.0, 900.0), 2600.f, 0.45f, Blue),
+		// Warm bounce low over the farm floor, as if lantern light and sandstone were throwing it back.
+		MakePool(FVector(-1800.0, -500.0, 350.0), 3400.f, 0.25f, FLinearColor(1.f, 0.74f, 0.48f)),
+		MakePool(FVector(-4300.0, -500.0, 350.0), 3200.f, 0.18f, FLinearColor(1.f, 0.74f, 0.48f)) };
 	// Home: honey light low and close, a bigger softer warm fill, and wall lanterns that show where home is from the far end of the hall.
 	// ADNIHome carries its own six warm lanterns (HOME, bOwnLights). The rig adds only what the hut cannot: a broad honey fill that lets home
 	// glow into the hall, and two wall lanterns that show from the far end where home is.
 	Lanterns = {
-		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1700.f, 1.1f, false, FLinearColor(1.f, 0.66f, 0.34f)),
-		MakeLantern(FVector(2300.0, 700.0, 240.0), 800.f, 1.5f),
-		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 1.2f) };
+		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1300.f, 0.4f, false, FLinearColor(1.f, 0.66f, 0.34f)),
+		MakeLantern(FVector(2300.0, 700.0, 240.0), 800.f, 0.9f),
+		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 0.8f) };
 	for (int32 Index = 0; Index < Lanterns.Num(); ++Index)
 	{
 		UPointLightComponent* Light = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Lantern%d"), Index));
@@ -463,10 +468,13 @@ void ADNILightingRig::ApplyRig()
 	FPostProcessSettings& S = Post->Settings;
 	S.bOverride_AutoExposureMethod = true;
 	S.AutoExposureMethod = AEM_Histogram;
+	const float Override = CVarLookEV.GetValueOnGameThread();
+	const float Fixed = Override > -50.f ? Override : FixedExposureEV;
+	const bool bFixed = Fixed > -50.f;
 	S.bOverride_AutoExposureMinBrightness = true;
-	S.AutoExposureMinBrightness = MinExposureEV;
+	S.AutoExposureMinBrightness = bFixed ? Fixed : MinExposureEV;
 	S.bOverride_AutoExposureMaxBrightness = true;
-	S.AutoExposureMaxBrightness = FMath::Max(MinExposureEV, MaxExposureEV);
+	S.AutoExposureMaxBrightness = bFixed ? Fixed : FMath::Max(MinExposureEV, MaxExposureEV);
 	S.bOverride_AutoExposureBias = true;
 	S.AutoExposureBias = ExposureCompensation;
 	S.bOverride_AutoExposureSpeedUp = true;

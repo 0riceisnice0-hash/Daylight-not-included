@@ -45,7 +45,7 @@ save("T_Brass_ORM", np.dstack([np.ones((S, S)), .28 + .25 * n2, np.ones((S, S))]
 y, x = np.mgrid[0:S, 0:S]; weave = .5 + .25 * np.sin(x * .8) * np.sin(y * .8)
 save("T_Canvas_BC", col((.86, .76, .56)) * (.82 + .14 * weave[..., None] + .12 * n1[..., None] - .06))
 # moss: layered greens
-save("T_Moss_BC", col((.14, .34, .1)) * (.6 + .9 * n1[..., None]) + col((.04, .06, 0)) * n2[..., None])
+save("T_Moss_BC", col((.07, .2, .06)) * (.55 + .8 * n1[..., None]) + col((.02, .04, 0)) * n2[..., None])
 # water: clear blue-green
 save("T_Water_BC", col((.2, .52, .62)) * (.8 + .4 * n1[..., None]))
 # glow: warm cyan-green mushroom light
