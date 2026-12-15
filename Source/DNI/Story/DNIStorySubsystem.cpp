@@ -769,6 +769,7 @@ int32 UDNIStorySubsystem::RunTutorialSelfTest()
 			UE_LOG(LogDNI, Display, TEXT("TutorialSelfTest ok: %s advanced on %s:%s>=%d"), *Id.ToString(), *T.Kind, *T.Name.ToString(), T.AtLeast);
 		}
 	}
+	Failures += UDNITutorial::CheckTargetCells(GetWorld());
 	UE_LOG(LogDNI, Display, TEXT("TutorialSelfTest %s: %d steps, %d failures"), Failures ? TEXT("FAILED") : TEXT("PASSED"), Steps, Failures);
 	return Failures;
 }
