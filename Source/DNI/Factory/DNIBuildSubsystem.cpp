@@ -568,6 +568,10 @@ FDNIBuildOffer UDNIBuildSubsystem::GetOffer(FName Item, const APawn* Player) con
 	Offer.Item = Item;
 	Offer.State = EDNIOffer::Locked;
 	Offer.Icon = FName(*FString::Printf(TEXT("T_Icon_%s"), *Item.ToString()));
+	if (Item.ToString().StartsWith(TEXT("BeltTunnel")))
+	{
+		Offer.Icon = TEXT("T_Icon_BeltTunnel");      // FACTORYART drew the pair as one icon
+	}
 	if (const FDNIBuildRule* Rule = FindRule(Item))
 	{
 		Offer.Category = Rule->Category;

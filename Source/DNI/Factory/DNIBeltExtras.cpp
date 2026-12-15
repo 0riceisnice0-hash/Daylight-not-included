@@ -2,6 +2,7 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Factory/DNIGrid.h"
@@ -27,15 +28,41 @@ ADNIBeltCounter::ADNIBeltCounter()
 		Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		return Text;
 	};
-	FrontText = MakeText(TEXT("FrontText"), 180.0, -4.0);
-	BackText = MakeText(TEXT("BackText"), 0.0, 4.0);
+	FrontText = MakeText(TEXT("FrontText"), 180.0, -5.8);
+	BackText = MakeText(TEXT("BackText"), 0.0, 5.8);
 }
 
 void ADNIBeltCounter::BeginPlay()
 {
 	Super::BeginPlay();
-	// A post at the belt's right edge and a small board on it, facing along the belt both ways. Warm wood until FACTORYART's lands.
-	if (!DNIFactoryArt::DressAny(SignBoard, { TEXT("SM_Belt_Counter") }, FVector(6.0, 44.0, 26.0), FVector(0.0, 46.0, 104.0)))
+	DressSign();
+	ShowCount();
+}
+
+void ADNIBeltCounter::SetFed(uint8 Fed)
+{
+	Super::SetFed(1);
+	DressSign();
+}
+
+void ADNIBeltCounter::DressSign()
+{
+	// FACTORYART's piece is the whole thing: belt, post and board (cream faces both ways, "display" socket at 0, 46, 104).
+	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Counter")))
+	{
+		Frame->SetStaticMesh(Art);
+		Rubber->SetVisibility(false);
+		SignPost->SetVisibility(false);
+		SignBoard->SetVisibility(false);
+		ShowTread(Frame);
+		return;
+	}
+	if (SignBoard->GetStaticMesh())
+	{
+		return;
+	}
+	// A post at the belt's right edge and a small board on it, facing along the belt both ways. Warm wood.
+	DNIFactoryArt::DressAny(SignBoard, {}, FVector(6.0, 44.0, 26.0), FVector(0.0, 46.0, 104.0));
 	{
 		DNIFactoryArt::DressAny(SignPost, {}, FVector(6.0, 6.0, 92.0), FVector(0.0, 46.0, 46.0));
 		const FLinearColor Wood(0.42f, 0.24f, 0.1f);
@@ -48,12 +75,6 @@ void ADNIBeltCounter::BeginPlay()
 			}
 		}
 	}
-	else
-	{
-		SignPost->SetVisibility(false);
-		SignBoard->SetRelativeLocation(FVector::ZeroVector);
-	}
-	ShowCount();
 }
 
 void ADNIBeltCounter::OnEntered(int8 From)
@@ -104,19 +125,26 @@ void ADNIBeltCounter::ShowCount()
 
 namespace
 {
-	void DressTunnel(UStaticMeshComponent* Hood, const TCHAR* Art, double HoodX)
+	/** True when FACTORYART's whole piece (belt and hood) is in: then it goes on Frame and the rest hides. */
+	bool DressTunnel(UStaticMeshComponent* Frame, UStaticMeshComponent* Rubber, UStaticMeshComponent* Hood, const TCHAR* Art, double HoodX)
 	{
-		// A low hood over half the cell, the belt running into (or out of) its dark mouth.
-		if (DNIFactoryArt::DressAny(Hood, { Art }, FVector(50.0, 100.0, 64.0), FVector(HoodX, 0.0, 32.0)))
+		if (UStaticMesh* Whole = DNIFactoryArt::Mesh(Art))
 		{
-			return;
+			Frame->SetStaticMesh(Whole);
+			Rubber->SetVisibility(false);
+			Hood->SetVisibility(false);
+			Hood->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			return true;
 		}
+		// A low dark hood over half the cell, the belt running into (or out of) its mouth.
+		DNIFactoryArt::DressAny(Hood, {}, FVector(50.0, 100.0, 64.0), FVector(HoodX, 0.0, 32.0));
 		const FLinearColor Stone(0.2f, 0.17f, 0.14f);
 		if (UMaterialInstanceDynamic* Paint = Hood->CreateDynamicMaterialInstance(0))
 		{
 			Paint->SetVectorParameterValue(TEXT("Color"), Stone);
 			Paint->SetVectorParameterValue(TEXT("Colour"), Stone);
 		}
+		return false;
 	}
 }
 
@@ -130,7 +158,10 @@ ADNIBeltTunnelIn::ADNIBeltTunnelIn()
 void ADNIBeltTunnelIn::BeginPlay()
 {
 	DressBelt(Frame, Rubber, false, 0);
-	DressTunnel(Hood, TEXT("SM_Belt_TunnelIn"), 25.0);
+	if (DressTunnel(Frame, Rubber, Hood, TEXT("SM_Belt_TunnelIn"), 25.0))
+	{
+		ShowTread(Frame);
+	}
 	Super::BeginPlay();
 }
 
@@ -199,7 +230,10 @@ ADNIBeltTunnelOut::ADNIBeltTunnelOut()
 void ADNIBeltTunnelOut::BeginPlay()
 {
 	DressBelt(Frame, Rubber, false, 0);
-	DressTunnel(Hood, TEXT("SM_Belt_TunnelOut"), -25.0);
+	if (DressTunnel(Frame, Rubber, Hood, TEXT("SM_Belt_TunnelOut"), -25.0))
+	{
+		ShowTread(Frame);
+	}
 	Super::BeginPlay();
 }
 

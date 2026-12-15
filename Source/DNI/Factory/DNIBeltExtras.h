@@ -17,6 +17,8 @@ public:
 	virtual void BeginPlay() override;
 	virtual void OnEntered(int8 From) override;
 	virtual void Travel(double Move, float DeltaTime) override;
+	/** Always straight: FACTORYART's counter is a straight belt with its sign. Side feeds still join. */
+	virtual void SetFed(uint8 Fed) override;
 
 	/** Items a minute, over the last minute (or since it was built, if that is shorter). */
 	int32 GetPerMinute() const;
@@ -24,6 +26,7 @@ public:
 
 protected:
 	void ShowCount();
+	void DressSign();
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> SignPost;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> SignBoard;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UTextRenderComponent> FrontText;
