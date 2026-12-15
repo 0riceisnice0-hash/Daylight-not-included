@@ -2,6 +2,7 @@
 
 #include "Core/DNIGame.h"
 #include "Core/DNITypes.h"
+#include "Crops/DNICropBed.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIConveyor.h"
@@ -133,6 +134,11 @@ DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVe
 		{
 			Out.Made.Add(Bed);
 			++Out.Beds;
+			// Two beds in three carry a tomato plant, so the round trip proves planted beds come back whole.
+			if (ADNICropBed* Planted = Cast<ADNICropBed>(Bed); Planted && i % 3 != 2)
+			{
+				Planted->PlantSeedItem(DNIItems::TomatoSeed);
+			}
 		}
 	}
 	// Harvesters as MACHINES describes: bottom centre of a cell, a belt in the cell it faces, beds in the other neighbours, power nearby.
