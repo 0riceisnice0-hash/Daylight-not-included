@@ -10,6 +10,7 @@
 #include "Core/DNITypes.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Factory/DNIBeltExtras.h"
 #include "Factory/DNIBuildSubsystem.h"
 #include "Factory/DNIConveyor.h"
 #include "Factory/DNICrate.h"
@@ -367,6 +368,112 @@ namespace
 		}
 	}
 
+	/** Spawned straight in (not through the build menu, so no price needed), removed at the end of the test. */
+	template <class T>
+	T* Raw(FRun& R, TArray<TWeakObjectPtr<AActor>>& Extra, UClass* Class, const FIntVector& Cell, int32 Rot)
+	{
+		const FDNIFootprint Print = UDNIBuildSubsystem::FootprintOf(Class);
+		const FVector Origin = UDNIGridSubsystem::OriginFor(Print, Cell, Rot);
+		FText Why;
+		if (!R.Grid->Fits(Print, Origin, Rot, nullptr, Why))
+		{
+			R.Check(false, FString::Printf(TEXT("room for %s at %s: %s"), *Class->GetName(), *Cell.ToString(), *Why.ToString()));
+			return nullptr;
+		}
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		AActor* Made = R.World->SpawnActor<AActor>(Class, FTransform(FRotator(0.0, DNIGrid::YawOf(Rot), 0.0), Origin), Params);
+		Extra.Add(Made);
+		return Cast<T>(Made);
+	}
+
+	void TestMoreBelts(FRun& R)
+	{
+		TArray<TWeakObjectPtr<AActor>> Extra;
+		// Merger fairness: two full crates into one merger, from behind and from the side.
+		int32 Y = 2;
+		ADNICrate* Back = Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(20, Y), 0);
+		ADNICrate* Side = Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(23, Y - 3), 1);
+		R.Belt(R.At(21, Y), FIntPoint(R.Origin.X + 20 + 2, R.Origin.Y + Y), 0);
+		R.Belt(R.At(23, Y - 2), FIntPoint(R.Origin.X + 20 + 3, R.Origin.Y + Y - 1), 0, 1, 1);
+		R.Put(TEXT("BeltMerger"), R.At(23, Y), 0);
+		R.Belt(R.At(24, Y), FIntPoint(R.Origin.X + 20 + 5, R.Origin.Y + Y), 0);
+		ADNICrate* Sink = Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(26, Y), 0);
+		if (Back && Side && Sink)
+		{
+			Back->Fill(DNIItems::Tomato, ADNICrate::Capacity);
+			Side->Fill(DNIItems::Tomato, ADNICrate::Capacity);
+			R.Factory->MarkDirty();
+			R.Steps(5.f);
+			const int32 FromBack = ADNICrate::Capacity - Back->GetCount();
+			const int32 FromSide = ADNICrate::Capacity - Side->GetCount();
+			R.Check(FromBack > 4 && FromSide > 4 && FMath::Abs(FromBack - FromSide) <= 3,
+				FString::Printf(TEXT("merger takes turns: %d from behind, %d from the side"), FromBack, FromSide));
+		}
+
+		// Counter: a full crate through a counter; about 6 items a second at most.
+		Y = 6;
+		ADNICrate* Source = Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(20, Y), 0);
+		R.Belt(R.At(21, Y), FIntPoint(R.Origin.X + 20 + 1, R.Origin.Y + Y), 0);
+		ADNIBeltCounter* Counter = Raw<ADNIBeltCounter>(R, Extra, ADNIBeltCounter::StaticClass(), R.At(22, Y), 0);
+		R.Belt(R.At(23, Y), FIntPoint(R.Origin.X + 20 + 3, R.Origin.Y + Y), 0);
+		Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(24, Y), 0);
+		if (Source && Counter)
+		{
+			Source->Fill(DNIItems::Tomato, ADNICrate::Capacity);
+			R.Factory->MarkDirty();
+			R.Steps(4.f);
+			R.Check(Counter->GetTotal() >= 10 && Counter->GetPerMinute() >= 150 && Counter->GetPerMinute() <= 400,
+				FString::Printf(TEXT("counter: %d passed, %d / min"), Counter->GetTotal(), Counter->GetPerMinute()));
+		}
+
+		// Tunnel: under a cross belt, 3 cells between entrance and exit.
+		Y = 10;
+		ADNICrate* Feed = Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(20, Y), 0);
+		R.Belt(R.At(21, Y), FIntPoint(R.Origin.X + 20 + 1, R.Origin.Y + Y), 0);
+		ADNIBeltTunnelIn* In = Raw<ADNIBeltTunnelIn>(R, Extra, ADNIBeltTunnelIn::StaticClass(), R.At(22, Y), 0);
+		const TArray<AActor*> Cross = R.Belt(R.At(24, Y - 1), FIntPoint(R.Origin.X + 20 + 4, R.Origin.Y + Y + 1), 0, 1, 1);
+		ADNIBeltTunnelOut* Out = Raw<ADNIBeltTunnelOut>(R, Extra, ADNIBeltTunnelOut::StaticClass(), R.At(26, Y), 0);
+		R.Belt(R.At(27, Y), FIntPoint(R.Origin.X + 20 + 7, R.Origin.Y + Y), 0);
+		ADNICrate* Far = Raw<ADNICrate>(R, Extra, ADNICrate::StaticClass(), R.At(28, Y), 0);
+		ADNIBeltTunnelIn* Lonely = Raw<ADNIBeltTunnelIn>(R, Extra, ADNIBeltTunnelIn::StaticClass(), R.At(20, Y + 3), 0);
+		Raw<ADNIBeltTunnelOut>(R, Extra, ADNIBeltTunnelOut::StaticClass(), R.At(26, Y + 3), 0);
+		if (Feed && In && Out && Far && Lonely)
+		{
+			R.Check(In->FindExit() == Out && Lonely->FindExit() == nullptr, TEXT("tunnel: an entrance finds its exit 4 cells ahead, not 6"));
+			Feed->Fill(DNIItems::Tomato, 20);
+			R.Factory->MarkDirty();
+			R.Steps(8.f);
+			int32 OnCross = 0;
+			for (const AActor* Piece : Cross)
+			{
+				OnCross += Piece ? Cast<ADNIBeltPiece>(Piece)->NumItems() : 0;
+			}
+			R.Check(Far->GetCount() == 20 && OnCross == 0, FString::Printf(TEXT("tunnel: %d of 20 came up on the far side, none on the belt it passed under"), Far->GetCount()));
+		}
+
+		// The chute sells what a belt brings, at the normal price.
+		const FIntVector Mouth(DNIHollow::SellChuteCell.X, DNIHollow::SellChuteCell.Y, 0);
+		if (ADNISellChute::Get(R.World) && !R.Grid->GetAt(Mouth))
+		{
+			const TArray<AActor*> Last = R.Belt(Mouth, FIntPoint(Mouth.X, Mouth.Y), 0, 0, 0);
+			const int32 Before = R.Farm->GetMoney();
+			R.Factory->InsertItem(Mouth, DNIItems::Tomato, FIntPoint(Mouth.X - 1, Mouth.Y), DNIGrid::Floor(Mouth));
+			R.Steps(2.f);
+			R.Check(Last.Num() == 1 && R.Farm->GetMoney() == Before + DNIItems::Find(DNIItems::Tomato)->SellPrice,
+				FString::Printf(TEXT("a belt into the chute sells at the normal price (%d -> %d)"), Before, R.Farm->GetMoney()));
+		}
+
+		for (const TWeakObjectPtr<AActor>& Each : Extra)
+		{
+			if (AActor* Gone = Each.Get())
+			{
+				Gone->Destroy();
+			}
+		}
+		R.Factory->MarkDirty();
+	}
+
 	void SelfTest(UWorld* World)
 	{
 		FRun R;
@@ -405,6 +512,7 @@ namespace
 		TestChute(R);
 		TestDecks(R);
 		TestBlueprint(R);
+		TestMoreBelts(R);
 
 		// Newest first by undo, until nothing is left.
 		const int32 MoneyBeforeUndo = R.Farm->GetMoney();

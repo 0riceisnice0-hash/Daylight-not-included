@@ -267,6 +267,7 @@ void UDNIFactorySubsystem::MoveItems(float DeltaTime)
 		if (ADNIBeltPiece* Piece = Entry.Get())
 		{
 			Piece->NextStep();
+			Piece->Travel(Move, DeltaTime);
 		}
 	}
 	UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>();

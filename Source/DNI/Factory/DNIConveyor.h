@@ -76,6 +76,8 @@ public:
 	virtual void OnEntered(int8 From) {}
 	/** Start of a factory step. */
 	virtual void NextStep() {}
+	/** Every factory step, after NextStep: how far belts move this step (cm) and its length in seconds. Counters, tunnels. */
+	virtual void Travel(double Move, float DeltaTime) {}
 	void Enter(FName Item, int8 From, double Left, uint16 Look, float Travelled);
 	/** Room in the middle of the lane for a dropped item (harvester). */
 	bool CanInsertMiddle() const;

@@ -35,6 +35,9 @@ namespace
 		{ TEXT("BeltMerger"), TEXT("Belts"), TEXT("Belt"), false, false },
 		{ TEXT("BeltSplitter"), TEXT("Belts"), TEXT("Belt"), false, false },
 		{ TEXT("BeltSorter"), TEXT("Belts"), TEXT("Belt"), false, false },
+		{ TEXT("BeltCounter"), TEXT("Belts"), TEXT("Belt"), false, false },
+		{ TEXT("BeltTunnelIn"), TEXT("Belts"), TEXT("Belt"), false, false },
+		{ TEXT("BeltTunnelOut"), TEXT("Belts"), TEXT("Belt"), false, false },
 		{ TEXT("Crate"), TEXT("Belts"), TEXT("Wood"), false, false },
 		{ TEXT("SolarGenerator"), TEXT("Power"), TEXT("Machine"), false, false },
 		{ TEXT("PowerPylon"), TEXT("Power"), TEXT("Metal"), false, false },
@@ -122,6 +125,11 @@ UClass* UDNIBuildSubsystem::ClassFor(FName Item)
 	{
 		// Decor whose plain name is taken elsewhere in the game (DNILantern is the lighting rig's) lives under DNIDecor<Id>.
 		Class = FindObject<UClass>(nullptr, *FString::Printf(TEXT("/Script/DNI.DNIDecor%s"), *Item.ToString()));
+	}
+	if (!Class && FindRule(Item))
+	{
+		// New belt pieces before their item lands in DNIItems: /Script/DNI.DNI<Id>.
+		Class = FindObject<UClass>(nullptr, *FString::Printf(TEXT("/Script/DNI.DNI%s"), *Item.ToString()));
 	}
 	if (Class)
 	{
