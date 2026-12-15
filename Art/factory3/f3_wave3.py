@@ -7,21 +7,24 @@ RNG = np.random.default_rng(7)
 
 
 # ---------- mirror frame tiers (same pivot/axes/size as SM_Opt_MirrorFrame; glass part is shared) ----------
-@part("SM_Opt_MirrorFrame_Tin", "optic", .5, note="Mirror tier 1 TIN (0.80): plain grey tin frame, bare bolts. Same pivot/axes as SM_Opt_MirrorFrame; use SM_Opt_MirrorGlass.", pivots={"trunnion": [0, 0, 0]}, footprint="part")
-def f(m): O.panel_frame(m, GREY, CHAR, CARD)
-
-
-@part("SM_Opt_MirrorFrame_Silvered", "optic", .5, note="Mirror tier 2 SILVERED (0.88): brass frame with teal trim. Same pivot as SM_Opt_MirrorFrame.", pivots={"trunnion": [0, 0, 0]}, footprint="part")
+@part("SM_Opt_MirrorFrame_Tin", "optic", .5, note="Mirror tier 1 TIN (0.80): dull grey tin frame with rows of rivets, no trim. Same pivot/axes as SM_Opt_MirrorFrame; use SM_Opt_MirrorGlass.", pivots={"trunnion": [0, 0, 0]}, footprint="part")
 def f(m):
-    O.panel_frame(m, YELLOW, TEAL, CREAM)
-    for s in (-1, 1): pb(m, (1.6, 0, 33.4 * s), (1.6, 66, 1.6), ORANGE)
+    O.panel_frame(m, GREY, GREY, GREY)
+    for s in (-1, 1):
+        for k in range(-3, 4): bolt(m, (2.8, 33.4 * s, 9 * k), (1, 0, 0), 1.3, .9); bolt(m, (2.8, 9 * k, 33.4 * s), (1, 0, 0), 1.3, .9)
+
+
+@part("SM_Opt_MirrorFrame_Silvered", "optic", .5, note="Mirror tier 2 SILVERED (0.88): bright clean silver-white frame with a thin brass trim line. Same pivot as SM_Opt_MirrorFrame.", pivots={"trunnion": [0, 0, 0]}, footprint="part")
+def f(m):
+    O.panel_frame(m, CREAM, YELLOW, CREAM)
+    for s in (-1, 1): pb(m, (1.7, 0, 30.6 * s), (1, 62, 1), YELLOW); pb(m, (1.7, 30.6 * s, 0), (1, 1, 62), YELLOW)
 
 
 @part("SM_Opt_MirrorFrame_Polished", "optic", .5, note="Mirror tier 3 POLISHED (0.94): bright polished-silver frame, navy trim, corner studs. Same pivot as SM_Opt_MirrorFrame.", pivots={"trunnion": [0, 0, 0]}, footprint="part")
 def f(m):
-    O.panel_frame(m, CREAM, NAVY, GREY)
+    O.panel_frame(m, SKY, NAVY, CARD)
     for s in (-1, 1):
-        pb(m, (1.8, 0, 33.4 * s), (1.8, 66, 2), SKY); pb(m, (1.8, 33.4 * s, 0), (1.8, 2, 58), SKY)
+        pb(m, (1.8, 0, 33.4 * s), (1.8, 66, 2), CREAM); pb(m, (1.8, 33.4 * s, 0), (1.8, 2, 58), CREAM)
 
 
 @part("SM_Opt_MirrorFrame_Sunglass", "optic", .5, note="Mirror tier 4 SUNGLASS (0.98): gold frame with orange corner crowns, ruby gems and a sun crest on the back. Same pivot as SM_Opt_MirrorFrame.", pivots={"trunnion": [0, 0, 0]}, footprint="part")

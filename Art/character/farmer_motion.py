@@ -19,7 +19,7 @@ ROOT = os.environ.get("DNI_ROOT") or os.path.dirname(os.path.dirname(HERE))
 MOTION = os.path.join(ROOT, "Art", "character_astra", "Rig", "Motion")
 OUT = os.path.join(ROOT, "Content", "Story", "FarmerMotion.bin")
 # What the game plays. Menu and dressing room for now; the body in mirrors adds its own later.
-CLIPS = ["Idle", "Wave", "LookAround", "Stretch", "WipeBrow", "Point"]
+CLIPS = ["Idle", "Wave", "LookAround", "Stretch", "WipeBrow", "Point", "Jog", "Crouch_Idle", "Crouch_Jog", "Crouch_Down", "Crouch_Up"]
 VERSION = 1
 
 

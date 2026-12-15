@@ -288,7 +288,7 @@
    "bounds_max": [
     50.0,
     54.0,
-    39.5
+    39.7
    ],
    "note": "Belt tier 2 (upgraded): same sockets as SM_Belt_Straight (rubber top z30). Extra orange rail caps, side motor can and a brass drive roller cover. Item id suggestion BeltStraightT2.",
    "nanite": false,
@@ -551,9 +551,9 @@
     0.3
    ],
    "bounds_max": [
-    39.0,
+    39.1,
     35.9,
-    57.2
+    56.5
    ],
    "note": "Old mine cart, origin bottom centre on rails (wheels touch z 0 on rails of gauge 60), 80 long X x 64 wide x 56 high, face +X. Suggested id MineCart (decor).",
    "nanite": false,
@@ -570,14 +570,14 @@
    "collision": "simple",
    "tris": 1396,
    "bounds_min": [
-    -100.9,
-    -102.8,
-    -0.5
+    -100.7,
+    -102.5,
+    -0.7
    ],
    "bounds_max": [
     101.5,
-    102.7,
-    13.8
+    102.4,
+    14.0
    ],
    "note": "Underground pool rim, 200 x 200 (2x2), stone ring r 80..100 and 12 tall, centre open; place SM_Biome_PoolWater inside at z 4. Suggested id PoolRim.",
    "nanite": false,
@@ -619,14 +619,14 @@
    "collision": "simple",
    "tris": 704,
    "bounds_min": [
-    -50.0,
+    -50.1,
     -39.1,
-    -0.4
+    -0.8
    ],
    "bounds_max": [
-    50.0,
+    50.1,
     39.1,
-    10.5
+    10.7
    ],
    "note": "Mine rail segment, 100 long on X, gauge 60 (rails at y +/-30), wooden sleepers every 25. Chain them. Suggested id MineRails (decor).",
    "nanite": false,
@@ -657,14 +657,14 @@
    "collision": "simple",
    "tris": 624,
    "bounds_min": [
-    -11.4,
+    -11.1,
     -53.2,
-    -2.5
+    -3.1
    ],
    "bounds_max": [
-    72.0,
-    59.5,
-    110.2
+    72.1,
+    56.7,
+    110.1
    ],
    "note": "Collapsed timber shoring: two uprights, a cracked cross beam fallen to one side and loose planks, 1x1 footprint, 120 high. Suggested id CollapsedShoring.",
    "nanite": false,
@@ -736,6 +736,31 @@
    "note": "Heap of produce, origin at its bottom centre (0,0,10); scale Z 0.05..1 by fill (50 = full). 76 x 76 x 40.",
    "nanite": false,
    "footprint": "1x1"
+  },
+  {
+   "name": "SM_Decor_Armchair",
+   "file": "SM_Decor_Armchair.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 396,
+   "bounds_min": [
+    -32.1,
+    -37.1,
+    -0.1
+   ],
+   "bounds_max": [
+    34.4,
+    37.7,
+    68.5
+   ],
+   "note": "Fat cosy armchair 70 x 70 x 70, faces -X. Suggested id Armchair (home upgrade).",
+   "nanite": false,
+   "footprint": "1x1x1"
   },
   {
    "name": "SM_Decor_BeltLamp",
@@ -810,6 +835,42 @@
    "note": "Park bench, 1 cell wide (along Y: 100) and 44 deep (X); sit facing +X; seat height 44, back to 84.",
    "nanite": false,
    "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_Bunting",
+   "file": "SM_Decor_Bunting.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 752,
+   "bounds_min": [
+    -1.0,
+    -0.2,
+    -31.5
+   ],
+   "bounds_max": [
+    1.1,
+    200.2,
+    1.0
+   ],
+   "note": "Festival bunting, 200 long on Y between two end rings (origin at the left end ring), sagging 14 in the middle with 9 triangle flags. Hang it between posts or walls. Suggested id Bunting.",
+   "nanite": false,
+   "sockets": {
+    "end_a": [
+     0,
+     0,
+     0
+    ],
+    "end_b": [
+     0,
+     200,
+     0
+    ]
+   },
+   "footprint": "2x1x1"
   },
   {
    "name": "SM_Decor_CatBed",
@@ -977,6 +1038,31 @@
    "footprint": "1x1x1"
   },
   {
+   "name": "SM_Decor_FestivalTable",
+   "file": "SM_Decor_FestivalTable.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1944,
+   "bounds_min": [
+    -42.3,
+    -98.0,
+    -0.1
+   ],
+   "bounds_max": [
+    42.3,
+    98.0,
+    96.6
+   ],
+   "note": "Harvest-festival table 200 x 80 x 78 (long axis Y), checked cloth, pumpkins, a bread loaf and a jug on top. Footprint 2x1. Suggested id FestivalTable.",
+   "nanite": false,
+   "footprint": "2x1x1"
+  },
+  {
    "name": "SM_Decor_FlowerPot",
    "file": "SM_Decor_FlowerPot.fbx",
    "kind": "decor",
@@ -1053,6 +1139,55 @@
     -15.0
    ],
    "note": "ACTOR FRAME of the hanging lantern: lit core.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Decor_HerbBundle",
+   "file": "SM_Decor_HerbBundle.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 352,
+   "bounds_min": [
+    -6.3,
+    -6.4,
+    -28.9
+   ],
+   "bounds_max": [
+    5.9,
+    6.6,
+    0.0
+   ],
+   "note": "Bundle of dried herbs hung upside-down from a hook, origin at the hook, 30 long. Suggested id HerbBundle.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Decor_Kettle",
+   "file": "SM_Decor_Kettle.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 910,
+   "bounds_min": [
+    -17.5,
+    -12.0,
+    0.0
+   ],
+   "bounds_max": [
+    12.0,
+    12.0,
+    32.7
+   ],
+   "note": "Little stove kettle, 24 dia x 22, spout faces -X. Origin bottom centre. Suggested id Kettle.",
    "nanite": false,
    "footprint": "part"
   },
@@ -1162,6 +1297,43 @@
    "footprint": "1x1x0"
   },
   {
+   "name": "SM_Decor_Radio",
+   "file": "SM_Decor_Radio.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 2530,
+   "bounds_min": [
+    -13.6,
+    -19.8,
+    -0.2
+   ],
+   "bounds_max": [
+    9.5,
+    23.7,
+    54.5
+   ],
+   "note": "Chunky tabletop radio 40 x 18 x 26, speaker grille and tuning dial face -X, little antenna. Origin bottom centre. Suggested id Radio.",
+   "nanite": false,
+   "sockets": {
+    "dial": [
+     -9.5,
+     10,
+     15
+    ],
+    "speaker": [
+     -9.5,
+     -8,
+     13
+    ]
+   },
+   "footprint": "part"
+  },
+  {
    "name": "SM_Decor_RainBarrel",
    "file": "SM_Decor_RainBarrel.fbx",
    "kind": "decor",
@@ -1217,6 +1389,57 @@
    "note": "Woven rug, 92 x 92 x 1.6 (fits one cell, walkable), border stripes and a diamond, fringe on two sides. Rotate in 90 degree steps.",
    "nanite": false,
    "footprint": "1x1x0"
+  },
+  {
+   "name": "SM_Decor_Scarecrow",
+   "file": "SM_Decor_Scarecrow.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1490,
+   "bounds_min": [
+    -22.0,
+    -59.4,
+    -0.3
+   ],
+   "bounds_max": [
+    22.0,
+    59.5,
+    150.0
+   ],
+   "note": "Scarecrow made of cave junk: pickaxe crossbar for arms, a bucket for a head with a tiny lit-lantern nose, a rusty-pan hat, ragged sack body. 60 wide x 40 deep x 160 high. Suggested id Scarecrow.",
+   "nanite": false,
+   "footprint": "1x1x2"
+  },
+  {
+   "name": "SM_Decor_SeedRack",
+   "file": "SM_Decor_SeedRack.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 2024,
+   "bounds_min": [
+    -14.0,
+    -50.3,
+    -0.2
+   ],
+   "bounds_max": [
+    18.6,
+    51.3,
+    120.6
+   ],
+   "note": "Wall seed rack 100 wide (Y) x 24 deep x 120 high, back to +X wall, faces -X: three slanted wooden shelves of seed packets (coloured cards). Suggested id SeedRack.",
+   "nanite": false,
+   "footprint": "1x1x2"
   },
   {
    "name": "SM_Decor_Sign",
@@ -1283,6 +1506,32 @@
    "footprint": "1x1x2"
   },
   {
+   "name": "SM_Decor_ToolBoard",
+   "file": "SM_Decor_ToolBoard.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Steel",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 2532,
+   "bounds_min": [
+    -16.0,
+    -50.1,
+    3.4
+   ],
+   "bounds_max": [
+    9.5,
+    50.1,
+    96.6
+   ],
+   "note": "Wall board with hooks and hung tools (hoe, trowel, watering-can-ish pail, shears), 100 wide (Y) x 10 deep x 100 high. Origin at the board's bottom centre on the +X wall, faces -X. Suggested id ToolBoard.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
    "name": "SM_Decor_Trellis",
    "file": "SM_Decor_Trellis.fbx",
    "kind": "decor",
@@ -1306,6 +1555,134 @@
    "note": "Garden trellis 100 wide (Y) x 12 deep x 150 high with a little ivy, on two stakes. Suggested id Trellis.",
    "nanite": false,
    "footprint": "1x1x2"
+  },
+  {
+   "name": "SM_Decor_VillageMailbox",
+   "file": "SM_Decor_VillageMailbox.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 484,
+   "bounds_min": [
+    -19.4,
+    -22.2,
+    -0.2
+   ],
+   "bounds_max": [
+    19.6,
+    13.1,
+    124.5
+   ],
+   "note": "Village letter mailbox on a post, 40 x 30 x 120, opening and flag face +X; red flag (pivot 'flag' at (6,-16,98), raise by yaw about X) . Suggested id VillageMailbox.",
+   "nanite": false,
+   "sockets": {
+    "slot": [
+     16,
+     0,
+     100
+    ]
+   },
+   "pivots": {
+    "flag": [
+     6,
+     -16,
+     98
+    ]
+   },
+   "footprint": "1x1x2"
+  },
+  {
+   "name": "SM_Decor_WallClock",
+   "file": "SM_Decor_WallClock.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 804,
+   "bounds_min": [
+    -5.0,
+    -14.0,
+    -14.0
+   ],
+   "bounds_max": [
+    0.0,
+    14.0,
+    14.0
+   ],
+   "note": "Round wall clock r 14, 5 deep, back on +X wall, face -X; hands pivot at (-4,0,0) from its origin (centre). Suggested id WallClock.",
+   "nanite": false,
+   "pivots": {
+    "hands": [
+     -4,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Decor_WindChimes",
+   "file": "SM_Decor_WindChimes.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1052,
+   "bounds_min": [
+    -14.0,
+    -13.6,
+    -80.0
+   ],
+   "bounds_max": [
+    14.0,
+    13.6,
+    1.0
+   ],
+   "note": "Wind chimes for the beam mouth: origin at the hook (0,0,0), five brass tubes of varied length under a wooden disc with a wind vane, hangs 70 down. Suggested id WindChimes. Pivot 'sway' at the hook.",
+   "nanite": false,
+   "pivots": {
+    "sway": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Decor_WindowBox",
+   "file": "SM_Decor_WindowBox.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 3808,
+   "bounds_min": [
+    -10.2,
+    -35.2,
+    -0.7
+   ],
+   "bounds_max": [
+    9.5,
+    35.2,
+    28.0
+   ],
+   "note": "Window/shelf planter box 70 x 18 x 16 with leafy flowers, face -X. Suggested id WindowBox (home upgrade).",
+   "nanite": false,
+   "footprint": "part"
   },
   {
    "name": "SM_Mac_Battery",
@@ -1553,9 +1930,9 @@
     -5.8
    ],
    "bounds_max": [
-    93.0,
+    93.2,
     96.0,
-    6.3
+    6.2
    ],
    "note": "Generator tier 2 panel: same pivot/size/solar slot as SM_Mac_GenPanel plus gold bus-bar lines and corner caps.",
    "nanite": false,
@@ -2584,7 +2961,7 @@
     "M_Fac_Steel"
    ],
    "collision": "simple",
-   "tris": 1280,
+   "tris": 1368,
    "bounds_min": [
     -18.0,
     -44.0,
@@ -2595,7 +2972,7 @@
     44.0,
     37.9
    ],
-   "note": "Mirror tier 2 SILVERED (0.88): brass frame with teal trim. Same pivot as SM_Opt_MirrorFrame.",
+   "note": "Mirror tier 2 SILVERED (0.88): bright clean silver-white frame with a thin brass trim line. Same pivot as SM_Opt_MirrorFrame.",
    "nanite": false,
    "pivots": {
     "trunnion": [
@@ -2648,7 +3025,7 @@
     "M_Fac_Steel"
    ],
    "collision": "simple",
-   "tris": 1192,
+   "tris": 3096,
    "bounds_min": [
     -18.0,
     -44.0,
@@ -2659,7 +3036,7 @@
     44.0,
     37.9
    ],
-   "note": "Mirror tier 1 TIN (0.80): plain grey tin frame, bare bolts. Same pivot/axes as SM_Opt_MirrorFrame; use SM_Opt_MirrorGlass.",
+   "note": "Mirror tier 1 TIN (0.80): dull grey tin frame with rows of rivets, no trim. Same pivot/axes as SM_Opt_MirrorFrame; use SM_Opt_MirrorGlass.",
    "nanite": false,
    "pivots": {
     "trunnion": [

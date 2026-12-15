@@ -55,6 +55,11 @@ Rules:
 | `ADNIHarvester` | `Harvester` | 1 x 1, 1 level (arm reaches 2) | 10 W working, 1 W idle | Picks ripe fruit in the 8 cells around it, drops onto the belt in the cell it faces, at belt height |
 | `ADNISprinkler` | `Sprinkler` | 1 x 1, 1 level | 5 W spraying, 0.5 W idle | Waters beds within 2 cells (5 x 5) |
 | `ADNIPlanter` | `Planter` | 1 x 1, 1 level | 6 W planting, 0.5 W idle | Replants empty beds in the 8 cells from its hopper (40 seeds, E with seeds in hand loads it) |
+| `ADNIMirrorMotor` | `MirrorMotor` | 1 x 1, 1 level | 4 W turning, 0.5 W holding | Drives the nearest aimable optic within 160 cm (OPTICS' `IDNIAimable`: `GetBeamDirection` / `AimBeam`), 12 deg/s, to keep its beam on a target: generators nearest first, then beds, within 30 m. E steps to the next target, then off. Holds when the optic is dark or at its joint limit |
+
+Upgrade looks: at PROGRESSION tier 2+ (`Upgrade.HarvesterSpeed`, `Upgrade.GeneratorEfficiency`) the harvester base/housing and the
+generator base/panel swap to FACTORYART's `_T2` meshes (same pivots), checked about once a second (`ADNIMachine::UpdateTier`).
+Game log: one line per class, `Machines art: <class> uses FACTORYART meshes / STAND-INS (...)`, shows which art path each took.
 
 Facing: yaw 0 faces +X. The harvester's output cell is its cell + facing.
 
@@ -88,6 +93,8 @@ For the harvester and sprinkler, by cell (beds are 1x1, one plant each):
 - Optional: `HideFruit(bool)` so the fruit vanishes from the plant at the moment the claw closes (I then draw it in the claw).
 
 ### From OPTICS
+- In use: `RegisterVolume` / `UpdateVolume` / `RegisterCells` / `GetCredit` for the generator; `IDNIAimable` and
+  `ADNIOpticStand::GetIncomingDirection(&Power)` for the mirror motor (all through `DNIMachineLinks`).
 - The receiver API: register a receiver volume (my 2x2 panel face) and read its credited power each solve, 1.0 = full sun beam.
   Today I use `UDNIOpticsSubsystem::RegisterReceiver` + `IDNILightReceiver::ReceiveLight`, which works; I will follow your new call if it changes.
 

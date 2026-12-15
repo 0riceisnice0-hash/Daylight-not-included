@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 FOLDER = "/Game/Sounds"
-LOOP_WORDS = ("_Hum", "_Whirr", "_Spray", "_Creak", "_Pour", "_Purr", "_Bed")
+LOOP_WORDS = ("_MirrorMotor", "_Hum", "_Whirr", "_Spray", "_Creak", "_Pour", "_Purr", "_Bed")
 FLAT = ("S_UI_", "S_Goal_", "S_Order_", "S_Coin_", "S_Amb_Bed", "S_Amb_Wind", "S_Amb_Reson", "S_Beam_", "S_Mirror_Creak", "S_Water_Pour", "S_Jump", "S_Land_", "M_")
 
 

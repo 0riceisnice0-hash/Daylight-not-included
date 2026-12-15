@@ -334,3 +334,18 @@ r = rng("firstlight")
 seq = [(0.00, 76, .7), (0.13, 79, .75), (0.26, 83, .8), (0.40, 88, .9), (0.58, 91, 1.0)]
 y = place(3.2, *[(a, musicbox(mtof(m), 2.4, v, r), 1) for a, m, v in seq], (.58, bell(mtof(100), 2.4, .22), 1), (.1, pad_note(mtof(64), 1.2, .5, 1.4), .12), (.1, pad_note(mtof(71), 1.2, .5, 1.4), .09))
 out("S_Plant_FirstLight", y, .7, cave=.28)
+
+
+# ---- mirror motor: a slow worm-gear whirr with a soft tick for each tooth ------------------------------------------------
+def motor_turn():
+    L = 2.0; n = int(SR * L); t = np.arange(n) / SR; r = rng("mmotor")
+    f = pf(95, L)
+    y = .5 * np.sin(2 * np.pi * f * t) + .3 * np.sin(2 * np.pi * 2 * f * t + .5) + .18 * np.sin(2 * np.pi * 3 * f * t + 1) + .08 * np.sin(2 * np.pi * 7 * f * t)
+    y *= 1 + .1 * np.sin(2 * np.pi * pf(3, L) * t)
+    y = circ(bp, y, 70, 2500) + .1 * pnoise(n, r, 800, 3500)
+    for k in range(12):      # the worm gear's teeth
+        i = int(k * n / 12); w = int(SR * .02)
+        x = modal(T(.02), [(1100, 1, .004), (2300, .4, .003)]) * .15
+        y[(np.arange(w) + i) % n] += x[:w]
+    return y
+out("S_MirrorMotor_Turn", motor_turn(), .4, loop=True)

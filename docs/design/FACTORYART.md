@@ -68,3 +68,14 @@ BeltStraight, BeltTurn, BeltRamp, BeltMerger, BeltSplitter, BeltSupport, Storage
 ## Wave 2 (Process V4) meshes, Art/factory3/f3_wave2.py
 Suggested item ids: CompostBin, RainBarrel, Trellis, HangingLantern, Signpost, FarmSign, CatBed, BeltLamp, BeltSorter, MirrorMotor.
 Meshes: SM_Decor_CompostBin, SM_Decor_RainBarrel (tap socket), SM_Decor_Trellis, SM_Decor_HangingLantern(+_Glow), SM_Decor_Signpost, SM_Decor_FarmSign, SM_Decor_CatBed, SM_Decor_BeltLamp(+_Glow), SM_Belt_Sorter (in -X, match out +X, other out +Y, dial pivot (0,0,86)), SM_Mac_MirrorMotor (spindle pivot (0,0,30)). Icons: Art/export/factory3/icons/T_Icon_<Item>.png. Sockets/pivots are in manifest.json. Blender-checked only, not yet seen in engine.
+
+## Wave 3 (tiers and far-end biome), Art/factory3/f3_wave3.py
+Tiers (same pivots/sockets as the base part, so swap the mesh): SM_Opt_MirrorFrame_Tin / _Silvered / _Polished / _Sunglass (glass shared: SM_Opt_MirrorGlass; grey tin, brass+teal, polished silver+navy, gold with ruby crowns). Upgraded SM_Belt_Straight_T2, SM_Mac_HarvBase_T2 + SM_Mac_HarvHousing_T2 (other arm parts shared), SM_Mac_GenBase_T2 + SM_Mac_GenPanel_T2.
+Biome (kind "biome"): SM_Biome_GlowcapGrove (+_Glow, M_Fac_Lamp), SM_Biome_CrystalCluster (+_Glow; crystals M_Fac_Glass), SM_Biome_Rails (100 long, gauge 60, in/out sockets), SM_Biome_MineCart (sits on rails at z 6 above the rail origin), SM_Biome_Shoring, SM_Biome_PoolRim (2x2) + SM_Biome_PoolWater (M_Fac_GlassHalf, place at rim origin).
+Icons: T_Icon_MirrorTin/Silvered/Polished/Sunglass, BeltStraightT2, HarvesterT2, SolarGeneratorT2, GlowcapGrove, CrystalCluster, MineCart, CollapsedShoring, PoolRim. Blender-checked only.
+
+## Wave 4 (hut interior and home upgrades), Art/factory3/f3_wave4.py
+SM_Decor_SeedRack, SM_Decor_ToolBoard, SM_Decor_Radio (dial/speaker sockets), SM_Decor_Kettle, SM_Decor_Armchair, SM_Decor_WallClock (hands pivot), SM_Decor_HerbBundle, SM_Decor_WindowBox. Suggested ids: SeedRack, ToolBoard, Radio, Kettle, Armchair, WallClock, HerbBundle, WindowBox. HOME already owns Stove, Shelves, Bed, Rug, Workbench, so none of these duplicate those. Wall pieces have their back on +X and face -X. Mirror tiers: Tin is now dull grey with rivets; Silvered bright with a thin brass line; Polished steel-blue with navy; Sunglass gold.
+
+## Wave 5 (celebration decor), Art/factory3/f3_wave5.py
+SM_Decor_Bunting (200 long on Y, end sockets), SM_Decor_FestivalTable (2x1), SM_Decor_Scarecrow, SM_Decor_WindChimes (hook origin, sway pivot), SM_Decor_VillageMailbox (flag pivot). Ids: Bunting, FestivalTable, Scarecrow, WindChimes, VillageMailbox. Note for icons: -X-facing items (wave 4 wall pieces) are previewed from az 140. Wave 4 icons fixed (clock now a proper face-on disc).

@@ -59,26 +59,43 @@ public:
 protected:
 	/** Art name and the stand-in, built in BeginPlay when the art is missing. */
 	virtual const TCHAR* ArtName() const { return TEXT(""); }
+	/** Optional lit part that goes with the art (SM_Decor_<Id>_Glow), shown only when the art is there. */
+	virtual const TCHAR* GlowArtName() const { return nullptr; }
 	virtual void BuildStandIn() {}
 	UStaticMeshComponent* Shape(int32 Index, const TCHAR* Engine, const FVector& Size, const FVector& Centre, const FLinearColor& Colour, bool bCollides = true);
 
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Art;
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> GlowArt;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TArray<TObjectPtr<UStaticMeshComponent>> Bits;
 };
 
-/** Warm light for the eyes only: it does not grow plants. */
+/** Decor with a warm light for the eyes only: it does not grow plants. Breathes slowly like a candle. */
+UCLASS(Abstract)
+class DNI_API ADNIDecorLight : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	ADNIDecorLight();
+	virtual void Tick(float DeltaTime) override;
+protected:
+	/** Where the light sits and how bright, set in subclass constructors. */
+	void SetLight(const FVector& At, float Intensity, float Radius);
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UPointLightComponent> Glow;
+	float Bright = 1800.f;
+	float Flicker = 0.f;
+};
+
+/** A lantern on a post. */
 UCLASS()
-class DNI_API ADNIDecorLantern : public ADNIDecor
+class DNI_API ADNIDecorLantern : public ADNIDecorLight
 {
 	GENERATED_BODY()
 public:
 	ADNIDecorLantern();
-	virtual void Tick(float DeltaTime) override;
 protected:
 	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_Lantern"); }
+	virtual const TCHAR* GlowArtName() const override { return TEXT("SM_Decor_Lantern_Glow"); }
 	virtual void BuildStandIn() override;
-	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UPointLightComponent> Glow;
-	float Flicker = 0.f;
 };
 
 /** A sign with a label; E changes the label. */
@@ -151,5 +168,127 @@ public:
 	ADNIRug();
 protected:
 	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_Rug"); }
+	virtual void BuildStandIn() override;
+};
+
+// ---------------------------------------------------------------- wave 2 decor (FACTORYART's factory3 set)
+
+/** Slatted compost bin, 90 x 90 x 70. */
+UCLASS()
+class DNI_API ADNICompostBin : public ADNIDecor
+{
+	GENERATED_BODY()
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_CompostBin"); }
+	virtual void BuildStandIn() override;
+};
+
+/** Rain barrel with a tap on its front (+X). */
+UCLASS()
+class DNI_API ADNIRainBarrel : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	/** World position of the tap, for a later refill of the watering can (socket "Tap" if the art has it). */
+	FVector GetTapLocation() const;
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_RainBarrel"); }
+	virtual void BuildStandIn() override;
+};
+
+/** Garden trellis with a little ivy: one cell, two levels tall. */
+UCLASS()
+class DNI_API ADNITrellis : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	ADNITrellis();
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_Trellis"); }
+	virtual void BuildStandIn() override;
+};
+
+/** A lantern hanging from a hook on a short pole (the art hangs 40 below its hook). */
+UCLASS()
+class DNI_API ADNIHangingLantern : public ADNIDecorLight
+{
+	GENERATED_BODY()
+public:
+	ADNIHangingLantern();
+	virtual void BeginPlay() override;
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_HangingLantern"); }
+	virtual const TCHAR* GlowArtName() const override { return TEXT("SM_Decor_HangingLantern_Glow"); }
+	virtual void BuildStandIn() override;
+	/** The pole and arm it hangs from, always grey-box shapes (the art is only the lantern). */
+	static constexpr double HookZ = 170.0;
+};
+
+/** Signpost with two arrow boards, two levels tall. */
+UCLASS()
+class DNI_API ADNISignpost : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	ADNISignpost();
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_Signpost"); }
+	virtual void BuildStandIn() override;
+};
+
+DECLARE_MULTICAST_DELEGATE_OneParam(FDNIFarmSignNameRequested, class ADNIFarmSign*);
+
+/** The big arched farm sign with the player's farm name on it. UI may open a name prompt (OnNameRequested), else E cycles names. */
+UCLASS()
+class DNI_API ADNIFarmSign : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	ADNIFarmSign();
+	virtual void BeginPlay() override;
+	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
+	virtual void Interact(APawn* Player, UPrimitiveComponent* Part) override;
+	virtual void SaveContents(FArchive& Ar) override;
+
+	const FString& GetFarmName() const { return FarmName; }
+	/** Up to 24 characters; empty puts the default back. */
+	void SetFarmName(const FString& Name);
+	/** UI: bind to show a text prompt, then call SetFarmName. While nothing is bound, E steps through suggestions. */
+	static FDNIFarmSignNameRequested& OnNameRequested();
+
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_FarmSign"); }
+	virtual void BuildStandIn() override;
+	void ShowName();
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UTextRenderComponent> Text;
+	FString FarmName;
+	int32 Suggestion = 0;
+};
+
+/** A cat bed. HOME's cave cat naps in the nearest one. */
+UCLASS()
+class DNI_API ADNICatBed : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	/** Where a cat curls up, world space. */
+	FVector GetNapSpot() const { return GetActorLocation() + FVector(0.0, 0.0, 10.0); }
+	/** The nearest cat bed to a point, or nullptr. */
+	static ADNICatBed* FindNearest(const UObject* WorldContext, const FVector& From, double MaxDistance = 5000.0);
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_CatBed"); }
+	virtual void BuildStandIn() override;
+};
+
+/** A small lamp on a post that stands at the edge of its cell, beside a belt. */
+UCLASS()
+class DNI_API ADNIBeltLamp : public ADNIDecorLight
+{
+	GENERATED_BODY()
+public:
+	ADNIBeltLamp();
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_BeltLamp"); }
+	virtual const TCHAR* GlowArtName() const override { return TEXT("SM_Decor_BeltLamp_Glow"); }
 	virtual void BuildStandIn() override;
 };

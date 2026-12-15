@@ -20,3 +20,9 @@ INTEGRATOR (level build), BUILDER/MACHINES (feedback on sockets), HOME (chute fa
 
 ## Update (wave 2)
 Added wear/grime vertex colours, M_Fac_Paint/M_Fac_Steel (anti-bloom), Rug, and 10 wave-2 meshes (see docs/design/FACTORYART.md). 79 FBX exported, contact sheet and icons rendered and viewed in Blender. NOT yet seen in engine; request pictures via Saved/shot_requests/FACTORYART.txt after the next combined build.
+
+## Update (wave 3)
+Tier meshes and far-end biome set added (see design doc); 97 FBX total, contact sheets viewed in Blender, not yet in engine.
+
+## Update (waves 4-5)
+110 FBX. Wave 4 interior props and wave 5 celebration decor added, icons viewed (clock, kettle, radio, seed rack, tool board, armchair, window box, bunting, table, scarecrow, chimes, mailbox). Still not seen in engine; waiting for dni.Factory.Kit from BUILDER to rewrite the shot request.

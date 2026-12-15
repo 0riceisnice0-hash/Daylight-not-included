@@ -156,8 +156,9 @@ void UDNIFactorySubsystem::Rebuild()
 		Piece->Next.Reset();
 		Ports.Reset();
 		Piece->GetOutputs(Ports);
-		for (const FDNIBeltPort& Out : Ports)
+		for (int32 PortIndex = 0; PortIndex < Ports.Num(); ++PortIndex)
 		{
+			const FDNIBeltPort& Out = Ports[PortIndex];
 			const FIntVector Target = DNIGrid::Offset(Out.Cell, Out.Dir);
 			ADNIBeltPiece* Other = Grid->FindAt<ADNIBeltPiece>(Target);
 			if (!Other || Other == Piece || Other->IsGhost())
@@ -174,6 +175,7 @@ void UDNIFactorySubsystem::Rebuild()
 					Link.Piece = Other;
 					Link.From = In.From;
 					Link.Overshoot = Piece->ExitInset();
+					Link.Port = static_cast<int8>(PortIndex);
 					Fed.FindOrAdd(Other) |= In.From == 0 ? 1 : In.From < 0 ? 2 : 4;
 					break;
 				}
@@ -259,7 +261,7 @@ void UDNIFactorySubsystem::DrawSupports()
 
 void UDNIFactorySubsystem::MoveItems(float DeltaTime)
 {
-	const double Move = ADNIBeltPiece::Speed * DeltaTime;
+	const double Move = ADNIBeltPiece::Speed * ADNIConveyor::SpeedFactor(LastBeltTier) * DeltaTime;
 	for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
 	{
 		if (ADNIBeltPiece* Piece = Entry.Get())
@@ -315,7 +317,7 @@ void UDNIFactorySubsystem::MoveItems(float DeltaTime)
 					const int32 Index = (Piece->Turn + k) % Ways;
 					const ADNIBeltPiece::FLink& Link = Piece->Next[Index];
 					ADNIBeltPiece* Next = Link.Piece.Get();
-					if (!Next)
+					if (!Next || !Piece->CanLeaveBy(Link.Port, Item.Item))
 					{
 						continue;
 					}
@@ -405,6 +407,24 @@ void UDNIFactorySubsystem::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	Step(DeltaTime);
 	DrawItems(DeltaTime);
+	// The belt upgrade changes the straight belts' art: look once a second, re-dress when the tier changes.
+	TierCheck -= DeltaTime;
+	if (TierCheck <= 0.f)
+	{
+		TierCheck = 1.f;
+		const int32 Tier = ADNIConveyor::BeltTier(this);
+		if (Tier != LastBeltTier)
+		{
+			LastBeltTier = Tier;
+			for (const TWeakObjectPtr<ADNIBeltPiece>& Entry : Pieces)
+			{
+				if (ADNIConveyor* Belt = Cast<ADNIConveyor>(Entry.Get()))
+				{
+					Belt->Redress();
+				}
+			}
+		}
+	}
 }
 
 void UDNIFactorySubsystem::DrawItems(float DeltaTime)

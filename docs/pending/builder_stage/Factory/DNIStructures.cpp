@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Player/DNIArt.h"
 
@@ -158,6 +159,8 @@ void ADNIStairs::BeginPlay()
 ADNIDecor::ADNIDecor()
 {
 	Art = MakePart(TEXT("Art"));
+	GlowArt = MakePart(TEXT("GlowArt"), nullptr, false);
+	GlowArt->SetCastShadow(false);
 }
 
 UStaticMeshComponent* ADNIDecor::Shape(int32 Index, const TCHAR* Engine, const FVector& Size, const FVector& Centre, const FLinearColor& Colour, bool bCollides)
@@ -182,30 +185,55 @@ UStaticMeshComponent* ADNIDecor::Shape(int32 Index, const TCHAR* Engine, const F
 
 void ADNIDecor::BeginPlay()
 {
+	UStaticMesh* Glowing = GlowArtName() ? DNIFactoryArt::Mesh(GlowArtName()) : nullptr;
 	if (UStaticMesh* Mesh = DNIFactoryArt::Mesh(ArtName()))
 	{
 		Art->SetStaticMesh(Mesh);
+		GlowArt->SetStaticMesh(Glowing);
+		GlowArt->SetVisibility(Glowing != nullptr);
 	}
 	else
 	{
 		Art->SetVisibility(false);
 		Art->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		GlowArt->SetVisibility(false);
 		BuildStandIn();
 	}
 	Super::BeginPlay();
 }
 
-ADNIDecorLantern::ADNIDecorLantern()
+ADNIDecorLight::ADNIDecorLight()
 {
+	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
 	Glow->SetupAttachment(LandingPivot);
-	Glow->SetRelativeLocation(FVector(0.0, 0.0, 135.0));
 	Glow->SetLightColor(FLinearColor(1.f, 0.62f, 0.3f));
-	Glow->SetIntensity(1800.f);
-	Glow->SetAttenuationRadius(650.f);
 	Glow->SetCastShadows(false);
+	SetLight(FVector(0.0, 0.0, 135.0), 1800.f, 650.f);
 	// Light for the eyes only. The beam solver never sees it, so it grows nothing.
+}
+
+void ADNIDecorLight::SetLight(const FVector& At, float Intensity, float Radius)
+{
+	Bright = Intensity;
+	Glow->SetRelativeLocation(At);
+	Glow->SetIntensity(Intensity);
+	Glow->SetAttenuationRadius(Radius);
+}
+
+void ADNIDecorLight::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	// A slow candle breath, never a strobe.
+	Flicker += DeltaTime;
+	const float Breath = 0.92f + 0.05f * FMath::Sin(Flicker * 2.1f) + 0.03f * FMath::Sin(Flicker * 5.3f + 1.f);
+	Glow->SetIntensity(Bright * Breath);
+}
+
+ADNIDecorLantern::ADNIDecorLantern()
+{
+	SetLight(FVector(0.0, 0.0, 135.0), 1800.f, 650.f);
 }
 
 void ADNIDecorLantern::BuildStandIn()
@@ -213,15 +241,6 @@ void ADNIDecorLantern::BuildStandIn()
 	Shape(0, TEXT("Cylinder"), FVector(7.0, 7.0, 120.0), FVector(0.0, 0.0, 60.0), Timber);
 	Shape(1, TEXT("Cube"), FVector(22.0, 22.0, 26.0), FVector(0.0, 0.0, 133.0), Brass, false);
 	Shape(2, TEXT("Cube"), FVector(30.0, 30.0, 4.0), FVector(0.0, 0.0, 148.0), Timber, false);
-}
-
-void ADNIDecorLantern::Tick(float DeltaTime)
-{
-	Super::Tick(DeltaTime);
-	// A slow candle breath, never a strobe.
-	Flicker += DeltaTime;
-	const float Breath = 0.92f + 0.05f * FMath::Sin(Flicker * 2.1f) + 0.03f * FMath::Sin(Flicker * 5.3f + 1.f);
-	Glow->SetIntensity(1800.f * Breath);
 }
 
 ADNISign::ADNISign()
@@ -335,6 +354,184 @@ void ADNIRug::BuildStandIn()
 {
 	Shape(0, TEXT("Cube"), FVector(92.0, 92.0, 1.5), FVector(0.0, 0.0, 0.75), FLinearColor(0.55f, 0.16f, 0.12f), false);
 	Shape(1, TEXT("Cube"), FVector(72.0, 72.0, 1.6), FVector(0.0, 0.0, 0.8), FLinearColor(0.85f, 0.6f, 0.3f), false);
+}
+
+// ---------------------------------------------------------------- wave 2 decor
+
+void ADNICompostBin::BuildStandIn()
+{
+	Shape(0, TEXT("Cube"), FVector(90.0, 90.0, 70.0), FVector(0.0, 0.0, 35.0), Plank);
+	Shape(1, TEXT("Cube"), FVector(80.0, 80.0, 4.0), FVector(0.0, 0.0, 66.0), FLinearColor(0.2f, 0.12f, 0.06f), false);
+}
+
+FVector ADNIRainBarrel::GetTapLocation() const
+{
+	if (Art && Art->GetStaticMesh() && Art->DoesSocketExist(TEXT("Tap")))
+	{
+		return Art->GetSocketLocation(TEXT("Tap"));
+	}
+	return GetActorTransform().TransformPosition(FVector(45.0, 0.0, 20.0));
+}
+
+void ADNIRainBarrel::BuildStandIn()
+{
+	Shape(0, TEXT("Cylinder"), FVector(70.0, 70.0, 90.0), FVector(0.0, 0.0, 45.0), Plank);
+	Shape(1, TEXT("Cube"), FVector(14.0, 6.0, 6.0), FVector(40.0, 0.0, 20.0), Brass, false);
+}
+
+ADNITrellis::ADNITrellis()
+{
+	Footprint.Size = FIntVector(1, 1, 2);
+}
+
+void ADNITrellis::BuildStandIn()
+{
+	Shape(0, TEXT("Cube"), FVector(8.0, 100.0, 150.0), FVector(0.0, 0.0, 75.0), FLinearColor(0.45f, 0.3f, 0.15f));
+	Shape(1, TEXT("Sphere"), FVector(14.0, 60.0, 50.0), FVector(4.0, 10.0, 60.0), FLinearColor(0.2f, 0.45f, 0.15f), false);
+}
+
+ADNIHangingLantern::ADNIHangingLantern()
+{
+	Footprint.Size = FIntVector(1, 1, 2);
+	SetLight(FVector(0.0, 0.0, HookZ - 25.0), 1600.f, 600.f);
+}
+
+void ADNIHangingLantern::BeginPlay()
+{
+	Super::BeginPlay();
+	// The art is only the lantern, hung from its hook; the pole and arm are simple timber.
+	Art->SetRelativeLocation(FVector(0.0, 0.0, HookZ));
+	GlowArt->SetRelativeLocation(FVector(0.0, 0.0, HookZ));
+	Shape(10, TEXT("Cylinder"), FVector(8.0, 8.0, HookZ + 10.0), FVector(-30.0, 0.0, (HookZ + 10.0) * 0.5), Timber);
+	Shape(11, TEXT("Cube"), FVector(40.0, 5.0, 5.0), FVector(-12.0, 0.0, HookZ + 6.0), Timber, false);
+}
+
+void ADNIHangingLantern::BuildStandIn()
+{
+	Shape(0, TEXT("Cube"), FVector(18.0, 18.0, 24.0), FVector(0.0, 0.0, HookZ - 26.0), Brass, false);
+}
+
+ADNISignpost::ADNISignpost()
+{
+	Footprint.Size = FIntVector(1, 1, 2);
+}
+
+void ADNISignpost::BuildStandIn()
+{
+	Shape(0, TEXT("Cube"), FVector(9.0, 9.0, 128.0), FVector(0.0, 0.0, 64.0), Timber);
+	Shape(1, TEXT("Cube"), FVector(4.0, 60.0, 16.0), FVector(6.0, 0.0, 112.0), Plank, false);
+	Shape(2, TEXT("Cube"), FVector(4.0, 56.0, 16.0), FVector(6.0, 0.0, 90.0), Plank, false);
+}
+
+namespace
+{
+	const TCHAR* const FarmNames[] = { TEXT("Sunny Hollow"), TEXT("Second-Hand Sun Farm"), TEXT("The Bright Burrow"), TEXT("Daylight Acres"),
+		TEXT("Under the Village"), TEXT("Mirror Meadow") };
+}
+
+ADNIFarmSign::ADNIFarmSign()
+{
+	Footprint.Size = FIntVector(1, 1, 2);
+	Text = CreateDefaultSubobject<UTextRenderComponent>(TEXT("FarmName"));
+	Text->SetupAttachment(LandingPivot);
+	// FACTORYART: cream label board 76 x 22, centre (8.6, 0, 122), facing +X.
+	Text->SetRelativeLocation(FVector(9.8, 0.0, 122.0));
+	Text->SetHorizontalAlignment(EHTA_Center);
+	Text->SetVerticalAlignment(EVRTA_TextCenter);
+	Text->SetWorldSize(9.f);
+	Text->SetTextRenderColor(FColor(70, 40, 20));
+}
+
+FDNIFarmSignNameRequested& ADNIFarmSign::OnNameRequested()
+{
+	static FDNIFarmSignNameRequested Delegate;
+	return Delegate;
+}
+
+void ADNIFarmSign::BeginPlay()
+{
+	Super::BeginPlay();
+	ShowName();
+}
+
+void ADNIFarmSign::BuildStandIn()
+{
+	Shape(0, TEXT("Cube"), FVector(8.0, 8.0, 148.0), FVector(0.0, -48.0, 74.0), Timber);
+	Shape(1, TEXT("Cube"), FVector(8.0, 8.0, 148.0), FVector(0.0, 48.0, 74.0), Timber);
+	Shape(2, TEXT("Cube"), FVector(4.0, 76.0, 22.0), FVector(8.0, 0.0, 122.0), FLinearColor(0.9f, 0.84f, 0.68f), false);
+}
+
+void ADNIFarmSign::SetFarmName(const FString& Name)
+{
+	FarmName = Name.TrimStartAndEnd().Left(24);
+	ShowName();
+}
+
+void ADNIFarmSign::ShowName()
+{
+	Text->SetText(FText::FromString(FarmName.IsEmpty() ? FString(FarmNames[0]) : FarmName));
+}
+
+FText ADNIFarmSign::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
+{
+	return LOCTEXT("NameFarm", "Name your farm");
+}
+
+void ADNIFarmSign::Interact(APawn* Player, UPrimitiveComponent* Part)
+{
+	DNIFactoryArt::Play(this, TEXT("UI.Click"), GetActorLocation());
+	if (OnNameRequested().IsBound())
+	{
+		OnNameRequested().Broadcast(this);
+		return;
+	}
+	Suggestion = (Suggestion + 1) % UE_ARRAY_COUNT(FarmNames);
+	SetFarmName(FarmNames[Suggestion]);
+}
+
+void ADNIFarmSign::SaveContents(FArchive& Ar)
+{
+	Ar << FarmName << Suggestion;
+	if (Ar.IsLoading())
+	{
+		FarmName = FarmName.Left(24);
+		ShowName();
+	}
+}
+
+ADNICatBed* ADNICatBed::FindNearest(const UObject* WorldContext, const FVector& From, double MaxDistance)
+{
+	UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	ADNICatBed* Best = nullptr;
+	double BestDistance = MaxDistance * MaxDistance;
+	for (TActorIterator<ADNICatBed> It(World); World && It; ++It)
+	{
+		const double Distance = FVector::DistSquared(It->GetActorLocation(), From);
+		if (!It->IsGhost() && Distance < BestDistance)
+		{
+			BestDistance = Distance;
+			Best = *It;
+		}
+	}
+	return Best;
+}
+
+void ADNICatBed::BuildStandIn()
+{
+	Shape(0, TEXT("Cylinder"), FVector(70.0, 70.0, 10.0), FVector(0.0, 0.0, 5.0), Plank);
+	Shape(1, TEXT("Cylinder"), FVector(56.0, 56.0, 8.0), FVector(0.0, 0.0, 11.0), FLinearColor(0.75f, 0.35f, 0.3f), false);
+}
+
+ADNIBeltLamp::ADNIBeltLamp()
+{
+	// FACTORYART: the post stands near the cell's +Y edge, the bulb at about (0, 24, 70).
+	SetLight(FVector(0.0, 24.0, 70.0), 900.f, 420.f);
+}
+
+void ADNIBeltLamp::BuildStandIn()
+{
+	Shape(0, TEXT("Cylinder"), FVector(6.0, 6.0, 70.0), FVector(0.0, 40.0, 35.0), Timber);
+	Shape(1, TEXT("Cube"), FVector(12.0, 12.0, 12.0), FVector(0.0, 24.0, 70.0), Brass, false);
 }
 
 #undef LOCTEXT_NAMESPACE

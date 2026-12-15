@@ -1,5 +1,6 @@
 """What each buildable is made of, for pictures and icons. (part, at cm, kwargs: yaw, mirror, scale, R)"""
 import numpy as np
+from f3lib import rot
 ITEMS = {}; GROUPS = {}
 
 
@@ -68,3 +69,32 @@ item("CatBed", [("SM_Decor_CatBed", (0, 0, 0))], "wave2")
 item("BeltLamp", [("SM_Belt_Straight", (0, 0, 0)), ("SM_Decor_BeltLamp", (0, 0, 0)), ("SM_Decor_BeltLamp_Glow", (0, 0, 0))], "wave2")
 item("BeltSorter", [("SM_Belt_Sorter", (0, 0, 0))], "wave2")
 item("MirrorMotor", [("SM_Mac_MirrorMotor", (0, 0, 0))], "wave2")
+
+# ---- wave 3: tiers and biome
+for _t in ("Tin", "Silvered", "Polished", "Sunglass"):
+    item("Mirror" + _t, optic("SM_Opt_YokeMirror", "SM_Opt_MirrorFrame_" + _t, "SM_Opt_MirrorGlass", -30, -12), "tiers")
+item("BeltStraightT2", [("SM_Belt_Straight_T2", (0, 0, 0))], "tiers", az=-35)
+item("HarvesterT2", [("SM_Mac_HarvBase_T2", (0, 0, 0)), ("SM_Mac_HarvHousing_T2", (0, 0, 26))], "tiers", zoom=.8)
+item("SolarGeneratorT2", [("SM_Mac_GenBase_T2", (0, 0, 0)), ("SM_Mac_GenPanel_T2", (0, 0, 80), {"R": rot(0, -35)})], "tiers", az=-40, zoom=.9)
+item("GlowcapGrove", [("SM_Biome_GlowcapGrove", (0, 0, 0)), ("SM_Biome_GlowcapGrove_Glow", (0, 0, 0))], "biome")
+item("CrystalCluster", [("SM_Biome_CrystalCluster", (0, 0, 0)), ("SM_Biome_CrystalCluster_Glow", (0, 0, 0))], "biome")
+item("MineCart", [("SM_Biome_Rails", (-50, 0, 0)), ("SM_Biome_Rails", (50, 0, 0)), ("SM_Biome_MineCart", (0, 0, 6))], "biome")
+item("CollapsedShoring", [("SM_Biome_Shoring", (0, 0, 0))], "biome")
+item("PoolRim", [("SM_Biome_PoolRim", (0, 0, 0)), ("SM_Biome_PoolWater", (0, 0, 0))], "biome", zoom=.9)
+
+# ---- wave 4: hut interior and home upgrades
+item("SeedRack", [("SM_Decor_SeedRack", (0, 0, 0))], "wave4", az=140)
+item("ToolBoard", [("SM_Decor_ToolBoard", (0, 0, 0))], "wave4", az=140, el=15)
+item("Radio", [("SM_Decor_Radio", (0, 0, 0))], "wave4", az=140)
+item("Kettle", [("SM_Decor_Kettle", (0, 0, 0))], "wave4", az=140)
+item("Armchair", [("SM_Decor_Armchair", (0, 0, 0))], "wave4", az=140)
+item("WallClock", [("SM_Decor_WallClock", (0, 0, 0))], "wave4", az=140, el=10)
+item("HerbBundle", [("SM_Decor_HerbBundle", (0, 0, 30))], "wave4", az=140)
+item("WindowBox", [("SM_Decor_WindowBox", (0, 0, 0))], "wave4", az=140)
+
+# ---- wave 5: celebration decor
+item("Bunting", [("SM_Decor_Bunting", (0, -100, 120))], "wave5", az=-20, el=10)
+item("FestivalTable", [("SM_Decor_FestivalTable", (0, 0, 0))], "wave5", az=-45)
+item("Scarecrow", [("SM_Decor_Scarecrow", (0, 0, 0))], "wave5", az=-50, el=15)
+item("WindChimes", [("SM_Decor_WindChimes", (0, 0, 50))], "wave5", az=-50, el=10)
+item("VillageMailbox", [("SM_Decor_VillageMailbox", (0, 0, 0))], "wave5", az=-50, el=15)

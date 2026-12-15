@@ -7,7 +7,7 @@ class _L:
     MIRROR = (-3080.0, 2150.0, 2673.2)
     SUNSPOT = (1550.0, 2150.0, 0.0)
     START = (1700.0, 1950.0, 0.0)
-    START_YAW, START_PITCH = 180.0, 22.0
+    START_YAW, START_PITCH = 177.6, 27.0
     HUT = (2950.0, 1950.0, 0.0)
 
 
