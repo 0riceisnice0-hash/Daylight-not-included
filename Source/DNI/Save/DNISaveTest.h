@@ -11,6 +11,8 @@ namespace DNISaveTest
 	struct FStressCounts
 	{
 		int32 Belts = 0, BeltItems = 0, Beds = 0, Harvesters = 0, Optics = 0, Other = 0;
+		/** Where the parts are (world), for cameras. */
+		FVector BeltCentre = FVector::ZeroVector, BedCentre = FVector::ZeroVector, HarvestCentre = FVector::ZeroVector, OpticCentre = FVector::ZeroVector;
 		TArray<AActor*> Made;
 	};
 

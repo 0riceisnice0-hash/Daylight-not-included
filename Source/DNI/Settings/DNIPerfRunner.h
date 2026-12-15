@@ -49,6 +49,8 @@ private:
 	TWeakObjectPtr<ACameraActor> Camera;
 	TWeakObjectPtr<class ADNIMirror> Mount;
 	bool bMountPlaced = false;
+	TArray<TWeakObjectPtr<AActor>> StressActors;
+	FString StressSummary;
 	FString PickedQuality;
 	float PickedScale = 0.f;
 	TWeakObjectPtr<AActor> OldViewTarget;
