@@ -57,9 +57,9 @@ namespace DNIHollow
 	// ---------------------------------------------------------------- the buildable floor: union of three rectangles, all z 0 and dead flat.
 	// Each is { MinX, MinY, MaxX, MaxY }; edges lie on 100 cm lines, so they hold a whole number of cells.
 	struct FRect2 { float MinX, MinY, MaxX, MaxY; };
-	inline constexpr FRect2 FarmFloorA{ -6500.f, -3300.f, 1200.f, 1700.f };   // the big one: 77 m x 50 m
-	inline constexpr FRect2 FloorStripB{ 1200.f, -3300.f, 2300.f, 2400.f };   // runs past the ramp foot; holds the Sunspot
-	inline constexpr FRect2 FloorStripC{ 2300.f, -3300.f, 3300.f, 900.f };    // along the +X wall, south of the home zone
+	inline constexpr FRect2 FarmFloorA{ -6000.f, -3100.f, 1200.f, 1500.f };   // the big one: 72 m x 46 m; a rubble margin of 2-6 m lies between it and the walls
+	inline constexpr FRect2 FloorStripB{ 1200.f, -3100.f, 2300.f, 2400.f };   // runs past the ramp foot; holds the Sunspot
+	inline constexpr FRect2 FloorStripC{ 2300.f, -3100.f, 3200.f, 900.f };    // along the +X wall, south of the home zone
 	inline constexpr int32 NumBuildableRects = 3;
 	inline constexpr FRect2 BuildableRects[NumBuildableRects] = { FarmFloorA, FloorStripB, FloorStripC };
 	// ---------------------------------------------------------------- the home zone: NO BUILD. The +X / +Y corner, straight ahead off the ramp.
