@@ -132,52 +132,6 @@ ADNICropPlant::ADNICropPlant()
 	SeedHole = MakeMesh(TEXT("SeedHole"));
 	SeedHole->SetupAttachment(SoilRoot);
 	SeedHole->SetReceivesDecals(true);
-	DropMarker = MakeMesh(TEXT("DropMarker"));
-	SunMarker = MakeMesh(TEXT("SunMarker"));
-	RipeMarker = MakeMesh(TEXT("RipeMarker"));
-	GrowMarker = MakeMesh(TEXT("GrowMarker"));
-	ShadeMarker = MakeMesh(TEXT("ShadeMarker"));
-	for (UStaticMeshComponent* Marker : { DropMarker.Get(), SunMarker.Get(), RipeMarker.Get(), GrowMarker.Get(), ShadeMarker.Get() })
-	{
-		Marker->SetupAttachment(SoilRoot);
-		Marker->SetCastShadow(false);
-		Marker->SetVisibility(false);
-	}
-	Sparkles = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Sparkles"));
-	Sparkles->SetupAttachment(SoilRoot);
-	Sparkles->SetMobility(EComponentMobility::Movable);
-	Sparkles->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Sparkles->SetCastShadow(false);
-	Sparkles->SetVisibility(false);
-
-	GlowLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("GlowLight"));
-	GlowLight->SetupAttachment(SoilRoot);
-	GlowLight->SetMobility(EComponentMobility::Movable);
-	GlowLight->SetCastShadows(false);
-	GlowLight->SetAttenuationRadius(240.f);
-	GlowLight->SetLightColor(FLinearColor(0.25f, 1.f, 0.8f));
-	GlowLight->SetIntensity(0.f);
-	GlowLight->SetVisibility(false);
-
-	Label = CreateDefaultSubobject<UTextRenderComponent>(TEXT("Label"));
-	Label->SetupAttachment(SoilRoot);
-	Label->SetHorizontalAlignment(EHTA_Center);
-	Label->SetVerticalAlignment(EVRTA_TextBottom);
-	Label->SetWorldSize(7.f);
-	Label->SetTextRenderColor(FColor(255, 238, 200));
-	Label->SetCastShadow(false);
-	Label->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Label->SetVisibility(false);
-
-	for (int32 i = 0; i < StageCount; ++i)
-	{
-		Stages.Add(MakeMesh(*FString::Printf(TEXT("Stage%d"), i)));
-	}
-	for (int32 i = 0; i < MaxFruit; ++i)
-	{
-		FruitMeshes.Add(MakeMesh(*FString::Printf(TEXT("Fruit%d"), i)));
-	}
-
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cone(TEXT("/Engine/BasicShapes/Cone.Cone"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Sphere(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
 	GreyboxPlant = Cone.Object;
@@ -219,11 +173,6 @@ void ADNICropPlant::ApplyBaseArt()
 		Component->SetRelativeScale3D(FVector(Mesh ? 1.0 : GreySize / 100.0));
 	};
 	Dress(SeedHole, TEXT("SM_SeedHole"), 8.0);
-	Dress(DropMarker, TEXT("SM_Marker_Drop"), 6.0);
-	Dress(SunMarker, TEXT("SM_Marker_Sun"), 6.0);
-	Dress(RipeMarker, TEXT("SM_Marker_Ripe"), 6.0);
-	Dress(GrowMarker, TEXT("SM_Marker_Grow"), 6.0);
-	Dress(ShadeMarker, TEXT("SM_Marker_Shade"), 6.0);
 	const auto Find = [](TObjectPtr<USoundBase>& Sound, const TCHAR* Name)
 	{
 		if (!Sound)
@@ -236,11 +185,107 @@ void ADNICropPlant::ApplyBaseArt()
 	Find(RipeSound, TEXT("S_Plant_Ripe"));
 	Find(PickSound, TEXT("S_Plant_Pick"));
 	Find(PlantSound, TEXT("S_Plant_Seed"));
+}
+
+/** The markers, stems, fruit, sparkles and light only exist once something is planted: 580 empty beds must stay cheap to spawn. */
+void ADNICropPlant::EnsureVisuals()
+{
+	if (bVisuals)
+	{
+		return;
+	}
+	bVisuals = true;
+	const auto MakeMesh = [this](const FName Name)
+	{
+		UStaticMeshComponent* Mesh = NewObject<UStaticMeshComponent>(this, Name);
+		Mesh->SetupAttachment(Body);
+		Mesh->SetMobility(EComponentMobility::Movable);
+		Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Mesh->SetGenerateOverlapEvents(false);
+		Mesh->SetReceivesDecals(false);
+		return Mesh;
+	};
+	const auto Dress = [this](UStaticMeshComponent* Component, const TCHAR* Name, double GreySize)
+	{
+		UStaticMesh* Mesh = DNICrops::CachedMesh(Name);
+		Component->SetStaticMesh(Mesh ? Mesh : GreyboxFruit.Get());
+		Component->SetRelativeScale3D(FVector(Mesh ? 1.0 : GreySize / 100.0));
+	};
+	DropMarker = MakeMesh(TEXT("DropMarker"));
+	SunMarker = MakeMesh(TEXT("SunMarker"));
+	RipeMarker = MakeMesh(TEXT("RipeMarker"));
+	GrowMarker = MakeMesh(TEXT("GrowMarker"));
+	ShadeMarker = MakeMesh(TEXT("ShadeMarker"));
+	Dress(DropMarker, TEXT("SM_Marker_Drop"), 6.0);
+	Dress(SunMarker, TEXT("SM_Marker_Sun"), 6.0);
+	Dress(RipeMarker, TEXT("SM_Marker_Ripe"), 6.0);
+	Dress(GrowMarker, TEXT("SM_Marker_Grow"), 6.0);
+	Dress(ShadeMarker, TEXT("SM_Marker_Shade"), 6.0);
+	for (UStaticMeshComponent* Marker : { DropMarker.Get(), SunMarker.Get(), RipeMarker.Get(), GrowMarker.Get(), ShadeMarker.Get() })
+	{
+		Marker->SetupAttachment(SoilRoot);
+		Marker->SetCastShadow(false);
+		Marker->SetVisibility(false);
+		Marker->RegisterComponent();
+	}
+
+	Sparkles = NewObject<UInstancedStaticMeshComponent>(this, TEXT("Sparkles"));
+	Sparkles->SetupAttachment(SoilRoot);
+	Sparkles->SetMobility(EComponentMobility::Movable);
+	Sparkles->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Sparkles->SetCastShadow(false);
+	Sparkles->SetVisibility(false);
 	Sparkles->SetStaticMesh(GreyboxFruit);
 	if (UMaterialInterface* Glint = DNICrops::CachedMaterial(TEXT("M_DNI_Glint"), TEXT("Tools/")))
 	{
 		Sparkles->SetMaterial(0, Glint);
 	}
+	Sparkles->RegisterComponent();
+	for (int32 i = 0; i < SparkleCount; ++i)
+	{
+		Sparkles->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.001)));
+	}
+
+	GlowLight = NewObject<UPointLightComponent>(this, TEXT("GlowLight"));
+	GlowLight->SetupAttachment(SoilRoot);
+	GlowLight->SetMobility(EComponentMobility::Movable);
+	GlowLight->SetCastShadows(false);
+	GlowLight->SetAttenuationRadius(240.f);
+	GlowLight->SetLightColor(FLinearColor(0.25f, 1.f, 0.8f));
+	GlowLight->SetIntensity(0.f);
+	GlowLight->SetVisibility(false);
+	GlowLight->RegisterComponent();
+
+	for (int32 i = 0; i < StageCount; ++i)
+	{
+		UStaticMeshComponent* Stage = MakeMesh(*FString::Printf(TEXT("Stage%d"), i));
+		Stage->RegisterComponent();
+		Stages.Add(Stage);
+	}
+	for (int32 i = 0; i < MaxFruit; ++i)
+	{
+		UStaticMeshComponent* Fruit = MakeMesh(*FString::Printf(TEXT("Fruit%d"), i));
+		Fruit->RegisterComponent();
+		FruitMeshes.Add(Fruit);
+	}
+}
+
+void ADNICropPlant::EnsureLabel()
+{
+	if (Label)
+	{
+		return;
+	}
+	Label = NewObject<UTextRenderComponent>(this, TEXT("Label"));
+	Label->SetupAttachment(SoilRoot);
+	Label->SetHorizontalAlignment(EHTA_Center);
+	Label->SetVerticalAlignment(EVRTA_TextBottom);
+	Label->SetWorldSize(7.f);
+	Label->SetTextRenderColor(FColor(255, 238, 200));
+	Label->SetCastShadow(false);
+	Label->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Label->SetVisibility(false);
+	Label->RegisterComponent();
 }
 
 /** Loads the meshes of the current crop into the stage and fruit components. Cheap when nothing changed. */
@@ -251,6 +296,14 @@ void ADNICropPlant::ApplyDef()
 		return;
 	}
 	LoadedDef = Def;
+	if (Def)
+	{
+		EnsureVisuals();
+	}
+	if (!bVisuals)
+	{
+		return;
+	}
 	const FDNICropDef* Use = Def;
 	for (int32 i = 0; i < StageCount; ++i)
 	{
@@ -303,11 +356,6 @@ void ADNICropPlant::BeginPlay()
 		WetMaterial = UMaterialInstanceDynamic::Create(Wet, this);
 		WetPatch->SetDecalMaterial(WetMaterial);
 	}
-	for (int32 i = 0; i < SparkleCount; ++i)
-	{
-		Sparkles->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector(0.001)));
-	}
-
 	// Desynchronise the beds, deterministically.
 	SwayClock = FMath::Frac(GetActorLocation().X * 0.0173 + GetActorLocation().Y * 0.0311) * 20.f;
 	RefreshAll();
@@ -783,6 +831,10 @@ void ADNICropPlant::UpdateSoil()
 
 void ADNICropPlant::UpdateMarkers(float DeltaSeconds)
 {
+	if (!bVisuals)
+	{
+		return;
+	}
 	const APlayerController* Viewer = GetWorld()->GetFirstPlayerController();
 	const APlayerCameraManager* Camera = Viewer ? Viewer->PlayerCameraManager.Get() : nullptr;
 	const FVector Eye = Camera ? Camera->GetCameraLocation() : GetActorLocation();
@@ -919,6 +971,10 @@ void ADNICropPlant::UpdatePlantVisual()
 {
 	CurrentHeight = bPlanted ? HeightAtGrowth(GrowthShown) : 0.f;
 	CurrentHalfWidth = 0.f;
+	if (!bVisuals)
+	{
+		return;
+	}
 	const float G = GrowthShown;
 
 	// The new mesh opens out inside the old one, then the old one folds away, so the silhouette never dips.
@@ -962,6 +1018,10 @@ void ADNICropPlant::UpdatePlantVisual()
 
 void ADNICropPlant::UpdateFruit(float DeltaSeconds)
 {
+	if (!bVisuals)
+	{
+		return;
+	}
 	const bool bGreybox = !(Def && DNICrops::GetFruitMesh(*Def));
 	const float UnitScale = (bGreybox ? GreyFruitRadius / 50.f : 1.f) * (Def ? Def->FruitScale : 1.f);
 
@@ -1093,6 +1153,14 @@ void ADNICropPlant::UpdateLabel()
 	const ADNIPlayerController* Controller = Cast<ADNIPlayerController>(GetWorld()->GetFirstPlayerController());
 	const APlayerCameraManager* Camera = Controller ? Controller->PlayerCameraManager.Get() : nullptr;
 	const bool bShow = Camera && Controller->GetFocusedPlant() == this && FVector::Dist(Camera->GetCameraLocation(), GetActorLocation()) < LabelRange;
+	if (bShow)
+	{
+		EnsureLabel();
+	}
+	if (!Label)
+	{
+		return;
+	}
 	if (Label->IsVisible() != bShow)
 	{
 		Label->SetVisibility(bShow);
