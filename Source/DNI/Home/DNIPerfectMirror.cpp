@@ -96,6 +96,19 @@ void ADNIPerfectMirror::BeginPlay()
 		GlintMat = UMaterialInstanceDynamic::Create(Sun, this);
 		Glint->SetMaterial(0, GlintMat);
 	}
+	// The glass is an unlit blazing face (LOOK's M_DNI_PerfectMirror); a reflective glass showed a black and white zebra of sky against rock.
+	if (UMaterialInterface* Face = DNIArt::Material(TEXT("M_DNI_PerfectMirror"), TEXT("Light/")))
+	{
+		int32 Slot = Panel->GetMaterialIndex(TEXT("M_Glass_Mirror"));
+		if (Slot == INDEX_NONE)
+		{
+			Slot = Panel->GetMaterialIndex(TEXT("M_DNI_Mirror"));
+		}
+		if (Slot != INDEX_NONE)
+		{
+			Panel->SetMaterial(Slot, Face);
+		}
+	}
 }
 
 void ADNIPerfectMirror::Tick(float Dt)
