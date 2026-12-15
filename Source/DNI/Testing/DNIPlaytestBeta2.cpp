@@ -505,6 +505,18 @@ void FDNIPlaytestRunner::B2StepSell()
 		*Had = Carried(DNIItems::Tomato);
 		Report.Check(TEXT("chute_exists"), FindByClass(TEXT("DNISellChute"), DNIHollow::SellChutePos) != nullptr, TEXT("an ADNISellChute in the level"));
 	});
+	Once(TEXT("what the eye hits"), [this]()
+	{
+		// For BUILDER (22:40): the chute gave no prompt. Name what a Visibility trace from the eye hits, as the player's focus would.
+		FVector Eye;
+		FRotator View;
+		PC->GetPlayerViewPoint(Eye, View);
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIPlaytestChuteLook), false, Body.Get());
+		const bool bHit = World->LineTraceSingleByChannel(Hit, Eye, Eye + View.Vector() * 400.0, ECC_Visibility, Params);
+		Report.Note(bHit ? FString::Printf(TEXT("chute look hits %s / %s at %.0f cm"), Hit.GetActor() ? *Hit.GetActor()->GetName() : TEXT("none"),
+			Hit.GetComponent() ? *Hit.GetComponent()->GetName() : TEXT("none"), Hit.Distance) : FString(TEXT("chute look hits nothing within 4 m")));
+	});
 	Shot(TEXT("at_the_chute"));
 	for (int32 Press = 0; Press < 6; ++Press)
 	{
