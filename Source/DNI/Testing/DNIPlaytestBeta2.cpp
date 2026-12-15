@@ -451,13 +451,14 @@ void FDNIPlaytestRunner::B2StepHandMirror()
 {
 	const TSharedRef<double> Started = MakeShared<double>(0.0);
 	B2StandInSun();
-	LookAt(TEXT("the middle bed"), [this]() { return B2Plant(1) ? B2Plant(1)->GetActorLocation() + FVector(0.0, 0.0, 20.0) : B2CellFloor(1); }, 0.6);
+	// OPTICS (23:1x): aim the hand mirror at the middle bed's soil, as a player aiming at the bed would.
+	LookAt(TEXT("the middle bed's soil"), [this]() { return B2CellFloor(1) + FVector(0.0, 0.0, ADNICropBed::SoilTop); }, 0.6);
 	Wait(1.0);
 	Once(TEXT("is it lit"), [this, Started]()
 	{
 		*Started = Now;
 		const float Light = B2Plant(1) ? B2Plant(1)->GetReceivedIntensity() : 0.f;
-		Report.Check(TEXT("hand_mirror_lights_a_bed"), Light > 0.05f, FString::Printf(TEXT("middle plant gets %.2f"), Light));
+		Report.Check(TEXT("hand_mirror_lights_a_bed"), Light > 0.06f, FString::Printf(TEXT("middle plant gets %.2f (tomato full light 0.07)"), Light));
 		Report.Value(TEXT("t_first_bed_lit"), Now);
 	});
 	Shot(TEXT("hand_mirror_lights_the_bed"));
