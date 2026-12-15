@@ -582,8 +582,14 @@ void ADNICharacter::UpdateBody()
 	const FName Clip = bIsCrouched ? (bMoving ? FName(TEXT("Crouch_Jog")) : FName(TEXT("Crouch_Idle"))) : (bMoving ? FName(TEXT("Jog")) : FName(TEXT("Idle")));
 	if (Clip != BodyClip)
 	{
+		const bool bCrouchChanged = BodyClip != NAME_None && (BodyClip.ToString().StartsWith(TEXT("Crouch"))) != bIsCrouched;
 		BodyClip = Clip;
 		Body->SetIdle(Clip);
+		if (bCrouchChanged && !bMoving)
+		{
+			// One-shot lowering or rising; it then returns to the idle loop just set.
+			Body->Play(bIsCrouched ? TEXT("Crouch_Down") : TEXT("Crouch_Up"));
+		}
 	}
 	if (Body->IsVisible() != bShow)
 	{
