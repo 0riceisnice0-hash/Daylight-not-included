@@ -1,4 +1,5 @@
 #include "Factory/DNIFactorySubsystem.h"
+#include "Save/DNISaveFormat.h"
 
 #include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
@@ -60,7 +61,15 @@ void UDNIFactorySubsystem::Add(AActor* Machine)
 {
 	if (ADNIBeltPiece* Piece = Cast<ADNIBeltPiece>(Machine))
 	{
-		Pieces.AddUnique(Piece);
+		// While a save loads, thousands arrive at once and none twice: skip the linear duplicate check.
+		if (DNISaveFormat::IsLoading())
+		{
+			Pieces.Add(Piece);
+		}
+		else
+		{
+			Pieces.AddUnique(Piece);
+		}
 	}
 	MarkDirty();
 }

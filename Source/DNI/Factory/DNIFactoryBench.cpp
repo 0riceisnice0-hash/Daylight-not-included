@@ -7,6 +7,7 @@
 
 #if !UE_BUILD_SHIPPING
 
+#include "Core/DNIGame.h"
 #include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "Engine/World.h"
@@ -16,6 +17,9 @@
 #include "Factory/DNICrate.h"
 #include "Factory/DNIFactorySubsystem.h"
 #include "Factory/DNIGrid.h"
+#include "Factory/DNIPlacementComponent.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "Factory/DNISellChute.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformTime.h"
@@ -196,7 +200,15 @@ namespace
 		{
 			Crate->Fill(DNIItems::Tomato, ADNICrate::Capacity);
 		}
-		Run(World, FIntVector(Feed.X - 11, Y2, 0), 0, 3, 0);
+		// A merger in the middle, fed from the side by a second crate.
+		Run(World, FIntVector(Feed.X - 11, Y2, 0), 0, 1, 0);
+		Spawn<AActor>(World, ADNIBeltMerger::StaticClass(), FIntVector(Feed.X - 10, Y2, 0), 0);
+		Run(World, FIntVector(Feed.X - 9, Y2, 0), 0, 1, 0);
+		if (ADNICrate* Side = Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(Feed.X - 10, Y2 - 3, 0), 1))
+		{
+			Side->Fill(DNIItems::Tomato, 30);
+		}
+		Run(World, FIntVector(Feed.X - 10, Y2 - 2, 0), 1, 2, 0);
 		Spawn<AActor>(World, ADNIBeltSplitter::StaticClass(), FIntVector(Feed.X - 8, Y2, 0), 0);
 		Run(World, FIntVector(Feed.X - 7, Y2, 0), 0, 2, 0);
 		Run(World, FIntVector(Feed.X - 8, Y2 - 1, 0), 3, 2, 0);
@@ -210,6 +222,80 @@ namespace
 			UE_LOG(LogDNI, Display, TEXT("FactoryShowcase: %d pieces, %d supports"), Factory->NumPieces(), Factory->NumSupports());
 		}
 	}
+
+	UDNIPlacementComponent* PlayerPlacement(UWorld* World)
+	{
+		const APlayerController* Controller = World ? World->GetFirstPlayerController() : nullptr;
+		const APawn* Pawn = Controller ? Controller->GetPawn() : nullptr;
+		return Pawn ? Pawn->FindComponentByClass<UDNIPlacementComponent>() : nullptr;
+	}
+
+	/** dni.Factory.Hold <Item> | none: puts a buildable in the player's hands as the build menu does. */
+	void Hold(const TArray<FString>& Args, UWorld* World)
+	{
+		if (UDNIPlacementComponent* Placement = PlayerPlacement(World))
+		{
+			if (Args.IsEmpty() || Args[0] == TEXT("none"))
+			{
+				Placement->StopBuilding();
+			}
+			else
+			{
+				// Pictures and tests: unlock it first if the story has not got there yet.
+				const FDNIItemDef* Def = DNIItems::Find(FName(*Args[0]));
+				UDNIFarmState* Farm = World->GetSubsystem<UDNIFarmState>();
+				if (Def && Farm && !Def->Requires.IsNone())
+				{
+					Farm->Reach(Def->Requires);
+				}
+			}
+			if (!Args.IsEmpty() && Args[0] != TEXT("none") && !Placement->Choose(FName(*Args[0])))
+			{
+				UE_LOG(LogDNI, Warning, TEXT("dni.Factory.Hold: %s cannot be chosen (locked or not a buildable)"), *Args[0]);
+			}
+		}
+	}
+
+	/** dni.Factory.Aim <cellX> <cellY> [level] | off: the ghost aims at this cell instead of the crosshair (pictures and scripted players). */
+	void Aim(const TArray<FString>& Args, UWorld* World)
+	{
+		if (UDNIPlacementComponent* Placement = PlayerPlacement(World))
+		{
+			if (Args.Num() >= 2)
+			{
+				Placement->SetAimOverride(true, FIntVector(FCString::Atoi(*Args[0]), FCString::Atoi(*Args[1]), Args.Num() > 2 ? FCString::Atoi(*Args[2]) : 0));
+			}
+			else
+			{
+				Placement->SetAimOverride(false);
+			}
+		}
+	}
+
+	/** dni.Factory.Money <N>: sets the purse, to show the orange can't-afford ghost. */
+	void Money(const TArray<FString>& Args, UWorld* World)
+	{
+		UDNIFarmState* Farm = World ? World->GetSubsystem<UDNIFarmState>() : nullptr;
+		if (Farm && Args.Num() > 0)
+		{
+			const int32 Wanted = FMath::Max(0, FCString::Atoi(*Args[0]));
+			if (Wanted > Farm->GetMoney())
+			{
+				Farm->AddMoney(Wanted - Farm->GetMoney());
+			}
+			else
+			{
+				Farm->Spend(Farm->GetMoney() - Wanted);
+			}
+		}
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs HoldCommand(TEXT("dni.Factory.Hold"), TEXT("dni.Factory.Hold <Item>|none"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Hold), ECVF_Cheat);
+	FAutoConsoleCommandWithWorldAndArgs AimCommand(TEXT("dni.Factory.Aim"), TEXT("dni.Factory.Aim <x> <y> [level] | off"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Aim), ECVF_Cheat);
+	FAutoConsoleCommandWithWorldAndArgs MoneyCommand(TEXT("dni.Factory.Money"), TEXT("dni.Factory.Money <N>"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Money), ECVF_Cheat);
 
 	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Factory.Bench"), TEXT("dni.Factory.Bench [N] [keep]: times N belt pieces with items."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench), ECVF_Cheat);

@@ -45,7 +45,7 @@ namespace
 		{ TEXT("Platform"), TEXT("Structure"), TEXT("Wood"), false, false },
 		{ TEXT("Stairs"), TEXT("Structure"), TEXT("Wood"), false, false },
 		{ TEXT("PathTile"), TEXT("Decor"), TEXT("Stone"), true, false },
-		{ TEXT("Rug"), TEXT("Decor"), TEXT("Wood"), false, false },
+		{ TEXT("Rug"), TEXT("Decor"), TEXT("Wood"), true, false },
 		{ TEXT("Fence"), TEXT("Decor"), TEXT("Wood"), true, false },
 		{ TEXT("Lantern"), TEXT("Decor"), TEXT("Metal"), false, false },
 		{ TEXT("FlowerPot"), TEXT("Decor"), TEXT("Soil"), false, false },
@@ -339,7 +339,8 @@ FDNIBuildPlan UDNIBuildSubsystem::PlanBelt(const FIntVector& Start, const FIntPo
 	if (Cells.Last() != End)
 	{
 		Cells.Add(End);
-		Dirs.Add(Dirs.Last());
+		const int32 LastDir = Dirs.Last();
+		Dirs.Add(LastDir);
 	}
 	if (Cells.Num() == 1)
 	{
