@@ -171,15 +171,23 @@ ADNILightingRig::ADNILightingRig()
 		MakePool(FVector(-1500.0, 1800.0, 2300.0), 2600.f, 0.9f, FLinearColor(0.60f, 0.70f, 0.80f), true),
 		MakePool(FVector(-6000.0, -500.0, 900.0), 2600.f, 0.45f, Blue),
 		// Warm bounce low over the farm floor, as if lantern light and sandstone were throwing it back.
-		MakePool(FVector(-1800.0, -500.0, 350.0), 3400.f, 0.25f, FLinearColor(1.f, 0.74f, 0.48f)),
-		MakePool(FVector(-4300.0, -500.0, 350.0), 3200.f, 0.18f, FLinearColor(1.f, 0.74f, 0.48f)) };
+		MakePool(FVector(-1800.0, -500.0, 350.0), 3400.f, 0.5f, FLinearColor(1.f, 0.74f, 0.48f)),
+		MakePool(FVector(-4300.0, -500.0, 350.0), 3200.f, 0.4f, FLinearColor(1.f, 0.74f, 0.48f)) };
 	// Home: honey light low and close, a bigger softer warm fill, and wall lanterns that show where home is from the far end of the hall.
 	// ADNIHome carries its own six warm lanterns (HOME, bOwnLights). The rig adds only what the hut cannot: a broad honey fill that lets home
 	// glow into the hall, and two wall lanterns that show from the far end where home is.
 	Lanterns = {
 		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1300.f, 0.4f, false, FLinearColor(1.f, 0.66f, 0.34f)),
 		MakeLantern(FVector(2300.0, 700.0, 240.0), 800.f, 0.9f),
-		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 0.8f) };
+		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 0.8f),
+		// The beam's bounce: the Sunspot throws warm light round the hall, the brightest of the fills.
+		MakeLantern(DNIHollow::SunspotCentre + FVector(0.0, 0.0, 160.0), 2800.f, 1.8f, false, FLinearColor(1.f, 0.84f, 0.52f)),
+		// Warm lanterns on the hall walls, so the far side reads as a place and not a void.
+		MakeLantern(FVector(-1500.0, -3300.0, 260.0), 1500.f, 1.3f),
+		MakeLantern(FVector(-4000.0, -3300.0, 260.0), 1500.f, 1.2f),
+		MakeLantern(FVector(-6450.0, -1200.0, 260.0), 1500.f, 1.2f),
+		MakeLantern(FVector(-6450.0, 900.0, 260.0), 1500.f, 1.2f),
+		MakeLantern(FVector(-3300.0, 2350.0, 260.0), 1400.f, 1.0f) };
 	for (int32 Index = 0; Index < Lanterns.Num(); ++Index)
 	{
 		UPointLightComponent* Light = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Lantern%d"), Index));
