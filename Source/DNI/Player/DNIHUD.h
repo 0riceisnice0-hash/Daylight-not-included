@@ -143,6 +143,7 @@ public:
 	void LoadFarm(int32 Slot);
 	/** The settings panel over the main menu. During play, UDNISettingsSubsystem::ToggleMenu does this. */
 	void OpenSettings();
+	void CloseSettingsPublic() { CloseSettings(); }
 	bool IsSettingsOpen() const { return SettingsWidget.IsValid(); }
 	void PreviewLook(const FDNIAppearance& Look, EDNILook Changed, bool bReact);
 	void TurnPreview(float Degrees);

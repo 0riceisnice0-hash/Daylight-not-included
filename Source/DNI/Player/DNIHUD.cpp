@@ -83,7 +83,16 @@ namespace
 					Pause->ToggleMenu(World->GetFirstPlayerController());
 				}
 			}
-			else { HUD->CloseScreen(); }
+			else
+			{
+				HUD->CloseScreen();
+				if (HUD->IsSettingsOpen()) { HUD->CloseSettingsPublic(); }
+				else if (UGameInstance* Game = World->GetGameInstance())
+				{
+					UDNISettingsSubsystem* Pause = Game->GetSubsystem<UDNISettingsSubsystem>();
+					if (Pause && Pause->IsMenuOpen()) { Pause->ToggleMenu(World->GetFirstPlayerController()); }
+				}
+			}
 		}));
 
 	// For screenshots of the dressing room: DNI.Look Hat 2 (option by its name in EDNILook, choice from 0), or DNI.Look Turn 90.

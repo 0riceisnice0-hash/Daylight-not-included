@@ -59,7 +59,7 @@ void SDNISettingsMenu::Construct(const FArguments& InArgs)
 	[
 		SNew(SBorder)
 		.BorderImage(DNIUI::White())
-		.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.5f))
+		.BorderBackgroundColor(FLinearColor(0.012f, 0.006f, 0.002f, 0.6f))
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
 		[
@@ -68,13 +68,13 @@ void SDNISettingsMenu::Construct(const FArguments& InArgs)
 			[
 				SNew(SBorder)
 				.BorderImage(DNIUI::Plate())
-				.BorderBackgroundColor(FLinearColor(0.030f, 0.038f, 0.041f, 0.985f))
+				.BorderBackgroundColor(FLinearColor(0.040f, 0.024f, 0.014f, 0.97f))
 				.Padding(FMargin(46.f, 28.f, 46.f, 26.f))
 				[
 					SNew(SVerticalBox)
 					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 0.f, 0.f, 18.f)
 					[
-						DNIUI::Label(bFromMainMenu ? LOCTEXT("Title", "SETTINGS") : LOCTEXT("Paused", "PAUSED"), DNIUI::Cream, DNIUI::Ink, 26.f)
+						SNew(STextBlock).Text(bFromMainMenu ? LOCTEXT("Title", "Settings") : LOCTEXT("Paused", "Paused")).Font(DNIUI::Bold(40.f)).ColorAndOpacity(DNIUI::Amber)
 					]
 					+ SVerticalBox::Slot().AutoHeight()
 					[
@@ -224,7 +224,7 @@ void SDNISettingsMenu::BuildRows()
 		[this](float Value) { Settings->SetAimPrecisionFactor(0.05f + 0.45f * Value); } });
 
 	Rows.Add({ LOCTEXT("Fov", "Field of view"),
-		[] { return FText::Format(LOCTEXT("Degrees", "{0} degrees"), FMath::RoundToInt32(UDNIGameUserSettings::GetFieldOfView())); },
+		[] { return FText::Format(LOCTEXT("Degrees", "{0} deg"), FMath::RoundToInt32(UDNIGameUserSettings::GetFieldOfView())); },
 		[this](int32 Direction)
 		{
 			Settings->SetFieldOfView(FMath::Clamp(UDNIGameUserSettings::GetFieldOfView() + 5.f * Direction, 70.f, 110.f));
