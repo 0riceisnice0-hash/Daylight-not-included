@@ -390,17 +390,20 @@ float3 Dry = float3(0.285, 0.205, 0.130);
 float3 Dark = float3(0.130, 0.088, 0.056);
 float3 Stone = lerp(Dark, Dry, saturate(Patch * 0.5 + 0.5));
 Stone = lerp(Stone, Stone * float3(0.80, 0.97, 1.04), saturate(Drift * 0.5 + 0.4) * 0.7);
-// Pebbles and small stones: a jittered grid of round bits, some pale, some dark, most absent.
+// Pebbles and small stones: two rotated, jittered grids at different sizes so no rows show; most cells empty.
+for (int L = 0; L < 2; ++L)
 {
-    float2 G = P / 34.0;
-    float2 Id = floor(G);
-    float2 F = frac(G) - 0.5;
-    float H1 = frac(sin(dot(Id, float2(127.1, 311.7))) * 43758.5453);
-    float H2 = frac(sin(dot(Id, float2(269.5, 183.3))) * 43758.5453);
-    float H3 = frac(sin(dot(Id, float2(419.2, 371.9))) * 43758.5453);
-    float D = length(F - (float2(H1, H2) - 0.5) * 0.5);
-    float Stoneness = (1.0 - smoothstep(0.07 + 0.08 * H3, 0.13 + 0.10 * H3, D)) * step(0.62, H3);
-    Stone = lerp(Stone, Stone * (0.55 + 1.1 * H1) + 0.012, Stoneness * 0.85);
+    float2 Q = L == 0 ? float2(P.x * 0.8 - P.y * 0.6, P.x * 0.6 + P.y * 0.8) / 41.0 : float2(P.x * 0.6 + P.y * 0.8, -P.x * 0.8 + P.y * 0.6) / 83.0;
+    float2 Id = floor(Q);
+    float2 F = frac(Q) - 0.5;
+    float H1 = frac(sin(dot(Id + L * 17.0, float2(127.1, 311.7))) * 43758.5453);
+    float H2 = frac(sin(dot(Id + L * 17.0, float2(269.5, 183.3))) * 43758.5453);
+    float H3 = frac(sin(dot(Id + L * 17.0, float2(419.2, 371.9))) * 43758.5453);
+    float2 Off = (float2(H1, H2) - 0.5) * 0.55;
+    float2 Squash = float2(1.0 + H3 * 0.8, 1.0);
+    float D = length((F - Off) * Squash);
+    float Stoneness = (1.0 - smoothstep(0.06 + 0.10 * H3, 0.12 + 0.14 * H3, D)) * step(0.70 - 0.04 * L, H3 * 0.6 + H1 * 0.4);
+    Stone = lerp(Stone, Stone * (0.5 + 1.2 * H1) + 0.012, Stoneness * 0.8);
 }
 float Grain = dot(DirtZ.rgb, float3(0.3, 0.59, 0.11));
 Stone *= 0.94 + 0.12 * Grain;
@@ -548,6 +551,17 @@ Slope += K * cos(dot(P, K) - Clock * 2.1) * 0.03 * Near;
 Normal = normalize(float3(-Slope, 1.0));
 Roughness = 0.03;
 return lerp(float3(0.012, 0.020, 0.020), float3(0.030, 0.040, 0.034), saturate(0.5 + 0.5 * sin(P.x * 0.03 + P.y * 0.021)));
+"""
+
+# The Perfect Mirror's glass, seen from far up the tunnel: a blazing warm-white face with a slow sweep, not a reflection (reflections of a
+# sunlit sky and dark rock zebra-stripe). Unlit, so it stays the brightest thing in the hall's view.
+PERFECT_MIRROR_HLSL = r"""
+float2 P = UV * 2.0 - 1.0;
+float Edge = 1.0 - smoothstep(0.78, 1.0, max(abs(P.x), abs(P.y)));
+float Sweep = 0.5 + 0.5 * sin(P.x * 2.2 + P.y * 1.1 - Clock * 0.25);
+float3 Face = lerp(float3(1.0, 0.86, 0.60), float3(1.0, 0.97, 0.88), Sweep * 0.7 + 0.3 * Edge);
+float Glint = pow(saturate(1.0 - length(P - float2(0.2 * sin(Clock * 0.2), 0.1))), 3.0);
+return Strength * Face * (0.65 + 0.35 * Edge) + float3(1.0, 0.96, 0.85) * Glint * Strength * 0.5;
 """
 
 HOLLOW_FOLDER = "/Game/Materials/Hollow"
@@ -1260,6 +1274,17 @@ return lerp(Milk, Warm, saturate(Glow)) * (0.12 + Glow * 3.2 + Rim * 0.25);
         emit(constant(puddle, 0.8, 400), puddle, P.MP_SPECULAR)
         finish(puddle)
 
+    def build_perfect():
+        mirror = open_material("M_DNI_PerfectMirror")
+        mirror.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        out = custom(mirror, "DNI perfect mirror", PERFECT_MIRROR_HLSL, [
+            ("UV", node(mirror, unreal.MaterialExpressionTextureCoordinate, -800, 0), ""),
+            ("Clock", node(mirror, unreal.MaterialExpressionTime, -800, 100), ""),
+            ("Strength", scalar(mirror, "Strength", 5.0, 200), "")])
+        emit(out, mirror)
+        finish(mirror)
+
+    kit["attempt"]("perfect mirror", build_perfect)
     kit["attempt"]("puddle", build_puddle)
     kit["attempt"]("beam tube", build_tube)
     kit["attempt"]("optic glass", build_glass)

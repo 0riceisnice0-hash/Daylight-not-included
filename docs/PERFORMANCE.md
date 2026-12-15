@@ -116,3 +116,16 @@ pipeline cache. Do not switch that on in advance: it needs recorded files to be 
 1764 buildings (1090 belts with items, 581 beds, 40 harvesters, 20 pylons, 4 generators, 30 optics): PASS, 0 differences; write 13 ms, read 2277 ms (earlier 1420-building farm: 4847 ms).
 Per class spawn cost: CropBed x580 1643 ms (2.8 ms each), Conveyor x1090 153 ms, Harvester x40 42 ms, BeamSplitter x8 64 ms, Diffuser x7 40 ms, Prism x7 36 ms, Pylon x20 12 ms, Mirror x8 7 ms; state loading about 3 ms in all; OnAfterRead 10 ms. Target under 1 s: beds are the hot spot (CROPS told).
 After CROPS' art cache (PR #20, DLL 22:08): same 1764-building farm reads in 1641 ms (CropBed x580 1057 ms = 1.8 ms each, Conveyor x1090 158 ms, Harvester x40 33 ms, optics ~120 ms, OnAfterRead 9 ms). PASS, 0 differences. Next: lazy plant components.
+
+### Round trip with planted beds, build of 23:05 (CROPS lazy plant components, PR #31)
+1794 buildings (1120 belts, 581 beds with tomatoes on 2 of 3, 40 harvesters, 20 pylons, 4 generators, 30 optics): PASS, 0 differences; write 16.8 ms, read 1590 ms.
+
+### Stress farm frame rate, High, 1920x1080 internal 100%, Hollow floor (23:11, `sh tools/saveperf_stressperf.sh`, -DNIStress)
+Farm: 1120 belts (2160 items), 580 beds, 40 harvesters, 30 optics, 24 other. Saved/Perf/Perf_2026.12.15-23.11.25.json.
+| View | Avg fps | 1% low | Game ms | Render ms | GPU ms |
+|---|---|---|---|---|---|
+| overview | 21.5 | 3.9 | 44.8 | 29.1 | 12.3 |
+| belts | 23.7 | 8.7 | 41.3 | 27.2 | 11.7 |
+| harvesters | 22.7 | 5.7 | 43.1 | 27.0 | 12.4 |
+| all | 22.6 | 5.2 | 43.0 | 27.8 | 12.1 |
+**Fails the 60 fps goal by a wide margin. The GPU is fine (12 ms); the game thread (43 ms) and render thread (28 ms) are the problem**, so it is per-object CPU cost, not shading. Next: ablation views to name the owner.
