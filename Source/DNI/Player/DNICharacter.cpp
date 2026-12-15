@@ -391,7 +391,7 @@ bool ADNICharacter::PressUse()
 	}
 	bUsing = true;
 	PourLeft = Tool == EDNIHeldTool::WateringCan ? ShortestPour : 0.f;
-	if (Tool == EDNIHeldTool::Buildable)
+	if (Tool == EDNIHeldTool::Buildable || Placement->IsPlacing())
 	{
 		const bool bPlaced = Placement->PressPlace();
 		if (bPlaced)
@@ -537,7 +537,8 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 
 void ADNICharacter::UpdateTool(float DeltaSeconds)
 {
-	const EDNIHeldTool Wanted = bHandsBusy ? EDNIHeldTool::Nothing : ToolFor(Inventory->GetHeld());
+	// Something chosen in the build menu is in the hands whatever the hotbar holds.
+	const EDNIHeldTool Wanted = bHandsBusy ? EDNIHeldTool::Nothing : Placement->IsPlacing() ? EDNIHeldTool::Buildable : ToolFor(Inventory->GetHeld());
 	const FName HeldItem = Inventory->GetHeld().Item;
 	if (Wanted != Tool || ((Wanted == EDNIHeldTool::Produce || Wanted == EDNIHeldTool::Seed) && HeldItem != ShownItem))
 	{
