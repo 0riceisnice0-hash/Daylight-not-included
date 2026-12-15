@@ -9,7 +9,7 @@ unlocks may arrive in one go.
 | Time | Player does | Sees | Earns / fires |
 |---|---|---|---|
 | 0:00 | Stand at the foot of the slope, look up | Mirror and beam; prompt "Look up the slope" (t01) | 30 coins, 3 tomato seeds (`Start.Granted`) |
-| 0:07 | Open B, place three crop beds in the green box | Guide box over cells (11,14..16) (t02) [check] | `BedPlaced` x3 |
+| 0:07 | Open B, place three crop beds in the green box | Guide box over cells (12,14..16) (t02) [check] | `BedPlaced` x3 |
 | 0:30 | Plant three tomatoes | Seedlings (t03) | `Planted.Tomato` |
 | 0:50 | Fill the can at the spring, water each bed | (t04) | `Watered` |
 | 1:35 | Stand in the Sunspot, hand mirror onto beds | Sunspot box (t05); beds glow [check] | `Lit` x3 |

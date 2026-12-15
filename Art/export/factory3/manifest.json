@@ -4389,6 +4389,344 @@
    "footprint": "part"
   },
   {
+   "name": "SM_Rock_Boulder_A",
+   "file": "SM_Rock_Boulder_A.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 224,
+   "bounds_min": [
+    -29.3,
+    -29.9,
+    0.0
+   ],
+   "bounds_max": [
+    31.6,
+    27.5,
+    37.5
+   ],
+   "note": "Boulder A, ~60 cm wide x 45 high, single rounded stone.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Boulder_B",
+   "file": "SM_Rock_Boulder_B.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 448,
+   "bounds_min": [
+    -54.5,
+    -50.4,
+    0.0
+   ],
+   "bounds_max": [
+    73.8,
+    49.7,
+    77.9
+   ],
+   "note": "Boulder B, ~110 cm, a big stone with a small one leaning on it.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Boulder_C",
+   "file": "SM_Rock_Boulder_C.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 448,
+   "bounds_min": [
+    -83.4,
+    -76.0,
+    0.0
+   ],
+   "bounds_max": [
+    80.2,
+    60.5,
+    83.3
+   ],
+   "note": "Boulder C, ~160 x 120 x 100, wide flat-topped rock.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Boulder_D",
+   "file": "SM_Rock_Boulder_D.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 448,
+   "bounds_min": [
+    -72.7,
+    -74.7,
+    0.0
+   ],
+   "bounds_max": [
+    106.1,
+    62.3,
+    131.8
+   ],
+   "note": "Boulder D, ~200 cm, tall rounded rock, two lobes.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Boulder_E",
+   "file": "SM_Rock_Boulder_E.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 672,
+   "bounds_min": [
+    -131.8,
+    -105.7,
+    0.0
+   ],
+   "bounds_max": [
+    133.2,
+    102.9,
+    173.5
+   ],
+   "note": "Boulder E, ~250 cm, huge boulder with two smaller ones at its foot.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_CrystalCluster",
+   "file": "SM_Rock_CrystalCluster.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock",
+    "M_Fac_Glass"
+   ],
+   "collision": "simple",
+   "tris": 736,
+   "bounds_min": [
+    -32.7,
+    -30.1,
+    0.5
+   ],
+   "bounds_max": [
+    33.1,
+    30.4,
+    68.0
+   ],
+   "note": "Small crystal cluster accent, ~60 high, on a rock base; crystals M_Fac_Glass, cores SM_Rock_CrystalCluster_Glow (M_Fac_Lamp).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_CrystalCluster_Glow",
+   "file": "SM_Rock_CrystalCluster_Glow.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 312,
+   "bounds_min": [
+    -14.4,
+    -2.8,
+    7.4
+   ],
+   "bounds_max": [
+    21.5,
+    13.4,
+    56.0
+   ],
+   "note": "ACTOR FRAME: bright crystal cores (M_Fac_Lamp), same origin.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_MushroomCluster",
+   "file": "SM_Rock_MushroomCluster.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 2174,
+   "bounds_min": [
+    -30.9,
+    -27.7,
+    -0.4
+   ],
+   "bounds_max": [
+    31.8,
+    26.1,
+    64.0
+   ],
+   "note": "Small cave mushroom cluster decor, 5 caps up to 42 high; glowing underside/caps in SM_Rock_MushroomCluster_Glow (M_Fac_Lamp), same origin.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_MushroomCluster_Glow",
+   "file": "SM_Rock_MushroomCluster_Glow.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 464,
+   "bounds_min": [
+    -27.9,
+    -27.2,
+    24.6
+   ],
+   "bounds_max": [
+    29.0,
+    21.9,
+    46.0
+   ],
+   "note": "ACTOR FRAME: emissive cap undersides for the mushroom cluster (M_Fac_Lamp).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Puddle_A",
+   "file": "SM_Rock_Puddle_A.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_GlassHalf"
+   ],
+   "collision": "none",
+   "tris": 18,
+   "bounds_min": [
+    -94.8,
+    -52.3,
+    0.6
+   ],
+   "bounds_max": [
+    99.0,
+    50.4,
+    0.6
+   ],
+   "note": "Shallow puddle A, irregular oval ~160 x 110, flat surface (z 0.6) with a thin raised rim of 0 height; assign LOOK's glossy water material to the single 'M_Rock'? no: material slot M_Fac_GlassHalf stands in until LOOK assigns.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Puddle_B",
+   "file": "SM_Rock_Puddle_B.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_GlassHalf"
+   ],
+   "collision": "none",
+   "tris": 20,
+   "bounds_min": [
+    -119.9,
+    -59.1,
+    0.6
+   ],
+   "bounds_max": [
+    119.9,
+    38.6,
+    0.6
+   ],
+   "note": "Shallow puddle B, a bean shape ~220 x 90, flat surface z 0.6, material stand-in M_Fac_GlassHalf (LOOK assigns the glossy water).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Stalagmites_A",
+   "file": "SM_Rock_Stalagmites_A.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 440,
+   "bounds_min": [
+    -43.1,
+    -42.1,
+    0.5
+   ],
+   "bounds_max": [
+    45.2,
+    39.9,
+    96.0
+   ],
+   "note": "Stalagmite cluster A: tall rounded rock spikes on a low rock footing (up to ~90 high).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Stalagmites_B",
+   "file": "SM_Rock_Stalagmites_B.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 512,
+   "bounds_min": [
+    -55.5,
+    -53.2,
+    0.5
+   ],
+   "bounds_max": [
+    58.0,
+    52.6,
+    136.0
+   ],
+   "note": "Stalagmite cluster B: tall rounded rock spikes on a low rock footing (up to ~130 high).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Rock_Stalagmites_C",
+   "file": "SM_Rock_Stalagmites_C.fbx",
+   "kind": "rock",
+   "pivot": "see note",
+   "materials": [
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 584,
+   "bounds_min": [
+    -36.4,
+    -35.0,
+    0.5
+   ],
+   "bounds_max": [
+    35.9,
+    32.2,
+    106.0
+   ],
+   "note": "Stalagmite cluster C: tall rounded rock spikes on a low rock footing (up to ~100 high).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Scaffold",
    "file": "SM_Scaffold.fbx",
    "kind": "structure",

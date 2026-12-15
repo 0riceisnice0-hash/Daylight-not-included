@@ -123,3 +123,11 @@ item("FertiliserSack", [("SM_Item_Fertiliser", (0, 0, 0))], "wave8", az=-40, zoo
 # ---- wave 9 (BUILDER brief)
 item("BeltCounter", [("SM_Belt_Counter", (0, 0, 0))], "wave9", az=-35, el=25)
 item("BeltTunnel", [("SM_Belt_Straight", (-100, 0, 0)), ("SM_Belt_TunnelIn", (0, 0, 0)), ("SM_Belt_TunnelOut", (100, 0, 0)), ("SM_Belt_Straight", (200, 0, 0))], "wave9", az=-35, zoom=.85)
+
+# ---- cave margin props
+for _n in "ABCDE": item(f"Boulder{_n}", [(f"SM_Rock_Boulder_{_n}", (0, 0, 0))], "rocks", az=-40, zoom=.8)
+for _n in "ABC": item(f"Stalagmites{_n}", [(f"SM_Rock_Stalagmites_{_n}", (0, 0, 0))], "rocks", az=-40, zoom=.8)
+item("PuddleA", [("SM_Rock_Puddle_A", (0, 0, 0))], "rocks", el=60)
+item("PuddleB", [("SM_Rock_Puddle_B", (0, 0, 0))], "rocks", el=60)
+item("RockMushrooms", [("SM_Rock_MushroomCluster", (0, 0, 0)), ("SM_Rock_MushroomCluster_Glow", (0, 0, 0))], "rocks", az=-40)
+item("RockCrystals", [("SM_Rock_CrystalCluster", (0, 0, 0)), ("SM_Rock_CrystalCluster_Glow", (0, 0, 0))], "rocks", az=-40)

@@ -59,7 +59,7 @@ first upgrade, a new crop, reputation 3 and 5. They come from `story.json`; each
 ### The green box (`UDNITutorial`, `Story/DNITutorial.h`)
 - `GetGuideId()` is `beds`, `sunspot` or None, following the current step. The box actor `ADNIGuideBox` is spawned by me (wire cells and a thin slab, breathing slowly).
   LOOK may provide `/Game/Materials/M_GuideBox` (vector param `Color`); I load it if present, otherwise the engine basic material.
-- **Bed cells** (grid cells X,Y; a cell spans [X*100, X*100+100)): **(11,14) (11,15) (11,16)**, about 5 m from the Sunspot (cell 15,21), off the ramp and outside the beam.
+- **Bed cells** (grid cells X,Y; a cell spans [X*100, X*100+100)): **(12,14) (12,15) (12,16)** (x 1200 to 1300 lies in FloorStripB; x 1100 to 1200 above y 1500 is rubble), about 5 m from the Sunspot (cell 15,21), off the ramp and outside the beam.
   They are three constants at the top of `DNITutorial.cpp`. If WORLD moves the Sunspot, tell me the new centre and I move them.
 - BUILDER: while the bed ghost is in hand and `UDNITutorial::Get(this)->GetGuideCells(Cells)` is true, snap the ghost to the nearest free guide cell
   when the crosshair is within about 1.5 cells of it. Elsewhere allow the build but show it amber with `GetNotRecommendedText()` ("hard to reach with the hand mirror").

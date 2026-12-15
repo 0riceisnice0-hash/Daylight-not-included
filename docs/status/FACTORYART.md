@@ -35,3 +35,8 @@ Gables closed, arched bridge, six crop sell crates. Four extra crops exported bu
 
 ## Update (wave 7b)
 Extra crops now 4 stages + Fruit; 159 FBX; icons for crops and crates rendered (viewed a sample).
+
+## Update (waves 8-9)
+Wave 8 (MACHINES brief, f3_wave8.py): SM_Mac_GrowLamp (+_GrowLampGlow, M_Fac_Strip custom data 0 Power; sockets cable, lamp_face), SM_Mac_Composter (+_CompostFill, sockets in/out), SM_Item_Fertiliser (icon T_Icon_FertiliserSack; no other fertiliser mesh existed, CROPS to confirm).
+Wave 9 (BUILDER brief, f3_wave9.py): SM_Belt_Counter, SM_Belt_TunnelIn, SM_Belt_TunnelOut (belt included, mouth at x 0, 64 high hood).
+Blender-checked and icons viewed; not seen in engine. Kit shot request (Saved/shot_requests/FACTORYART.txt) uses dni.Factory.Kit per group; first engine pictures were black (hall dark) so no engine verdict on any of my meshes yet.

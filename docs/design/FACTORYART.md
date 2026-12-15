@@ -89,3 +89,6 @@ Wave 7 (Art/factory3/f3_wave7.py): sell crates for the six existing crops, SM_Cr
 
 ## Wave 7 update (lead decision: extra crops go in)
 Mushroom, Glowberry, Potato, Sunflower now match CROPS' naming: SM_<Crop>_S0..S3 (S3 ripe), SM_<Crop>_Fruit, SM_<Crop>_Belt (+ SM_Glowberry_S3_Glow). Fruit origin: stem tip for Glowberry, base for the others. SM_CrateFull_<Crop> for all ten crops. Icons T_Icon_<Crop>_S0..S3/_Fruit/_Belt and T_Icon_CrateFull_<Crop> rendered. Known weak: sunflower head reads small/edge-on at icon angle; herb bundle cone.
+
+## Waves 8-9
+SM_Mac_GrowLamp(+Glow), SM_Mac_Composter(+CompostFill), SM_Item_Fertiliser, SM_Belt_Counter, SM_Belt_TunnelIn/Out. See docs/status/FACTORYART.md for sockets.
