@@ -79,7 +79,7 @@ namespace DNIItems
 			{ CatBed, LOCTEXT("CatBed", "Cat bed"), LOCTEXT("CatBedB", "For the cave cat, should it ever visit."), K::Buildable, 30, 0, 5, DNIMilestones::Rep4, TEXT("/Script/DNI.DNICatBed") },
 			{ BeltLamp, LOCTEXT("BeltLamp", "Belt lamp"), LOCTEXT("BeltLampB", "A small lamp that shows which way the belt runs."), K::Buildable, 8, 0, 30, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIBeltLamp") },
 			{ BeltSorter, LOCTEXT("BeltSorter", "Belt sorter"), LOCTEXT("BeltSorterB", "Sends one chosen item off to the side; the rest carry on."), K::Buildable, 60, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIBeltSorter") },
-			{ MirrorMotor, LOCTEXT("MirrorMotor", "Mirror motor"), LOCTEXT("MirrorMotorB", "Slowly turns a mirror to follow a target. Needs power."), K::Buildable, 320, 0, 5, DNIMilestones::Rep5, TEXT("/Script/DNI.DNIMirrorMotor") },
+			{ MirrorMotor, LOCTEXT("MirrorMotor", "Mirror motor"), LOCTEXT("MirrorMotorB", "Slowly turns a mirror to follow a target. Needs power."), K::Buildable, 150, 0, 5, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIMirrorMotor") },
 		};
 		for (FDNIItemDef& Def : Defs)
 		{
