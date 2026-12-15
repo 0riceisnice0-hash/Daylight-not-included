@@ -114,10 +114,16 @@ bool ADNIOpticStand::FitHeightToLight()
 		return false;
 	}
 	FDNILightAtColumn Light;
-	if (!DNIOpticsPreview::FindLightAtColumn(UDNIOpticsSubsystem::Get(this), GetActorLocation(), GetMinPivot(), MaxPivot, PivotHeight, this, Light)
-		|| Light.Power < 0.01f)
+	UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this);
+	if (!DNIOpticsPreview::FindLightAtColumn(Optics, GetActorLocation(), GetMinPivot(), MaxPivot, PivotHeight, this, Light) || Light.Power < 0.01f)
 	{
-		return false;
+		// The light crosses this column lower than the head can go (on the Sunspot itself the beam meets the floor):
+		// go as low as the head goes, so the glass still takes the part of the beam above its lower edge.
+		if (!DNIOpticsPreview::FindLightAtColumn(Optics, GetActorLocation(), 0.f, MaxPivot, PivotHeight, this, Light) || Light.Power < 0.01f)
+		{
+			return false;
+		}
+		Light.Height = FMath::Clamp(Light.Height, GetMinPivot(), MaxPivot);
 	}
 	if (!FMath::IsNearlyEqual(Light.Height, PivotHeight, 1.f))
 	{
