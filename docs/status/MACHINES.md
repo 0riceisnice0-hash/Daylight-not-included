@@ -8,7 +8,7 @@
 - **22:56 headless self-test: 25 of 25 pass** (adds composter, grow lamp lit/dark and its cell light registered with OPTICS).
   Not checked yet: that a plant under a grow lamp actually grows (needs a rendered or longer run).
 - Demo generator got 0 W in the 22:19 and 22:4x batches: OPTICS' debug view showed the beam passing just over its light box, which sat
-  partly in the ramp rock. PR #48 made the light box follow the actor; the `Demo beam` spot is now over the Sunspot (PR pending),
+  partly in the ramp rock. PR #48 made the light box follow the actor; the `Demo beam` spot is now over the Sunspot (PR #66 GREEN 22:58),
   request re-filed as `06 beam power fixed`.
 - **PR #35 GREEN 22:17**: `dni.Machines.MotorDemo` (mirror on the Sunspot, motor beside it, beam turned onto a bed). Shot request
   `Saved/shot_requests/MACHINES.txt` -> `04 beam and motor` filed (demo by the beam + motor turning/locked). The 21:40 batch ran a DLL
