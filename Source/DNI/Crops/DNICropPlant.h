@@ -137,6 +137,8 @@ private:
 	void RefreshAll();
 	void ApplyDef();
 	void ApplyBaseArt();
+	void EnsureVisuals();
+	void EnsureLabel();
 	void UpdateGrowth(float DeltaSeconds);
 	void UpdateMotion(float DeltaSeconds);
 	void UpdateSoil();
@@ -182,6 +184,7 @@ private:
 	TArray<FFruit> Fruits;
 	bool bPlanted = false;
 	bool bBaseArtDone = false;
+	bool bVisuals = false;
 	float Moisture = 0.f;
 	float Growth = 0.f;
 	/** Growth as drawn: follows Growth smoothly, so nothing steps. */
