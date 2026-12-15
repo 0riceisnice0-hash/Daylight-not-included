@@ -15,6 +15,8 @@
 
 ADNISellChute::ADNISellChute()
 {
+	// Animates all the time.
+	bKeepsTicking = true;
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 	Hopper = MakePart(TEXT("Hopper"));

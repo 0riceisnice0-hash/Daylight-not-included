@@ -147,6 +147,10 @@ void ADNIBuildable::BeginPlay()
 	{
 		return;
 	}
+	if (bKeepsTicking)
+	{
+		SetActorTickEnabled(true);
+	}
 	if (UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this))
 	{
 		Grid->Claim(this, GetCells());
@@ -199,7 +203,10 @@ void ADNIBuildable::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (LandTime < 0.f)
 	{
-		SetActorTickEnabled(false);
+		if (!bKeepsTicking || IsGhost())
+		{
+			SetActorTickEnabled(false);
+		}
 		return;
 	}
 	// Drops in from a hand's breadth up, squashes on touching down and springs back: 0.35 s in all.

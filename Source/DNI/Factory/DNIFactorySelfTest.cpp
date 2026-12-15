@@ -474,6 +474,61 @@ namespace
 		R.Factory->MarkDirty();
 	}
 
+	void TestTicking(FRun& R)
+	{
+		// Everything in the build menu that keeps ticking is built the real way (plan, price, build, landing) and must still be
+		// ticking once its landing is over; a belt must have stopped. The base's own Tick is run by hand, so only its rule is tested.
+		const auto Land = [](ADNIBuildable* Built)
+		{
+			for (int32 i = 0; i < 4; ++i)
+			{
+				Built->ADNIBuildable::Tick(0.2f);
+			}
+		};
+		TArray<FString> Ticking, Stopped, NoRoom;
+		TSet<UClass*> Done;
+		int32 Slot = 0;
+		for (const FDNIItemDef& Def : DNIItems::All())
+		{
+			UClass* Class = UDNIBuildSubsystem::FindRule(Def.Id) ? UDNIBuildSubsystem::ClassFor(Def.Id) : nullptr;
+			const ADNIBuildable* Default = Class ? Cast<ADNIBuildable>(Class->GetDefaultObject()) : nullptr;
+			if (!Default || !Default->KeepsTicking() || Done.Contains(Class))
+			{
+				continue;
+			}
+			Done.Add(Class);
+			ADNIBuildable* Built = nullptr;
+			for (int32 Tries = 0; Tries < 60 && !Built; ++Tries, ++Slot)
+			{
+				FDNIBuildPlan Plan;
+				Plan.Pieces.Add(R.Build->Evaluate(Def.Id, Class, R.At(40 + (Slot % 10) * 3, 2 + (Slot / 10) * 3), 0, R.Player));
+				R.Build->Price(Plan, R.Player);
+				if (Plan.NumAffordable == 1)
+				{
+					const TArray<AActor*> Made = R.Keep(R.Build->Build(Plan, R.Player));
+					Built = Made.Num() == 1 ? Cast<ADNIBuildable>(Made[0]) : nullptr;
+				}
+			}
+			if (!Built)
+			{
+				NoRoom.Add(Def.Id.ToString());
+				continue;
+			}
+			Land(Built);
+			(Built->IsActorTickEnabled() ? Ticking : Stopped).Add(Def.Id.ToString());
+		}
+		R.Check(Stopped.IsEmpty() && !Ticking.IsEmpty(), FString::Printf(TEXT("keep ticking after landing: %s%s%s"), *FString::Join(Ticking, TEXT(" ")),
+			Stopped.IsEmpty() ? TEXT("") : *(TEXT(" | STOPPED: ") + FString::Join(Stopped, TEXT(" "))),
+			NoRoom.IsEmpty() ? TEXT("") : *(TEXT(" | not placed: ") + FString::Join(NoRoom, TEXT(" ")))));
+		// And a belt does not.
+		const TArray<AActor*> Belt = R.Belt(R.At(40, 0), FIntPoint(R.Origin.X + 40, R.Origin.Y), 0);
+		if (ADNIBuildable* Piece = Belt.Num() == 1 ? Cast<ADNIBuildable>(Belt[0]) : nullptr)
+		{
+			Land(Piece);
+			R.Check(!Piece->IsActorTickEnabled(), TEXT("a belt stops ticking after its landing"));
+		}
+	}
+
 	void SelfTest(UWorld* World)
 	{
 		FRun R;
@@ -513,6 +568,7 @@ namespace
 		TestDecks(R);
 		TestBlueprint(R);
 		TestMoreBelts(R);
+		TestTicking(R);
 
 		// Newest first by undo, until nothing is left.
 		const int32 MoneyBeforeUndo = R.Farm->GetMoney();
