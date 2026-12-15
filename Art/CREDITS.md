@@ -44,3 +44,8 @@ Nothing downloaded. Meshes: `factory.py` (Blender). Belt rubber textures: `textu
 no samples. Lettering again uses Blender's built-in font, converted to mesh. Rebuild: `Art/factory/all.sh`. Shape previews: `preview.py`.
 
 Plant, water and mirror sounds (`Art/tools/sounds/S_*.wav`): `Art/tools/sounds.py`, synthesised in numpy. Nothing recorded, nothing downloaded.
+
+## Beta 2 audio (`Art/audio/`)
+Nothing downloaded or recorded. Every new sound effect, the cave ambience and both music loops (Hearth, Lantern) are synthesised and composed
+in Python with numpy and scipy: `Art/audio/dsp.py`, `make_sfx.py`, `make_music.py`. Output wavs are in `Art/audio/sfx` and `Art/audio/music`, imported by `ue_import.py`.
+The Beta 1 sounds (`S_Plant_*`, `S_Water_Fill`, `S_Mirror_Grab/Set`, `S_Fac_*`) are untouched and still made by `Art/tools/sounds.py` and `Art/factory/sounds.py`.

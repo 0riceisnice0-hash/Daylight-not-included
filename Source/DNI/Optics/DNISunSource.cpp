@@ -15,7 +15,7 @@ ADNISunSource::ADNISunSource()
 FVector ADNISunSource::GetLightDirection() const
 {
 	const FVector Direction = bUseAimPoint ? (AimPoint - GetActorLocation()).GetSafeNormal() : GetActorForwardVector();
-	return Direction.IsZero() ? DNICavern::SunDirection() : Direction;
+	return Direction.IsZero() ? DNIOpticsLayout::SourceDirection() : Direction;
 }
 
 void ADNISunSource::EmitRays(TArray<FDNILightRay>& Out) const
@@ -24,7 +24,7 @@ void ADNISunSource::EmitRays(TArray<FDNILightRay>& Out) const
 	{
 		return;
 	}
-	const int32 Count = FMath::Clamp(RayCount, 16, 512);
+	const int32 Count = FMath::Clamp(RayCount, 16, 1024);
 	const FVector Direction = GetLightDirection();
 	FVector Right, Up;
 	Direction.FindBestAxisVectors(Right, Up);
@@ -42,6 +42,15 @@ void ADNISunSource::EmitRays(TArray<FDNILightRay>& Out) const
 		Ray.BundleRadius = BeamRadius;
 		Ray.Emitter = const_cast<ADNISunSource*>(this);
 	}
+}
+
+float ADNISunSource::GetFreeLength() const
+{
+	if (FreeLength >= 0.f)
+	{
+		return FreeLength;
+	}
+	return FMath::Max(0.f, static_cast<float>((DNIHollow::SlopePortal - GetActorLocation()) | GetLightDirection()));
 }
 
 void ADNISunSource::SetEnabled(bool bInEnabled)

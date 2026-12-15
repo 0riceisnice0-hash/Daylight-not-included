@@ -1,0 +1,119 @@
+#include "Home/DNIPerfectMirror.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Player/DNIArt.h"
+
+namespace
+{
+	UStaticMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const TCHAR* Name, const TCHAR* Mesh, bool bCollide)
+	{
+		UStaticMeshComponent* C = Owner->CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		C->SetupAttachment(Parent);
+		C->SetStaticMesh(DNIArt::Mesh(Mesh));
+		C->SetMobility(EComponentMobility::Movable);
+		if (!bCollide)
+		{
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		return C;
+	}
+}
+
+ADNIPerfectMirror::ADNIPerfectMirror()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent = Root;
+	Stand = Make(this, Root, TEXT("Stand"), TEXT("SM_Home_PerfectMirror_Stand"), true);
+	Panel = Make(this, Root, TEXT("Panel"), TEXT("SM_Home_PerfectMirror_Panel"), true);
+	Glint = Make(this, Root, TEXT("Glint"), TEXT("SM_Home_MirrorGlint"), false);
+	Glint->SetCastShadow(false);
+	Ground = Make(this, Root, TEXT("Ground"), TEXT("SM_Home_Outside_Ground"), true);
+	Mound = Make(this, Root, TEXT("Mound"), TEXT("SM_Home_Outside_Ground"), true);
+	Town = Make(this, Root, TEXT("Town"), TEXT("SM_Home_Outside_Town"), false);
+	Sky = Make(this, Root, TEXT("Sky"), TEXT("SM_Home_Outside_Sky"), false);
+	Sky->SetCastShadow(false);
+	Layout();
+}
+
+void ADNIPerfectMirror::SetSun(const FVector& NewSunTravel)
+{
+	SunTravel = NewSunTravel.GetSafeNormal();
+	Layout();
+}
+
+void ADNIPerfectMirror::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	Layout();
+}
+
+void ADNIPerfectMirror::Layout()
+{
+	const float PivotZ = 300.f;
+	const float Down = GetActorLocation().Z - GroundZ;                // glass centre above the plateau
+	const float StandScale = FMath::Max(0.6f, (Down > 100.f ? Down : PivotZ) / PivotZ);
+	Stand->SetRelativeLocation(FVector(0.f, 0.f, -PivotZ * StandScale));
+	Stand->SetRelativeScale3D(FVector(1.f, 1.f, StandScale));
+	// The glass normal bisects "back towards the sun" and "along the beam".
+	const FVector Normal = (OutDirection.GetSafeNormal() - SunTravel.GetSafeNormal()).GetSafeNormal();
+	Panel->SetRelativeRotation(Normal.Rotation());
+	Glint->SetRelativeLocation(Normal * 40.f);
+	const float Plateau = GroundZ - GetActorLocation().Z;             // negative: below the glass
+	Ground->SetVisibility(bPortal);
+	Mound->SetVisibility(bPortal);
+	Town->SetVisibility(bPortal);
+	Sky->SetVisibility(bPortal);
+	// The plateau reaches back (-X) from the tunnel mouth; the stand sits on it. A grassy rise behind carries the village roofs into view.
+	Ground->SetRelativeLocation(FVector(-950.f, 0.f, Plateau));
+	Mound->SetRelativeLocation(FVector(-2400.f, 0.f, Plateau + 900.f));
+	Mound->SetRelativeScale3D(FVector(0.8f, 0.8f, 12.f));
+	Town->SetRelativeLocation(FVector(-2400.f, 0.f, Plateau + 900.f));
+	Sky->SetRelativeLocation(FVector(0.f, 0.f, Plateau - 300.f));
+}
+
+void ADNIPerfectMirror::BeginPlay()
+{
+	Super::BeginPlay();
+	Layout();
+	if (UMaterialInterface* Sun = DNIArt::Material(TEXT("M_DNI_Sun"), TEXT("Light/")))
+	{
+		GlintMat = UMaterialInstanceDynamic::Create(Sun, this);
+		Glint->SetMaterial(0, GlintMat);
+	}
+}
+
+void ADNIPerfectMirror::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	APlayerController* PC = UGameplayStatics::GetPlayerController(this, 0);
+	if (!PC || !PC->PlayerCameraManager)
+	{
+		return;
+	}
+	const FVector Eye = PC->PlayerCameraManager->GetCameraLocation();
+	const FVector From = Panel->GetComponentLocation();
+	const FVector To = Eye - From;
+	const float Dist = To.Size();
+	if (Dist < 100.f)
+	{
+		return;
+	}
+	const FVector Dir = To / Dist;
+	// The glint blazes when the viewer is down the beam's line, as from the foot of the slope.
+	const float Along = FVector::DotProduct(Dir, OutDirection.GetSafeNormal());
+	const float Blaze = FMath::Pow(FMath::Clamp(Along, 0.f, 1.f), 6.f);
+	Glint->SetWorldRotation(FRotationMatrix::MakeFromX(Dir).Rotator());
+	const float Size = FMath::Clamp(Dist * 0.06f, 80.f, 1200.f) * (0.35f + 0.65f * Blaze) / 1200.f;
+	Glint->SetWorldScale3D(FVector(1.f, Size, Size));
+	if (GlintMat)
+	{
+		GlintMat->SetScalarParameterValue(TEXT("Strength"), 8.f * Blaze);
+	}
+	Glint->SetVisibility(Blaze > 0.02f);
+}

@@ -1,4 +1,5 @@
 // Solves where light goes. Everything visible and everything gameplay reads comes from this one solve.
+// Rules and numbers: docs/OPTICS.md. Interface for other roles: docs/design/OPTICS.md.
 #pragma once
 
 #include "Core/DNITypes.h"
@@ -19,22 +20,31 @@ struct FDNIBeamSegment
 	UPROPERTY() FVector Start = FVector::ZeroVector;
 	UPROPERTY() FVector End = FVector::ZeroVector;
 
-	/** Power carried by this ray along the segment (before anything at End reflects or absorbs it). */
+	/** Power carried by this ray as it leaves Start. */
 	UPROPERTY() FLinearColor Power = FLinearColor::Black;
+
+	/** Power still in the ray when it reaches End: after loss with distance and after every plant or volume it crossed. */
+	UPROPERTY() FLinearColor Arrived = FLinearColor::Black;
 
 	/** Radius of the whole bundle (not of this ray) at each end, cm. */
 	UPROPERTY() float StartRadius = 0.f;
 	UPROPERTY() float EndRadius = 0.f;
 
-	/** 0 = straight from the sun, 1 = after one mirror. */
+	/** 0 = straight from the source, 1 = after one optic. */
 	UPROPERTY() int32 Bounce = 0;
+
+	/** Segment whose end emitted this one; INDEX_NONE for source rays. Walk it to find every optic a ray passed. */
+	UPROPERTY() int32 Parent = INDEX_NONE;
 
 	UPROPERTY() FVector HitNormal = FVector::ZeroVector;
 	UPROPERTY() TWeakObjectPtr<AActor> HitActor;
 	UPROPERTY() TWeakObjectPtr<UPrimitiveComponent> HitComponent;
 
-	/** Sun source or optic this ray left from. */
+	/** Source or optic this ray left from. */
 	UPROPERTY() TWeakObjectPtr<AActor> Emitter;
+
+	/** Which output of the emitter (splitter: 0 passes, 1 turned; prism 0..3). */
+	UPROPERTY() int32 Head = 0;
 
 	/** False when the ray ran out of range without touching anything. */
 	UPROPERTY() bool bHit = false;
@@ -43,24 +53,71 @@ struct FDNIBeamSegment
 	UPROPERTY() bool bContinues = false;
 };
 
+/** A box that light passes through and partly gives up (plants), or stops in (a generator's panel). */
+USTRUCT(BlueprintType)
+struct FDNILightVolume
+{
+	GENERATED_BODY()
+
+	/** World transform of the box centre. Scale is ignored: use Extent. */
+	UPROPERTY() FTransform Transform = FTransform::Identity;
+	/** Half size, cm. */
+	UPROPERTY() FVector Extent = FVector(25.0);
+	/** Share of each crossing ray kept and credited to the owner. 1 = opaque: the ray ends on the face. */
+	UPROPERTY() float Absorb = 0.65f;
+};
+
+/** Where one beam lands, for HUDs: the centre of its patch, and what it feeds. */
+struct FDNIBeamReport
+{
+	bool bValid = false;
+	/** Power-weighted mean of where the output rays leave, and where they end. */
+	FVector Origin = FVector::ZeroVector;
+	FVector Landing = FVector::ZeroVector;
+	FVector Direction = FVector::ForwardVector;
+	/** Beam units (1 = whole source beam) leaving, and reaching the landing surface. */
+	float Leaving = 0.f;
+	float Arriving = 0.f;
+	/** Ray ends of this beam, for a patch outline. */
+	TArray<FVector> Ends;
+	/** Everything credited downstream of this output, with how much. */
+	TArray<TPair<TWeakObjectPtr<UObject>, float>> Fed;
+};
+
 UCLASS(Config = Game)
 class UDNIOpticsSubsystem : public UTickableWorldSubsystem
 {
 	GENERATED_BODY()
 
 public:
+	static UDNIOpticsSubsystem* Get(const UObject* WorldContext);
+
+	// ------------------------------------------------------------------ receivers
 	/** Object must implement IDNILightReceiver. It hears from every solve from now on, lit or not. */
 	void RegisterReceiver(UObject* Receiver);
 	void UnregisterReceiver(UObject* Receiver);
 
-	void RegisterSource(ADNISunSource* Source);
-	void UnregisterSource(ADNISunSource* Source);
+	/** A box light crosses. Owner is credited with what it absorbs. Returns a handle for UpdateVolume / UnregisterVolume. */
+	int32 RegisterVolume(UObject* Owner, const FDNILightVolume& Volume);
+	void UpdateVolume(int32 Handle, const FDNILightVolume& Volume);
+	void UnregisterVolume(int32 Handle);
 
-	/** Every ray segment of the last solve. Valid until the next solve. */
-	TConstArrayView<FDNIBeamSegment> GetLastSegments() const { return Segments; }
+	/** A rectangle of grid cells on one level: credited with every ray that ends on a surface there, and with diffuser glow. */
+	int32 RegisterCells(UObject* Owner, FIntPoint FirstCell, FIntPoint Size, int32 Level);
+	void UnregisterCells(int32 Handle);
+
+	/** Drops every volume and cell area of Owner, and its old-style registration. */
+	void UnregisterOwner(UObject* Owner);
 
 	/** What a receiver got in the last solve; zero if unlit or unknown. */
 	FDNIReceivedLight GetReceivedLight(const UObject* Receiver) const;
+	/** Same, as one number in beam units. */
+	float GetCredit(const UObject* Owner) const { return GetReceivedLight(Owner).Intensity(); }
+	/** Travel direction of the strongest light credited to Owner (volumes, cells or old-style). False when dark. */
+	bool GetIncomingFor(const UObject* Owner, FVector& OutDirection) const;
+
+	/** What ended in this cell in the last solve, beams and glow together. */
+	float GetCellPower(FIntPoint Cell, int32 Level) const;
 
 	/**
 	 * Direction and total power of the light landing on an actor (one component of it, if given) in the last solve.
@@ -68,7 +125,20 @@ public:
 	 */
 	bool GetIncoming(const AActor* Actor, const UPrimitiveComponent* Component, FVector& OutDirection, float& OutPower) const;
 
-	/** Direction the sun's shaft travels, whether or not it reaches anything. */
+	// ------------------------------------------------------------------ sources and optics
+	void RegisterSource(ADNISunSource* Source);
+	void UnregisterSource(ADNISunSource* Source);
+
+	/** Every ray segment of the last solve. Valid until the next solve. */
+	TConstArrayView<FDNIBeamSegment> GetLastSegments() const { return Segments; }
+
+	/** True if the segment's ray passed through Optic (or was emitted by it), at output Head if Head >= 0. */
+	bool Descends(int32 SegmentIndex, const AActor* Optic, int32 Head = -1) const;
+
+	/** One output beam of an optic in the last solve: where it lands, how much arrives, what it feeds. */
+	FDNIBeamReport ReportBeam(const AActor* Optic, int32 Head) const;
+
+	/** Direction the source light travels, whether or not it reaches anything. */
 	FVector GetSunDirection() const;
 
 	/** Solve immediately, call every receiver, refresh the visible beam. */
@@ -82,6 +152,16 @@ public:
 	/** Null when nobody is aiming. */
 	const AActor* GetAimedEmitter() const { return Aimed.Get(); }
 
+	/** BUILDER calls this every frame while the ghost of an optic shows (null when it goes). Draws the predicted beam. */
+	void PreviewGhost(AActor* Ghost);
+
+	// ------------------------------------------------------------------ used by optics during a solve
+	/** A diffuser hands over light to spread as glow. Only valid from inside InteractWithLight. */
+	void AddGlowInput(AActor* Diffuser, const FLinearColor& Power);
+
+	/** Loss per cm of travel in the cave right now (base x clarity upgrade). */
+	float GetLossPerCm() const;
+
 	/** Increases by one per solve. */
 	int32 GetSolveCount() const { return SolveCount; }
 
@@ -92,35 +172,99 @@ public:
 	virtual TStatId GetStatId() const override;
 
 	/** Optics a ray may pass through before it is dropped. */
-	UPROPERTY(Config) int32 MaxBounces = 6;
+	UPROPERTY(Config) int32 MaxBounces = 8;
 
 	/** Hard cap on segments per solve, whatever the optics do. */
-	UPROPERTY(Config) int32 MaxSegments = 4096;
+	UPROPERTY(Config) int32 MaxSegments = 8192;
 
-	/** Rays below this fraction of the full sun beam are dropped. One sun ray starts at about 0.008. */
+	/** Rays below this fraction of the full source beam are dropped. One source ray starts at about 0.004. */
 	UPROPERTY(Config) float MinRayPower = 0.00002f;
 
-	UPROPERTY(Config) float MaxRayLength = 13000.f;
+	UPROPERTY(Config) float MaxRayLength = 15000.f;
 
 	/** Solves per second when nothing has asked for one, so moved crates and doors are noticed. */
 	UPROPERTY(Config) float IdleSolveRate = 12.f;
 
+	/** Share of a beam's power lost per metre travelled inside the cave, before upgrades. */
+	UPROPERTY(Config) float LossPerMetre = 0.004f;
+
 private:
+	struct FVolumeEntry
+	{
+		TWeakObjectPtr<UObject> Owner;
+		FDNILightVolume Volume;
+		FBox Bounds;
+		bool bLive = false;
+	};
+	struct FCellEntry
+	{
+		TWeakObjectPtr<UObject> Owner;
+		FIntPoint First;
+		FIntPoint Size;
+		int32 Level = 0;
+		bool bLive = false;
+	};
+	struct FCredit
+	{
+		FObjectKey Owner;
+		int32 Segment = INDEX_NONE;
+		float Power = 0.f;
+	};
+	struct FGlowInput
+	{
+		TWeakObjectPtr<AActor> Diffuser;
+		FLinearColor Power = FLinearColor::Black;
+		int32 Segment = INDEX_NONE;
+		float Strongest = 0.f;
+	};
+	struct FIncomingSum
+	{
+		FVector Direction = FVector::ZeroVector;
+		float Power = 0.f;
+	};
+
 	void Trace();
+	void SpreadGlow();
+	void CreditCells();
 	void Dispatch();
+	void RebuildVolumeGrid();
+	void Credit(UObject* Owner, int32 Segment, const FLinearColor& Power, const FVector& Direction);
+	void DrawDebug() const;
 
 	TArray<TWeakObjectPtr<ADNISunSource>> Sources;
 	TArray<TWeakObjectPtr<UObject>> Receivers;
 	TMap<FObjectKey, FDNIReceivedLight> Received;
+	TMap<FObjectKey, FIncomingSum> IncomingSums;
 	TArray<FDNIBeamSegment> Segments;
 	TArray<FDNILightRay> Pending;
+	TArray<int32> PendingParent;
+	TArray<int32> PendingHead;
+	TArray<float> PendingFree;
 	TArray<FDNILightRay> Emitted;
+	TArray<FCredit> Credits;
+	TArray<FGlowInput> GlowInputs;
+	int32 CurrentSegment = INDEX_NONE;
+
+	TArray<FVolumeEntry> Volumes;
+	TArray<int32> FreeVolumes;
+	TMultiMap<FIntPoint, int32> VolumeGrid;
+	TArray<uint32> VolumeStamp;
+	uint32 Stamp = 0;
+	bool bVolumeGridDirty = true;
+
+	TArray<FCellEntry> CellAreas;
+	TArray<int32> FreeCellAreas;
+	/** Cell (x, y, level) -> deposits of (segment, power). */
+	TMap<FIntVector, float> CellPower;
+	TArray<TPair<FIntVector, FCredit>> CellDeposits;
 
 	UPROPERTY(Transient) TObjectPtr<ADNIBeamVisuals> Visuals;
 
 	TWeakObjectPtr<AActor> Aimed;
+	TWeakObjectPtr<AActor> Ghost;
 	float TimeSinceSolve = 0.f;
 	int32 SolveCount = 0;
 	bool bSolveRequested = true;
 	bool bSolving = false;
+	bool bHumming = false;
 };

@@ -1,4 +1,4 @@
-// Anything the player can take hold of and point: the mounted mirror, each head of the splitter.
+// Anything the player can take hold of and point: mirror, beam splitter, prism.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -16,6 +16,12 @@ class IDNIAimable
 public:
 	/** Which head a looked-at component belongs to. */
 	virtual int32 HeadFromPart(const UPrimitiveComponent* Part) const { return 0; }
+	/** The output that aim mode steers (splitter: the turned half; prism: beam 0, the others follow). */
+	virtual int32 GetAimHead() const { return 0; }
+	/** False for optics with nothing to steer (diffuser, lens). */
+	virtual bool CanAim() const { return true; }
+	/** Name shown in the aim HUD. */
+	virtual FText GetAimTitle() const { return FText::GetEmpty(); }
 	virtual FVector GetHeadLocation(int32 Head) const = 0;
 	/** Where the outgoing beam points, or would point if light arrived. */
 	virtual FVector GetBeamDirection(int32 Head) const = 0;

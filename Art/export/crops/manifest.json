@@ -1,0 +1,770 @@
+{
+ "assets": [
+  {
+   "name": "SM_Bed_Post",
+   "file": "SM_Bed_Post.fbx",
+   "kind": "prop",
+   "pivot": "cell centre; the post at the +X +Y corner (yaw 90 degrees per corner)",
+   "materials": [
+    "M_Wood"
+   ],
+   "collision": "none",
+   "tris": 36,
+   "bounds_min": [
+    38.8,
+    38.8,
+    0.0
+   ],
+   "bounds_max": [
+    51.2,
+    51.2,
+    47.2
+   ]
+  },
+  {
+   "name": "SM_Bed_Soil",
+   "file": "SM_Bed_Soil.fbx",
+   "kind": "prop",
+   "pivot": "cell centre, floor of the bed at z=0, soil top about z=34",
+   "materials": [
+    "M_Soil"
+   ],
+   "collision": "none",
+   "tris": 642,
+   "bounds_min": [
+    -50.0,
+    -50.0,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    50.0,
+    35.3
+   ],
+   "note": "Merges with its neighbours: edges all meet at z=32"
+  },
+  {
+   "name": "SM_Bed_Wall",
+   "file": "SM_Bed_Wall.fbx",
+   "kind": "prop",
+   "pivot": "cell centre; the wall of the +X side (yaw 90 degrees per side)",
+   "materials": [
+    "M_Wood"
+   ],
+   "collision": "none",
+   "tris": 48,
+   "bounds_min": [
+    41.8,
+    -50.0,
+    0.3
+   ],
+   "bounds_max": [
+    52.3,
+    50.0,
+    41.4
+   ]
+  },
+  {
+   "name": "SM_Carrot_Belt",
+   "file": "SM_Carrot_Belt.fbx",
+   "kind": "prop",
+   "pivot": "underside centre, lies on a belt",
+   "materials": [
+    "M_Crop",
+    "M_Stem"
+   ],
+   "collision": "none",
+   "tris": 266,
+   "bounds_min": [
+    -8.0,
+    -3.3,
+    -0.0
+   ],
+   "bounds_max": [
+    18.1,
+    3.3,
+    5.4
+   ]
+  },
+  {
+   "name": "SM_Carrot_Fruit",
+   "file": "SM_Carrot_Fruit.fbx",
+   "kind": "plant",
+   "pivot": "attach point (stem tip or base); see FRUIT_NOTES",
+   "materials": [
+    "M_Crop",
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 2216,
+   "bounds_min": [
+    -8.7,
+    -10.3,
+    -15.0
+   ],
+   "bounds_max": [
+    10.0,
+    6.9,
+    5.7
+   ]
+  },
+  {
+   "name": "SM_Carrot_S0",
+   "file": "SM_Carrot_S0.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 2436,
+   "bounds_min": [
+    -6.9,
+    -11.9,
+    1.2
+   ],
+   "bounds_max": [
+    10.7,
+    8.4,
+    6.5
+   ]
+  },
+  {
+   "name": "SM_Carrot_S1",
+   "file": "SM_Carrot_S1.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 4872,
+   "bounds_min": [
+    -17.9,
+    -20.3,
+    1.2
+   ],
+   "bounds_max": [
+    19.5,
+    16.9,
+    12.3
+   ]
+  },
+  {
+   "name": "SM_Carrot_S2",
+   "file": "SM_Carrot_S2.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 7308,
+   "bounds_min": [
+    -24.1,
+    -26.4,
+    1.2
+   ],
+   "bounds_max": [
+    29.7,
+    28.9,
+    18.2
+   ]
+  },
+  {
+   "name": "SM_Carrot_S3",
+   "file": "SM_Carrot_S3.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 10556,
+   "bounds_min": [
+    -34.8,
+    -34.0,
+    1.2
+   ],
+   "bounds_max": [
+    31.2,
+    34.9,
+    22.4
+   ]
+  },
+  {
+   "name": "SM_Chili_Belt",
+   "file": "SM_Chili_Belt.fbx",
+   "kind": "prop",
+   "pivot": "underside centre, lies on a belt",
+   "materials": [
+    "M_Crop",
+    "M_Stem"
+   ],
+   "collision": "none",
+   "tris": 254,
+   "bounds_min": [
+    -12.2,
+    -2.3,
+    -0.3
+   ],
+   "bounds_max": [
+    6.5,
+    2.3,
+    4.3
+   ]
+  },
+  {
+   "name": "SM_Chili_Fruit",
+   "file": "SM_Chili_Fruit.fbx",
+   "kind": "plant",
+   "pivot": "attach point (stem tip or base); see FRUIT_NOTES",
+   "materials": [
+    "M_Crop",
+    "M_Stem"
+   ],
+   "collision": "none",
+   "tris": 254,
+   "bounds_min": [
+    -2.2,
+    -2.2,
+    -12.5
+   ],
+   "bounds_max": [
+    3.0,
+    2.2,
+    4.5
+   ]
+  },
+  {
+   "name": "SM_Chili_S0",
+   "file": "SM_Chili_S0.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 188,
+   "bounds_min": [
+    -5.0,
+    -2.5,
+    -2.0
+   ],
+   "bounds_max": [
+    5.0,
+    2.5,
+    5.9
+   ]
+  },
+  {
+   "name": "SM_Chili_S1",
+   "file": "SM_Chili_S1.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 906,
+   "bounds_min": [
+    -11.0,
+    -8.9,
+    -2.3
+   ],
+   "bounds_max": [
+    11.0,
+    9.8,
+    24.5
+   ]
+  },
+  {
+   "name": "SM_Chili_S2",
+   "file": "SM_Chili_S2.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 2328,
+   "bounds_min": [
+    -17.7,
+    -17.1,
+    -2.1
+   ],
+   "bounds_max": [
+    17.1,
+    17.3,
+    46.6
+   ]
+  },
+  {
+   "name": "SM_Chili_S3",
+   "file": "SM_Chili_S3.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 2954,
+   "bounds_min": [
+    -20.0,
+    -19.3,
+    -2.1
+   ],
+   "bounds_max": [
+    19.2,
+    19.3,
+    64.7
+   ]
+  },
+  {
+   "name": "SM_Glowcap_Belt",
+   "file": "SM_Glowcap_Belt.fbx",
+   "kind": "prop",
+   "pivot": "underside centre, lies on a belt",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 592,
+   "bounds_min": [
+    -6.7,
+    -8.1,
+    -0.0
+   ],
+   "bounds_max": [
+    9.7,
+    8.1,
+    17.4
+   ]
+  },
+  {
+   "name": "SM_Glowcap_Fruit",
+   "file": "SM_Glowcap_Fruit.fbx",
+   "kind": "plant",
+   "pivot": "attach point (stem tip or base); see FRUIT_NOTES",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 656,
+   "bounds_min": [
+    -7.5,
+    -9.9,
+    -0.1
+   ],
+   "bounds_max": [
+    12.5,
+    9.9,
+    20.6
+   ]
+  },
+  {
+   "name": "SM_Glowcap_S0",
+   "file": "SM_Glowcap_S0.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 1408,
+   "bounds_min": [
+    -4.2,
+    -3.2,
+    -0.0
+   ],
+   "bounds_max": [
+    3.9,
+    4.0,
+    3.6
+   ]
+  },
+  {
+   "name": "SM_Glowcap_S1",
+   "file": "SM_Glowcap_S1.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 1760,
+   "bounds_min": [
+    -8.2,
+    -8.5,
+    -0.0
+   ],
+   "bounds_max": [
+    7.6,
+    7.8,
+    10.5
+   ]
+  },
+  {
+   "name": "SM_Glowcap_S2",
+   "file": "SM_Glowcap_S2.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 2944,
+   "bounds_min": [
+    -12.4,
+    -12.7,
+    -0.0
+   ],
+   "bounds_max": [
+    14.6,
+    15.0,
+    17.7
+   ]
+  },
+  {
+   "name": "SM_Glowcap_S3",
+   "file": "SM_Glowcap_S3.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 4368,
+   "bounds_min": [
+    -18.0,
+    -16.9,
+    -0.0
+   ],
+   "bounds_max": [
+    19.2,
+    18.7,
+    24.7
+   ]
+  },
+  {
+   "name": "SM_Marker_Shade",
+   "file": "SM_Marker_Shade.fbx",
+   "kind": "prop",
+   "pivot": "centre, faces both ways along X",
+   "materials": [
+    "M_Marker_Water"
+   ],
+   "collision": "none",
+   "tris": 180,
+   "bounds_min": [
+    -0.7,
+    -1.9,
+    -3.8
+   ],
+   "bounds_max": [
+    0.7,
+    4.1,
+    3.8
+   ]
+  },
+  {
+   "name": "SM_Pumpkin_Belt",
+   "file": "SM_Pumpkin_Belt.fbx",
+   "kind": "prop",
+   "pivot": "underside centre, lies on a belt",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 1080,
+   "bounds_min": [
+    -11.3,
+    -10.7,
+    0.2
+   ],
+   "bounds_max": [
+    11.3,
+    10.7,
+    20.1
+   ]
+  },
+  {
+   "name": "SM_Pumpkin_Fruit",
+   "file": "SM_Pumpkin_Fruit.fbx",
+   "kind": "plant",
+   "pivot": "attach point (stem tip or base); see FRUIT_NOTES",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 1080,
+   "bounds_min": [
+    -18.3,
+    -17.4,
+    -26.0
+   ],
+   "bounds_max": [
+    18.3,
+    17.4,
+    7.3
+   ]
+  },
+  {
+   "name": "SM_Pumpkin_S0",
+   "file": "SM_Pumpkin_S0.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 188,
+   "bounds_min": [
+    -6.0,
+    -3.7,
+    -2.0
+   ],
+   "bounds_max": [
+    6.0,
+    3.7,
+    5.2
+   ]
+  },
+  {
+   "name": "SM_Pumpkin_S1",
+   "file": "SM_Pumpkin_S1.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 1408,
+   "bounds_min": [
+    -29.8,
+    -19.7,
+    -2.0
+   ],
+   "bounds_max": [
+    18.2,
+    14.6,
+    26.8
+   ]
+  },
+  {
+   "name": "SM_Pumpkin_S2",
+   "file": "SM_Pumpkin_S2.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 2800,
+   "bounds_min": [
+    -47.4,
+    -35.2,
+    -2.0
+   ],
+   "bounds_max": [
+    39.4,
+    43.8,
+    26.8
+   ]
+  },
+  {
+   "name": "SM_Pumpkin_S3",
+   "file": "SM_Pumpkin_S3.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 4336,
+   "bounds_min": [
+    -58.5,
+    -43.4,
+    -2.0
+   ],
+   "bounds_max": [
+    48.8,
+    53.7,
+    26.8
+   ]
+  },
+  {
+   "name": "SM_Strawberry_Belt",
+   "file": "SM_Strawberry_Belt.fbx",
+   "kind": "prop",
+   "pivot": "underside centre, lies on a belt",
+   "materials": [
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 268,
+   "bounds_min": [
+    -5.8,
+    -6.5,
+    -0.0
+   ],
+   "bounds_max": [
+    7.5,
+    6.5,
+    13.3
+   ]
+  },
+  {
+   "name": "SM_Strawberry_Fruit",
+   "file": "SM_Strawberry_Fruit.fbx",
+   "kind": "plant",
+   "pivot": "attach point (stem tip or base); see FRUIT_NOTES",
+   "materials": [
+    "M_Crop",
+    "M_Leaf",
+    "M_Stem"
+   ],
+   "collision": "none",
+   "tris": 634,
+   "bounds_min": [
+    -4.3,
+    -4.2,
+    -6.8
+   ],
+   "bounds_max": [
+    4.3,
+    4.2,
+    2.8
+   ]
+  },
+  {
+   "name": "SM_Strawberry_S0",
+   "file": "SM_Strawberry_S0.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 620,
+   "bounds_min": [
+    -9.0,
+    -1.8,
+    -2.0
+   ],
+   "bounds_max": [
+    8.5,
+    6.1,
+    5.3
+   ]
+  },
+  {
+   "name": "SM_Strawberry_S1",
+   "file": "SM_Strawberry_S1.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 1216,
+   "bounds_min": [
+    -15.2,
+    -17.1,
+    -2.0
+   ],
+   "bounds_max": [
+    14.3,
+    14.9,
+    10.1
+   ]
+  },
+  {
+   "name": "SM_Strawberry_S2",
+   "file": "SM_Strawberry_S2.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 2290,
+   "bounds_min": [
+    -21.6,
+    -24.2,
+    -2.0
+   ],
+   "bounds_max": [
+    19.8,
+    20.3,
+    21.2
+   ]
+  },
+  {
+   "name": "SM_Strawberry_S3",
+   "file": "SM_Strawberry_S3.fbx",
+   "kind": "plant",
+   "pivot": "soil level at the main stem",
+   "materials": [
+    "M_Stem",
+    "M_Leaf",
+    "M_Crop"
+   ],
+   "collision": "none",
+   "tris": 2854,
+   "bounds_min": [
+    -26.8,
+    -30.9,
+    -2.0
+   ],
+   "bounds_max": [
+    26.1,
+    24.9,
+    18.2
+   ]
+  },
+  {
+   "name": "SM_Tomato_Belt",
+   "file": "SM_Tomato_Belt.fbx",
+   "kind": "prop",
+   "pivot": "underside centre, sits on a belt",
+   "materials": [
+    "M_Crop",
+    "M_Leaf",
+    "M_Stem"
+   ],
+   "collision": "none",
+   "tris": 514,
+   "bounds_min": [
+    -8.3,
+    -8.3,
+    0.0
+   ],
+   "bounds_max": [
+    8.3,
+    8.3,
+    15.4
+   ]
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 #include "Player/DNICharacter.h"
 
+#include "Audio/DNIAudioSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CollisionQueryParams.h"
@@ -8,8 +9,11 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Core/DNILayout2.h"
+#include "Core/DNILayout3.h"
+#include "Home/DNIHomeSubsystem.h"
 #include "Core/DNITypes.h"
 #include "Crops/DNICropBed.h"
+#include "Crops/DNICropDefs.h"
 #include "Crops/DNICropPlant.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
@@ -19,7 +23,15 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Optics/DNIHandMirrorComponent.h"
+#if __has_include("Optics/DNIAimModeComponent.h")
+#include "Optics/DNIAimModeComponent.h"
+#define DNI_HAS_AIMMODE 1
+#else
+#define DNI_HAS_AIMMODE 0
+#endif
 #include "Player/DNIArt.h"
+#include "Save/DNISaveSubsystem.h"
+#include "Settings/DNIGameUserSettings.h"
 #include "Sound/SoundBase.h"
 
 namespace DNIBody
@@ -185,6 +197,14 @@ void ADNICharacter::BeginPlay()
 	{
 		RefillSound = DNIArt::Sound(TEXT("S_Water_Fill"));
 	}
+#if DNI_HAS_AIMMODE
+	if (!AimMode)
+	{
+		UDNIAimModeComponent* Made = NewObject<UDNIAimModeComponent>(this, TEXT("AimMode"));
+		Made->RegisterComponent();
+		AimMode = Made;
+	}
+#endif
 	GiveStartingKit();
 }
 
@@ -199,8 +219,12 @@ void ADNICharacter::GiveStartingKit()
 
 void ADNICharacter::SaveState(FArchive& Ar)
 {
-	int32 Version = 1;
+	int32 Version = 2;
 	Ar << Version << Water;
+	if (Version >= 2)
+	{
+		Ar << bHasBed << BedFeet << BedYaw;
+	}
 	Water = FMath::Clamp(Water, 0.f, 1.f);
 }
 
@@ -217,12 +241,27 @@ void ADNICharacter::SetHandsBusy(bool bBusy)
 	Placement->SetAllowed(!bBusy);
 }
 
+void ADNICharacter::GetRespawn(FVector& OutFeet, FRotator& OutFacing) const
+{
+	// The hut bed once slept in (HOME's subsystem), else the start by the Sunspot looking up the slope.
+	float Yaw = 0.f;
+	if (const UDNIHomeSubsystem* Home = UDNIHomeSubsystem::Get(this); Home && Home->GetRespawn(OutFeet, Yaw))
+	{
+		OutFacing = FRotator(0.0, Yaw, 0.0);
+		return;
+	}
+	OutFeet = DNIHollow::PlayerStart;
+	OutFacing = FRotator(DNIHollow::PlayerStartPitch, DNIHollow::PlayerStartYaw, 0.0);
+}
+
 void ADNICharacter::ReturnToTerrace()
 {
 	ReleaseUse();
 	GetCharacterMovement()->StopMovementImmediately();
-	const FRotator Facing(0.0, 0.0, 0.0);
-	SetActorLocationAndRotation(DNICavern::PlayerStart + FVector(0.0, 0.0, DNIBody::CapsuleHalfHeight + 8.0), Facing, false, nullptr, ETeleportType::TeleportPhysics);
+	FVector Feet;
+	FRotator Facing;
+	GetRespawn(Feet, Facing);
+	SetActorLocationAndRotation(Feet + FVector(0.0, 0.0, DNIBody::CapsuleHalfHeight + 8.0), Facing, false, nullptr, ETeleportType::TeleportPhysics);
 	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z) - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -231,6 +270,18 @@ void ADNICharacter::ReturnToTerrace()
 		{
 			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.9f, FLinearColor::Black);
 		}
+	}
+}
+
+void ADNICharacter::RestAtBed(const FVector& InBedFeet, float InBedYaw)
+{
+	bHasBed = true;
+	BedFeet = InBedFeet;
+	BedYaw = InBedYaw;
+	RefillCan();
+	if (UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this))
+	{
+		Save->Rest();
 	}
 }
 
@@ -255,6 +306,7 @@ void ADNICharacter::Tick(float DeltaSeconds)
 	const bool bOnGround = GetCharacterMovement()->IsMovingOnGround();
 	SmoothedBodyZ += (FeetZ - SmoothedBodyZ) * (1.f - FMath::Exp(-DeltaSeconds / (bOnGround ? DNIBody::StepSmoothTime : 0.015f)));
 	SmoothedBodyZ = FMath::Clamp(SmoothedBodyZ, FeetZ - DNIBody::MaxStepLag, FeetZ + DNIBody::MaxStepLag);
+	Camera->SetFieldOfView(UDNIGameUserSettings::GetFieldOfView());
 	const float WantedEye = bIsCrouched ? CrouchEyeHeight : EyeHeight;
 	EyeNow += (WantedEye - EyeNow) * (1.f - FMath::Exp(-DeltaSeconds / 0.07f));
 	Camera->SetRelativeLocation(FVector(0.f, 0.f, SmoothedBodyZ + EyeNow - BodyZ));
@@ -264,13 +316,12 @@ void ADNICharacter::Tick(float DeltaSeconds)
 		const float Moved = static_cast<float>(GetVelocity().Size2D()) * DeltaSeconds;
 		DistanceSinceStep += Moved;
 		BobClock += Moved / StrideLength;
-		if (DistanceSinceStep >= StrideLength)
+		if (DistanceSinceStep >= StrideLength * (bIsCrouched ? 0.7f : 1.f))
 		{
 			DistanceSinceStep = 0.f;
-			if (FootstepSound)
-			{
-				UGameplayStatics::PlaySoundAtLocation(this, FootstepSound, GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight));
-			}
+			// Alternating pitch so two feet do not sound like one.
+			bLeftFoot = !bLeftFoot;
+			UDNIAudioSubsystem::Sfx(this, TEXT("Step.Stone"), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight), bIsCrouched ? 0.45f : 1.f, bLeftFoot ? 0.97f : 1.03f);
 		}
 	}
 	UpdateTool(DeltaSeconds);
@@ -326,9 +377,29 @@ void ADNICharacter::ReleaseUse()
 	Placement->ReleasePlace();
 }
 
+FVector ADNICharacter::HeldBob(double Amount) const
+{
+	// Held things dip with each footfall and drift a little side to side; standing still they are calm.
+	const double Speed = FMath::Min(GetVelocity().Size2D() / JogSpeed, 1.2);
+	const double Phase = BobClock * UE_DOUBLE_PI;
+	return FVector(0.0, FMath::Sin(Phase) * 0.7, -FMath::Abs(FMath::Sin(Phase))) * Speed * Amount;
+}
+
 float ADNICharacter::GetWaterings() const
 {
 	return Water * CanSeconds / FMath::Max(ShortestPour, 0.1f);
+}
+
+void ADNICharacter::OnJumped_Implementation()
+{
+	Super::OnJumped_Implementation();
+	UDNIAudioSubsystem::Sfx(this, TEXT("Player.Jump"), GetActorLocation());
+}
+
+void ADNICharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	UDNIAudioSubsystem::Sfx(this, TEXT("Player.Land"), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight));
 }
 
 void ADNICharacter::SetCrouchHeld(bool bHeld)
@@ -349,10 +420,7 @@ void ADNICharacter::RefillCan()
 	{
 		Water = 1.f;
 		PlayHandMotion(EDNIHandMotion::Press);
-		if (RefillSound)
-		{
-			UGameplayStatics::PlaySoundAtLocation(this, RefillSound, GetActorLocation());
-		}
+		UDNIAudioSubsystem::Sfx(this, TEXT("Water.Fill"), GetActorLocation());
 	}
 }
 
@@ -379,7 +447,12 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 	if (bInPalm)
 	{
 		const bool bSeed = Tool == EDNIHeldTool::Seed;
-		UStaticMesh* Art = DNIArt::Mesh(bSeed ? TEXT("SM_Tool_SeedPacket") : TEXT("SM_Tomato_Fruit"));
+		// The fruit in hand is the real fruit of whichever crop it is.
+		UStaticMesh* Art = bSeed ? DNIArt::Mesh(TEXT("SM_Tool_SeedPacket")) : DNICrops::GetFruitMesh(Inventory->GetHeld().Item);
+		if (!Art && !bSeed)
+		{
+			Art = DNIArt::Mesh(TEXT("SM_Tomato_Fruit"));
+		}
 		PalmMesh->SetStaticMesh(Art ? Art : DNIArt::Shape(bSeed ? TEXT("Cube") : TEXT("Sphere")));
 		PalmMesh->SetRelativeScale3D(Art ? FVector::OneVector : bSeed ? FVector(0.01, 0.07, 0.10) : FVector(0.08));
 		if (Art && !bSeed)
@@ -390,7 +463,8 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 		{
 			PalmMesh->AttachToComponent(Palm, FAttachmentTransformRules::KeepRelativeTransform);
 		}
-		PalmMesh->SetRelativeLocation(bSeed ? FVector::ZeroVector : FVector(0.0, 0.0, 9.0));
+		// Fruit meshes hang from the stem tip: hold them by their middle.
+		PalmMesh->SetRelativeLocation(bSeed ? FVector::ZeroVector : FVector(0.0, 0.0, 9.0) - (Art ? Art->GetBounds().Origin : FVector::ZeroVector));
 	}
 
 	switch (Tool)
@@ -407,8 +481,10 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 void ADNICharacter::UpdateTool(float DeltaSeconds)
 {
 	const EDNIHeldTool Wanted = bHandsBusy ? EDNIHeldTool::Nothing : ToolFor(Inventory->GetHeld());
-	if (Wanted != Tool)
+	const FName HeldItem = Inventory->GetHeld().Item;
+	if (Wanted != Tool || ((Wanted == EDNIHeldTool::Produce || Wanted == EDNIHeldTool::Seed) && HeldItem != ShownItem))
 	{
+		ShownItem = HeldItem;
 		ShowTool(Wanted);
 	}
 	Raised = FMath::Min(1.f, Raised + DeltaSeconds / 0.22f);
@@ -444,6 +520,7 @@ void ADNICharacter::UpdateHandMirror()
 	Ready += (WantReady - Ready) * (1.f - FMath::Exp(-GetWorld()->GetDeltaSeconds() / (WantReady > Ready ? 0.14f : 1.1f)));
 	At += DNIBody::MirrorIdleShift * static_cast<double>(1.f - Ready);
 	At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
+	At += HeldBob(0.5);
 
 	HandMirror->SetRaised(Raised > 0.5f);
 	const FVector Location = Eye + View.RotateVector(At);
@@ -464,12 +541,17 @@ void ADNICharacter::UpdatePouring(float DeltaSeconds)
 	const bool bWants = bHoldingCan && (bUsing || PourLeft > 0.f) && Water > 0.f;
 	Tip += ((bWants ? 1.f : 0.f) - Tip) * (1.f - FMath::Exp(-DeltaSeconds / 0.09f));
 	bPouring = bWants && Tip > 0.7f;
+	if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
+	{
+		Audio->SetLoop2D(TEXT("Water.Pour"), bPouring && StreamHead >= 1.f);
+	}
 
 	if (bHoldingCan)
 	{
 		const double Ease = Raised * Raised * (3.0 - 2.0 * Raised);
 		FVector At = FMath::Lerp(DNIBody::CanAt, DNIBody::CanAtPouring, static_cast<double>(Tip));
 		At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
+		At += HeldBob(1.0);
 		// A full can swings a little as you walk.
 		const double Swing = FMath::Min(GetVelocity().Size2D() / JogSpeed, 1.5) * FMath::Sin(BobClock * UE_DOUBLE_PI);
 		At += FVector(0.0, 0.5, 0.0) * Swing;
@@ -580,3 +662,15 @@ void ADNICharacter::DrawStream(const FVector& From, const FVector& To, float Del
 		Stream->UpdateInstanceTransform(i, Drop, true, i == Total - 1, true);
 	}
 }
+
+// Testing aid: dni.Give <ItemId> [count]. Puts items in the first player's bag.
+static FAutoConsoleCommandWithWorldAndArgs GDNIGive(TEXT("dni.Give"), TEXT("dni.Give <ItemId> [count]"),
+	FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+	{
+		const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
+		ADNICharacter* Farmer = PC ? Cast<ADNICharacter>(PC->GetPawn()) : nullptr;
+		if (Farmer && Args.Num() >= 1)
+		{
+			Farmer->GetInventory()->Add(FName(*Args[0]), Args.Num() > 1 ? FCString::Atoi(*Args[1]) : 1);
+		}
+	}));

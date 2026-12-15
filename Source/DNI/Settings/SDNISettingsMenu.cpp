@@ -194,6 +194,45 @@ void SDNISettingsMenu::BuildRows()
 			[this](float Value) { Settings->SetSunGlare(FMath::RoundToFloat(Value * 100.f)); } });
 	}
 
+	// Volumes: steps of 5 percent, sliders for the mouse.
+	const auto AddVolume = [this, Always](const FText& Name, EDNIVolume Bus)
+	{
+		Rows.Add({ Name,
+			[this, Bus] { return FText::Format(LOCTEXT("Percent", "{0}%"), FMath::RoundToInt32(Settings->GetVolumeValue(Bus) * 100.f)); },
+			[this, Bus](int32 Direction)
+			{
+				Settings->SetVolume(Bus, FMath::Clamp(FMath::RoundToFloat(Settings->GetVolumeValue(Bus) * 20.f) / 20.f + 0.05f * Direction, 0.f, 1.f));
+				Settings->SaveSettings();
+			}, nullptr, Always,
+			[this, Bus] { return Settings->GetVolumeValue(Bus); },
+			[this, Bus](float Value) { Settings->SetVolume(Bus, FMath::RoundToFloat(Value * 20.f) / 20.f); } });
+	};
+	AddVolume(LOCTEXT("VolMaster", "Master volume"), EDNIVolume::Master);
+	AddVolume(LOCTEXT("VolMusic", "Music"), EDNIVolume::Music);
+	AddVolume(LOCTEXT("VolSfx", "Sound effects"), EDNIVolume::Sfx);
+	AddVolume(LOCTEXT("VolAmbience", "Cave ambience"), EDNIVolume::Ambience);
+
+	// Right mouse in aim mode: how much slower the beam moves.
+	Rows.Add({ LOCTEXT("AimPrecision", "Aim precision (right mouse)"),
+		[] { return FText::Format(LOCTEXT("TimesSlow", "x {0}"), FText::AsNumber(FMath::RoundToFloat(UDNIGameUserSettings::GetAimPrecisionFactor() * 100.f) / 100.f)); },
+		[this](int32 Direction)
+		{
+			Settings->SetAimPrecisionFactor(FMath::Clamp(UDNIGameUserSettings::GetAimPrecisionFactor() + 0.05f * Direction, 0.05f, 0.5f));
+			Settings->SaveSettings();
+		}, nullptr, Always,
+		[] { return (UDNIGameUserSettings::GetAimPrecisionFactor() - 0.05f) / 0.45f; },
+		[this](float Value) { Settings->SetAimPrecisionFactor(0.05f + 0.45f * Value); } });
+
+	Rows.Add({ LOCTEXT("Fov", "Field of view"),
+		[] { return FText::Format(LOCTEXT("Degrees", "{0} degrees"), FMath::RoundToInt32(UDNIGameUserSettings::GetFieldOfView())); },
+		[this](int32 Direction)
+		{
+			Settings->SetFieldOfView(FMath::Clamp(UDNIGameUserSettings::GetFieldOfView() + 5.f * Direction, 70.f, 110.f));
+			Settings->SaveSettings();
+		}, nullptr, Always,
+		[] { return (UDNIGameUserSettings::GetFieldOfView() - 70.f) / 40.f; },
+		[this](float Value) { Settings->SetFieldOfView(FMath::RoundToFloat(70.f + 40.f * Value)); } });
+
 	Rows.Add({ bFromMainMenu ? LOCTEXT("Back", "Back") : LOCTEXT("Resume", "Resume"), nullptr, nullptr, [this] { OnResume.ExecuteIfBound(); }, Always });
 	if (OnMainMenu.IsBound())
 	{

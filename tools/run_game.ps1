@@ -2,12 +2,15 @@
 # Exit code: the game's, or 3 if it was stopped for taking too long. Only ever stops the process it started.
 param([string]$GameArgs = "", [int]$Minutes = 15, [string]$Exe = "", [int]$Width = 1600, [int]$Height = 900, [switch]$Window, [int]$Yield = 1)
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+# DNI_MAP (same as build_level.py) runs a trial map, e.g. /Game/Maps/Hollow_Try. Editor runs only.
+$Map = if ($env:DNI_MAP) { $env:DNI_MAP } else { "/Game/Maps/Cavern" }
+if ($env:DNI_MAP) { $GameArgs += " -DNIMap=$($env:DNI_MAP)" }
 $Common = "-windowed -ResX=$Width -ResY=$Height -WinX=40 -WinY=40 -nosplash -nosound -log -unattended $GameArgs"
 if (-not $Window) { $Common += " -RenderOffscreen" }
 if ($Exe) { $Program = (Resolve-Path $Exe).Path; $All = $Common }
 else {
 	$Program = "$env:USERPROFILE\Epic Games\UE_5.9\Engine\Binaries\Win64\UnrealEditor.exe"
-	$All = "`"$Root\DaylightNotIncluded.uproject`" /Game/Maps/Cavern -game $Common"
+	$All = "`"$Root\DaylightNotIncluded.uproject`" $Map -game $Common"
 }
 $Info = New-Object System.Diagnostics.ProcessStartInfo $Program, $All
 $Info.UseShellExecute = $true

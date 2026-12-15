@@ -40,3 +40,15 @@ minutes after everyone starts, so re-read it if a name is missing.
 - Agents' messages can arrive late. Trust files, logs and the code over memory.
 - **Do not stop** until the lead says Beta 2 has shipped. When your list is done, polish, add fitting features from the design, and propose more.
   If truly blocked, update your status file, message `main` with what you are waiting on, and keep doing whatever else you can.
+
+## Waiting is not a reason to stop (added by the lead, 15 Dec)
+Never end your turn just because you are waiting for another agent. Replies arrive between your tool calls.
+- Code against the APIs in their `docs/design/*.md` notes, and use local stubs marked TODO where a call does not exist yet.
+- Re-check `Source/` and `docs/design/` every 15 to 20 minutes, and wire in the real calls as they land.
+- Meanwhile do the unblocked parts of your list, polish, and take pictures once the tree compiles.
+
+## Level builds are batched (lead, 19:40)
+Do not run `tools/rebuild.sh` or `level_locked.sh` yourself. INTEGRATOR runs **one combined level build of the Hollow trial map**
+(`/Game/Maps/Hollow_Try`, every area: cave3, home, factory3, crops, audio, materials_light) about every 40 minutes, and announces it.
+- After each one, take your pictures from that map with `tools/shots.sh` (one short run each, through the lock).
+- If you need a build sooner, ask INTEGRATOR. Compiles are fine to run yourself, but batch your edits first.

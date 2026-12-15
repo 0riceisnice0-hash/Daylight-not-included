@@ -19,6 +19,8 @@ struct FDNISaveSlotInfo
 	UPROPERTY(BlueprintReadOnly) bool bUsed = false;
 	/** Something is there but it cannot be read, or a newer version of the game wrote it. It can only be deleted. */
 	UPROPERTY(BlueprintReadOnly) bool bUnreadable = false;
+	/** A Beta 1 farm (the old cave). bUnreadable is set too, so Continue skips it. The menu shows GetOldFarmMessage() and offers "New farm" on this slot. */
+	UPROPERTY(BlueprintReadOnly) bool bOldFarm = false;
 	UPROPERTY(BlueprintReadOnly) FDateTime SavedAt;      // local time
 	UPROPERTY(BlueprintReadOnly) float PlaySeconds = 0.f;
 	UPROPERTY(BlueprintReadOnly) int32 Money = 0;
@@ -56,6 +58,9 @@ public:
 	/** The slot Continue would load, or INDEX_NONE. */
 	int32 GetLatestSlot() const;
 	bool CanContinue() const { return GetLatestSlot() != INDEX_NONE; }
+	/** The kind words to show next to a slot with bOldFarm: it is not lost, it just cannot come to the new cave. */
+	static FText GetOldFarmMessage();
+	/** The slot's old file is kept as Farm<N>.beta1.dni before the first save of a new farm replaces it. */
 	/** An unused slot, or INDEX_NONE if the player has to choose one to overwrite. */
 	int32 GetFreeSlot() const;
 
@@ -76,6 +81,8 @@ public:
 	int32 GetActiveSlot() const { return ActiveSlot; }
 	float GetPlaySeconds() const { return static_cast<float>(PlaySeconds); }
 	bool SaveNow();
+	/** The hut bed's Rest: saves now (not merged), and reports it with a notice if the hook is bound. */
+	bool Rest();
 	/** For moments worth keeping. Merged with others close by, so call it freely. */
 	void RequestAutosave(const TCHAR* Why);
 
@@ -114,4 +121,5 @@ private:
 	double AutosaveIn = -1.0;
 	TWeakObjectPtr<UWorld> OldWorld;   // the one being left; the new one must differ
 	FString Folder;
+	FString LevelName;   // /Game/Maps/Cavern unless -DNIMap= says otherwise
 };

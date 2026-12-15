@@ -60,7 +60,7 @@ struct FDNIGhostReadout
 	FText Note;
 };
 
-enum class EDNIScreen : uint8 { None, MainMenu, Customise, Bag, Shop, Board, Note, BuildMenu, Pause, Controls };
+enum class EDNIScreen : uint8 { None, MainMenu, Customise, Bag, Shop, Board, Note, BuildMenu, Pause, Controls, Upgrades };
 
 /**
  * Everything drawn over the game, all Slate. Also the door to every screen: the controller and the lift call the
@@ -88,6 +88,8 @@ public:
 	/** Esc with nothing else open. Resume, Controls, Settings, Save, Main menu. */
 	void OpenPause();
 	void OpenControls();
+	/** The Lift shop's Upgrades tab. */
+	void OpenUpgrades();
 	void OpenNote(FName Note);
 	/** Slot is where the new farm will be saved. */
 	void OpenCustomise(int32 Slot);

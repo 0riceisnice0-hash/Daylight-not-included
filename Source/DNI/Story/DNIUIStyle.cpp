@@ -5,9 +5,12 @@
 #include "Brushes/SlateImageBrush.h"
 #include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
+#include "Audio/DNIAudioSubsystem.h"
 #include "Core/DNIGame.h"
+#include "Engine/Engine.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/CompositeFont.h"
+#include "ImageUtils.h"
 #include "Misc/Paths.h"
 #include "Widgets/Images/SImage.h"
 #include "Widgets/Input/SButton.h"
@@ -146,7 +149,21 @@ namespace DNIUI
 			return Found->Get();
 		}
 		TSharedPtr<FSlateBrush> Brush;
-		if (UTexture2D* Texture = LoadArt(TEXT("T_Icon_") + Item.ToString()))
+		UTexture2D* Texture = LoadArt(TEXT("T_Icon_") + Item.ToString());
+		if (!Texture)
+		{
+			// Until the icon is imported to /Game/UI, read FACTORYART's PNG straight from the project folder (editor and dev builds).
+			const FString File = FPaths::ProjectDir() / TEXT("Art/export/factory3/icons") / (TEXT("T_Icon_") + Item.ToString() + TEXT(".png"));
+			if (FPaths::FileExists(File))
+			{
+				Texture = FImageUtils::ImportFileAsTexture2D(File);
+				if (Texture)
+				{
+					Texture->AddToRoot();
+				}
+			}
+		}
+		if (Texture)
 		{
 			Brush = MakeShared<FSlateImageBrush>(Texture, FVector2D(128.f, 128.f));
 		}
@@ -228,10 +245,22 @@ namespace DNIUI
 			.HAlign(HAlign_Center)
 			.VAlign(VAlign_Center)
 			.ContentPadding(FMargin(Size * 0.9f, Size * 0.32f))
-			.OnClicked_Lambda([OnPressed] { OnPressed.ExecuteIfBound(); return FReply::Handled(); })
+			.OnHovered_Lambda([] { PlayUI(TEXT("UI.Hover")); })
+			.OnClicked_Lambda([OnPressed] { PlayUI(TEXT("UI.Click")); OnPressed.ExecuteIfBound(); return FReply::Handled(); })
 			[
 				SNew(STextBlock).Text(Text).Font(Bold(Size)).ColorAndOpacity(Ink)
 			];
+	}
+
+	void PlayUI(FName Sound)
+	{
+		if (GEngine)
+		{
+			if (const UWorld* World = GEngine->GetCurrentPlayWorld())
+			{
+				UDNIAudioSubsystem::Sfx2D(World, Sound);
+			}
+		}
 	}
 
 	FText Money(int32 Amount)

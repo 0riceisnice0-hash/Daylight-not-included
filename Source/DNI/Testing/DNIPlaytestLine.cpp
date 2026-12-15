@@ -2,7 +2,11 @@
 // Unlike the normal playthrough it puts parts in the bag first, because the shop does not sell them yet; everything after that is keys.
 #include "Testing/DNIPlaytestRunner.h"
 
-#if !UE_BUILD_SHIPPING
+// Retired 15 Dec (INTEGRATOR): BUILDER replaces the Beta 1 factory (foundation, solar panel, hopper, footbridge go).
+// The Beta 2 belt steps live in the Beta 2 playthrough. Set to 1 only against the old factory.
+#define DNI_OLD_LINE_TEST 0
+
+#if !UE_BUILD_SHIPPING && DNI_OLD_LINE_TEST
 
 #include "Core/DNIGame.h"
 #include "Core/DNILayout2.h"
@@ -609,4 +613,15 @@ void FDNIPlaytestRunner::WatchPanel()
 	}
 }
 
+#endif
+
+#if !UE_BUILD_SHIPPING && !DNI_OLD_LINE_TEST
+void FDNIPlaytestRunner::DeclareLineSteps(TFunctionRef<void(const TCHAR*, double, void (FDNIPlaytestRunner::*)())> Add)
+{
+	Report.Fail(TEXT("-DNILineTest is retired with the Beta 1 factory"));
+}
+
+void FDNIPlaytestRunner::WatchPanel()
+{
+}
 #endif

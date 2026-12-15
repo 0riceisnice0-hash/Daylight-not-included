@@ -1,0 +1,1106 @@
+{
+ "assets": [
+  {
+   "name": "SM_Home_Bed",
+   "file": "SM_Home_Bed.fbx",
+   "kind": "home",
+   "pivot": "floor centre. Head at +X (against the back wall), 205 long x 105 wide. 'Rest' is on the whole bed",
+   "materials": [
+    "M_Wood",
+    "M_Canvas",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 5628,
+   "bounds_min": [
+    -102.5,
+    -52.5,
+    0.0
+   ],
+   "bounds_max": [
+    103.0,
+    52.5,
+    89.0
+   ]
+  },
+  {
+   "name": "SM_Home_Cat_Body",
+   "file": "SM_Home_Cat_Body.fbx",
+   "kind": "home",
+   "pivot": "floor under the cat's belly centre; faces +X; chubby loaf 64 long, 40 wide, 34 tall. Head joint (24,0,24), tail joint (-24,0,14)",
+   "materials": [
+    "M_CatFur",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 6148,
+   "bounds_min": [
+    -33.0,
+    -20.5,
+    -0.5
+   ],
+   "bounds_max": [
+    32.0,
+    20.5,
+    34.5
+   ],
+   "note": "Static; ADNICaveCat moves the parts. Cream belly, chest and paws; soft ginger tabby bands"
+  },
+  {
+   "name": "SM_Home_Cat_Eyes",
+   "file": "SM_Home_Cat_Eyes.fbx",
+   "kind": "home",
+   "pivot": "head centre (same as the head); scale Z to blink or close",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 1368,
+   "bounds_min": [
+    8.8,
+    -9.9,
+    -1.8
+   ],
+   "bounds_max": [
+    14.1,
+    9.9,
+    7.0
+   ]
+  },
+  {
+   "name": "SM_Home_Cat_Head",
+   "file": "SM_Home_Cat_Head.fbx",
+   "kind": "home",
+   "pivot": "head centre; faces +X; 30 wide, big and round",
+   "materials": [
+    "M_CatFur",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 3956,
+   "bounds_min": [
+    -13.5,
+    -17.0,
+    -12.5
+   ],
+   "bounds_max": [
+    15.0,
+    17.0,
+    13.4
+   ]
+  },
+  {
+   "name": "SM_Home_Cat_Tail",
+   "file": "SM_Home_Cat_Tail.fbx",
+   "kind": "home",
+   "pivot": "tail joint; leaves toward -X curling to -Y (nap yaw about 145 wraps it round the body); 42 long, thick and fluffy, cream tip",
+   "materials": [
+    "M_CatFur",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 532,
+   "bounds_min": [
+    -33.0,
+    -54.2,
+    -5.8
+   ],
+   "bounds_max": [
+    1.9,
+    5.7,
+    10.7
+   ]
+  },
+  {
+   "name": "SM_Home_ChuteBin",
+   "file": "SM_Home_ChuteBin.fbx",
+   "kind": "home",
+   "pivot": "origin on the floor at the belt cell's centre, so the bin starts at the cell's +X edge (x=+50) and runs to x=+170. Slot opening faces -X at z 4..34 to catch the fall from SM_Belt_ChuteMouth",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_Brass",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 3624,
+   "bounds_min": [
+    49.0,
+    -56.0,
+    0.0
+   ],
+   "bounds_max": [
+    183.0,
+    115.4,
+    103.0
+   ],
+   "note": "Receiving bin behind FACTORYART's SM_Belt_ChuteMouth: timber, brass band, till barrel with coins. Replaces SM_Home_ChuteMouth"
+  },
+  {
+   "name": "SM_Home_Crystal_A",
+   "file": "SM_Home_Crystal_A.fbx",
+   "kind": "home",
+   "pivot": "wall contact; cluster of five crystals, 60 tall (+Z out of the wall)",
+   "materials": [
+    "M_Rock",
+    "M_Hollow_Crystal"
+   ],
+   "collision": "none",
+   "tris": 464,
+   "bounds_min": [
+    -18.1,
+    -18.1,
+    -3.0
+   ],
+   "bounds_max": [
+    18.1,
+    18.1,
+    25.8
+   ]
+  },
+  {
+   "name": "SM_Home_Crystal_B",
+   "file": "SM_Home_Crystal_B.fbx",
+   "kind": "home",
+   "pivot": "wall contact; cluster of three, 36 tall",
+   "materials": [
+    "M_Rock",
+    "M_Hollow_Crystal"
+   ],
+   "collision": "none",
+   "tris": 328,
+   "bounds_min": [
+    -12.1,
+    -12.1,
+    -3.0
+   ],
+   "bounds_max": [
+    12.1,
+    12.1,
+    20.7
+   ]
+  },
+  {
+   "name": "SM_Home_Crystal_C",
+   "file": "SM_Home_Crystal_C.fbx",
+   "kind": "home",
+   "pivot": "wall contact; one vein of seven, 90 tall",
+   "materials": [
+    "M_Rock",
+    "M_Hollow_Crystal"
+   ],
+   "collision": "none",
+   "tris": 600,
+   "bounds_min": [
+    -26.6,
+    -26.6,
+    -3.0
+   ],
+   "bounds_max": [
+    31.7,
+    26.6,
+    39.6
+   ]
+  },
+  {
+   "name": "SM_Home_Doormat",
+   "file": "SM_Home_Doormat.fbx",
+   "kind": "home",
+   "pivot": "floor centre; 90 x 55, 3 tall, faces -X. Coir mat with a red border",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 352,
+   "bounds_min": [
+    -27.5,
+    -45.0,
+    0.0
+   ],
+   "bounds_max": [
+    27.5,
+    45.0,
+    4.0
+   ]
+  },
+  {
+   "name": "SM_Home_FenceCurb",
+   "file": "SM_Home_FenceCurb.fbx",
+   "kind": "home",
+   "pivot": "segment centre; 100 long (Y), 18 wide, 10 tall; a flat stone curb for edges where a fence would block belts",
+   "materials": [
+    "M_Rock",
+    "M_Moss"
+   ],
+   "collision": "simple",
+   "tris": 88,
+   "bounds_min": [
+    -49.0,
+    -9.0,
+    0.0
+   ],
+   "bounds_max": [
+    49.0,
+    9.0,
+    11.2
+   ]
+  },
+  {
+   "name": "SM_Home_FenceSeg",
+   "file": "SM_Home_FenceSeg.fbx",
+   "kind": "home",
+   "pivot": "segment centre on the floor; runs along Y, 100 long, 62 tall; both end posts are inside the segment",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 476,
+   "bounds_min": [
+    -4.9,
+    -50.5,
+    0.0
+   ],
+   "bounds_max": [
+    6.8,
+    50.5,
+    66.0
+   ],
+   "note": "The home zone's visible edge. Instance it round the zone rectangle (ADNIHome does)"
+  },
+  {
+   "name": "SM_Home_FernPot",
+   "file": "SM_Home_FernPot.fbx",
+   "kind": "home",
+   "pivot": "floor centre; clay pot 34 tall with a fern 70 tall",
+   "materials": [
+    "M_MetalPainted",
+    "M_Dirt",
+    "M_Leaf"
+   ],
+   "collision": "simple",
+   "tris": 6764,
+   "bounds_min": [
+    -38.7,
+    -42.2,
+    0.0
+   ],
+   "bounds_max": [
+    43.9,
+    38.0,
+    55.9
+   ]
+  },
+  {
+   "name": "SM_Home_Glowcap_A",
+   "file": "SM_Home_Glowcap_A.fbx",
+   "kind": "home",
+   "pivot": "wall contact; cluster of five, 40 across, up to 28 tall (+Z out of the wall)",
+   "materials": [
+    "M_MetalPainted",
+    "M_Hollow_Glowcap",
+    "M_Moss"
+   ],
+   "collision": "none",
+   "tris": 1604,
+   "bounds_min": [
+    -16.6,
+    -16.6,
+    -2.5
+   ],
+   "bounds_max": [
+    16.6,
+    16.8,
+    20.2
+   ]
+  },
+  {
+   "name": "SM_Home_Glowcap_B",
+   "file": "SM_Home_Glowcap_B.fbx",
+   "kind": "home",
+   "pivot": "wall contact; cluster of eight, 70 across",
+   "materials": [
+    "M_MetalPainted",
+    "M_Hollow_Glowcap",
+    "M_Moss"
+   ],
+   "collision": "none",
+   "tris": 2492,
+   "bounds_min": [
+    -29.1,
+    -29.1,
+    -2.5
+   ],
+   "bounds_max": [
+    29.1,
+    31.2,
+    27.3
+   ]
+  },
+  {
+   "name": "SM_Home_Glowcap_C",
+   "file": "SM_Home_Glowcap_C.fbx",
+   "kind": "home",
+   "pivot": "wall contact; a pair",
+   "materials": [
+    "M_MetalPainted",
+    "M_Hollow_Glowcap",
+    "M_Moss"
+   ],
+   "collision": "none",
+   "tris": 716,
+   "bounds_min": [
+    -12.5,
+    -9.8,
+    -2.5
+   ],
+   "bounds_max": [
+    7.2,
+    8.7,
+    29.4
+   ]
+  },
+  {
+   "name": "SM_Home_Hut",
+   "file": "SM_Home_Hut.fbx",
+   "kind": "home",
+   "pivot": "floor centre of the hut. Open front faces -X; back wall at x=+260. 520 deep (X), 640 wide (Y), ridge 335",
+   "materials": [
+    "M_Wood",
+    "M_Canvas",
+    "M_MetalPainted",
+    "M_Rock"
+   ],
+   "collision": "simple",
+   "tris": 12340,
+   "bounds_min": [
+    -424.2,
+    -360.0,
+    -0.4
+   ],
+   "bounds_max": [
+    285.0,
+    360.0,
+    343.0
+   ],
+   "note": "Timber, canvas roof and awning. Stove pipe hole is not cut: the pipe in SM_Home_Stove passes through the canvas"
+  },
+  {
+   "name": "SM_Home_Lantern",
+   "file": "SM_Home_Lantern.fbx",
+   "kind": "home",
+   "pivot": "top of the hook; hangs to -Z; lamp centre at (0,0,-18)",
+   "materials": [
+    "M_MetalPainted",
+    "M_Hollow_Lantern",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 1272,
+   "bounds_min": [
+    -7.9,
+    -7.5,
+    -29.0
+   ],
+   "bounds_max": [
+    7.9,
+    7.5,
+    9.0
+   ]
+  },
+  {
+   "name": "SM_Home_LanternPost",
+   "file": "SM_Home_LanternPost.fbx",
+   "kind": "home",
+   "pivot": "base centre; 180 tall; lamp at the top",
+   "materials": [
+    "M_Rock",
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Hollow_Lantern",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1460,
+   "bounds_min": [
+    -12.0,
+    -12.0,
+    0.0
+   ],
+   "bounds_max": [
+    29.8,
+    12.0,
+    179.0
+   ]
+  },
+  {
+   "name": "SM_Home_LiftCage",
+   "file": "SM_Home_LiftCage.fbx",
+   "kind": "home",
+   "pivot": "base centre; 160 x 160 deck, rails 80 tall; four ropes meet at a ring at z=230",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 2216,
+   "bounds_min": [
+    -80.0,
+    -80.0,
+    0.0
+   ],
+   "bounds_max": [
+    80.0,
+    80.0,
+    238.4
+   ]
+  },
+  {
+   "name": "SM_Home_LiftFrame",
+   "file": "SM_Home_LiftFrame.fbx",
+   "kind": "home",
+   "pivot": "floor centre of the shaft; open frame 220 x 220, 320 tall. Pulley axle at (0,0,300) along Y. Rope runs up from (0,0,300)",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 2108,
+   "bounds_min": [
+    -113.0,
+    -118.0,
+    -1.6
+   ],
+   "bounds_max": [
+    113.0,
+    128.0,
+    311.0
+   ],
+   "note": "Timber headframe with a hand windlass. Pulley wheel is a separate mesh"
+  },
+  {
+   "name": "SM_Home_Mailbox",
+   "file": "SM_Home_Mailbox.fbx",
+   "kind": "home",
+   "pivot": "base centre of the post; box opens toward -X; 150 tall",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 712,
+   "bounds_min": [
+    -27.0,
+    -14.8,
+    0.0
+   ],
+   "bounds_max": [
+    19.0,
+    27.0,
+    176.5
+   ]
+  },
+  {
+   "name": "SM_Home_MirrorGlint",
+   "file": "SM_Home_MirrorGlint.fbx",
+   "kind": "fx",
+   "pivot": "centre; a 1200 x 1200 plane in the YZ plane facing +X, for a camera-facing sun flare (M_DNI_Sun). Orient it to the camera in code",
+   "materials": [
+    "M_DNI_Sun"
+   ],
+   "collision": "none",
+   "tris": 2,
+   "bounds_min": [
+    0.0,
+    -600.0,
+    -600.0
+   ],
+   "bounds_max": [
+    0.0,
+    600.0,
+    600.0
+   ]
+  },
+  {
+   "name": "SM_Home_Moss_A",
+   "file": "SM_Home_Moss_A.fbx",
+   "kind": "home",
+   "pivot": "wall contact centre; +Z is away from the wall; 90 across, 6 deep",
+   "materials": [
+    "M_Moss",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 1572,
+   "bounds_min": [
+    -47.5,
+    -38.2,
+    -4.7
+   ],
+   "bounds_max": [
+    21.3,
+    29.4,
+    12.6
+   ]
+  },
+  {
+   "name": "SM_Home_Moss_B",
+   "file": "SM_Home_Moss_B.fbx",
+   "kind": "home",
+   "pivot": "wall contact centre; +Z away from the wall; 140 across",
+   "materials": [
+    "M_Moss",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 2212,
+   "bounds_min": [
+    -64.3,
+    -63.6,
+    -3.7
+   ],
+   "bounds_max": [
+    61.8,
+    79.4,
+    12.9
+   ]
+  },
+  {
+   "name": "SM_Home_Moss_C",
+   "file": "SM_Home_Moss_C.fbx",
+   "kind": "home",
+   "pivot": "wall contact centre; +Z away from the wall; 50 across",
+   "materials": [
+    "M_Moss",
+    "M_Leaf"
+   ],
+   "collision": "none",
+   "tris": 1012,
+   "bounds_min": [
+    -15.8,
+    -10.3,
+    -4.4
+   ],
+   "bounds_max": [
+    27.6,
+    15.1,
+    12.4
+   ]
+  },
+  {
+   "name": "SM_Home_Moth",
+   "file": "SM_Home_Moth.fbx",
+   "kind": "home",
+   "pivot": "centre of the body; wingspan 8 along Y; scale Y 0.3..1 for the flap",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 196,
+   "bounds_min": [
+    -2.4,
+    -4.2,
+    -0.8
+   ],
+   "bounds_max": [
+    2.4,
+    4.2,
+    0.8
+   ]
+  },
+  {
+   "name": "SM_Home_OrderBoard",
+   "file": "SM_Home_OrderBoard.fbx",
+   "kind": "home",
+   "pivot": "base centre of the two posts; faces -X; 190 wide (Y), 260 tall. Order cards pinned on a cork field",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_MetalPainted",
+    "M_Canvas"
+   ],
+   "collision": "simple",
+   "tris": 1468,
+   "bounds_min": [
+    -19.6,
+    -104.0,
+    0.0
+   ],
+   "bounds_max": [
+    11.0,
+    104.0,
+    277.0
+   ]
+  },
+  {
+   "name": "SM_Home_Outside_Ground",
+   "file": "SM_Home_Outside_Ground.fbx",
+   "kind": "home",
+   "pivot": "centre of the grassy plateau top (z=0). 2600 x 2600, 80 deep; the tunnel mouth is cut by WORLD, so place this beside it",
+   "materials": [
+    "M_Grass",
+    "M_Dirt",
+    "M_Leaf",
+    "M_MetalPainted",
+    "M_Rock",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 14656,
+   "bounds_min": [
+    -1398.7,
+    -1398.7,
+    -90.0
+   ],
+   "bounds_max": [
+    1398.7,
+    1398.7,
+    333.0
+   ],
+   "note": "Grass, low stone wall, path, flowers, three trees"
+  },
+  {
+   "name": "SM_Home_Outside_Sky",
+   "file": "SM_Home_Outside_Sky.fbx",
+   "kind": "sky",
+   "pivot": "centre of the sky dome at the mirror stand's height; radius 9000, inside faces visible, upper half",
+   "materials": [
+    "M_HomeSky",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 5536,
+   "bounds_min": [
+    -8988.8,
+    -8988.8,
+    -449.8
+   ],
+   "bounds_max": [
+    8988.8,
+    8988.8,
+    8988.8
+   ],
+   "note": "Gradient plus soft clouds. It reads as bright only when its material is emissive: ask for M_HomeSky -> an unlit emissive material"
+  },
+  {
+   "name": "SM_Home_Outside_Town",
+   "file": "SM_Home_Outside_Town.fbx",
+   "kind": "home",
+   "pivot": "centre of the cluster at ground level. Seven little houses, a chimney each, ~40 m away; place beyond the plateau edge, lower",
+   "materials": [
+    "M_Village",
+    "M_MetalPainted",
+    "M_Rock",
+    "M_Brass"
+   ],
+   "collision": "none",
+   "tris": 2792,
+   "bounds_min": [
+    -1185.6,
+    -1330.0,
+    0.0
+   ],
+   "bounds_max": [
+    1195.1,
+    1564.4,
+    914.0
+   ],
+   "note": "Just roofs and a church spire seen over the edge: a glimpse of the village"
+  },
+  {
+   "name": "SM_Home_ParapetLamp",
+   "file": "SM_Home_ParapetLamp.fbx",
+   "kind": "home",
+   "pivot": "base centre; stands on the top of a ramp parapet post; 46 tall; glass is M_Hollow_Lantern",
+   "materials": [
+    "M_Rock",
+    "M_MetalPainted",
+    "M_Hollow_Lantern"
+   ],
+   "collision": "none",
+   "tris": 1056,
+   "bounds_min": [
+    -9.0,
+    -9.0,
+    0.0
+   ],
+   "bounds_max": [
+    9.0,
+    9.0,
+    43.0
+   ]
+  },
+  {
+   "name": "SM_Home_PerfectMirror_Panel",
+   "file": "SM_Home_PerfectMirror_Panel.fbx",
+   "kind": "home",
+   "pivot": "pivot at the glass centre; glass normal is +X (rotate with the sun and tunnel directions). 600 wide (Y) x 420 tall",
+   "materials": [
+    "M_Glass_Mirror",
+    "M_Brass",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 18340,
+   "bounds_min": [
+    -23.0,
+    -352.0,
+    -240.0
+   ],
+   "bounds_max": [
+    20.0,
+    352.0,
+    374.0
+   ],
+   "note": "Brass frame with a sunburst crown; glass is a separate slot (M_Glass_Mirror, which the level build swaps for M_DNI_Mirror)"
+  },
+  {
+   "name": "SM_Home_PerfectMirror_Stand",
+   "file": "SM_Home_PerfectMirror_Stand.fbx",
+   "kind": "home",
+   "pivot": "floor centre of the stand; glass pivot is at (0,0,300). Two brass-capped timber posts on a stone plinth",
+   "materials": [
+    "M_Rock",
+    "M_Wood",
+    "M_Brass"
+   ],
+   "collision": "simple",
+   "tris": 1896,
+   "bounds_min": [
+    -70.0,
+    -459.8,
+    0.0
+   ],
+   "bounds_max": [
+    74.0,
+    459.8,
+    348.0
+   ]
+  },
+  {
+   "name": "SM_Home_Pulley",
+   "file": "SM_Home_Pulley.fbx",
+   "kind": "home",
+   "pivot": "wheel centre; axle along Y; 54 across",
+   "materials": [
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 992,
+   "bounds_min": [
+    -26.9,
+    -10.0,
+    -26.6
+   ],
+   "bounds_max": [
+    26.9,
+    10.0,
+    26.6
+   ]
+  },
+  {
+   "name": "SM_Home_Roots_A",
+   "file": "SM_Home_Roots_A.fbx",
+   "kind": "home",
+   "pivot": "ceiling contact; hangs along +Z when +Z points down from the ceiling; 150 long",
+   "materials": [
+    "M_Wood",
+    "M_Moss"
+   ],
+   "collision": "none",
+   "tris": 1708,
+   "bounds_min": [
+    -21.4,
+    -13.8,
+    -2.0
+   ],
+   "bounds_max": [
+    20.1,
+    25.2,
+    131.1
+   ]
+  },
+  {
+   "name": "SM_Home_Roots_B",
+   "file": "SM_Home_Roots_B.fbx",
+   "kind": "home",
+   "pivot": "ceiling contact; 90 long",
+   "materials": [
+    "M_Wood",
+    "M_Moss"
+   ],
+   "collision": "none",
+   "tris": 1180,
+   "bounds_min": [
+    -13.8,
+    -13.8,
+    -2.0
+   ],
+   "bounds_max": [
+    16.3,
+    16.4,
+    85.9
+   ]
+  },
+  {
+   "name": "SM_Home_Rope",
+   "file": "SM_Home_Rope.fbx",
+   "kind": "home",
+   "pivot": "bottom end; unit 100 tall; scale Z to length; r=2",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 124,
+   "bounds_min": [
+    -2.0,
+    -2.0,
+    0.0
+   ],
+   "bounds_max": [
+    2.0,
+    2.0,
+    100.0
+   ]
+  },
+  {
+   "name": "SM_Home_Rug",
+   "file": "SM_Home_Rug.fbx",
+   "kind": "home",
+   "pivot": "floor centre; round, 260 across, 1.6 tall",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 2640,
+   "bounds_min": [
+    -138.0,
+    -137.4,
+    -0.5
+   ],
+   "bounds_max": [
+    138.0,
+    137.4,
+    2.8
+   ]
+  },
+  {
+   "name": "SM_Home_ShaftTop",
+   "file": "SM_Home_ShaftTop.fbx",
+   "kind": "home",
+   "pivot": "top centre of the opening. Hang it flush under the ceiling hole, 240 x 240 outside, 150 tall; opening 150 x 150",
+   "materials": [
+    "M_Rock",
+    "M_Wood",
+    "M_Moss",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 1576,
+   "bounds_min": [
+    -122.4,
+    -120.0,
+    -156.0
+   ],
+   "bounds_max": [
+    122.4,
+    120.0,
+    4.0
+   ],
+   "note": "Carved stone collar with a timber lintel and mossy lip. The rope goes up through it"
+  },
+  {
+   "name": "SM_Home_Shelves",
+   "file": "SM_Home_Shelves.fbx",
+   "kind": "home",
+   "pivot": "floor centre at the wall; faces -X; 210 wide (Y), 34 deep, 200 tall. Back is at x=+17",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Leaf"
+   ],
+   "collision": "simple",
+   "tris": 6080,
+   "bounds_min": [
+    -17.0,
+    -106.0,
+    0.0
+   ],
+   "bounds_max": [
+    17.0,
+    106.0,
+    200.3
+   ]
+  },
+  {
+   "name": "SM_Home_SpringBasin",
+   "file": "SM_Home_SpringBasin.fbx",
+   "kind": "home",
+   "pivot": "basin centre on the floor. Wall behind at x=+95 (carved spout at z=118). Water surface at z=24, a flat disc r=58",
+   "materials": [
+    "M_Rock",
+    "M_Moss",
+    "M_Water",
+    "M_Brass",
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 5592,
+   "bounds_min": [
+    -88.1,
+    -94.7,
+    -3.0
+   ],
+   "bounds_max": [
+    102.0,
+    85.9,
+    148.0
+   ],
+   "note": "Water, stream and drip use M_Water; if a nicer shader exists LOOK can swap the slot"
+  },
+  {
+   "name": "SM_Home_Stove",
+   "file": "SM_Home_Stove.fbx",
+   "kind": "home",
+   "pivot": "floor centre of the stove. Chimney pipe tops out at z=335 (passes through the roof canvas)",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 2560,
+   "bounds_min": [
+    -27.5,
+    -27.0,
+    -0.2
+   ],
+   "bounds_max": [
+    32.0,
+    65.1,
+    346.0
+   ],
+   "note": "Door glass is the LENS palette cell; the fire light is a point light placed by ADNIHome at (0,-18,34)"
+  },
+  {
+   "name": "SM_Home_TunnelFrame",
+   "file": "SM_Home_TunnelFrame.fbx",
+   "kind": "home",
+   "pivot": "middle of the tunnel floor; the frame stands in the YZ plane (depth along X, 36 thick), spans y +-300, 560 high at the crown. Place with the layout's pitch -30, yaw 180",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_MetalPainted",
+    "M_Hollow_Lantern",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 2252,
+   "bounds_min": [
+    -23.0,
+    -307.0,
+    0.0
+   ],
+   "bounds_max": [
+    23.0,
+    307.0,
+    571.8
+   ],
+   "note": "Old timber arch frame with a hung lantern at the crown; the glass slot is M_Hollow_Lantern"
+  },
+  {
+   "name": "SM_Home_WallLantern",
+   "file": "SM_Home_WallLantern.fbx",
+   "kind": "home",
+   "pivot": "wall contact; arm extends +X, lantern hangs at (26,0,-16)",
+   "materials": [
+    "M_MetalPainted",
+    "M_Hollow_Lantern",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 1404,
+   "bounds_min": [
+    0.0,
+    -8.0,
+    -25.0
+   ],
+   "bounds_max": [
+    33.8,
+    8.0,
+    13.0
+   ]
+  },
+  {
+   "name": "SM_Home_WashingLine",
+   "file": "SM_Home_WashingLine.fbx",
+   "kind": "home",
+   "pivot": "floor centre between two poles; the line runs along Y, 240 long; cloths hang from it; poles 190 tall",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 1696,
+   "bounds_min": [
+    -9.0,
+    -129.0,
+    0.0
+   ],
+   "bounds_max": [
+    9.0,
+    129.0,
+    194.0
+   ]
+  },
+  {
+   "name": "SM_Home_Woodpile",
+   "file": "SM_Home_Woodpile.fbx",
+   "kind": "home",
+   "pivot": "floor centre; stacked firewood leaning on a wall at local +X; 100 long (Y), 44 deep, 70 tall",
+   "materials": [
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 2568,
+   "bounds_min": [
+    -30.0,
+    -52.5,
+    0.0
+   ],
+   "bounds_max": [
+    22.5,
+    52.5,
+    62.0
+   ]
+  },
+  {
+   "name": "SM_Home_Workbench",
+   "file": "SM_Home_Workbench.fbx",
+   "kind": "home",
+   "pivot": "floor centre. Front faces -X, pegboard at +X, 190 long (Y), 66 deep",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2232,
+   "bounds_min": [
+    -32.3,
+    -95.0,
+    0.0
+   ],
+   "bounds_max": [
+    32.3,
+    95.0,
+    193.5
+   ]
+  }
+ ]
+}

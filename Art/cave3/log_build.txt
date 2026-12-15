@@ -1,0 +1,18 @@
+Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)
+Traceback (most recent call last):
+  File "C:\Users\zacpl\Desktop\Daylight Not Included\Art\cave3\build.py", line 223, in <module>
+    if __name__ == "__main__": main()
+                               ^^^^^^
+  File "C:\Users\zacpl\Desktop\Daylight Not Included\Art\cave3\build.py", line 219, in main
+    ob = fn().build(name, "M_Hollow_Floor" if name.endswith("Floor") else "M_Hollow_Rock", sculpt if name.endswith("Hall") else tunnel_sculpt if name.endswith("Slope") else None); export(ob, "room", "world origin", "complex", note, nanite=False); done.append(name)
+         ^^^^
+  File "C:\Users\zacpl\Desktop\Daylight Not Included\Art\cave3\build.py", line 64, in hall
+    panel(P, lambda u, v: (X1, u, v), ticks(YT, Y0, Y1), ZT, (-1, 0, 0))                                            # +X wall
+                                      ^^^^^
+NameError: name 'ticks' is not defined
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Floor.fbx'
+export finished in 0.0000 sec.
+EXPORT SM_Hollow_Floor: 552 tris  [-6600.0, -3400.0, 0.0] .. [3300.0, 2450.0, 0.0]
+
+Blender quit

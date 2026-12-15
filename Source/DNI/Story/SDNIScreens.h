@@ -2,6 +2,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Factory/DNIBuildSubsystem.h"
 #include "InputCoreTypes.h"
 #include "Story/DNIAppearance.h"
 #include "Widgets/DeclarativeSyntaxSupport.h"
@@ -186,4 +187,98 @@ private:
 	bool bRemarkWarns = false;
 	FDelegateHandle MilestoneHandle;
 	TWeakObjectPtr<UDNIFarmState> Watched;
+};
+
+/** B: what can be built. Categories on the left, big tiles, and a "what it does" card with the price. */
+class SDNIBuildMenu : public SDNIScreen
+{
+public:
+	SLATE_BEGIN_ARGS(SDNIBuildMenu) {}
+		SLATE_ARGUMENT(TWeakObjectPtr<ADNIHUD>, HUD)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& InArgs);
+	virtual ~SDNIBuildMenu() override;
+
+protected:
+	virtual bool HandleKey(const FKeyEvent& Event) override;
+	virtual bool IsClosingKey(const FKey& Key) const override { return Key == EKeys::Escape || Key == EKeys::B; }
+
+private:
+	void Refresh();
+	void Rebuild();
+	void Choose(int32 Index);
+	void Move(int32 Across, int32 Down);
+	void SetCategory(int32 Index);
+	FDNIBuildOffer At(int32 Index) const;
+	TSharedRef<SWidget> MakeTile(int32 Index);
+	TSharedRef<SWidget> MakeTab(int32 Cat);
+	TArray<int32> InCategory() const;
+
+	TArray<FDNIBuildOffer> Offers;
+	TArray<FName> Categories;
+	int32 Category = 0;
+	int32 Selected = 0;          // index into Offers
+	TSharedPtr<SVerticalBox> Tabs;
+	TSharedPtr<SVerticalBox> Grid;
+	TWeakObjectPtr<UDNIFarmState> WatchedFarm;
+	TWeakObjectPtr<UDNIInventoryComponent> WatchedBag;
+	FDelegateHandle FarmHandle;
+	FDelegateHandle BagHandle;
+};
+
+/** Esc in play: resume, controls, settings, save, main menu. */
+class SDNIPause : public SDNIScreen
+{
+public:
+	SLATE_BEGIN_ARGS(SDNIPause) {}
+		SLATE_ARGUMENT(TWeakObjectPtr<ADNIHUD>, HUD)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual bool HandleKey(const FKeyEvent& Event) override;
+	virtual bool IsClosingKey(const FKey& Key) const override { return Key == EKeys::Escape; }
+
+private:
+	TArray<FDNIMenuEntry> Entries;
+	int32 Selected = 0;
+};
+
+/** Every key, from PLAYER's table. */
+class SDNIControls : public SDNIScreen
+{
+public:
+	SLATE_BEGIN_ARGS(SDNIControls) {}
+		SLATE_ARGUMENT(TWeakObjectPtr<ADNIHUD>, HUD)
+		SLATE_EVENT(FSimpleDelegate, OnBack)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual bool IsClosingKey(const FKey& Key) const override { return Key == EKeys::Escape; }
+	virtual void Close() override { OnBack.ExecuteIfBound(); }
+
+private:
+	FSimpleDelegate OnBack;
+};
+
+/** The Lift's second tab: permanent upgrades, one row each, next tier, price, and why not. */
+class SDNIUpgrades : public SDNIScreen
+{
+public:
+	SLATE_BEGIN_ARGS(SDNIUpgrades) {}
+		SLATE_ARGUMENT(TWeakObjectPtr<ADNIHUD>, HUD)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& InArgs);
+	virtual ~SDNIUpgrades() override;
+
+private:
+	void Rebuild();
+	void Say(const FText& Line, bool bWarn);
+
+	TSharedPtr<SVerticalBox> List;
+	FText Remark;
+	bool bRemarkWarns = false;
+	TWeakObjectPtr<UDNIFarmState> WatchedFarm;
+	FDelegateHandle FarmHandle;
 };

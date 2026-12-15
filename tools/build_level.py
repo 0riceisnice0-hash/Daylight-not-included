@@ -151,6 +151,33 @@ def import_textures():
     return found
 
 
+def import_icons():
+    """Build-menu icons for UI: Art/export/<area>/icons/T_Icon_<ItemId>.png -> /Game/UI/T_Icon_<ItemId> (no mips, UI compression)."""
+    count = 0
+    for area in areas():
+        folder = os.path.join(EXPORT, area, "icons")
+        for file in sorted(os.listdir(folder)) if os.path.isdir(folder) else []:
+            stem, ext = os.path.splitext(file)
+            if ext.lower() != ".png" or not stem.startswith("T_Icon_"):
+                continue
+            path, asset = os.path.join(folder, file), f"/Game/UI/{stem}"
+            stamp = digest(path)
+            if cache.fresh(asset, stamp):
+                continue
+            texture = import_file(path, "/Game/UI", stem)
+            if texture is None:
+                problem(f"icon {path} did not import")
+                continue
+            texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_EDITOR_ICON)
+            texture.set_editor_property("mip_gen_settings", unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS)
+            texture.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_UI)
+            assets.save_loaded_asset(texture, False)
+            cache.done(asset, stamp)
+            count += 1
+    if count:
+        note(f"imported {count} icons into /Game/UI")
+
+
 def new_material(name):
     path = f"/Game/Materials/{name}"
     if assets.does_asset_exist(path):
@@ -598,7 +625,7 @@ def run_script(path):
 
 
 def main():
-    for folder in ("/Game/Textures", "/Game/Materials", "/Game/Meshes", "/Game/Maps"):
+    for folder in ("/Game/Textures", "/Game/Materials", "/Game/Meshes", "/Game/Maps", "/Game/UI"):
         if not assets.does_directory_exist(folder):
             assets.make_directory(folder)
 
@@ -614,6 +641,10 @@ def main():
     entries = read_manifests()
     slots = sorted({slot for entry in entries.values() for slot in entry["materials"]})
     textures = import_textures()
+    try:
+        import_icons()
+    except Exception:
+        problem(f"icons failed:\n{traceback.format_exc()}")
     # Role 3's script makes these itself where a plain surface will not do.
     given.update({s: f"/Game/Materials/{s}" for s in slots if s.startswith("M_Fac_") and assets.does_asset_exist(f"/Game/Materials/{s}")
                   and not cache.known.get(f"/Game/Materials/{s}")})
@@ -622,7 +653,9 @@ def main():
     build_map(entries, meshes)
     for path in assets.list_assets("/Game/Meshes", recursive=False):
         name = path.rsplit("/", 1)[-1].split(".")[0]
-        if not any(a.startswith("cave") for a in HOLD) and name.startswith(("SM_Cave_", "SM_Cavern_", "SM_Outside")) and name not in entries:
+        # A trial (DNI_MAP or DNI_CAVE3=1) must leave the shipped map's meshes alone.
+        trial = bool(os.environ.get("DNI_MAP")) or _cave3_env == "1"
+        if not trial and not any(a.startswith("cave") for a in HOLD) and name.startswith(("SM_Cave_", "SM_Cavern_", "SM_Outside")) and name not in entries:
             assets.delete_asset(path.split(".")[0])
             cache.known.pop(path.split(".")[0], None)
             note(f"deleted {name}: no longer exported")

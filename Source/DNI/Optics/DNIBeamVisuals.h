@@ -56,6 +56,9 @@ public:
 	 */
 	float GetGlare(const FVector& Eye, const FVector& Look, FVector& OutSource) const;
 
+	/** True when Point is inside a drawn beam with light in it. */
+	bool IsInBeam(const FVector& Point) const;
+
 	/** Colour of full-strength sunlight. */
 	UPROPERTY(EditAnywhere, Category = "Beam") FLinearColor SunColour = FLinearColor(1.f, 0.77f, 0.46f);
 

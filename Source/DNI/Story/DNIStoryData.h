@@ -3,7 +3,25 @@
 
 #include "CoreMinimal.h"
 
-/** A condition such as "milestone:FirstSale", "count:Sold.Tomato>=15", "read:listing", "has:MirrorMount" or "order:order1". Empty is always true. */
+/** Reputation: points live in the farm counter Rep.Points; levels 1..5 open items, crops and upgrades (the item table's Requires = Rep2..Rep5). */
+namespace DNIReputation
+{
+	inline constexpr int32 MaxLevel = 5;
+	/** Points needed for level 1..5. */
+	inline constexpr int32 Thresholds[MaxLevel] = { 0, 8, 24, 50, 90 };
+	inline int32 LevelFor(int32 Points)
+	{
+		int32 Level = 1;
+		for (int32 i = 1; i < MaxLevel; ++i)
+		{
+			Level += Points >= Thresholds[i] ? 1 : 0;
+		}
+		return Level;
+	}
+}
+
+/** A condition such as "milestone:FirstSale", "count:Sold.Tomato>=15", "read:listing", "has:MirrorMount", "order:order1",
+ *  "rep:3" (reputation level), "wait:7" (seconds on a tutorial step), "bedsinbox:3" or "bedsfed:2". Empty is always true. */
 struct FDNIStoryTest
 {
 	FString Kind;
@@ -31,6 +49,12 @@ struct FDNIStoryNote
 	bool bOnBoard = false;  // pinned by the lift from the start instead of arriving
 };
 
+struct FDNIOrderLine
+{
+	FName Item;
+	int32 Count = 0;
+};
+
 struct FDNIStoryOrder
 {
 	FName Id;
@@ -38,8 +62,13 @@ struct FDNIStoryOrder
 	FText Title;
 	FText Body;
 	FText Thanks;
-	FName Item;
-	int32 Count = 0;
+	FText Short;            // HUD name: "Fete" gives "Fete: 20 of 60"
+	int32 Rep = 0;          // reputation points for finishing it
+	FName Item;             // the first line's item
+	int32 Count = 0;        // all lines together
+	TArray<FDNIOrderLine> Lines;   // one line for plain orders; several for a "salad box"
+	float RushSeconds = 0.f;       // > 0: a rush order. Done within this long of being pinned up pays RushBonus extra
+	int32 RushBonus = 0;
 	int32 Money = 0;
 	FName GiftItem;
 	int32 GiftCount = 0;
@@ -55,6 +84,23 @@ struct FDNIStoryGoal
 	FDNIStoryTest Done;
 	FDNIStoryTest When;     // skipped until true
 	FDNIStoryTest Until;    // dropped once true, done or not; empty keeps it until done
+	FDNIStoryTest Skip;     // tutorial steps: also counts as done when this is true
+	bool bTutorial = false; // tutorial steps run strictly in order, one at a time
+	FText Prompt;           // tutorial: the big hint card
+	FName Guide;            // tutorial: which green box to show in the world ("beds", "sunspot")
+	FName Icon;
+	int32 Rep = 0;          // reputation points paid once when the goal is done
+};
+
+/** A one-off reward for something the player did: "100 tomatoes sold". Paid once, shown as a toast. */
+struct FDNIStoryAchievement
+{
+	FName Id;
+	FText Title;
+	FText Text;
+	FDNIStoryTest When;
+	int32 Money = 0;
+	int32 Rep = 0;
 };
 
 struct FDNIStoryData
@@ -63,6 +109,7 @@ struct FDNIStoryData
 	TArray<FDNIStoryNote> Notes;
 	TArray<FDNIStoryOrder> Orders;
 	TArray<FDNIStoryGoal> Goals;
+	TArray<FDNIStoryAchievement> Achievements;
 	TMap<FName, FText> Lines;   // one-off interface lines
 
 	/** Loaded once; on a broken file logs every problem and returns what could be read. */

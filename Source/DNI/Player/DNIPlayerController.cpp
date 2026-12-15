@@ -2,7 +2,9 @@
 
 #include "Camera/PlayerCameraManager.h"
 #include "CollisionQueryParams.h"
+#include "Core/DNIItemIds.h"
 #include "Core/DNITypes.h"
+#include "Crops/DNICropBed.h"
 #include "Crops/DNICropPlant.h"
 #include "Engine/GameInstance.h"
 #include "Engine/HitResult.h"
@@ -20,6 +22,12 @@
 #include "Kismet/GameplayStatics.h"
 #include "Optics/DNIAimable.h"
 #include "Optics/DNIHandMirrorComponent.h"
+#if __has_include("Optics/DNIAimModeComponent.h")
+#include "Optics/DNIAimModeComponent.h"
+#define DNI_HAS_AIMMODE 1
+#else
+#define DNI_HAS_AIMMODE 0
+#endif
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNIArt.h"
 #include "Player/DNICharacter.h"
@@ -30,8 +38,45 @@
 
 #define LOCTEXT_NAMESPACE "DNI"
 
+/** Calls into OPTICS' aim mode when its header exists; every call is a no-op before then. */
+namespace DNIAim
+{
+#if DNI_HAS_AIMMODE
+	static UDNIAimModeComponent* Of(const ADNICharacter* Farmer) { return Farmer ? Cast<UDNIAimModeComponent>(Farmer->GetAimModeComponent()) : nullptr; }
+	static bool Begin(const ADNICharacter* F, AActor* Optic, int32 Head) { UDNIAimModeComponent* C = Of(F); return C && C->Begin(Optic, Head); }
+	static void End(const ADNICharacter* F) { if (UDNIAimModeComponent* C = Of(F); C && C->IsActive()) { C->End(true); } }
+	static bool IsActive(const ADNICharacter* F) { const UDNIAimModeComponent* C = Of(F); return C && C->IsActive(); }
+	static void Look(const ADNICharacter* F, const FVector2D& D, bool bFine) { if (UDNIAimModeComponent* C = Of(F)) { C->AddLook(D, bFine); } }
+	static void Nudge(const ADNICharacter* F, const FVector2D& A) { if (UDNIAimModeComponent* C = Of(F)) { C->Nudge(A); } }
+	static void Snap(const ADNICharacter* F) { if (UDNIAimModeComponent* C = Of(F)) { C->Snap(); } }
+	static void Zoom(const ADNICharacter* F, float S) { if (UDNIAimModeComponent* C = Of(F)) { C->Zoom(S); } }
+#else
+	static bool Begin(const ADNICharacter*, AActor*, int32) { return false; }
+	static void End(const ADNICharacter*) {}
+	static bool IsActive(const ADNICharacter*) { return false; }
+	static void Look(const ADNICharacter*, const FVector2D&, bool) {}
+	static void Nudge(const ADNICharacter*, const FVector2D&) {}
+	static void Snap(const ADNICharacter*) {}
+	static void Zoom(const ADNICharacter*, float) {}
+#endif
+}
+
 namespace DNIControl
 {
+	constexpr float DigSeconds = 1.f;
+
+	// Calls that other owners are still landing. Each uses the real function once it exists, a stand-in until then.
+	template <class T> auto CancelPlacement(T* P, int) -> decltype(P->Cancel()) { return P->Cancel(); }
+	template <class T> bool CancelPlacement(T* P, ...) { P->StopBuilding(); return true; }
+	template <class T> auto UsesHeight(T* P, int) -> decltype(P->UsesHeight()) { return P->UsesHeight(); }
+	template <class T> bool UsesHeight(T*, ...) { return false; }
+	template <class T> auto AdjustHeight(T* P, int32 D, int) -> decltype(P->AdjustHeight(D)) { return P->AdjustHeight(D); }
+	template <class T> bool AdjustHeight(T*, int32, ...) { return false; }
+	template <class T> auto CanDig(const T* P, int) -> decltype(P->CanDigUp()) { return P->CanDigUp(); }
+	template <class T> bool CanDig(const T* P, ...) { return P->IsPlanted() && P->GetRipeFruitCount() == 0; }
+	template <class T, class F> auto Dig(T* P, F* By, int) -> decltype(P->DigUp(By)) { return P->DigUp(By); }
+	template <class T, class F> void Dig(T*, F*, ...) {}
+
 	constexpr float SidestepMaxTime = 1.2f;
 	constexpr float ViewPitchLimit = 80.f;
 	constexpr float BeamPitchLimit = 85.f;
@@ -139,8 +184,8 @@ void ADNIPlayerController::SetupInputComponent()
 	Mapping->MapKey(Wheel, EKeys::MouseWheelAxis);
 	Input->BindAction(Wheel, ETriggerEvent::Triggered, this, &ADNIPlayerController::HandleWheel);
 
-	const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
-	for (int32 i = 0; i < UE_ARRAY_COUNT(Digits); ++i)
+	const FKey Digits[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
+	for (int32 i = 0; i < UE_ARRAY_COUNT(Digits) && i < UDNIInventoryComponent::HotbarSlots; ++i)
 	{
 		UInputAction* Slot = Make(*FString::Printf(TEXT("IA_Slot%d"), i + 1), EInputActionValueType::Boolean);
 		Mapping->MapKey(Slot, Digits[i]);
@@ -154,6 +199,14 @@ void ADNIPlayerController::SetupInputComponent()
 	Button(TEXT("IA_Jump"), EKeys::SpaceBar, &ADNIPlayerController::HandleJump, &ADNIPlayerController::HandleJumpUp);
 	Button(TEXT("IA_Rotate"), EKeys::R, &ADNIPlayerController::HandleRotate);
 	Button(TEXT("IA_Undo"), EKeys::Z, &ADNIPlayerController::HandleUndo);
+	Button(TEXT("IA_Crouch"), EKeys::C, &ADNIPlayerController::HandleCrouch, &ADNIPlayerController::HandleCrouchUp);
+	Button(TEXT("IA_CrouchCtrl"), EKeys::LeftControl, &ADNIPlayerController::HandleCrouch, &ADNIPlayerController::HandleCrouchUp);
+	Button(TEXT("IA_Snap"), EKeys::Q, &ADNIPlayerController::HandleSnap);
+	Button(TEXT("IA_NudgeL"), EKeys::Left, &ADNIPlayerController::HandleNudgeLeft);
+	Button(TEXT("IA_NudgeR"), EKeys::Right, &ADNIPlayerController::HandleNudgeRight);
+	Button(TEXT("IA_NudgeU"), EKeys::Up, &ADNIPlayerController::HandleNudgeUp);
+	Button(TEXT("IA_NudgeD"), EKeys::Down, &ADNIPlayerController::HandleNudgeDown);
+	Button(TEXT("IA_Build"), EKeys::B, &ADNIPlayerController::HandleBuild);
 	Button(TEXT("IA_Bag"), EKeys::Tab, &ADNIPlayerController::HandleBag);
 	Button(TEXT("IA_Back"), EKeys::Escape, &ADNIPlayerController::HandleBack);
 	// Escape stops play-in-editor before the game sees it.
@@ -196,21 +249,65 @@ void ADNIPlayerController::PlayerTick(float DeltaTime)
 		// Covers equipment that was removed while in hand.
 		EndAdjust();
 	}
-	if (IsAdjusting())
+	if (IsAdjusting() && !DNIAim::IsActive(GetFarmer()))
 	{
 		UpdateSidestep(DeltaTime);
 		UpdateViewAssist(DeltaTime);
 	}
 	UpdateFocus();
 
-	// Holding E strips a plant without hammering the key.
+	// Holding E strips ripe plants without hammering the key; on a plant with nothing ripe it digs it up.
 	ADNICropPlant* Plant = GetFocusedPlant();
+	ADNIHUD* RingHUD = ADNIHUD::Get(this);
+	if (bInteractDown && Plant && DNIControl::CanDig(Plant, 0))
+	{
+		DigTime += DeltaTime / DNIControl::DigSeconds;
+		if (DigTime >= 1.f)
+		{
+			DigTime = 0.f;
+			bInteractDown = false;
+			DNIControl::Dig(Plant, GetFarmer(), 0);
+		}
+	}
+	else
+	{
+		DigTime = 0.f;
+	}
+	if (RingHUD)
+	{
+		RingHUD->SetHoldProgress(DigTime > 0.f ? DigTime : -1.f);
+	}
 	if (bInteractDown && Plant && Plant->GetRipeFruitCount() > 0 && GetWorld()->GetTimeSeconds() >= NextPick)
 	{
 		HandleInteract();
 		UpdateFocus();
 	}
 	UpdateHints();
+}
+
+void ADNIPlayerController::GetBindings(TArray<TPair<FText, FText>>& Out)
+{
+	const auto Add = [&Out](const FText& Action, const FText& Key) { Out.Emplace(Action, Key); };
+	Add(LOCTEXT("BWalk", "Walk"), LOCTEXT("KWalk", "W A S D"));
+	Add(LOCTEXT("BLook", "Look"), LOCTEXT("KLook", "Mouse"));
+	Add(LOCTEXT("BJump", "Jump"), LOCTEXT("KJump", "Space"));
+	Add(LOCTEXT("BCrouch", "Crouch"), LOCTEXT("KCrouch", "C or Ctrl (hold)"));
+	Add(LOCTEXT("BSlot", "Choose tool"), LOCTEXT("KSlot", "1 to 9, mouse wheel"));
+	Add(LOCTEXT("BUse", "Use tool / place (hold and drag to build lines)"), LOCTEXT("KUse", "Left click"));
+	Add(LOCTEXT("BSteady", "Steady aim / put build item away"), LOCTEXT("KSteady", "Right click"));
+	Add(LOCTEXT("BInteract", "Interact, pick, aim a mirror"), LOCTEXT("KInteract", "E"));
+	Add(LOCTEXT("BDig", "Dig up a plant"), LOCTEXT("KDig", "Hold E"));
+	Add(LOCTEXT("BPickUp", "Pick up what you built"), LOCTEXT("KPickUp", "F"));
+	Add(LOCTEXT("BRotate", "Rotate"), LOCTEXT("KRotate", "R"));
+	Add(LOCTEXT("BUndo", "Undo"), LOCTEXT("KUndo", "Z"));
+	Add(LOCTEXT("BBuild", "Build menu"), LOCTEXT("KBuild", "B"));
+	Add(LOCTEXT("BBag", "Bag"), LOCTEXT("KBag", "Tab"));
+	Add(LOCTEXT("BAim", "While aiming: mouse aims, right click is precise"), LOCTEXT("KAim", "Mouse, right click"));
+	Add(LOCTEXT("BNudge", "While aiming: nudge"), LOCTEXT("KNudge", "Arrow keys"));
+	Add(LOCTEXT("BSnap", "While aiming: snap to the cell"), LOCTEXT("KSnap", "Q"));
+	Add(LOCTEXT("BZoom", "While aiming: zoom"), LOCTEXT("KZoom", "Mouse wheel"));
+	Add(LOCTEXT("BDone", "While aiming: done"), LOCTEXT("KDone", "E, Esc or left click"));
+	Add(LOCTEXT("BPause", "Pause"), LOCTEXT("KPause", "Esc"));
 }
 
 ADNICharacter* ADNIPlayerController::GetFarmer() const
@@ -228,7 +325,7 @@ bool ADNIPlayerController::IsBlocked() const
 void ADNIPlayerController::HandleMove(const FInputActionValue& Value)
 {
 	APawn* Body = GetPawn();
-	if (!Body || IsBlocked())
+	if (!Body || IsBlocked() || DNIAim::IsActive(GetFarmer()))
 	{
 		return;
 	}
@@ -256,6 +353,12 @@ void ADNIPlayerController::HandleLook(const FInputActionValue& Value)
 		RotationInput.Pitch += Mouse.Y * Scale;
 		return;
 	}
+	if (DNIAim::IsActive(GetFarmer()))
+	{
+		// OPTICS' aim mode: degrees after sensitivity, like AddYawInput; it applies the precision factor itself.
+		DNIAim::Look(GetFarmer(), Mouse * LookDegreesPerUnit, bFineMouse);
+		return;
+	}
 	// Hand right sends the patch right, hand up sends it up or further away.
 	const double Scale = AimDegreesPerUnit * (bFineMouse ? FineAimScale : 1.f);
 	AimGoal.X += Mouse.X * Scale;
@@ -267,7 +370,18 @@ void ADNIPlayerController::HandleWheel(const FInputActionValue& Value)
 {
 	const ADNICharacter* Farmer = GetFarmer();
 	const float Turn = Value.Get<float>();
-	if (Farmer && !FMath::IsNearlyZero(Turn))
+	if (Farmer && !IsBlocked() && DNIAim::IsActive(Farmer))
+	{
+		DNIAim::Zoom(Farmer, Turn);
+		return;
+	}
+	if (Farmer && !IsBlocked() && !IsAdjusting() && !FMath::IsNearlyZero(Turn) && DNIControl::UsesHeight(Farmer->GetPlacement(), 0))
+	{
+		// Holding belts: the wheel raises and lowers the run, not the hotbar.
+		DNIControl::AdjustHeight(Farmer->GetPlacement(), Turn > 0.f ? 1 : -1, 0);
+		return;
+	}
+	if (Farmer && !IsBlocked() && !IsAdjusting() && !FMath::IsNearlyZero(Turn))
 	{
 		const int32 Slots = UDNIInventoryComponent::HotbarSlots;
 		HandleSlot((Farmer->GetInventory()->GetSelected() + (Turn > 0.f ? Slots - 1 : 1)) % Slots);
@@ -280,6 +394,7 @@ void ADNIPlayerController::HandleSlot(int32 Slot)
 	if (Farmer && !IsBlocked() && !IsAdjusting())
 	{
 		Farmer->ReleaseUse();
+		Farmer->GetPlacement()->StopBuilding();
 		Farmer->GetInventory()->Select(Slot);
 	}
 }
@@ -297,6 +412,13 @@ void ADNIPlayerController::HandleInteract()
 	}
 	ADNICharacter* Farmer = GetFarmer();
 	IDNIInteractable* Target = Cast<IDNIInteractable>(FocusActor.Get());
+	if (Farmer && GetFocusedPlant() && DNIControl::CanDig(GetFocusedPlant(), 0))
+	{
+		// Nothing to pick: holding E digs the plant up.
+		bInteractDown = true;
+		DigTime = 0.f;
+		return;
+	}
 	if (!Farmer || !Target || Target->GetInteractHint(Farmer, FocusPart.Get()).IsEmpty())
 	{
 		return;
@@ -308,6 +430,21 @@ void ADNIPlayerController::HandleInteract()
 		Farmer->PlayHandMotion(Plant->IsPlanted() ? EDNIHandMotion::Pick : EDNIHandMotion::Plant);
 	}
 	Target->Interact(Farmer, FocusPart.Get());
+}
+
+void ADNIPlayerController::HandleInteractUp()
+{
+	bInteractDown = false;
+	DigTime = 0.f;
+}
+
+void ADNIPlayerController::HandleBuild()
+{
+	ADNIHUD* HUD = ADNIHUD::Get(this);
+	if (HUD && !HUD->IsInMainMenu() && !IsAdjusting() && (!HUD->IsScreenOpen() || HUD->IsBuildMenuOpen()))
+	{
+		HUD->OpenBuildMenu();
+	}
 }
 
 void ADNIPlayerController::HandleAlt()
@@ -324,8 +461,38 @@ void ADNIPlayerController::HandleAlt()
 void ADNIPlayerController::HandleUse()
 {
 	ADNICharacter* Farmer = GetFarmer();
+	if (Farmer && !IsBlocked() && DNIAim::IsActive(Farmer))
+	{
+		EndAdjust();
+		return;
+	}
 	if (!Farmer || IsBlocked() || IsAdjusting())
 	{
+		return;
+	}
+	if (Farmer->GetInventory()->GetHeld().Item == DNIItems::Fertiliser)
+	{
+		// Fertiliser: LMB on the bed in front of you (or one of its plants) spends one from the bag.
+		FVector Eye;
+		FRotator View;
+		GetPlayerViewPoint(Eye, View);
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIFertilise), false, Farmer);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + View.Vector() * Reach, ECC_Visibility, Params))
+		{
+			ADNICropBed* Bed = Cast<ADNICropBed>(Hit.GetActor());
+			if (!Bed)
+			{
+				if (const ADNICropPlant* Hit_ = Cast<ADNICropPlant>(Hit.GetActor()))
+				{
+					Bed = Hit_->GetBed();
+				}
+			}
+			if (Bed)
+			{
+				Bed->Fertilise(Farmer);
+			}
+		}
 		return;
 	}
 	const ADNICropPlant* Plant = GetFocusedPlant();
@@ -343,6 +510,60 @@ void ADNIPlayerController::HandleUseUp()
 	if (ADNICharacter* Farmer = GetFarmer())
 	{
 		Farmer->ReleaseUse();
+	}
+}
+
+void ADNIPlayerController::HandleCrouch()
+{
+	++CrouchKeys;
+	if (ADNICharacter* Farmer = GetFarmer())
+	{
+		Farmer->SetCrouchHeld(!IsBlocked() && !IsAdjusting());
+	}
+}
+
+void ADNIPlayerController::HandleCrouchUp()
+{
+	CrouchKeys = FMath::Max(0, CrouchKeys - 1);
+	if (ADNICharacter* Farmer = GetFarmer(); Farmer && CrouchKeys == 0)
+	{
+		Farmer->SetCrouchHeld(false);
+	}
+}
+
+void ADNIPlayerController::Nudge(const FVector2D& Arrows)
+{
+	if (IsAdjusting() && !IsBlocked() && DNIAim::IsActive(GetFarmer()))
+	{
+		DNIAim::Nudge(GetFarmer(), Arrows);
+		return;
+	}
+	if (IsAdjusting() && !IsBlocked())
+	{
+		// One press is a tenth of a degree, so the nudge works at any frame rate.
+		AimGoal.X += Arrows.X * NudgeDegrees;
+		AimGoal.Y = FMath::Clamp(AimGoal.Y + Arrows.Y * NudgeDegrees, -DNIControl::BeamPitchLimit, DNIControl::BeamPitchLimit);
+		AimedDegrees += NudgeDegrees;
+	}
+}
+
+void ADNIPlayerController::HandleSnap()
+{
+	// Snapping to a cell centre belongs to OPTICS' aim mode; the old path has nothing to snap to.
+	if (IsAdjusting() && !IsBlocked())
+	{
+		DNIAim::Snap(GetFarmer());
+	}
+}
+
+void ADNIPlayerController::HandleFineOn()
+{
+	bFineMouse = true;
+	const ADNICharacter* Farmer = GetFarmer();
+	if (Farmer && !IsBlocked() && !IsAdjusting() && Farmer->GetPlacement()->IsPlacing())
+	{
+		// Right click in build mode puts the thing away (or drops a drag).
+		DNIControl::CancelPlacement(Farmer->GetPlacement(), 0);
 	}
 }
 
@@ -403,7 +624,16 @@ void ADNIPlayerController::HandleBack()
 		EndAdjust();
 		return;
 	}
-	HandleMenu();
+	const ADNICharacter* Farmer = GetFarmer();
+	if (Farmer && Farmer->GetPlacement()->IsPlacing() && !Farmer->GetPlacement()->GetChosen().IsNone())
+	{
+		Farmer->GetPlacement()->StopBuilding();
+		return;
+	}
+	if (ADNIHUD* Pause = const_cast<ADNIHUD*>(HUD))
+	{
+		Pause->OpenPause();
+	}
 }
 
 void ADNIPlayerController::HandleMenu()
@@ -434,6 +664,7 @@ void ADNIPlayerController::BeginAdjust(AActor* Equipment, int32 Head)
 	if (ADNICharacter* Farmer = GetFarmer())
 	{
 		Farmer->SetHandsBusy(true);
+		DNIAim::Begin(Farmer, Equipment, Head);
 	}
 	if (UDNIOpticsSubsystem* Optics = GetWorld()->GetSubsystem<UDNIOpticsSubsystem>())
 	{
@@ -456,6 +687,7 @@ void ADNIPlayerController::EndAdjust()
 	AdjustedHead = INDEX_NONE;
 	if (ADNICharacter* Farmer = GetFarmer())
 	{
+		DNIAim::End(Farmer);
 		Farmer->SetHandsBusy(false);
 	}
 	if (UDNIOpticsSubsystem* Optics = GetWorld()->GetSubsystem<UDNIOpticsSubsystem>())
@@ -476,6 +708,10 @@ double ADNIPlayerController::BodyDistanceTo(const FVector& Point) const
 
 void ADNIPlayerController::UpdateAdjust(float DeltaTime)
 {
+	if (DNIAim::IsActive(GetFarmer()))
+	{
+		return;
+	}
 	IDNIAimable* Aimable = Cast<IDNIAimable>(Adjusted.Get());
 	if (BodyDistanceTo(Aimable->GetHeadLocation(AdjustedHead)) > ReleaseDistance)
 	{
@@ -684,6 +920,7 @@ void ADNIPlayerController::UpdateHints()
 			Hints.Add({ Key, Text });
 		}
 	};
+	bool bPrompted = false;
 	const FText KeyE = LOCTEXT("KeyE", "E");
 	const FText KeyLeft = LOCTEXT("KeyLeft", "LMB");
 	const FText KeyRight = LOCTEXT("KeyRight", "RMB");
@@ -756,6 +993,10 @@ void ADNIPlayerController::UpdateHints()
 	HintText = Hints.IsEmpty() ? FText::GetEmpty() : Hints[0].Text;
 	if (HUD)
 	{
+		if (!bPrompted)
+		{
+			HUD->SetPrompt(FText::GetEmpty(), FText::GetEmpty());
+		}
 		HUD->SetHeldState(Held);
 		HUD->SetCrosshair(!IsAdjusting(), HasFocus());
 		HUD->SetHints(MoveTemp(Hints));

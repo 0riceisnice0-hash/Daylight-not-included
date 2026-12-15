@@ -1,0 +1,119 @@
+{
+ "assets": [
+  {
+   "name": "SM_Hollow_Floor",
+   "file": "SM_Hollow_Floor.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Floor"
+   ],
+   "collision": "complex",
+   "tris": 552,
+   "bounds_min": [
+    -6600.0,
+    -3400.0,
+    0.0
+   ],
+   "bounds_max": [
+    3300.0,
+    2450.0,
+    0.0
+   ],
+   "note": "Dead flat z=0. The buildable floor.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Hall",
+   "file": "SM_Hollow_Hall.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 35950,
+   "bounds_min": [
+    -7836.3,
+    -4721.0,
+    -12.0
+   ],
+   "bounds_max": [
+    4479.3,
+    3626.7,
+    4498.5
+   ],
+   "note": "Hall walls, roof, portal face, ramp retaining face and parapet.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Plaza",
+   "file": "SM_Hollow_Plaza.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 18,
+   "bounds_min": [
+    -12400.0,
+    950.0,
+    6400.0
+   ],
+   "bounds_max": [
+    -8781.5,
+    3350.0,
+    7300.0
+   ],
+   "note": "Walled court outside the tunnel mouth, where the Perfect Mirror stands.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Shaft",
+   "file": "SM_Hollow_Shaft.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 10,
+   "bounds_min": [
+    2800.0,
+    1000.0,
+    1290.0
+   ],
+   "bounds_max": [
+    3200.0,
+    1400.0,
+    6400.0
+   ],
+   "note": "Carved lift shaft from the roof above the lift up to the town level.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Slope",
+   "file": "SM_Hollow_Slope.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 1954,
+   "bounds_min": [
+    -9881.5,
+    1770.7,
+    0.0
+   ],
+   "bounds_max": [
+    1203.6,
+    2520.0,
+    6400.0
+   ],
+   "note": "Ramp and 30 degree tunnel, one floor plane up to the plaza.",
+   "nanite": false
+  }
+ ]
+}

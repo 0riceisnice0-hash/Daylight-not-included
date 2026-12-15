@@ -36,6 +36,11 @@ ADNINoticeBoard::ADNINoticeBoard()
 	Board = Make(TEXT("Board"), nullptr);
 	Listing = Make(TEXT("Listing"), Board);
 	OrderSheet = Make(TEXT("OrderSheet"), Board);
+	for (int32 i = 0; i < 2; ++i)
+	{
+		MoreSheets.Add(Make(FName(TEXT("OrderSheet"), i + 2), Board));
+		MoreSheets[i]->SetMobility(EComponentMobility::Movable);
+	}
 	for (int32 i = 0; i < MaxSlips; ++i)
 	{
 		Slips.Add(Make(FName(TEXT("Slip"), i + 1), Board));
@@ -75,15 +80,29 @@ void ADNINoticeBoard::BeginPlay()
 void ADNINoticeBoard::Refresh()
 {
 	const UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this);
-	const FDNIStoryOrder* Order = Story ? Story->GetOrder() : nullptr;
-	OrderSheet->SetVisibility(Order != nullptr);
-	if (Order)
+	TArray<const FDNIStoryOrder*> Open;
+	if (Story)
 	{
-		DNIPuppet::SwapMesh(OrderSheet, TEXT("Paper_Order_") + Order->Id.ToString());
-		// An order added to story.json since the papers were painted still gets a sheet.
-		if (!OrderSheet->GetStaticMesh())
+		Story->GetOpenOrders(Open);
+	}
+	// Up to three open orders are pinned side by side.
+	const FVector Spots[3] = { FVector(5.f, 22.f, 146.f), FVector(5.5f, 46.f, 132.f), FVector(5.5f, 0.f, 124.f) };
+	TArray<UStaticMeshComponent*> Sheets = { OrderSheet.Get() };
+	Sheets.Append(MoreSheets);
+	for (int32 i = 0; i < Sheets.Num(); ++i)
+	{
+		const FDNIStoryOrder* Order = Open.IsValidIndex(i) ? Open[i] : nullptr;
+		Sheets[i]->SetVisibility(Order != nullptr);
+		Sheets[i]->SetRelativeLocation(Spots[i]);
+		Sheets[i]->SetRelativeRotation(FRotator(0.f, 0.f, 2.5f - 3.f * i));
+		if (Order)
 		{
-			DNIPuppet::SwapMesh(OrderSheet, TEXT("Paper_Order"));
+			DNIPuppet::SwapMesh(Sheets[i], TEXT("Paper_Order_") + Order->Id.ToString());
+			// An order added to story.json since the papers were painted still gets a sheet.
+			if (!Sheets[i]->GetStaticMesh())
+			{
+				DNIPuppet::SwapMesh(Sheets[i], TEXT("Paper_Order"));
+			}
 		}
 	}
 	const int32 Unread = Story ? Story->NumUnread() : 0;

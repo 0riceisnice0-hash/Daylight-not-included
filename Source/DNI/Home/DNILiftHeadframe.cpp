@@ -1,0 +1,75 @@
+#include "Home/DNILiftHeadframe.h"
+
+#include "Components/StaticMeshComponent.h"
+#include "Engine/World.h"
+#include "Factory/DNIProduceLift.h"
+#include "Player/DNIArt.h"
+
+namespace
+{
+	UStaticMeshComponent* Make(AActor* Owner, USceneComponent* Parent, const TCHAR* Name, const TCHAR* Mesh, bool bCollide)
+	{
+		UStaticMeshComponent* C = Owner->CreateDefaultSubobject<UStaticMeshComponent>(Name);
+		C->SetupAttachment(Parent);
+		C->SetStaticMesh(DNIArt::Mesh(Mesh));
+		C->SetMobility(EComponentMobility::Movable);
+		if (!bCollide)
+		{
+			C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		}
+		return C;
+	}
+}
+
+ADNILiftHeadframe::ADNILiftHeadframe()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	RootComponent = Root;
+	Frame = Make(this, Root, TEXT("Frame"), TEXT("SM_Home_LiftFrame"), false);
+	PulleyLow = Make(this, Root, TEXT("PulleyLow"), TEXT("SM_Home_Pulley"), false);
+	PulleyHigh = Make(this, Root, TEXT("PulleyHigh"), TEXT("SM_Home_Pulley"), false);
+	Rope = Make(this, Root, TEXT("Rope"), TEXT("SM_Home_Rope"), false);
+	Collar = Make(this, Root, TEXT("Collar"), TEXT("SM_Home_ShaftTop"), true);
+	PulleyLow->SetRelativeLocation(FVector(0.f, 0.f, 300.f));
+}
+
+void ADNILiftHeadframe::BeginPlay()
+{
+	Super::BeginPlay();
+	// Find the roof above the shaft; the collar hangs from it, and the high pulley turns inside it.
+	float RoofZ = 3400.f;
+	FHitResult Hit;
+	FCollisionQueryParams Q(SCENE_QUERY_STAT(LiftRoof), false, this);
+	const FVector From = GetActorLocation() + FVector(0.f, 0.f, 400.f);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, From, From + FVector(0.f, 0.f, 9000.f), ECC_Visibility, Q))
+	{
+		RoofZ = Hit.ImpactPoint.Z - GetActorLocation().Z;
+	}
+	const float K = ShaftWidth / 150.f;
+	Collar->SetRelativeLocation(FVector(0.f, 0.f, RoofZ));
+	Collar->SetRelativeScale3D(FVector(K, K, 1.3f));
+	PulleyHigh->SetRelativeLocation(FVector(0.f, 0.f, RoofZ - 70.f));
+	PulleyHigh->SetRelativeScale3D(FVector(2.2f));
+	const float Top = RopeTopZ - GetActorLocation().Z;
+	Rope->SetRelativeLocation(FVector(0.f, 0.f, 240.f));
+	Rope->SetRelativeScale3D(FVector(1.f, 1.f, FMath::Max(1.f, (Top - 240.f) / 100.f)));
+}
+
+void ADNILiftHeadframe::Tick(float Dt)
+{
+	Super::Tick(Dt);
+	float Turn = Spin;
+	if (ADNIProduceLift* Lift = ADNIProduceLift::Get(this))
+	{
+		switch (Lift->GetPhase())
+		{
+		case EDNILiftPhase::GoingUp: Turn = 1.f; break;
+		case EDNILiftPhase::ComingDown: Turn = -1.f; break;
+		default: break;
+		}
+	}
+	Angle = FMath::Fmod(Angle + Turn * 140.f * Dt, 360.f);
+	PulleyLow->SetRelativeRotation(FRotator(Angle, 0.f, 0.f));
+	PulleyHigh->SetRelativeRotation(FRotator(Angle * 0.45f, 0.f, 0.f));
+}

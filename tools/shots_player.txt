@@ -1,0 +1,21 @@
+# PLAYER pictures: crouch, can, hand mirror, held fruit
+exec dni.Give Tomato 3
+exec dni.Give Carrot 2
+stand -900 250 0   400 250 100
+wait 1
+shot player_stand
+press C
+wait 1.2
+shot player_crouch
+release C
+wait 1
+press One
+wait 1.5
+shot player_hand_mirror
+press Two
+wait 1.5
+shot player_can_held
+press LeftMouseButton
+wait 1.5
+shot player_can_pour
+release LeftMouseButton

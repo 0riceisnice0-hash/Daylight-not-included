@@ -73,15 +73,15 @@ struct FDNIStack
 DECLARE_MULTICAST_DELEGATE(FDNIOnChanged);
 DECLARE_MULTICAST_DELEGATE_OneParam(FDNIOnMilestone, FName);
 
-/** Slots 0..7 are the hotbar, the rest the bag. One per player, on the character. */
+/** Slots 0..8 are the hotbar (keys 1..9), the rest the bag (3 rows of 9). One per player, on the character. */
 UCLASS(ClassGroup = DNI, meta = (BlueprintSpawnableComponent))
 class DNI_API UDNIInventoryComponent : public UActorComponent
 {
 	GENERATED_BODY()
 
 public:
-	static constexpr int32 HotbarSlots = 8;
-	static constexpr int32 TotalSlots = 24;
+	static constexpr int32 HotbarSlots = 9;
+	static constexpr int32 TotalSlots = 27;
 
 	UDNIInventoryComponent();
 

@@ -19,6 +19,13 @@ ROCK_SLOTS = {
     "M_Cavern": "/Game/Materials/Cave/M_Cavern",
     "M_Water": "/Game/Materials/Cave/M_Water",
     "M_Glow": "/Game/Materials/Cave/M_Glow",
+    # Beta 2, the Hollow. Name a mesh slot like this in Blender and the importer uses the material.
+    "M_Hollow_Rock": "/Game/Materials/Hollow/M_Hollow_Rock",
+    "M_Hollow_Floor": "/Game/Materials/Hollow/M_Hollow_Floor",
+    "M_Hollow_Crystal": "/Game/Materials/Hollow/M_Hollow_Crystal",
+    "M_Hollow_Glowcap": "/Game/Materials/Hollow/M_Hollow_Glowcap",
+    "M_Hollow_Lantern": "/Game/Materials/Hollow/M_Hollow_Lantern",
+    "M_HomeSky": "/Game/Materials/Hollow/M_HomeSky",
 }
 
 # Both shaders share the solver's 64x64 section map: R = where light starts along the beam (cm),
@@ -286,6 +293,172 @@ C += float3(0.45, 0.62, 0.90) * exp(-length(P - float3(1400, -1300, 2700)) / 160
 return C;
 """
 
+
+# ---- Beta 2, "the Hollow": cosy rock, buildable floor, crystal, glowcap, lantern. Palette: honey stone, cool teal shade, moss green. ----
+
+# Same inputs as CAVERN_HLSL. Warm layered sandstone, cool shale, moss where it is damp and faces up, no worn-path lines.
+HOLLOW_ROCK_HLSL = r"""
+float3 W = WorldPos;
+float3 N = normalize(Normal);
+float3 B = pow(abs(N), 5.0);
+B /= B.x + B.y + B.z;
+
+float WarpA = sin(W.x * 0.0021 + 1.3 * sin(W.y * 0.0013)) + sin(W.y * 0.0026 + 1.1 * sin(W.x * 0.0011) + 2.0);
+float WarpB = sin(W.x * 0.0093 + W.y * 0.0041) * sin(W.y * 0.0082 - W.z * 0.003);
+float Tone = dot(B, float3(RockX.g, RockY.g, RockZ.g)) * 2.0 - 1.0;
+float H = W.z + WarpA * 80.0 + WarpB * 22.0 + W.x * 0.03 + Tone * 16.0;
+
+float3 Honey = float3(0.300, 0.228, 0.158);
+float3 Umber = float3(0.205, 0.150, 0.110);
+float3 Shale = float3(0.120, 0.150, 0.165);
+float3 Cream = float3(0.420, 0.345, 0.250);
+
+// Broad calm bands, soft transitions: sculpted, not noisy.
+float L1 = sin(H * 0.0089) + 0.6 * sin(H * 0.0041 + 1.7);
+float L2 = sin(H * 0.0067 + 2.4) + 0.5 * sin(H * 0.0153 + 0.6);
+float3 C = lerp(Honey, Umber, smoothstep(0.0, 0.9, L1));
+C = lerp(C, Shale, smoothstep(0.7, 1.4, L2 - L1 * 0.3) * 0.8);
+float Seam = abs(frac(H / 520.0 + 0.31) - 0.5) * 520.0;
+float Thick = 9.0 + 9.0 * sin(W.x * 0.0027 + W.y * 0.0039) + 5.0 * sin(W.y * 0.0091 - W.x * 0.005);
+C = lerp(C, Cream, (1.0 - smoothstep(Thick * 0.7, max(Thick, 1.0), Seam)) * step(1.0, Thick) * 0.7);
+
+// Cool the shade: down-facing and high rock leans blue-green, so the lantern side of the cave reads warm and the far side reads cool.
+float Shade = saturate(0.5 - N.z * 0.5 + (W.z - 600.0) * 0.0003);
+C = lerp(C, C * float3(0.62, 0.86, 0.95), Shade * 0.7);
+
+// Moss: damp (blue paint), up-facing or gently sloping, patchy.
+float Patch = sin(W.x * 0.0063 + 1.7 * sin(W.y * 0.0049)) * sin(W.y * 0.0079 + 1.4 * sin(W.x * 0.0057 + 1.0)) + 0.4 * sin(W.x * 0.021 + W.y * 0.012) * sin(W.y * 0.025 - W.x * 0.009);
+float Moss = smoothstep(0.30, 0.65, Paint.b * 1.2 + Patch * 0.35 + 0.25 * Tone) * smoothstep(-0.2, 0.55, N.z);
+float3 Green = lerp(float3(0.060, 0.135, 0.050), float3(0.115, 0.215, 0.075), saturate(Patch * 0.5 + 0.5));
+C = lerp(C, Green, Moss * 0.85);
+
+// Floors: packed earth, never plain grey. Walls keep their stone.
+float Edge = Paint.a;
+float3 Earth = lerp(dot(DirtZ.rgb, float3(0.3, 0.59, 0.11)).xxx, DirtZ.rgb, 0.55) * float3(1.05, 0.95, 0.80) * 0.9;
+float Ground = smoothstep(0.30, 0.60, Paint.g + Tone * 0.2) * smoothstep(0.7, 0.92, N.z);
+C = lerp(C, Earth, Ground);
+C *= 1.0 + 0.5 * smoothstep(0.35, 0.9, Edge) * (1.0 - Ground) * (1.0 - Moss);
+C *= lerp(0.38, 1.0, Paint.r);
+
+float Wet = saturate(Paint.b * 1.2) * (1.0 - Moss * 0.7);
+C = lerp(C, C * C * 2.0 + C * 0.2, Wet);
+Roughness = lerp(lerp(0.88, 0.94, Ground) - Tone * 0.05, 0.14, Wet);
+Roughness = lerp(Roughness, 0.98, Moss);
+Occlusion = Paint.r;
+
+float3 TX = NormX * 2.0 - 1.0, TY = NormY * 2.0 - 1.0, TZ = NormZ * 2.0 - 1.0;
+float Bump = lerp(0.45, 0.22, max(Ground, Wet * 0.6));
+TX.xy *= Bump; TY.xy *= Bump; TZ.xy *= Bump;
+TX = float3(TX.xy + N.yz, abs(TX.z) * N.x);
+TY = float3(TY.xy + N.xz, abs(TY.z) * N.y);
+TZ = float3(TZ.xy + N.xy, abs(TZ.z) * N.z);
+WorldNormal = normalize(TX.zxy * B.x + TY.xzy * B.y + TZ.xyz * B.z);
+return saturate(C);
+"""
+
+# The buildable floor. Reads as flat, level, ready: faint flagstone seams on the 100 cm grid, warm swept stone. On demand
+# (GridOn from BUILDER's overlay, written into MPC_DNI_Light) the cell lines show near the cursor and the no-build home zone is tinted.
+# The Sunspot is sun-bleached stone with a worn ring.
+HOLLOW_FLOOR_HLSL = r"""
+float2 P = WorldPos.xy;
+float3 N = normalize(Normal);
+
+// Swept stone: low-contrast big patches plus fine grain from the shared earth texture.
+float Patch = sin(P.x * 0.0047 + 1.7 * sin(P.y * 0.0031)) * sin(P.y * 0.0059 + 1.4 * sin(P.x * 0.0043 + 1.0)) + 0.4 * sin(P.x * 0.017 + P.y * 0.009) * sin(P.y * 0.021 - P.x * 0.007);
+float3 Stone = lerp(float3(0.150, 0.118, 0.088), float3(0.205, 0.160, 0.115), saturate(Patch * 0.5 + 0.5));
+float Grain = dot(DirtZ.rgb, float3(0.3, 0.59, 0.11));
+Stone *= 0.78 + 0.5 * Grain;
+
+// The cell seams: a hairline every 100 cm, so the eye learns the grid before it is asked to use it. Varied per tile.
+float2 Cell = frac(P / 100.0);
+float2 Tile = floor(P / 100.0);
+float Tint = frac(sin(dot(Tile, float2(12.9898, 78.233))) * 43758.5453);
+Stone *= 0.94 + 0.12 * Tint;
+float2 ToLine = min(Cell, 1.0 - Cell) * 100.0;
+float Seam = 1.0 - smoothstep(0.5, 2.4, min(ToLine.x, ToLine.y));
+Stone *= 1.0 - 0.14 * Seam;
+
+// The Sunspot: bleached, near white-gold at the middle, a worn darker ring around it. Ellipse because the beam lands slanted.
+float2 Rel = (P - SunspotCentre.xy) / SunspotRadii.xy;
+float R = length(Rel);
+float Bleach = 1.0 - smoothstep(0.55, 1.0, R);
+float Ring = exp(-pow((R - 1.12) / 0.10, 2.0));
+float3 Pale = float3(0.60, 0.53, 0.40);
+Stone = lerp(Stone, Pale, Bleach * 0.85);
+Stone = lerp(Stone, Stone * 0.62, Ring * 0.8);
+
+// Grid on demand: cell lines fade out away from the cursor. Never a laser: low alpha, warm white.
+float Near = 1.0 - smoothstep(GridRadius * 0.45, GridRadius, length(P - GridCentre.xy));
+float Line = 1.0 - smoothstep(0.6, 1.8, min(ToLine.x, ToLine.y));
+float3 Glow = float3(0.95, 0.88, 0.70) * (GridOn * Near * Line * 0.55);
+// Home: the no-build zone, red tinted on demand.
+float2 InHome = step(HomeMin.xy, P) * step(P, HomeMax.xy);
+float Home = InHome.x * InHome.y;
+Stone = lerp(Stone, float3(0.36, 0.10, 0.08), Home * GridOn * 0.45);
+
+Roughness = lerp(0.92, 0.78, Bleach);
+Occlusion = 1.0;
+Emissive = Glow;
+// Flat floor: only a whisper of bump from the earth grain.
+WorldNormal = normalize(lerp(float3(0, 0, 1), N, 0.5));
+return saturate(Stone);
+"""
+
+# Crystal veins in the wall: cool and a little glassy all the time, and a rain of glints when the sunbeam is near.
+# Facets come from cells of a hashed grid; each cell flashes when the view hits its mirror angle.
+CRYSTAL_HLSL = r"""
+float3 W = WorldPos;
+float3 V = normalize(CamPos - W);
+float3 N = normalize(Normal);
+// How lit: distance from this point to the beam's line.
+float3 D = normalize(BeamDir.xyz);
+float3 Rel = W - BeamPoint.xyz;
+float Off = length(Rel - D * dot(Rel, D));
+float Lit = exp(-Off * Off / (260.0 * 260.0)) * (0.35 + 0.65 * step(0.0, -dot(N, D) + 0.35));
+// Facets
+float3 Q = floor(W * 0.045);
+float3 H3 = frac(sin(float3(dot(Q, float3(12.9, 78.2, 37.7)), dot(Q, float3(26.6, 11.3, 93.1)), dot(Q, float3(53.1, 7.9, 41.3)))) * 43758.5);
+float3 FN = normalize(N + (H3 - 0.5) * 1.1);
+float3 Lw = normalize(-D);
+float Spec = pow(saturate(dot(reflect(-V, FN), Lw)), 36.0);
+float Twinkle = 0.6 + 0.4 * sin(Clock * (1.5 + H3.x * 3.0) + H3.y * 6.28);
+float Rim = pow(1.0 - saturate(dot(N, V)), 3.0);
+float3 Body = lerp(float3(0.05, 0.22, 0.28), float3(0.12, 0.38, 0.40), H3.z);
+Emissive = Body * (0.35 + 0.5 * Rim) + float3(0.85, 1.0, 0.95) * (Spec * Twinkle * (0.12 + 3.2 * Lit)) + float3(1.0, 0.85, 0.55) * (Lit * 0.12);
+Roughness = 0.12;
+return Body * 0.4;
+"""
+
+# Glowcap: a soft pulsing teal-green glow, a paler stalk, freckles. Grows in the dark, so it must read from far away.
+GLOWCAP_HLSL = r"""
+float3 W = WorldPos;
+float3 V = normalize(CamPos - W);
+float3 N = normalize(Normal);
+float Rim = pow(1.0 - saturate(dot(N, V)), 2.0);
+float Breath = 0.78 + 0.22 * sin(Clock * 0.9 + dot(floor(W * 0.01), float3(1.7, 2.3, 3.1)));
+float Freckle = smoothstep(0.78, 0.92, sin(W.x * 0.31 + sin(W.y * 0.27)) * sin(W.y * 0.29 + sin(W.z * 0.33)));
+float3 Cap = lerp(float3(0.05, 0.62, 0.50), float3(0.22, 0.95, 0.62), Rim);
+Cap = lerp(Cap, float3(0.7, 1.0, 0.85), Freckle * 0.5);
+Emissive = Cap * (Strength * Breath);
+Roughness = 0.55;
+return float3(0.04, 0.16, 0.12);
+"""
+
+# Lantern glass: honey flame inside, slow breath. Light itself comes from the rig's lantern lights.
+LANTERN_HLSL = r"""
+float3 V = normalize(CamPos - WorldPos);
+float3 N = normalize(Normal);
+float Face = pow(saturate(dot(N, V)), 1.5);
+float Breath = 1.0 + 0.05 * sin(Clock * 1.7 + Phase) + 0.03 * sin(Clock * 4.3 + Phase * 1.7);
+float3 Honey = float3(1.0, 0.56, 0.20);
+float3 Core = float3(1.0, 0.86, 0.55);
+Emissive = (lerp(Honey, Core, Face * Face) * (Strength * Breath * (0.35 + 0.65 * Face)));
+Roughness = 0.2;
+return float3(0.45, 0.28, 0.10);
+"""
+
+HOLLOW_FOLDER = "/Game/Materials/Hollow"
+
 BEAM_VECTORS = ("BeamOrigin", "BeamAxis", "BeamU", "BeamV")
 BEAM_SCALARS = {"BeamHalfWidth": 40.0, "BeamLength": 500.0, "BeamSpread": 0.0}
 
@@ -503,11 +676,7 @@ def main():
     if not assets.does_asset_exist(shared_path):
         tools.create_asset("MPC_DNI_Light", FOLDER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
     shared = assets.load_asset(shared_path)
-    if not [p for p in shared.get_editor_property("scalar_parameters") if str(p.get_editor_property("parameter_name")) == "PaintedReflection"]:
-        entry = unreal.CollectionScalarParameter()
-        entry.set_editor_property("parameter_name", "PaintedReflection")
-        entry.set_editor_property("default_value", 0.0)
-        shared.set_editor_property("scalar_parameters", [entry])
+    ensure_light_collection(shared)
     assets.save_loaded_asset(shared, False)
 
     # Polished sheet metal. The nearest one shows a true picture (DNIReflections.cpp), the rest what Lumen gives them,
@@ -539,6 +708,7 @@ return min(lerp(Memory * Painted, Seen, Blend) * float3(0.92, 0.95, 0.97), 400.0
     emit(node(mirror, unreal.MaterialExpressionConstant, -400, 300, r=0.03), mirror, unreal.MaterialProperty.MP_ROUGHNESS)
     finish(mirror)
 
+    hollow_materials(locals())
 
 
 def cave_texture(name, kind):
@@ -643,6 +813,203 @@ def cave_materials(kit):
     emit(node(worms, unreal.MaterialExpressionVectorParameter, -400, 0, parameter_name="Colour",
               default_value=unreal.LinearColor(0.10, 0.24, 0.27, 1)), worms)
     finish(worms)
+
+
+# Shared switches and anchors, written at run time by ADNILightingRig (beam, Sunspot) and BUILDER's overlay (grid, home zone).
+LIGHT_SCALARS = {"PaintedReflection": 0.0, "GridOn": 0.0, "GridRadius": 900.0}
+LIGHT_VECTORS = {
+    "GridCentre": (0.0, 0.0, 0.0, 0.0),
+    "HomeMin": (0.0, 0.0, 0.0, 0.0), "HomeMax": (0.0, 0.0, 0.0, 0.0),       # xy, cm. Equal = no zone.
+    "SunspotCentre": (1550.0, 2150.0, 0.0, 0.0), "SunspotRadii": (160.0, 85.0, 0.0, 0.0),
+    "BeamPoint": (1550.0, 2150.0, 0.0, 0.0), "BeamDir": (0.8660254, 0.0, -0.5, 0.0),
+}
+
+
+def ensure_light_collection(shared):
+    """Adds any missing parameter to MPC_DNI_Light. Existing ones keep their values."""
+    import unreal
+
+    have_s = {str(p.get_editor_property("parameter_name")) for p in shared.get_editor_property("scalar_parameters")}
+    have_v = {str(p.get_editor_property("parameter_name")) for p in shared.get_editor_property("vector_parameters")}
+    scalars, vectors = list(shared.get_editor_property("scalar_parameters")), list(shared.get_editor_property("vector_parameters"))
+    for name, value in LIGHT_SCALARS.items():
+        if name not in have_s:
+            entry = unreal.CollectionScalarParameter()
+            entry.set_editor_property("parameter_name", name)
+            entry.set_editor_property("default_value", value)
+            scalars.append(entry)
+    for name, value in LIGHT_VECTORS.items():
+        if name not in have_v:
+            entry = unreal.CollectionVectorParameter()
+            entry.set_editor_property("parameter_name", name)
+            entry.set_editor_property("default_value", unreal.LinearColor(*value))
+            vectors.append(entry)
+    shared.set_editor_property("scalar_parameters", scalars)
+    shared.set_editor_property("vector_parameters", vectors)
+
+
+def hollow_materials(kit):
+    """Beta 2's cosy cave: M_Hollow_Rock, M_Hollow_Floor, M_Hollow_Crystal, M_Hollow_Glowcap, M_Hollow_Lantern."""
+    import unreal
+
+    P = unreal.MaterialProperty
+    F3, F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT3, unreal.CustomMaterialOutputType.CMOT_FLOAT1
+    kinds = unreal.MaterialSamplerType
+    node, link, emit, custom, finish = (kit[k] for k in ("node", "link", "emit", "custom", "finish"))
+    near = kit["near_position"]
+    shared = kit["shared"]
+    if not unreal.EditorAssetLibrary.does_directory_exist(HOLLOW_FOLDER):
+        unreal.EditorAssetLibrary.make_directory(HOLLOW_FOLDER)
+
+    def constant(material, value, y):
+        return node(material, unreal.MaterialExpressionConstant, -400, y, r=value)
+
+    def tri_planar(material, position, base, bump, dirt, hlsl, title):
+        def plane(axes, size, y):
+            mask = node(material, unreal.MaterialExpressionComponentMask, -1700, y, r="x" in axes, g="y" in axes, b="z" in axes, a=False)
+            scale = node(material, unreal.MaterialExpressionMultiply, -1550, y, const_b=1.0 / size)
+            link(position, "", mask, "")
+            link(mask, "", scale, "A")
+            return scale
+
+        def sample(texture, where, kind, y):
+            made = node(material, unreal.MaterialExpressionTextureSample, -1300, y, texture=texture, sampler_type=kind,
+                        sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+            link(where, "", made, "")
+            return made
+
+        pins = [("WorldPos", position, ""), ("Normal", node(material, unreal.MaterialExpressionVertexNormalWS, -900, -500), "")]
+        paint = node(material, unreal.MaterialExpressionVertexColor, -900, -350)
+        joined = node(material, unreal.MaterialExpressionAppendVector, -700, -350)
+        link(paint, "", joined, "A")
+        link(paint, "A", joined, "B")
+        pins.append(("Paint", joined, ""))
+        y = 0
+        for axis, axes in (("X", "yz"), ("Y", "xz"), ("Z", "xy")):
+            where = plane(axes, 420.0, y)
+            pins.append((f"Rock{axis}", sample(base, where, kinds.SAMPLERTYPE_LINEAR_COLOR, y), "RGB"))
+            normal = sample(bump, where, kinds.SAMPLERTYPE_NORMAL, y + 200)
+            packed = node(material, unreal.MaterialExpressionMultiply, -1050, y + 200, const_b=0.5)
+            shifted = node(material, unreal.MaterialExpressionAdd, -950, y + 200, const_b=0.5)
+            link(normal, "RGB", packed, "A")
+            link(packed, "", shifted, "A")
+            pins.append((f"Norm{axis}", shifted, ""))
+            y += 450
+        pins.append(("DirtZ", sample(dirt, plane("xy", 560.0, y), kinds.SAMPLERTYPE_COLOR, y), "RGB"))
+        return pins
+
+    base, bump = cave_texture("T_Cavern_M", "LINEAR"), cave_texture("T_Cavern_N", "NORMAL")
+    dirt = cave_texture("T_Earth_BC", "COLOR")
+
+    def scalar_node(material, name, value, y):
+        return node(material, unreal.MaterialExpressionScalarParameter, -800, y, parameter_name=name, default_value=value)
+
+    def collection(material, name, y, vector=False):
+        return node(material, unreal.MaterialExpressionCollectionParameter, -800, y, collection=shared, parameter_name=name)
+
+    # Rock
+    rock = kit["open_material"]("M_Hollow_Rock", HOLLOW_FOLDER)
+    rock.set_editor_property("tangent_space_normal", False)
+    kit["edit"].set_base_material_usage(rock, unreal.MaterialUsage.MATUSAGE_NANITE)
+    pins = tri_planar(rock, near(rock, unreal.MaterialExpressionWorldPosition, -700), base, bump, dirt, HOLLOW_ROCK_HLSL, "DNI hollow rock")
+    skin = custom(rock, "DNI hollow rock", HOLLOW_ROCK_HLSL, pins, [("Roughness", F1), ("Occlusion", F1), ("WorldNormal", F3)])
+    emit(skin, rock, P.MP_BASE_COLOR, "return")
+    emit(skin, rock, P.MP_ROUGHNESS, "Roughness")
+    emit(skin, rock, P.MP_AMBIENT_OCCLUSION, "Occlusion")
+    emit(skin, rock, P.MP_NORMAL, "WorldNormal")
+    finish(rock)
+
+    # Floor: needs only the earth grain, the MPC anchors and the vertex colour is not used.
+    floor = kit["open_material"]("M_Hollow_Floor", HOLLOW_FOLDER)
+    floor.set_editor_property("tangent_space_normal", False)
+    where = near(floor, unreal.MaterialExpressionWorldPosition, -700)
+    mask = node(floor, unreal.MaterialExpressionComponentMask, -1700, 700, r=True, g=True, b=False, a=False)
+    scale = node(floor, unreal.MaterialExpressionMultiply, -1550, 700, const_b=1.0 / 560.0)
+    link(where, "", mask, "")
+    link(mask, "", scale, "A")
+    grain = node(floor, unreal.MaterialExpressionTextureSample, -1300, 700, texture=dirt, sampler_type=kinds.SAMPLERTYPE_COLOR,
+                 sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+    link(scale, "", grain, "")
+    pins = [("WorldPos", where, ""), ("Normal", node(floor, unreal.MaterialExpressionVertexNormalWS, -900, -500), ""),
+            ("DirtZ", grain, "RGB")]
+    y = 0
+    for name in ("GridOn", "GridRadius"):
+        pins.append((name, collection(floor, name, y), ""))
+        y += 120
+    for name in ("GridCentre", "HomeMin", "HomeMax", "SunspotCentre", "SunspotRadii"):
+        pins.append((name, collection(floor, name, y), ""))
+        y += 120
+    skin = custom(floor, "DNI hollow floor", HOLLOW_FLOOR_HLSL, pins,
+                  [("Roughness", F1), ("Occlusion", F1), ("Emissive", F3), ("WorldNormal", F3)])
+    emit(skin, floor, P.MP_BASE_COLOR, "return")
+    emit(skin, floor, P.MP_ROUGHNESS, "Roughness")
+    emit(skin, floor, P.MP_AMBIENT_OCCLUSION, "Occlusion")
+    emit(skin, floor, P.MP_EMISSIVE_COLOR, "Emissive")
+    emit(skin, floor, P.MP_NORMAL, "WorldNormal")
+    finish(floor)
+
+    # Crystal, glowcap, lantern: surface materials with emissive from HLSL.
+    def glow_surface(name, hlsl, extra_pins, extra_outputs=()):
+        material = kit["open_material"](name, HOLLOW_FOLDER)
+        material.set_editor_property("tangent_space_normal", False)
+        pins = [("WorldPos", near(material, unreal.MaterialExpressionWorldPosition, -700), ""),
+                ("CamPos", near(material, unreal.MaterialExpressionCameraPositionWS, -550), ""),
+                ("Normal", node(material, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
+                ("Clock", node(material, unreal.MaterialExpressionTime, -900, -300), "")]
+        pins += extra_pins(material)
+        skin = custom(material, name, hlsl, pins, [("Roughness", F1), ("Emissive", F3)])
+        emit(skin, material, P.MP_BASE_COLOR, "return")
+        emit(skin, material, P.MP_ROUGHNESS, "Roughness")
+        emit(skin, material, P.MP_EMISSIVE_COLOR, "Emissive")
+        finish(material)
+
+    # The tutorial's green placement box (PROGRESSION's ADNIGuideBox): translucent, unlit, a soft pulse, visible on dark stone from 10 m.
+    guide = kit["open_material"]("M_GuideBox", "/Game/Materials")
+    guide.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    guide.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    guide.set_editor_property("two_sided", True)
+    colour = node(guide, unreal.MaterialExpressionVectorParameter, -800, 0, parameter_name="Color", default_value=unreal.LinearColor(0.25, 1.0, 0.35, 1.0))
+    boost = node(guide, unreal.MaterialExpressionMultiply, -500, 0, const_b=2.2)
+    link(colour, "", boost, "A")
+    emit(boost, guide)
+    clock = node(guide, unreal.MaterialExpressionTime, -800, 200)
+    wave = node(guide, unreal.MaterialExpressionSine, -600, 200)
+    link(clock, "", wave, "")
+    soft = node(guide, unreal.MaterialExpressionMultiply, -400, 200, const_b=0.06)
+    link(wave, "", soft, "A")
+    alpha = node(guide, unreal.MaterialExpressionAdd, -200, 200, const_b=0.42)
+    link(soft, "", alpha, "A")
+    emit(alpha, guide, unreal.MaterialProperty.MP_OPACITY)
+    finish(guide)
+
+    # The sky beyond the portal: an unlit picture (HOME's T_HomeSky_BC, set on the material by name) times a brightness, so it blazes against the dim cave.
+    sky = kit["open_material"]("M_HomeSky", HOLLOW_FOLDER)
+    sky.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    sky.set_editor_property("two_sided", True)
+    picture = node(sky, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0, parameter_name="Sky")
+    path = "/Game/Textures/T_HomeSky_BC"
+    if not unreal.EditorAssetLibrary.does_asset_exist(path):
+        # build_level imports textures after this script, so bring HOME's picture in here if it is on disk.
+        source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "export", "home", "textures", "T_HomeSky_BC.png")
+        if os.path.exists(source):
+            task = unreal.AssetImportTask()
+            for key, value in (("filename", source), ("destination_path", "/Game/Textures"), ("destination_name", "T_HomeSky_BC"),
+                               ("automated", True), ("replace_existing", True), ("save", True)):
+                task.set_editor_property(key, value)
+            unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        picture.set_editor_property("texture", unreal.EditorAssetLibrary.load_asset(path))
+    lift = node(sky, unreal.MaterialExpressionMultiply, -400, 0)
+    link(picture, "RGB", lift, "A")
+    link(scalar_node(sky, "Brightness", 6.0, 200), "", lift, "B")
+    emit(lift, sky)
+    finish(sky)
+
+    glow_surface("M_Hollow_Crystal", CRYSTAL_HLSL, lambda m: [
+        ("BeamPoint", collection(m, "BeamPoint", 0), ""), ("BeamDir", collection(m, "BeamDir", 120), "")])
+    glow_surface("M_Hollow_Glowcap", GLOWCAP_HLSL, lambda m: [("Strength", scalar_node(m, "Strength", 2.2, 0), "")])
+    glow_surface("M_Hollow_Lantern", LANTERN_HLSL, lambda m: [
+        ("Strength", scalar_node(m, "Strength", 6.0, 0), ""), ("Phase", scalar_node(m, "Phase", 0.0, 100), "")])
 
 
 if __name__ == "__main__":

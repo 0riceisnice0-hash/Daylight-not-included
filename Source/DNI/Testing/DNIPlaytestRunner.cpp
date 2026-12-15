@@ -8,6 +8,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Core/DNIGame.h"
 #include "Core/DNILayout2.h"
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "Crops/DNICropBed.h"
 #include "Crops/DNICropPlant.h"
@@ -49,9 +50,10 @@ namespace DNIPlaytest
 	constexpr int32 TestSlot = 0;
 
 	constexpr double CellSize = 20.0;
-	const FVector2D GridMin(-1700.0, -1900.0);
-	const FVector2D GridMax(4500.0, 1900.0);
-	constexpr double GridTop = 700.0;            // above the lookout, below the roof
+	// The old cave's walking area; -DNIBeta2 switches to the Hollow's (DNILayout3) in the constructor.
+	FVector2D GridMin(-1700.0, -1900.0);
+	FVector2D GridMax(4500.0, 1900.0);
+	double GridTop = 700.0;                      // above the lookout, below the roof
 	constexpr double StepOver = 38.0;
 	constexpr double GridBodyRadius = 32.0;      // the capsule plus a little
 	constexpr double BedReach = 110.0;            // how far from the bed's middle to stand
@@ -101,6 +103,13 @@ FDNIPlaytestRunner::FDNIPlaytestRunner(UGameInstance& InGame)
 
 	bAfterClose = FParse::Param(FCommandLine::Get(), TEXT("DNIAfterClose"));
 	bLineTest = FParse::Param(FCommandLine::Get(), TEXT("DNILineTest"));
+	bBeta2 = FParse::Param(FCommandLine::Get(), TEXT("DNIBeta2"));
+	if (bBeta2)
+	{
+		GridMin = FVector2D(DNIHollow::HallMin) - FVector2D(100.0, 100.0);
+		GridMax = FVector2D(DNIHollow::HallMax) + FVector2D(100.0, 100.0);
+		GridTop = DNIHollow::RoofZ - 100.0;
+	}
 	DeclareSteps();
 	Report.RunValue(TEXT("engine"), FEngineVersion::Current().ToString());
 	Report.RunValue(TEXT("build"), LexToString(FApp::GetBuildConfiguration()));
@@ -206,7 +215,8 @@ bool FDNIPlaytestRunner::FindScene()
 	{
 		Lift = ADNIProduceLift::Get(World.Get());
 	}
-	return PC.IsValid() && Body.IsValid() && Bed.IsValid() && Optics();
+	// The Hollow starts with no bed: the player builds the first ones.
+	return PC.IsValid() && Body.IsValid() && (Bed.IsValid() || bBeta2) && Optics();
 }
 
 UDNIOpticsSubsystem* FDNIPlaytestRunner::Optics() const
@@ -959,7 +969,8 @@ void FDNIPlaytestRunner::Hold(FName Item)
 {
 	Once(TEXT("take out the ") + Item.ToString(), [this, Item]()
 	{
-		static const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight };
+		static const FKey Numbers[] = { EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine };
+		static_assert(UE_ARRAY_COUNT(Numbers) >= UDNIInventoryComponent::HotbarSlots, "a number key for every hotbar slot");
 		for (int32 i = 0; Bag() && i < UDNIInventoryComponent::HotbarSlots; ++i)
 		{
 			if (!Bag()->GetSlot(i).IsEmpty() && Bag()->GetSlot(i).Item == Item)
@@ -1521,6 +1532,11 @@ void FDNIPlaytestRunner::DeclareSteps()
 	if (bLineTest)
 	{
 		DeclareLineSteps(Add);
+		return;
+	}
+	if (bBeta2)
+	{
+		DeclareBeta2Steps(Add);
 		return;
 	}
 	Add(TEXT("main menu, new game"), 60.0, &FDNIPlaytestRunner::StepNewGame);

@@ -1,0 +1,360 @@
+// dni.Machines.SelfTest [x y]   builds a rig, steps it by hand, checks the power rules, writes Saved/machines_selftest.txt.
+// dni.Machines.Demo [x y [fake]] builds the showcase: generator, pylons, battery, harvester facing a belt, sprinkler, beds.
+// dni.Machines.Clear              removes everything either command built.
+// dni.Machines.Bench [nodes]      times links and balance for a big random network, then removes it.
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
+#include "Machines/DNIHarvester.h"
+#include "Machines/DNIMachineLinks.h"
+#include "Machines/DNIPlanter.h"
+#include "Machines/DNIPowerPylon.h"
+#include "Machines/DNIPowerSubsystem.h"
+#include "Machines/DNISolarGenerator.h"
+#include "Machines/DNISprinkler.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Core/DNITypes.h"
+
+namespace
+{
+	const FName TestTag(TEXT("DNIMachinesTest"));
+
+	template <class T>
+	T* SpawnAt(UWorld* World, const FVector& At, double Yaw = 0.0)
+	{
+		FActorSpawnParameters Spawn;
+		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		T* Actor = World->SpawnActor<T>(At, FRotator(0.0, Yaw, 0.0), Spawn);
+		if (Actor)
+		{
+			Actor->Tags.Add(TestTag);
+		}
+		return Actor;
+	}
+
+	/** A 1 x 1 machine's location in cell (X, Y), on the ground. */
+	FVector CellAt(const FIntPoint& Cell, double Z = 0.0)
+	{
+		return FVector(Cell.X * 100.0 + 50.0, Cell.Y * 100.0 + 50.0, Z);
+	}
+
+	/** A 2 x 2's location: the corner shared by its four cells; Cell is the one with the smallest X and Y. */
+	FVector CornerAt(const FIntPoint& Cell, double Z = 0.0)
+	{
+		return FVector(Cell.X * 100.0 + 100.0, Cell.Y * 100.0 + 100.0, Z);
+	}
+
+	/** A bed from CROPS' console: crop (or Empty) at growth 0..1, lit and wet so it stays as asked. */
+	void CropBed(UWorld* World, const FIntPoint& Cell, const TCHAR* Crop, float Growth)
+	{
+		const FVector At = CellAt(Cell);
+		GEngine->Exec(World, *FString::Printf(TEXT("DNI.Crop.Bed %s %.0f %.0f 0 %.2f 1 1"), Crop, At.X, At.Y, Growth));
+	}
+
+	/** A straight belt in Cell running along +Y (BUILDER's class). */
+	AActor* Belt(UWorld* World, const FIntPoint& Cell)
+	{
+		UClass* Class = LoadObject<UClass>(nullptr, TEXT("/Script/DNI.DNIConveyor"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		if (!Class)
+		{
+			return nullptr;
+		}
+		FActorSpawnParameters Spawn;
+		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const FTransform At(FRotator(0.0, 90.0, 0.0), CellAt(Cell));
+		AActor* Made = World->SpawnActor(Class, &At, Spawn);
+		if (Made)
+		{
+			Made->Tags.Add(TestTag);
+		}
+		return Made;
+	}
+
+	void Clear(UWorld* World)
+	{
+		GEngine->Exec(World, TEXT("DNI.Crop.Clear"));
+		TArray<AActor*> Gone;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(TestTag))
+			{
+				Gone.Add(*It);
+			}
+		}
+		for (AActor* Actor : Gone)
+		{
+			Actor->Destroy();
+		}
+		if (UDNIPowerSubsystem* Power = World->GetSubsystem<UDNIPowerSubsystem>())
+		{
+			Power->Step(0.1f);
+		}
+	}
+
+	/** Where to build: the arguments, else a few cells in front of the player. */
+	FIntPoint Origin(UWorld* World, const TArray<FString>& Args)
+	{
+		if (Args.Num() >= 2 && Args[0].IsNumeric() && Args[1].IsNumeric())
+		{
+			return FIntPoint(FMath::FloorToInt32(FCString::Atod(*Args[0]) / 100.0), FMath::FloorToInt32(FCString::Atod(*Args[1]) / 100.0));
+		}
+		if (const APlayerController* Pc = World->GetFirstPlayerController())
+		{
+			if (const APawn* Pawn = Pc->GetPawn())
+			{
+				const FVector Ahead = Pawn->GetActorLocation() + Pawn->GetActorForwardVector().GetSafeNormal2D() * 400.0;
+				return FIntPoint(FMath::FloorToInt32(Ahead.X / 100.0), FMath::FloorToInt32(Ahead.Y / 100.0));
+			}
+		}
+		return FIntPoint(0, 0);
+	}
+
+	/** Steps every machine and the network by hand: Seconds of game time in 50 ms steps. */
+	void Run(UWorld* World, float Seconds)
+	{
+		UDNIPowerSubsystem* Power = World->GetSubsystem<UDNIPowerSubsystem>();
+		const float Dt = 0.05f;
+		for (float T = 0.f; T < Seconds; T += Dt)
+		{
+			for (TActorIterator<ADNIMachine> It(World); It; ++It)
+			{
+				if (It->ActorHasTag(TestTag))
+				{
+					It->Simulate(Dt);
+				}
+			}
+			Power->Step(Dt);
+		}
+	}
+
+	struct FReport
+	{
+		TArray<FString> Lines;
+		int32 Passed = 0;
+		int32 Failed = 0;
+		void Check(bool bOk, const FString& What)
+		{
+			Lines.Add(FString::Printf(TEXT("%s  %s"), bOk ? TEXT("PASS") : TEXT("FAIL"), *What));
+			(bOk ? Passed : Failed)++;
+		}
+		void Note(const FString& What) { Lines.Add(FString::Printf(TEXT("      %s"), *What)); }
+	};
+
+	void SelfTest(const TArray<FString>& Args, UWorld* World)
+	{
+		UDNIPowerSubsystem* Power = World ? World->GetSubsystem<UDNIPowerSubsystem>() : nullptr;
+		if (!Power)
+		{
+			UE_LOG(LogDNI, Error, TEXT("dni.Machines.SelfTest: needs a game world"));
+			return;
+		}
+		Clear(World);
+		const FIntPoint O = Origin(World, Args);
+		FReport R;
+		R.Note(FString::Printf(TEXT("Rig at cell (%d, %d)"), O.X, O.Y));
+
+		// 1. A generator in light and a harvester right beside it: no pylon needed.
+		ADNISolarGenerator* Gen = SpawnAt<ADNISolarGenerator>(World, CornerAt(O));
+		ADNIHarvester* Harv = SpawnAt<ADNIHarvester>(World, CellAt(O + FIntPoint(2, 1)));
+		Gen->SetTestLight(0.5f);
+		Run(World, 2.f);
+		R.Check(Power->GetNetworkCount() == 1, FString::Printf(TEXT("generator and harvester side by side share one network (%d networks)"), Power->GetNetworkCount()));
+		R.Check(FMath::IsNearlyEqual(Gen->GetWatts(), 50.f, 1.5f), FString::Printf(TEXT("half a beam makes 50 W (%.1f W)"), Gen->GetWatts()));
+		R.Check(Harv->GetPower()->HasPower(), TEXT("harvester has power"));
+		R.Check(FMath::IsNearlyEqual(Harv->GetPower()->GetDemand(), ADNIHarvester::IdleWatts), FString::Printf(TEXT("idle harvester asks %.1f W"), Harv->GetPower()->GetDemand()));
+		R.Check(!Harv->GetPower()->HasPower() || Harv->GetPhase() == EDNIHarvestPhase::Idle, TEXT("no belt ahead and nothing ripe: harvester stays idle"));
+
+		// 2. Light goes: the harvester loses power.
+		Gen->SetTestLight(0.f);
+		Run(World, 2.f);
+		R.Check(Gen->GetWatts() < 0.5f, FString::Printf(TEXT("dark generator makes nothing (%.2f W)"), Gen->GetWatts()));
+		R.Check(!Harv->GetPower()->HasPower(), TEXT("harvester without power stops"));
+
+		// 3. A battery stores the surplus and carries the harvester through the dark.
+		ADNIBattery* Battery = SpawnAt<ADNIBattery>(World, CellAt(O + FIntPoint(-1, 0)));
+		Gen->SetTestLight(1.f);
+		Run(World, 10.f);
+		const float Charged = Battery->GetPower()->GetStored();
+		R.Check(Charged > 300.f && Charged <= 10.f * ADNIBattery::RateWatts + 1.f,
+			FString::Printf(TEXT("battery charges at most %.0f W: %.0f J after 10 s"), ADNIBattery::RateWatts, Charged));
+		Gen->SetTestLight(0.f);
+		Run(World, 3.f);
+		R.Check(Harv->GetPower()->HasPower(), TEXT("in the dark the battery keeps the harvester powered"));
+		R.Check(Battery->GetPower()->GetStored() < Charged, FString::Printf(TEXT("battery drains (%.0f J left)"), Battery->GetPower()->GetStored()));
+
+		// 4. Pylons carry power: two pylons 7 cells apart, a sprinkler far from the generator by the second one.
+		Gen->SetTestLight(0.8f);
+		ADNIPowerPylon* P1 = SpawnAt<ADNIPowerPylon>(World, CellAt(O + FIntPoint(2, -2)));
+		ADNIPowerPylon* P2 = SpawnAt<ADNIPowerPylon>(World, CellAt(O + FIntPoint(9, -2)));
+		ADNISprinkler* Spr = SpawnAt<ADNISprinkler>(World, CellAt(O + FIntPoint(12, -1)));
+		Run(World, 2.f);
+		R.Check(Spr->GetPower()->IsConnected() && Spr->GetPower()->GetNetworkId() == Gen->GetPower()->GetNetworkId(),
+			TEXT("sprinkler 11 cells away is on the generator's network through two pylons"));
+		R.Check(Spr->GetPower()->HasPower(), TEXT("sprinkler has power through the pylons"));
+		FDNIPowerNetInfo Info;
+		Power->GetNetInfoFor(Gen, Info);
+		R.Note(FString::Printf(TEXT("network: %d nodes, %.0f W made, %.1f W asked, %.0f%% given, %d links"),
+			Info.Nodes, Info.Supply, Info.Demand, Info.Factor() * 100.f, Power->GetLinkCount()));
+
+		// 5. Break the chain: the far pylon goes, the sprinkler is on its own.
+		P2->Destroy();
+		Run(World, 1.f);
+		R.Check(!Spr->GetPower()->HasPower(), TEXT("removing the far pylon cuts the sprinkler off"));
+		R.Check(Harv->GetPower()->HasPower(), TEXT("the harvester near the generator is not affected"));
+
+		// 6. Too far: a pylon 9 cells from P1 does not link.
+		ADNIPowerPylon* P3 = SpawnAt<ADNIPowerPylon>(World, CellAt(O + FIntPoint(11, -2)));
+		Run(World, 1.f);
+		R.Check(P3->GetPower()->GetNetworkId() != P1->GetPower()->GetNetworkId(), TEXT("pylons 9 cells apart do not link (reach is 8)"));
+
+		// 7. Brown-out: four sprinklers spraying (20 W) on a 10 W network share what there is.
+		Gen->SetTestLight(0.1f);
+		TArray<ADNISprinkler*> Thirsty;
+		for (int32 I = 0; I < 4; ++I)
+		{
+			ADNISprinkler* Each = SpawnAt<ADNISprinkler>(World, CellAt(O + FIntPoint(3 + I, -3)));
+			Thirsty.Add(Each);
+		}
+		Run(World, 2.f);
+		Power->GetNetInfoFor(Gen, Info);
+		R.Note(FString::Printf(TEXT("brown-out network: %.1f W made, %.1f W asked, %.0f%% given (sprinklers spray only with a dry bed in range)"),
+			Info.Supply, Info.Demand, Info.Factor() * 100.f));
+		R.Check(Info.Delivered <= Info.Supply + ADNIBattery::RateWatts + 0.1f, TEXT("never more delivered than made plus the battery's rate"));
+
+		// 8. A real pick: a ripe tomato beside a powered harvester with a belt ahead ends up on the belt.
+		Gen->SetTestLight(1.f);
+		const FIntPoint HCell(Harv->GetMachineGrid().X, Harv->GetMachineGrid().Y);
+		AActor* Ahead1 = Belt(World, HCell + FIntPoint(1, 0));
+		CropBed(World, HCell + FIntPoint(0, 1), TEXT("Tomato"), 1.f);
+		const bool bBed = DNIMachineLinks::FindBed(World, FIntVector(HCell.X, HCell.Y + 1, 0)) != nullptr;
+		const bool bRipe = bBed && DNIMachineLinks::IsRipe(DNIMachineLinks::FindBed(World, FIntVector(HCell.X, HCell.Y + 1, 0)));
+		R.Note(FString::Printf(TEXT("pick test: belt %s, bed %s, ripe %s"), Ahead1 ? TEXT("made") : TEXT("missing"), bBed ? TEXT("found") : TEXT("missing"), bRipe ? TEXT("yes") : TEXT("no")));
+		const int32 Before = Harv->GetDelivered();
+		Run(World, 8.f);
+		R.Check(Harv->GetDelivered() > Before, FString::Printf(TEXT("harvester picked and put %d fruit on the belt in 8 s (phase now %d)"), Harv->GetDelivered() - Before, int32(Harv->GetPhase())));
+
+		// 9. The planter fills an empty bed beside it.
+		ADNIPlanter* Planter = SpawnAt<ADNIPlanter>(World, CellAt(O + FIntPoint(-1, 3)));
+		Planter->Load(TEXT("TomatoSeed"), 3);
+		CropBed(World, O + FIntPoint(0, 3), TEXT("Empty"), 0.f);
+		Run(World, 3.f);
+		R.Check(Planter->GetSeedCount() == 2, FString::Printf(TEXT("planter planted the empty bed (%d seeds left of 3)"), Planter->GetSeedCount()));
+
+		// 10. Belt and crop links answer (the harvester's real cycle is shown by dni.Machines.Demo).
+		const FIntPoint Ahead = Harv->GetForward();
+		R.Note(FString::Printf(TEXT("belt-taker in front of the harvester: %s; crop bed API: %s"),
+			DNIMachineLinks::HasItemTaker(World, FIntVector(Ahead.X, Ahead.Y, 0)) ? TEXT("yes") : TEXT("none"),
+			DNIMachineLinks::FindBed(World, FIntVector(O.X, O.Y, 0)) ? TEXT("bed found") : TEXT("no bed here (or CROPS API not in yet)")));
+		R.Note(FString::Printf(TEXT("harvester cycle at full power: %.2f s"), Harv->GetCycleSeconds()));
+		R.Note(FString::Printf(TEXT("last rebuild %.3f ms, last step %.3f ms"), Power->LastRebuildMs, Power->LastStepMs));
+
+		R.Lines.Insert(FString::Printf(TEXT("MACHINES self-test: %d passed, %d failed (%s)"), R.Passed, R.Failed, *FDateTime::Now().ToString()), 0);
+		const FString Text = FString::Join(R.Lines, TEXT("\n")) + TEXT("\n");
+		FFileHelper::SaveStringToFile(Text, *(FPaths::ProjectSavedDir() / TEXT("machines_selftest.txt")));
+		UE_LOG(LogDNI, Display, TEXT("%s"), *Text);
+		// The rig stays up for pictures with real light from now on. dni.Machines.Clear removes it.
+		Gen->SetTestLight(-1.f);
+	}
+
+	void Demo(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || !World->GetSubsystem<UDNIPowerSubsystem>())
+		{
+			return;
+		}
+		Clear(World);
+		const FIntPoint O = Origin(World, Args);
+		const bool bFake = Args.Contains(TEXT("fake"));
+		// Generator at O (2 x 2), a battery beside it, a pylon, and towards -Y the harvester facing +X with a belt ahead, ripe beds round
+		// it, a sprinkler and a planter. In the Hollow, `dni.Machines.Demo 1300 2100` puts the panel in the beam just before the Sunspot.
+		ADNISolarGenerator* Gen = SpawnAt<ADNISolarGenerator>(World, CornerAt(O));
+		if (bFake)
+		{
+			Gen->SetTestLight(0.7f);
+		}
+		SpawnAt<ADNIBattery>(World, CellAt(O + FIntPoint(-1, 0)));
+		SpawnAt<ADNIPowerPylon>(World, CellAt(O + FIntPoint(0, -2)));
+		const FIntPoint H = O + FIntPoint(4, -6);
+		SpawnAt<ADNIHarvester>(World, CellAt(H), 0.0);
+		SpawnAt<ADNISprinkler>(World, CellAt(H + FIntPoint(-2, 0)));
+		// Belt ahead (BUILDER's), ripe beds round the harvester (CROPS' console), and a planter by an empty bed.
+		for (int32 Y = -3; Y <= 3; ++Y)
+		{
+			Belt(World, H + FIntPoint(1, Y));
+		}
+		static const FIntPoint Around[5] = { {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1} };
+		const TCHAR* Crops[5] = { TEXT("Tomato"), TEXT("Strawberry"), TEXT("Tomato"), TEXT("Chili"), TEXT("Tomato") };
+		for (int32 I = 0; I < 5; ++I)
+		{
+			CropBed(World, H + Around[I], Crops[I], 1.f);
+		}
+		ADNIPlanter* Planter = SpawnAt<ADNIPlanter>(World, CellAt(H + FIntPoint(-1, 3)));
+		Planter->Load(TEXT("CarrotSeed"), 12);
+		CropBed(World, H + FIntPoint(0, 3), TEXT("Empty"), 0.f);
+		CropBed(World, H + FIntPoint(-2, 3), TEXT("Empty"), 0.f);
+		UE_LOG(LogDNI, Display, TEXT("dni.Machines.Demo: built at cell (%d, %d)%s"), O.X, O.Y, bFake ? TEXT(", generator on test light") : TEXT(""));
+	}
+
+	void Bench(const TArray<FString>& Args, UWorld* World)
+	{
+		UDNIPowerSubsystem* Power = World ? World->GetSubsystem<UDNIPowerSubsystem>() : nullptr;
+		if (!Power)
+		{
+			return;
+		}
+		Clear(World);
+		const int32 Count = Args.Num() > 0 && Args[0].IsNumeric() ? FMath::Clamp(FCString::Atoi(*Args[0]), 10, 20000) : 2000;
+		const FIntPoint O(-400, -400);
+		FRandomStream Random(7);
+		const int32 Side = FMath::CeilToInt32(FMath::Sqrt(float(Count)));
+		for (int32 I = 0; I < Count; ++I)
+		{
+			const FIntPoint Cell = O + FIntPoint((I % Side) * 3, (I / Side) * 3);
+			const float Pick = Random.FRand();
+			if (Pick < 0.25f)
+			{
+				SpawnAt<ADNIPowerPylon>(World, CellAt(Cell, -5000.0));
+			}
+			else if (Pick < 0.35f)
+			{
+				SpawnAt<ADNISolarGenerator>(World, CornerAt(Cell, -5000.0))->SetTestLight(0.5f);
+			}
+			else
+			{
+				SpawnAt<ADNISprinkler>(World, CellAt(Cell, -5000.0));
+			}
+		}
+		const double T0 = FPlatformTime::Seconds();
+		Power->RebuildNow();
+		const double T1 = FPlatformTime::Seconds();
+		double StepTotal = 0.0;
+		for (int32 I = 0; I < 50; ++I)
+		{
+			const double S = FPlatformTime::Seconds();
+			Power->Step(0.1f);
+			StepTotal += FPlatformTime::Seconds() - S;
+		}
+		const FString Text = FString::Printf(TEXT("MACHINES bench: %d nodes, %d links, %d networks. Rebuild %.2f ms, balance step %.3f ms (avg of 50). %s\n"),
+			Power->GetNodeCount(), Power->GetLinkCount(), Power->GetNetworkCount(), (T1 - T0) * 1000.0, StepTotal / 50.0 * 1000.0, *FDateTime::Now().ToString());
+		FFileHelper::SaveStringToFile(Text, *(FPaths::ProjectSavedDir() / TEXT("machines_bench.txt")));
+		UE_LOG(LogDNI, Display, TEXT("%s"), *Text);
+		Clear(World);
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs SelfTestCommand(TEXT("dni.Machines.SelfTest"),
+		TEXT("dni.Machines.SelfTest [x y]: builds a power rig, checks the rules, writes Saved/machines_selftest.txt, leaves the rig up."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World) { SelfTest(Args, World); }));
+	FAutoConsoleCommandWithWorldAndArgs DemoCommand(TEXT("dni.Machines.Demo"),
+		TEXT("dni.Machines.Demo [x y] [fake]: builds the machines showcase there (fake = generator lit without a beam)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World) { Demo(Args, World); }));
+	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Machines.Clear"), TEXT("Removes what dni.Machines.SelfTest or Demo built."),
+		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World) { if (World) { Clear(World); } }));
+	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Machines.Bench"),
+		TEXT("dni.Machines.Bench [nodes]: times power links and balance, writes Saved/machines_bench.txt."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World) { Bench(Args, World); }));
+}

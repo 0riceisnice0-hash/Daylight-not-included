@@ -1,7 +1,7 @@
-// The shaft of sunlight entering the cave: emits a disc of parallel sample rays.
+// The source of all light: the Perfect Mirror's steady beam down the slope tunnel. Emits a disc of parallel sample rays.
 #pragma once
 
-#include "Core/DNILayout2.h"
+#include "Optics/DNIOpticsLayout.h"
 #include "Core/DNITypes.h"
 #include "GameFramework/Actor.h"
 #include "DNISunSource.generated.h"
@@ -26,15 +26,19 @@ public:
 
 	/** Shine from the actor towards AimPoint. Off = use the actor's forward vector. */
 	UPROPERTY(EditAnywhere, Category = "Sun") bool bUseAimPoint = true;
-	UPROPERTY(EditAnywhere, Category = "Sun", meta = (EditCondition = "bUseAimPoint")) FVector AimPoint = DNICavern::LightPool;
+	UPROPERTY(EditAnywhere, Category = "Sun", meta = (EditCondition = "bUseAimPoint")) FVector AimPoint = DNIOpticsLayout::SourceAim();
 
-	UPROPERTY(EditAnywhere, Category = "Sun", meta = (ClampMin = 1)) float BeamRadius = DNICavern::ShaftRadius;
+	UPROPERTY(EditAnywhere, Category = "Sun", meta = (ClampMin = 1)) float BeamRadius = DNIOpticsLayout::SourceRadius();
 
 	/** Gameplay data, not a graphics setting: the same at every quality level. */
-	UPROPERTY(EditAnywhere, Category = "Sun", meta = (ClampMin = 16, ClampMax = 512)) int32 RayCount = 256;
+	UPROPERTY(EditAnywhere, Category = "Sun", meta = (ClampMin = 16, ClampMax = 512)) int32 RayCount = 320;
 
 	/** Share of the light within radius r is (r / BeamRadius) ^ this. 2 = even; lower = brighter core, softer rim. */
-	UPROPERTY(EditAnywhere, Category = "Sun", meta = (ClampMin = 1, ClampMax = 2)) float CoreExponent = 1.2f;
+	UPROPERTY(EditAnywhere, Category = "Sun", meta = (ClampMin = 1, ClampMax = 2)) float CoreExponent = 1.7f;
+
+	/** Distance from the source before light is inside the cave and starts to fade. Negative = from the layout's SlopePortal. */
+	UPROPERTY(EditAnywhere, Category = "Sun") float FreeLength = -1.f;
+	float GetFreeLength() const;
 
 	/** Total power over all rays. */
 	UPROPERTY(EditAnywhere, Category = "Sun") FLinearColor Power = FLinearColor::White;

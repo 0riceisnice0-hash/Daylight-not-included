@@ -58,6 +58,12 @@ namespace
 			UE_LOG(LogDNI, Error, TEXT("story.json: cannot read condition '%s'"), *Text);
 		}
 		Out.Name = FName(*Right.TrimStartAndEnd());
+		if (Out.Kind == TEXT("wait") || Out.Kind == TEXT("bedsinbox") || Out.Kind == TEXT("bedsfed") || Out.Kind == TEXT("rep"))
+		{
+			// "wait:7" means seven; there is no name.
+			Out.AtLeast = FCString::Atoi(*Right);
+			Out.Name = NAME_None;
+		}
 		if (Out.Kind == TEXT("has") && !DNIItems::Find(Out.Name))
 		{
 			UE_LOG(LogDNI, Error, TEXT("story.json: condition names unknown item '%s'"), *Right);
@@ -155,8 +161,36 @@ namespace
 			N.Title = Txt(O, TEXT("title"));
 			N.Body = Txt(O, TEXT("text"));
 			N.Thanks = Txt(O, TEXT("thanks"));
-			N.Item = Nam(O, TEXT("item"));
-			N.Count = FMath::Max(1, Int(O, TEXT("count"), 1));
+			N.Short = O->HasField(TEXT("short")) ? Txt(O, TEXT("short")) : N.Title;
+			N.Rep = Int(O, TEXT("rep"));
+			const TArray<TSharedPtr<FJsonValue>>* Multi = nullptr;
+			if (O->TryGetArrayField(TEXT("items"), Multi))
+			{
+				for (const TSharedPtr<FJsonValue>& V : *Multi)
+				{
+					const TSharedPtr<FJsonObject>* L = nullptr;
+					if (V->TryGetObject(L))
+					{
+						N.Lines.Add({ Nam(*L, TEXT("item")), FMath::Max(1, Int(*L, TEXT("count"), 1)) });
+					}
+				}
+			}
+			else
+			{
+				N.Lines.Add({ Nam(O, TEXT("item")), FMath::Max(1, Int(O, TEXT("count"), 1)) });
+			}
+			N.Item = N.Lines.IsEmpty() ? NAME_None : N.Lines[0].Item;
+			N.Count = 0;
+			for (const FDNIOrderLine& L : N.Lines)
+			{
+				N.Count += L.Count;
+				if (!DNIItems::Find(L.Item))
+				{
+					UE_LOG(LogDNI, Error, TEXT("story.json: order '%s' wants unknown item '%s'"), *N.Id.ToString(), *L.Item.ToString());
+				}
+			}
+			N.RushSeconds = static_cast<float>(Int(O, TEXT("rush")));
+			N.RushBonus = Int(O, TEXT("rushBonus"));
 			N.Money = Int(O, TEXT("money"));
 			N.GiftItem = Nam(O, TEXT("gift"));
 			N.GiftCount = Int(O, TEXT("giftCount"));
@@ -168,14 +202,32 @@ namespace
 			N.Milestone = Nam(O, TEXT("milestone"));
 			N.When = Test(O, TEXT("when"));
 			CheckPerson(N.From);
-			if (!DNIItems::Find(N.Item))
-			{
-				UE_LOG(LogDNI, Error, TEXT("story.json: order '%s' wants unknown item '%s'"), *N.Id.ToString(), *N.Item.ToString());
-			}
 		});
 		ForEach(Root, TEXT("goals"), [&](const FObject& O)
 		{
-			Data.Goals.Add({ Nam(O, TEXT("id")), Txt(O, TEXT("text")), Txt(O, TEXT("key")), Test(O, TEXT("done")), Test(O, TEXT("when")), Test(O, TEXT("until")) });
+			FDNIStoryGoal& G = Data.Goals.AddDefaulted_GetRef();
+			G.Id = Nam(O, TEXT("id"));
+			G.Text = Txt(O, TEXT("text"));
+			G.Key = Txt(O, TEXT("key"));
+			G.Done = Test(O, TEXT("done"));
+			G.When = Test(O, TEXT("when"));
+			G.Until = Test(O, TEXT("until"));
+			G.Skip = Test(O, TEXT("skip"));
+			O->TryGetBoolField(TEXT("tutorial"), G.bTutorial);
+			G.Prompt = Txt(O, TEXT("prompt"));
+			G.Guide = Nam(O, TEXT("guide"));
+			G.Icon = Nam(O, TEXT("icon"));
+			G.Rep = Int(O, TEXT("rep"));
+		});
+		ForEach(Root, TEXT("achievements"), [&](const FObject& O)
+		{
+			FDNIStoryAchievement& A = Data.Achievements.AddDefaulted_GetRef();
+			A.Id = Nam(O, TEXT("id"));
+			A.Title = Txt(O, TEXT("title"));
+			A.Text = Txt(O, TEXT("text"));
+			A.When = Test(O, TEXT("when"));
+			A.Money = Int(O, TEXT("money"));
+			A.Rep = Int(O, TEXT("rep"));
 		});
 		const TSharedPtr<FJsonObject>* Lines = nullptr;
 		if (Root->TryGetObjectField(TEXT("lines"), Lines))

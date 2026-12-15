@@ -2,6 +2,7 @@
 
 #include "CanvasItem.h"
 #include "Core/DNIGame.h"
+#include "Audio/DNIAudioSubsystem.h"
 #include "Core/DNITypes.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -53,7 +54,7 @@ namespace
 				return;
 			}
 			const FString& Name = Args[0];
-			const bool bPlayScreen = Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
+			const bool bPlayScreen = Name == TEXT("build") || Name == TEXT("upgrades") || Name == TEXT("pause") || Name == TEXT("controls") || Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
 			if (bPlayScreen && HUD->IsInMainMenu())
 			{
 				HUD->BeginPlaying();	// these belong to play, so leave the menu first
@@ -63,6 +64,10 @@ namespace
 			else if (Name == TEXT("bag")) { HUD->CloseScreen(); HUD->ToggleBag(); }
 			else if (Name == TEXT("shop")) { HUD->OpenShop(ADNIProduceLift::Get(World)); }
 			else if (Name == TEXT("board")) { HUD->OpenBoard(); }
+			else if (Name == TEXT("upgrades")) { HUD->OpenUpgrades(); }
+			else if (Name == TEXT("build")) { HUD->CloseScreen(); HUD->OpenBuildMenu(); }
+			else if (Name == TEXT("pause")) { HUD->CloseScreen(); HUD->OpenPause(); }
+			else if (Name == TEXT("controls")) { HUD->CloseScreen(); HUD->OpenControls(); }
 			else if (Name == TEXT("note") && Args.Num() > 1) { HUD->OpenNote(FName(*Args[1])); }
 			else if (Name == TEXT("settings") && HUD->IsInMainMenu()) { HUD->OpenSettings(); }
 			else if (Name == TEXT("settings"))
@@ -146,9 +151,10 @@ void ADNIHUD::BeginPlay()
 			{
 				Notify(LOCTEXT("SaveFailed", "The farm could not be saved. Is the disk full?"));
 			}
-			else if (!bAutosave)
+			else
 			{
-				Notify(LOCTEXT("Saved", "Farm saved"));
+				// A quiet one for autosaves, so players know their work is safe.
+				Notify(bAutosave ? LOCTEXT("SavedAuto", "Saved") : LOCTEXT("Saved", "Farm saved"));
 			}
 		});
 	}
@@ -162,8 +168,15 @@ void ADNIHUD::BeginPlay()
 		OrderHandle = Story->OnOrderDone.AddWeakLambda(this, [this](const FDNIStoryOrder& Order)
 		{
 			const FDNIStoryPerson* Who = FDNIStoryData::Get().FindPerson(Order.From);
-			Notify(FText::Format(LOCTEXT("OrderDone", "{0}: {1}"), Who ? Who->Name : FText::GetEmpty(), Order.Thanks), Order.Item);
-			Notify(FText::Format(LOCTEXT("OrderPaid", "Order filled. {0} extra"), DNIUI::Money(Order.Money)), TEXT("Coin"));
+			NotifyBig(LOCTEXT("OrderDoneBig", "Order done!"), FText::Format(LOCTEXT("OrderDoneSub", "+{0} coins   {1}"), Order.Money, Who ? Who->Name : FText::GetEmpty()), Order.Item);
+		});
+		Story->OnAchievement.AddWeakLambda(this, [this](const FDNIStoryAchievement& Done)
+		{
+			NotifyBig(Done.Title, Done.Text, TEXT("Coin"));
+		});
+		Story->OnReputationLevel.AddWeakLambda(this, [this](int32, const FText& Title, const FText& Unlocks)
+		{
+			NotifyBig(FText::Format(LOCTEXT("RepLevel", "The village likes you more: {0}"), Title), Unlocks, TEXT("Note"));
 		});
 	}
 
@@ -241,6 +254,7 @@ void ADNIHUD::Show(EDNIScreen NewScreen, TSharedRef<SWidget> Widget)
 	}
 	Screen = NewScreen;
 	ScreenWidget = Widget;
+	UDNIAudioSubsystem::Sfx2D(this, TEXT("UI.Open"));
 	Viewport->AddViewportWidgetContent(Widget, ScreenZ);
 
 	// The viewport drops its mouse capture and flushes held keys, so nobody walks on behind the screen.
@@ -258,6 +272,7 @@ void ADNIHUD::CloseScreen()
 		return;
 	}
 	HideScreen();
+	UDNIAudioSubsystem::Sfx2D(this, TEXT("UI.Close"));
 	if (APlayerController* PC = GetOwningPlayerController())
 	{
 		PC->SetShowMouseCursor(false);
@@ -301,6 +316,53 @@ void ADNIHUD::OpenShop(AActor* Lift)
 }
 
 void ADNIHUD::OpenBoard() { OpenNote(NAME_None); }
+
+void ADNIHUD::OpenBuildMenu()
+{
+	if (bInMainMenu)
+	{
+		return;
+	}
+	if (Screen == EDNIScreen::BuildMenu)
+	{
+		CloseScreen();
+		return;
+	}
+	if (Screen == EDNIScreen::None)
+	{
+		Show(EDNIScreen::BuildMenu, SNew(SDNIBuildMenu).HUD(this));
+	}
+}
+
+void ADNIHUD::OpenPause()
+{
+	if (bInMainMenu || Screen != EDNIScreen::None)
+	{
+		return;
+	}
+	Show(EDNIScreen::Pause, SNew(SDNIPause).HUD(this));
+}
+
+void ADNIHUD::OpenUpgrades()
+{
+	if (!bInMainMenu)
+	{
+		Show(EDNIScreen::Upgrades, SNew(SDNIUpgrades).HUD(this));
+	}
+}
+
+void ADNIHUD::OpenControls()
+{
+	if (bInMainMenu && Screen == EDNIScreen::None)
+	{
+		return;
+	}
+	const bool bFromMenu = bInMainMenu;
+	Show(EDNIScreen::Controls, SNew(SDNIControls).HUD(this).OnBack(FSimpleDelegate::CreateWeakLambda(this, [this, bFromMenu]
+	{
+		if (bFromMenu) { OpenMainMenu(); } else { HideScreen(); OpenPause(); }
+	})));
+}
 
 void ADNIHUD::OpenNote(FName Note)
 {
@@ -499,14 +561,80 @@ void ADNIHUD::Notify(const FText& Text, FName Icon)
 {
 	if (Layer && !Text.IsEmpty())
 	{
+		UDNIAudioSubsystem::Sfx2D(this, TEXT("UI.Notify"));
 		Layer->Notify(Text, Icon);
+	}
+}
+
+void ADNIHUD::NotifyBig(const FText& Title, const FText& Sub, FName Icon)
+{
+	if (Layer && !Title.IsEmpty())
+	{
+		Layer->NotifyBig(Title, Sub, Icon);
+	}
+}
+
+void ADNIHUD::NotifyProgress(const FText& Text)
+{
+	if (Layer)
+	{
+		Layer->NotifyProgress(Text);
 	}
 }
 
 void ADNIHUD::DrawHUD()
 {
 	Super::DrawHUD();
-	if (Canvas && bCrosshair && ShowsPlayLayer())
+	if (Canvas && Aim.bActive && ShowsPlayLayer())
+	{
+		// Aim reticle: a ring that tightens in precision mode, a dot in the middle, and a ring on everything the beam feeds.
+		const float Scale = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);
+		const float Ring = (Aim.bPrecision ? 12.f : 30.f) * Scale;
+		const FLinearColor Colour = Aim.bPrecision ? FLinearColor(1.f, 0.72f, 0.25f, 1.f) : FLinearColor(1.f, 0.93f, 0.80f, 0.9f);
+		const FVector2D Centre(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f);
+		const auto Line = [&](const FVector2D& A, const FVector2D& B, const FLinearColor& C, float W)
+		{
+			FCanvasLineItem Item(A, B);
+			Item.SetColor(C);
+			Item.LineThickness = W;
+			Canvas->DrawItem(Item);
+		};
+		const int32 Segments = 40;
+		for (int32 i = 0; i < Segments; ++i)
+		{
+			const float A0 = 2.f * PI * i / Segments, A1 = 2.f * PI * (i + 1) / Segments;
+			Line(Centre + Ring * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), Centre + Ring * FVector2D(FMath::Cos(A1), FMath::Sin(A1)), Colour, 2.f * Scale);
+		}
+		DrawDot(*Canvas, FMath::Max(3.f, 4.f * Scale), Colour);
+		const float Tick = 10.f * Scale;
+		for (const FVector2D& Dir : { FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1) })
+		{
+			Line(Centre + Dir * (Ring + 4.f * Scale), Centre + Dir * (Ring + 4.f * Scale + Tick), Colour, 2.f * Scale);
+		}
+		APlayerController* PC = GetOwningPlayerController();
+		for (const FDNIAimFed& Fed : Aim.Fed)
+		{
+			FVector2D Pos;
+			if (PC && PC->ProjectWorldLocationToScreen(Fed.World, Pos, false))
+			{
+				const float R = 22.f * Scale;
+				const FLinearColor Green(0.55f, 0.9f, 0.35f, 0.95f);
+				for (int32 i = 0; i < 24; ++i)
+				{
+					const float A0 = 2.f * PI * i / 24, A1 = 2.f * PI * (i + 1) / 24;
+					Line(Pos + R * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), Pos + R * FVector2D(FMath::Cos(A1), FMath::Sin(A1)), Green, 2.5f * Scale);
+				}
+				if (!Fed.Label.IsEmpty() && GEngine && GEngine->GetMediumFont())
+				{
+					FCanvasTextItem Text(Pos + FVector2D(R + 6.f * Scale, -8.f * Scale), Fed.Label, GEngine->GetMediumFont(), Green);
+					Text.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+					Text.Scale = FVector2D(Scale * 1.1f, Scale * 1.1f);
+					Canvas->DrawItem(Text);
+				}
+			}
+		}
+	}
+	else if (Canvas && bCrosshair && ShowsPlayLayer())
 	{
 		// A light dot with a dark rim shows on sunlit soil and on black rock.
 		const float Scale = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);

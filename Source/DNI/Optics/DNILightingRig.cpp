@@ -1,18 +1,22 @@
 #include "Optics/DNILightingRig.h"
 
 #include "Components/DirectionalLightComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/SpotLightComponent.h"
-#include "Core/DNILayout2.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "Materials/MaterialParameterCollectionInstance.h"
 #include "Optics/DNIBeamVisuals.h"
 
 static TAutoConsoleVariable<float> CVarAmbientScale(
@@ -26,9 +30,33 @@ static TAutoConsoleVariable<int32> CVarSkySpillShadows(
 static TAutoConsoleVariable<float> CVarSunGlare(
 	TEXT("dni.SunGlare"), 70.f, TEXT("How much looking into the sun or a beam dazzles, 0 to 100. 0 = not at all."));
 
+static TAutoConsoleVariable<int32> CVarFireflies(
+	TEXT("dni.Fireflies"), 24, TEXT("Most fireflies drifting round home. 0 = none."), ECVF_Scalability);
+static TAutoConsoleVariable<int32> CVarLanternShadows(
+	TEXT("dni.LanternShadows"), 1, TEXT("1 = the hut's lanterns marked for it cast soft shadows."), ECVF_Scalability);
+
 namespace
 {
 	constexpr int32 FarmPools = 2;
+	constexpr int32 MaxFireflies = 32;
+	const TCHAR* FireflyPath = TEXT("/Game/Materials/Light/M_DNI_Glow.M_DNI_Glow");
+
+	FDNILantern MakeLantern(const FVector& Location, float Radius, float Intensity, bool bShadow = false,
+		const FLinearColor& Colour = FLinearColor(1.f, 0.60f, 0.26f))
+	{
+		FDNILantern Lantern;
+		Lantern.Location = Location;
+		Lantern.Radius = Radius;
+		Lantern.Intensity = Intensity;
+		Lantern.Colour = Colour;
+		Lantern.bShadow = bShadow;
+		return Lantern;
+	}
+
+	float Hash01(int32 Index, int32 Salt)
+	{
+		return (MurmurFinalize32(static_cast<uint32>(Index) * 2654435761u ^ (static_cast<uint32>(Salt) * 0x9E3779B9u)) & 0xFFFFFF) / 16777216.f;
+	}
 	const TCHAR* GlarePath = TEXT("/Game/Materials/Light/M_DNI_Glare.M_DNI_Glare");
 
 	FDNICavePool MakePool(const FVector& Location, float Radius, float Intensity, const FLinearColor& Colour, bool bShadow = false)
@@ -76,7 +104,7 @@ ADNILightingRig::ADNILightingRig()
 	OutsideSun = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("OutsideSun"));
 	OutsideSun->SetupAttachment(RootComponent);
 	OutsideSun->SetMobility(EComponentMobility::Movable);
-	OutsideSun->SetWorldRotation(DNICavern::SunDirection().Rotation());
+	OutsideSun->SetWorldRotation(SunDirection.Rotation());
 	// Scenery only. Inside the cave, sunlight comes from the solver and nowhere else.
 	OutsideSun->LightingChannels.bChannel0 = false;
 	OutsideSun->LightingChannels.bChannel1 = true;
@@ -121,8 +149,6 @@ ADNILightingRig::ADNILightingRig()
 	SkySpill->InnerConeAngle = 6.f;
 	SkySpill->OuterConeAngle = 44.f;
 	SkySpill->SourceRadius = 90.f;
-	// Just inside the opening, along the shaft.
-	SkySpill->SetRelativeLocationAndRotation(DNICavern::Crack + DNICavern::SunDirection() * 120.0, DNICavern::SunDirection().Rotation());
 
 	RimSun = CreateDefaultSubobject<USpotLightComponent>(TEXT("RimSun"));
 	RimSun->SetupAttachment(RootComponent);
@@ -130,22 +156,46 @@ ADNILightingRig::ADNILightingRig()
 	MakeSoft(RimSun, 1500.f, 0.6f);
 	RimSun->InnerConeAngle = 30.f;
 	RimSun->OuterConeAngle = 36.f;
-	RimSun->SetRelativeLocationAndRotation(DNICavern::Crack - DNICavern::SunDirection() * 1150.0, DNICavern::SunDirection().Rotation());
 
-	const FLinearColor Blue(0.44f, 0.56f, 0.76f), Teal(0.40f, 0.58f, 0.66f), Violet(0.54f, 0.52f, 0.74f);
+	// Cool blue-green shade over the farm hall (x runs away from home towards -X), a little weaker towards the dark far end.
+	const FLinearColor Shade(0.46f, 0.64f, 0.68f), Teal(0.38f, 0.62f, 0.60f), Blue(0.44f, 0.56f, 0.76f), Moss(0.46f, 0.66f, 0.50f);
 	Pools = {
-		MakePool(FVector(-450.0, 350.0, 720.0), 2300.f, 1.1f, FLinearColor(0.52f, 0.57f, 0.68f)),
-		MakePool(FVector(1150.0, 500.0, 950.0), 2300.f, 1.0f, FLinearColor(0.52f, 0.57f, 0.68f)),
-		MakePool(FVector(3400.0, 100.0, 750.0), 1900.f, 1.2f, Blue),
-		MakePool(FVector(5000.0, -2400.0, 250.0), 2300.f, 1.0f, Teal),
-		MakePool(FVector(4200.0, 3300.0, 1150.0), 2200.f, 1.2f, Violet),
-		MakePool(FVector(7300.0, 1900.0, 1500.0), 2700.f, 1.5f, Blue, true),
-		MakePool(FVector(8200.0, -2600.0, 150.0), 2500.f, 1.3f, Teal),
-		MakePool(FVector(6500.0, 0.0, 500.0), 2100.f, 1.2f, Blue, true),
-		MakePool(FVector(3700.0, -4600.0, 950.0), 1900.f, 1.2f, Violet),
-		MakePool(FVector(4300.0, 300.0, -750.0), 1900.f, 1.3f, Teal),
-		MakePool(FVector(3000.0, 1700.0, 900.0), 1900.f, 0.8f, Blue),
-		MakePool(FVector(2500.0, -1500.0, 700.0), 1800.f, 0.7f, Violet) };
+		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.15f, Shade),
+		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 1.0f, Shade),
+		MakePool(FVector(-5600.0, -1800.0, 1600.0), 3000.f, 0.8f, Teal),
+		MakePool(FVector(-2200.0, -2500.0, 1900.0), 3000.f, 0.9f, Moss),
+		MakePool(FVector(-5200.0, 1000.0, 1900.0), 3000.f, 0.7f, Blue),
+		MakePool(FVector(900.0, -2400.0, 1800.0), 3000.f, 0.9f, Teal),
+		MakePool(FVector(-1500.0, 1800.0, 2300.0), 2600.f, 0.9f, FLinearColor(0.60f, 0.70f, 0.80f), true),
+		MakePool(FVector(-6000.0, -500.0, 900.0), 2600.f, 0.45f, Blue) };
+	// Home: honey light low and close, a bigger softer warm fill, and wall lanterns that show where home is from the far end of the hall.
+	// ADNIHome carries its own six warm lanterns (HOME, bOwnLights). The rig adds only what the hut cannot: a broad honey fill that lets home
+	// glow into the hall, and two wall lanterns that show from the far end where home is.
+	Lanterns = {
+		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1700.f, 1.1f, false, FLinearColor(1.f, 0.66f, 0.34f)),
+		MakeLantern(FVector(2300.0, 700.0, 240.0), 800.f, 1.5f),
+		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 1.2f) };
+	for (int32 Index = 0; Index < Lanterns.Num(); ++Index)
+	{
+		UPointLightComponent* Light = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Lantern%d"), Index));
+		Light->SetupAttachment(RootComponent);
+		MakeSoft(Light, Lanterns[Index].Radius, 2.f);
+		Light->SourceRadius = 14.f;
+		LanternLights.Add(Light);
+	}
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
+	Fireflies = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Fireflies"));
+	Fireflies->SetupAttachment(RootComponent);
+	Fireflies->SetStaticMesh(Plane.Object);
+	Fireflies->NumCustomDataFloats = 1;
+	Fireflies->SetMobility(EComponentMobility::Movable);
+	Fireflies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Fireflies->SetCastShadow(false);
+	Fireflies->bAffectDynamicIndirectLighting = false;
+	Fireflies->bAffectDistanceFieldLighting = false;
+	Fireflies->bVisibleInRayTracing = false;
+	Fireflies->SetVisibility(false);
 	for (int32 Index = 0; Index < Pools.Num(); ++Index)
 	{
 		UPointLightComponent* Light = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Pool%d"), Index));
@@ -153,6 +203,33 @@ ADNILightingRig::ADNILightingRig()
 		MakeSoft(Light, Pools[Index].Radius, 2.f);
 		PoolLights.Add(Light);
 	}
+	PlaceHollowLights();
+}
+
+void ADNILightingRig::WriteLightCollection()
+{
+	// The floor draws the Sunspot and the crystals glint along the beam from these. BUILDER's overlay writes GridOn and the home zone.
+	const UMaterialParameterCollection* Collection = LoadObject<UMaterialParameterCollection>(
+		nullptr, TEXT("/Game/Materials/Light/MPC_DNI_Light.MPC_DNI_Light"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!Collection || !GetWorld())
+	{
+		return;
+	}
+	UMaterialParameterCollectionInstance* Instance = GetWorld()->GetParameterCollectionInstance(Collection);
+	const FVector Dir = SunDirection.GetSafeNormal();
+	Instance->SetVectorParameterValue(TEXT("SunspotCentre"), FLinearColor(Sunspot));
+	Instance->SetVectorParameterValue(TEXT("SunspotRadii"), FLinearColor(SunspotRadii.X, SunspotRadii.Y, 0.f, 0.f));
+	Instance->SetVectorParameterValue(TEXT("BeamPoint"), FLinearColor(Sunspot - Dir * 4000.0));
+	Instance->SetVectorParameterValue(TEXT("BeamDir"), FLinearColor(Dir));
+}
+
+void ADNILightingRig::PlaceHollowLights()
+{
+	const FRotator Down = SunDirection.Rotation();
+	// Just inside the tunnel mouth, along the shaft: daylight spilling onto the ramp and the near wall.
+	SkySpill->SetRelativeLocationAndRotation(TunnelMouth + SunDirection * 120.0, Down);
+	// Up the tunnel: it lights the tunnel lining. Everything below the mouth is the solver's beam.
+	RimSun->SetRelativeLocationAndRotation(TunnelMouth - SunDirection * 1150.0, Down);
 }
 
 void ADNILightingRig::OnConstruction(const FTransform& Transform)
@@ -170,6 +247,14 @@ void ADNILightingRig::BeginPlay()
 		// Weight 0 costs nothing: the pass is skipped until there is something to show.
 		Post->Settings.WeightedBlendables.Array.Add(FWeightedBlendable(0.f, GlareMaterial));
 	}
+	if (UMaterialInterface* Glow = LoadObject<UMaterialInterface>(nullptr, FireflyPath, nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		FireflyMaterial = UMaterialInstanceDynamic::Create(Glow, this);
+		FireflyMaterial->SetVectorParameterValue(TEXT("Colour"), FireflyColour);
+		Fireflies->SetMaterial(0, FireflyMaterial);
+		Fireflies->SetVisibility(true);
+	}
+	WriteLightCollection();
 	ApplyRig();
 	CVarHandle = IConsoleManager::Get().RegisterConsoleVariableSink_Handle(FConsoleCommandDelegate::CreateUObject(this, &ADNILightingRig::ApplyRig));
 }
@@ -183,7 +268,73 @@ void ADNILightingRig::EndPlay(const EEndPlayReason::Type Reason)
 void ADNILightingRig::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	Clock += FMath::Min(DeltaTime, 0.1f);
 	UpdateGlare(FMath::Min(DeltaTime, 0.1f));
+	UpdateLanterns();
+	UpdateFireflies(FMath::Min(DeltaTime, 0.1f));
+}
+
+void ADNILightingRig::UpdateLanterns()
+{
+	// A candle breathes: two slow waves per lantern, never in step, and never near zero.
+	for (int32 Index = 0; Index < LanternLights.Num(); ++Index)
+	{
+		if (!LanternLights[Index] || !Lanterns.IsValidIndex(Index))
+		{
+			continue;
+		}
+		const float Phase = Index * 2.399f;
+		const float Wave = 0.6f * FMath::Sin(Clock * 1.7f + Phase) + 0.4f * FMath::Sin(Clock * 4.3f + Phase * 1.7f);
+		LanternLights[Index]->SetIntensity(Lanterns[Index].Intensity * LanternScale * (1.f + LanternFlicker * Wave));
+	}
+}
+
+void ADNILightingRig::UpdateFireflies(float DeltaTime)
+{
+	if (!Fireflies || !Fireflies->GetVisibleFlag())
+	{
+		return;
+	}
+	const APlayerController* Player = GetWorld()->GetFirstPlayerController();
+	const int32 Wanted = FMath::Clamp(CVarFireflies.GetValueOnGameThread(), 0, MaxFireflies);
+	if (!Player)
+	{
+		return;
+	}
+	if (Fireflies->GetInstanceCount() < MaxFireflies)
+	{
+		TArray<FTransform> Spare;
+		Spare.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), MaxFireflies - Fireflies->GetInstanceCount());
+		Fireflies->AddInstances(Spare, false, true);
+	}
+	FVector Eye;
+	FRotator View;
+	Player->GetPlayerViewPoint(Eye, View);
+	const int32 Touch = FMath::Max(Wanted, FirefliesPlaced);
+	FirefliesPlaced = Wanted;
+	if (Touch == 0)
+	{
+		return;
+	}
+	TArray<FTransform> Transforms;
+	Transforms.Init(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), Touch);
+	for (int32 Index = 0; Index < Wanted; ++Index)
+	{
+		const float A = Hash01(Index, 1) * UE_TWO_PI, B = Hash01(Index, 2) * UE_TWO_PI;
+		const float Reach = FireflyRadius * (0.25f + 0.75f * Hash01(Index, 3));
+		const float SpeedA = 0.10f + 0.16f * Hash01(Index, 4), SpeedB = 0.12f + 0.18f * Hash01(Index, 5);
+		// Mostly out over the farm side of home (-X), none inside the hut's own walls.
+		const float X = -Reach * (0.15f + 0.85f * FMath::Abs(FMath::Cos(A + Clock * SpeedA)));
+		const float Y = Reach * 0.9f * FMath::Sin(B + Clock * SpeedB);
+		const float Z = 140.f + 120.f * Hash01(Index, 6) + 70.f * FMath::Sin(Clock * (0.4f + Hash01(Index, 7)) + A);
+		const FVector Location = HomeCentre + FVector(X - 260.f, Y, Z);
+		// Blink: a slow swell, mostly dark, then a soft glow.
+		const float Pulse = FMath::Pow(FMath::Clamp(0.5f + 0.5f * FMath::Sin(Clock * (0.7f + Hash01(Index, 8) * 0.9f) + B * 3.f), 0.f, 1.f), 3.f);
+		const FVector ToEye = (Eye - Location).GetSafeNormal(UE_SMALL_NUMBER, FVector::UpVector);
+		Transforms[Index] = FTransform(FRotationMatrix::MakeFromZ(ToEye).ToQuat(), Location, FVector(0.22));
+		Fireflies->SetCustomDataValue(Index, 0, FireflyBrightness * (0.12f + 0.88f * Pulse), false);
+	}
+	Fireflies->BatchUpdateInstancesTransforms(0, Transforms, true, true, true);
 }
 
 void ADNILightingRig::UpdateGlare(float DeltaTime)
@@ -258,6 +409,28 @@ void ADNILightingRig::ApplyRig()
 		Light->SetVolumetricScatteringIntensity(bFarm ? 0.f : 0.5f);
 	}
 
+	PlaceHollowLights();
+	for (int32 Index = 0; Index < LanternLights.Num(); ++Index)
+	{
+		UPointLightComponent* Light = LanternLights[Index];
+		const bool bUsed = Light && Lanterns.IsValidIndex(Index);
+		if (Light)
+		{
+			Light->SetVisibility(bUsed);
+		}
+		if (!bUsed)
+		{
+			continue;
+		}
+		const FDNILantern& Lantern = Lanterns[Index];
+		Light->SetRelativeLocation(Lantern.Location);
+		Light->SetAttenuationRadius(Lantern.Radius);
+		Light->SetIntensity(Lantern.Intensity * LanternScale);
+		Light->SetLightColor(Lantern.Colour);
+		Light->SetCastShadows(Lantern.bShadow && CVarLanternShadows.GetValueOnGameThread() > 0);
+		Light->SetVolumetricScatteringIntensity(0.35f);
+	}
+
 	ShapeAbove->SetIntensity(ShapeLight * Ambient);
 	ShapeAbove->SetLightColor(ShapeColour);
 	ShapeBelow->SetIntensity(ShapeLight * 0.45f * Ambient);
@@ -310,11 +483,13 @@ void ADNILightingRig::ApplyRig()
 
 	// Shadows lean blue, highlights lean warm, both only just.
 	S.bOverride_ColorSaturation = true;
-	S.ColorSaturation = FVector4(1.0, 1.0, 1.0, 1.06);
+	S.ColorSaturation = FVector4(1.0, 1.0, 1.0, 1.10);
 	S.bOverride_ColorGainShadows = true;
-	S.ColorGainShadows = FVector4(0.95, 1.0, 1.08, 1.0);
+	S.ColorGainShadows = FVector4(0.93, 1.02, 1.06, 1.0);
+	S.bOverride_ColorGainMidtones = true;
+	S.ColorGainMidtones = FVector4(1.02, 1.0, 0.97, 1.0);
 	S.bOverride_ColorGainHighlights = true;
-	S.ColorGainHighlights = FVector4(1.04, 1.0, 0.95, 1.0);
+	S.ColorGainHighlights = FVector4(1.06, 1.0, 0.90, 1.0);
 
 	// A little sky leaks past Lumen's occlusion, so far corners never reach pure black.
 	S.bOverride_LumenSkylightLeaking = true;

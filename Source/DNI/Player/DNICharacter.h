@@ -31,12 +31,16 @@ public:
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void FellOutOfWorld(const UDamageType& DamageType) override;
+	virtual void OnJumped_Implementation() override;
+	virtual void Landed(const FHitResult& Hit) override;
 
 	// State
 	UDNIInventoryComponent* GetInventory() const { return Inventory; }
 	UDNIPlacementComponent* GetPlacement() const { return Placement; }
 	UDNIHandMirrorComponent* GetHandMirror() const { return HandMirror; }
 	UDNIFarmerArms* GetArms() const { return Arms; }
+	/** OPTICS' aim mode component, or null until that header exists. Use DNIAim:: in the controller to call it. */
+	UActorComponent* GetAimModeComponent() const { return AimMode; }
 	UCameraComponent* GetCamera() const { return Camera; }
 	EDNIHeldTool GetHeldTool() const { return Tool; }
 	/** 0 empty .. 1 full. */
@@ -61,6 +65,10 @@ public:
 	void PlayHandMotion(EDNIHandMotion Motion);
 	/** Puts the player back at the start of the terrace with everything they carry. */
 	void ReturnToTerrace();
+	/** Where a fall, or Rest, puts the player: the hut bed once they have slept in it. */
+	void GetRespawn(FVector& OutFeet, FRotator& OutFacing) const;
+	/** The hut bed's E: sets the respawn point, tops up the can and saves. */
+	void RestAtBed(const FVector& BedFeet, float BedYaw);
 
 	// IDNISaveable. Only what the save system does not already keep for the player.
 	virtual FName GetSaveId() const override { return TEXT("PlayerTools"); }
@@ -87,6 +95,7 @@ public:
 
 private:
 	void GiveStartingKit();
+	FVector HeldBob(double Amount) const;
 	EDNIHeldTool ToolFor(const FDNIStack& Stack) const;
 	void UpdateTool(float DeltaSeconds);
 	void ShowTool(EDNIHeldTool NewTool);
@@ -113,6 +122,9 @@ private:
 	/** Seed packet or tomato, in the palm. */
 	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> PalmMesh;
 
+	/** Owned by the actor, so it is kept alive without a UPROPERTY (the class may not exist yet). */
+	UActorComponent* AimMode = nullptr;
+
 	EDNIHeldTool Tool = EDNIHeldTool::Nothing;
 	float Raised = 0.f;             // 0 below the view .. 1 in position
 	float Steady = 0.f;
@@ -134,6 +146,11 @@ private:
 
 	float SmoothedBodyZ = 0.f;
 	float EyeNow = 158.f;
+	bool bLeftFoot = false;
+	FName ShownItem;
+	bool bHasBed = false;
+	FVector BedFeet = FVector::ZeroVector;
+	float BedYaw = 0.f;
 	float DistanceSinceStep = 0.f;
 	float BobClock = 0.f;
 };

@@ -290,9 +290,11 @@ namespace
 
 		// Save and load in place.
 		TArray<TArray<uint8>> Saved;
+		// Anything the test made may since have gone (settled away, picked up): skip it, never dereference it.
 		for (const TWeakObjectPtr<AActor>& Entry : R.Made)
 		{
-			Saved.Add(Write([&](FArchive& Ar) { Cast<IDNISaveable>(Entry.Get())->SaveState(Ar); }));
+			IDNISaveable* Saveable = Cast<IDNISaveable>(Entry.Get());
+			Saved.Add(Saveable ? Write([&](FArchive& Ar) { Saveable->SaveState(Ar); }) : TArray<uint8>());
 		}
 		for (ADNIConveyor* Belt : Belts)
 		{
@@ -302,7 +304,10 @@ namespace
 		Hopper->ClearContents();
 		for (int32 i = 0; i < Saved.Num(); ++i)
 		{
-			Read(Saved[i], [&](FArchive& Ar) { Cast<IDNISaveable>(R.Made[i].Get())->SaveState(Ar); });
+			if (IDNISaveable* Saveable = Cast<IDNISaveable>(R.Made[i].Get()); Saveable && Saved[i].Num() > 0)
+			{
+				Read(Saved[i], [&](FArchive& Ar) { Saveable->SaveState(Ar); });
+			}
 		}
 		R.Check(R.Tomatoes() == All && Places(R) == Stopped, TEXT("save and load: same tomatoes in the same places"));
 

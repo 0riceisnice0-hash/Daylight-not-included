@@ -55,6 +55,9 @@ namespace DNIUI
 	/** Tag lets the playtest find one button among many that say the same. */
 	TSharedRef<SWidget> TextButton(const FText& Text, FSimpleDelegate OnPressed, const TAttribute<bool>& Enabled = true, float Size = 18.f, FName Tag = NAME_None);
 
+	/** UI.Click, UI.Hover, UI.Buy, UI.Error ... through AUDIO. Safe with no world. */
+	void PlayUI(FName Sound);
+
 	FText Money(int32 Amount);
 	FText ItemName(FName Item);
 	/** "After your first sale" and so on. */

@@ -1,0 +1,60 @@
+"""Factory3 editor part: the glass and pot-soil materials that plain textures cannot give. Called by tools/build_level.py (main()).
+M_Fac_Rubber / M_Fac_Lamp / M_Fac_Strip / M_Fac_Solar still come from Art/factory/import_factory.py. Safe to re-run."""
+import os, sys
+
+import unreal
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "factory"))
+import import_factory as F
+
+E, P = unreal, unreal.MaterialProperty
+SLOTS = {}
+
+
+def translucent(g):
+    g.m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+    g.m.set_editor_property("two_sided", True)
+
+
+def glass():
+    g = F.Graph("M_Fac_Glass"); translucent(g)
+    rim = g.node(E.MaterialExpressionFresnel, exponent=3.0, base_reflect_fraction=0.04)
+    g.out(g.colour(0.62, 0.86, 1.0), P.MP_BASE_COLOR)
+    g.out(g.const(0.04), P.MP_ROUGHNESS)
+    g.out(g.const(0.9), P.MP_SPECULAR)
+    g.out(g.node(E.MaterialExpressionSaturate, {"": g.add(g.const(0.16), g.mul(rim, g.const(0.7)))}), P.MP_OPACITY)
+    g.out(g.mul(g.colour(0.35, 0.6, 0.9), g.mul(rim, g.const(0.6))), P.MP_EMISSIVE_COLOR)
+    g.done()
+
+
+def half():
+    g = F.Graph("M_Fac_GlassHalf"); translucent(g)
+    rim = g.node(E.MaterialExpressionFresnel, exponent=2.0, base_reflect_fraction=0.1)
+    g.out(g.colour(0.82, 0.88, 0.95), P.MP_BASE_COLOR)
+    g.out(g.const(0.9), P.MP_METALLIC)
+    g.out(g.const(0.06), P.MP_ROUGHNESS)
+    g.out(g.node(E.MaterialExpressionSaturate, {"": g.add(g.const(0.4), g.mul(rim, g.const(0.4)))}), P.MP_OPACITY)
+    g.done()
+
+
+def frost():
+    g = F.Graph("M_Fac_GlassFrost"); translucent(g)
+    glow = g.data("Glow", 0, 0.3)
+    rim = g.node(E.MaterialExpressionFresnel, exponent=2.5, base_reflect_fraction=0.1)
+    g.out(g.colour(0.95, 0.92, 0.82), P.MP_BASE_COLOR)
+    g.out(g.const(0.5), P.MP_ROUGHNESS)
+    g.out(g.node(E.MaterialExpressionSaturate, {"": g.add(g.const(0.62), g.mul(rim, g.const(0.3)))}), P.MP_OPACITY)
+    g.out(g.mul(g.colour(1.0, 0.82, 0.5), g.add(g.mul(glow, g.const(2.4)), g.mul(rim, g.const(0.2)))), P.MP_EMISSIVE_COLOR)
+    g.done()
+
+
+def soil():
+    g = F.Graph("M_Fac_Soil")
+    g.out(g.colour(0.1, 0.055, 0.035), P.MP_BASE_COLOR)
+    g.out(g.const(0.95), P.MP_ROUGHNESS)
+    g.done()
+
+
+def main():
+    glass(); half(); frost(); soil()
+    unreal.log("factory3 ue_import: done")

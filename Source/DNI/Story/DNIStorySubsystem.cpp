@@ -1,24 +1,68 @@
 #include "Story/DNIStorySubsystem.h"
 
-#include "Core/DNILayout2.h"
+#include "Core/DNIItemIds.h"
 #include "Core/DNITypes.h"
 #include "Engine/Engine.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
-#include "Story/DNIMarble.h"
+#include "Crops/DNICropPlant.h"
+#include "EngineUtils.h"
+#include "Story/DNITutorial.h"
+#include "Story/DNIUpgrades.h"
 
 #define LOCTEXT_NAMESPACE "DNIStory"
 
 namespace
 {
+	/** Coins in the pocket at the very start: enough for the three tutorial beds and a little over. */
+	constexpr int32 StartCoins = 30;
+
 	UDNIInventoryComponent* PlayerInventory(const UWorld* World)
 	{
 		const APlayerController* PC = World ? World->GetFirstPlayerController() : nullptr;
 		return PC && PC->GetPawn() ? PC->GetPawn()->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
 	}
 
-	FName SoldCounter(const FDNIStoryOrder& Order) { return FName(*(TEXT("Sold.") + Order.Item.ToString())); }
+	FName FillKey(const FDNIStoryOrder& Order, int32 Line) { return FName(*FString::Printf(TEXT("%s:%s"), *Order.Id.ToString(), *Order.Lines[Line].Item.ToString())); }
+
+	FName SoldCounter(FName Item) { return FName(*(TEXT("Sold.") + Item.ToString())); }
+
+	FText LevelTitle(int32 Level)
+	{
+		switch (Level)
+		{
+		case 1: return LOCTEXT("Rep1", "Newcomer");
+		case 2: return LOCTEXT("Rep2", "Known Face");
+		case 3: return LOCTEXT("Rep3", "Trusted");
+		case 4: return LOCTEXT("Rep4", "Regular");
+		default: return LOCTEXT("Rep5", "Pillar of the Hollow");
+		}
+	}
+
+	FName LevelMilestone(int32 Level)
+	{
+		switch (Level)
+		{
+		case 2: return DNIMilestones::Rep2;
+		case 3: return DNIMilestones::Rep3;
+		case 4: return DNIMilestones::Rep4;
+		default: return DNIMilestones::Rep5;
+		}
+	}
+
+	const FDNIStoryGoal* NthTutorialGoal(int32 N)
+	{
+		for (const FDNIStoryGoal& G : FDNIStoryData::Get().Goals)
+		{
+			if (G.bTutorial && N-- == 0)
+			{
+				return &G;
+			}
+		}
+		return nullptr;
+	}
 }
 
 UDNIStorySubsystem* UDNIStorySubsystem::Get(const UObject* Context)
@@ -37,7 +81,7 @@ void UDNIStorySubsystem::OnWorldBeginPlay(UWorld& World)
 	Super::OnWorldBeginPlay(World);
 	if (UDNIFarmState* State = Farm())
 	{
-		FarmHandle = State->OnChanged.AddWeakLambda(this, [this] { bDirty = true; });
+		FarmHandle = State->OnChanged.AddWeakLambda(this, [this] { if (!bRefreshing) { bDirty = true; } });
 	}
 }
 
@@ -61,6 +105,19 @@ void UDNIStorySubsystem::Tick(float DeltaTime)
 	if (!bRunning)
 	{
 		return;
+	}
+	PlayTime += DeltaTime;
+	CheckStuck(DeltaTime);
+	if (IsTutorialActive())
+	{
+		StepSeconds += DeltaTime;
+		Poll += DeltaTime;
+		if (Poll >= 0.4f)
+		{
+			// Step tests that look at the world (seconds, beds in the box, beds lit) have no event to wait for.
+			Poll = 0.f;
+			bDirty = true;
+		}
 	}
 	if (bDirty)
 	{
@@ -114,8 +171,25 @@ int32 UDNIStorySubsystem::TestValue(const FDNIStoryTest& Test) const
 	}
 	if (Test.Kind == TEXT("order"))
 	{
-		const int32 Index = FDNIStoryData::Get().Orders.IndexOfByPredicate([&](const FDNIStoryOrder& O) { return O.Id == Test.Name; });
-		return Index != INDEX_NONE && Index < OrdersDone ? 1 : 0;
+		return OrdersDoneIds.Contains(Test.Name) ? 1 : 0;
+	}
+	if (Test.Kind == TEXT("rep"))
+	{
+		return GetReputationLevel();
+	}
+	if (Test.Kind == TEXT("wait"))
+	{
+		return FMath::FloorToInt(StepSeconds);
+	}
+	if (Test.Kind == TEXT("bedsinbox"))
+	{
+		const UDNITutorial* Tutorial = UDNITutorial::Get(this);
+		return Tutorial ? Tutorial->CountBedsInBox() : 0;
+	}
+	if (Test.Kind == TEXT("bedsfed"))
+	{
+		const UDNITutorial* Tutorial = UDNITutorial::Get(this);
+		return Tutorial ? Tutorial->CountFedBeds() : 0;
 	}
 	return 0;
 }
@@ -125,15 +199,373 @@ bool UDNIStorySubsystem::Passes(const FDNIStoryTest& Test) const
 	return Test.Kind.IsEmpty() || TestValue(Test) >= Test.AtLeast;
 }
 
+// ---------------------------------------------------------------- orders and reputation
+
+bool UDNIStorySubsystem::OrderOpen(const FDNIStoryOrder& Order) const
+{
+	return !OrdersDoneIds.Contains(Order.Id) && Passes(Order.When);
+}
+
+void UDNIStorySubsystem::GetOpenOrders(TArray<const FDNIStoryOrder*>& Out) const
+{
+	for (const FDNIStoryOrder& Order : FDNIStoryData::Get().Orders)
+	{
+		if (Out.Num() >= MaxOpenOrders)
+		{
+			break;
+		}
+		if (OrderOpen(Order))
+		{
+			Out.Add(&Order);
+		}
+	}
+}
+
+const FDNIStoryOrder* UDNIStorySubsystem::GetOrder() const
+{
+	TArray<const FDNIStoryOrder*> Open;
+	GetOpenOrders(Open);
+	return Open.IsEmpty() ? nullptr : Open[0];
+}
+
+const FDNIStoryOrder* UDNIStorySubsystem::GetNextOrder() const
+{
+	TArray<const FDNIStoryOrder*> Open;
+	GetOpenOrders(Open);
+	return Open.IsValidIndex(1) ? Open[1] : nullptr;
+}
+
+int32 UDNIStorySubsystem::GetLineProgress(const FDNIStoryOrder& Order, int32 LineIndex) const
+{
+	return Order.Lines.IsValidIndex(LineIndex) ? FMath::Clamp(OrderFill.FindRef(FillKey(Order, LineIndex)), 0, Order.Lines[LineIndex].Count) : 0;
+}
+
+bool UDNIStorySubsystem::LineFull(const FDNIStoryOrder& Order, int32 LineIndex) const
+{
+	return GetLineProgress(Order, LineIndex) >= Order.Lines[LineIndex].Count;
+}
+
+int32 UDNIStorySubsystem::GetOrderProgress(const FDNIStoryOrder& Order) const
+{
+	int32 Total = 0;
+	for (int32 i = 0; i < Order.Lines.Num(); ++i)
+	{
+		Total += GetLineProgress(Order, i);
+	}
+	return Total;
+}
+
+float UDNIStorySubsystem::GetRushSecondsLeft(const FDNIStoryOrder& Order) const
+{
+	if (Order.RushSeconds <= 0.f)
+	{
+		return -1.f;
+	}
+	const float* Opened = OrderOpened.Find(Order.Id);
+	return Opened ? FMath::Max(0.f, Order.RushSeconds - (PlayTime - *Opened)) : Order.RushSeconds;
+}
+
+int32 UDNIStorySubsystem::GetOrderProgress() const
+{
+	const FDNIStoryOrder* Order = GetOrder();
+	return Order ? GetOrderProgress(*Order) : 0;
+}
+
+FText UDNIStorySubsystem::GetOrderProgressText(const FDNIStoryOrder& Order) const
+{
+	return FText::Format(LOCTEXT("OrderLine", "{0}: {1} of {2}"), Order.Short, GetOrderProgress(Order), Order.Count);
+}
+
+void UDNIStorySubsystem::SpreadSales()
+{
+	UDNIFarmState* State = Farm();
+	if (!State)
+	{
+		return;
+	}
+	TArray<const FDNIStoryOrder*> Open;
+	GetOpenOrders(Open);
+	for (const FDNIStoryOrder* Order : Open)
+	{
+		if (!OrderOpened.Contains(Order->Id))
+		{
+			OrderOpened.Add(Order->Id, PlayTime);
+		}
+	}
+	for (const FDNIItemDef& Def : DNIItems::All())
+	{
+		if (Def.Kind != EDNIItemKind::Produce)
+		{
+			continue;
+		}
+		const FName Item = Def.Id;
+		const int32 Sold = State->GetCounter(SoldCounter(Item));
+		int32& Seen = LastSold.FindOrAdd(Item);
+		int32 Fresh = Sold - Seen;
+		Seen = Sold;
+		if (Fresh > 0)
+		{
+			// Coins taken at the chute, for "1000 coins sold" and the like. Order bonuses are not counted.
+			State->Count(TEXT("Earned.Sales"), Fresh * Def.SellPrice);
+		}
+		// Open orders take what was sold, first pinned up first. Anything extra is just money.
+		for (const FDNIStoryOrder* Order : Open)
+		{
+			for (int32 i = 0; i < Order->Lines.Num() && Fresh > 0; ++i)
+			{
+				if (Order->Lines[i].Item == Item)
+				{
+					int32& Fill = OrderFill.FindOrAdd(FillKey(*Order, i));
+					const int32 Take = FMath::Min(Fresh, Order->Lines[i].Count - Fill);
+					Fill += Take;
+					Fresh -= Take;
+				}
+			}
+		}
+	}
+}
+
+void UDNIStorySubsystem::FinishOrder(const FDNIStoryOrder& Order)
+{
+	UDNIFarmState* State = Farm();
+	if (!State)
+	{
+		return;
+	}
+	OrdersDoneIds.Add(Order.Id);
+	State->Count(TEXT("Orders.Done"));
+	State->AddMoney(Order.Money);
+	if (Order.RushSeconds > 0.f && GetRushSecondsLeft(Order) > 0.f)
+	{
+		State->AddMoney(Order.RushBonus);
+		State->Count(TEXT("Rush.Done"));
+		OnRushBonus.Broadcast(Order, Order.RushBonus);
+	}
+	if (Order.GiftCount > 0)
+	{
+		UDNIInventoryComponent* Bag = PlayerInventory(GetWorld());
+		const int32 Given = Bag ? Bag->Add(Order.GiftItem, Order.GiftCount) : 0;
+		// A full bag must not eat the reward: pay for what did not fit.
+		const FDNIItemDef* Def = DNIItems::Find(Order.GiftItem);
+		if (Def && Given < Order.GiftCount)
+		{
+			State->AddMoney((Order.GiftCount - Given) * Def->Price);
+		}
+	}
+	if (!Order.Milestone.IsNone())
+	{
+		State->Reach(Order.Milestone);
+	}
+	AddReputation(Order.Rep);
+	bDirty = true;
+	OnOrderDone.Broadcast(Order);
+}
+
+int32 UDNIStorySubsystem::GetReputation() const
+{
+	const UDNIFarmState* State = Farm();
+	return State ? State->GetCounter(DNICounters::RepPoints) : 0;
+}
+
+int32 UDNIStorySubsystem::GetReputationLevel() const
+{
+	return DNIReputation::LevelFor(GetReputation());
+}
+
+FText UDNIStorySubsystem::GetReputationTitle(int32 Level) const
+{
+	return LevelTitle(Level > 0 ? Level : GetReputationLevel());
+}
+
+int32 UDNIStorySubsystem::GetNextLevelAt() const
+{
+	const int32 Level = GetReputationLevel();
+	return Level >= DNIReputation::MaxLevel ? 0 : DNIReputation::Thresholds[Level];
+}
+
+float UDNIStorySubsystem::GetReputationFraction() const
+{
+	const int32 Level = GetReputationLevel();
+	if (Level >= DNIReputation::MaxLevel)
+	{
+		return 1.f;
+	}
+	const int32 From = DNIReputation::Thresholds[Level - 1];
+	const int32 To = DNIReputation::Thresholds[Level];
+	return FMath::Clamp(static_cast<float>(GetReputation() - From) / FMath::Max(1, To - From), 0.f, 1.f);
+}
+
+FText UDNIStorySubsystem::GetUnlocksText(int32 Level) const
+{
+	TArray<FString> Names;
+	const FName Milestone = LevelMilestone(Level);
+	for (const FDNIItemDef& Def : DNIItems::All())
+	{
+		if (Def.Requires == Milestone && DNIItems::IsReleased(Def.Id))
+		{
+			Names.Add(Def.Name.ToString());
+		}
+	}
+	const FText Upgrades = UDNIUpgrades::UnlockedAtLevel(Level);
+	if (!Upgrades.IsEmpty())
+	{
+		Names.Add(Upgrades.ToString());
+	}
+	return FText::FromString(FString::Join(Names, TEXT(", ")));
+}
+
+void UDNIStorySubsystem::AddReputation(int32 Points)
+{
+	UDNIFarmState* State = Farm();
+	if (!State || Points <= 0)
+	{
+		return;
+	}
+	State->Count(DNICounters::RepPoints, Points);
+	OnReputationGain.Broadcast(Points, GetReputation());
+	CheckReputation();
+}
+
+void UDNIStorySubsystem::CheckReputation()
+{
+	UDNIFarmState* State = Farm();
+	if (!State)
+	{
+		return;
+	}
+	const int32 Level = GetReputationLevel();
+	for (int32 L = 2; L <= Level; ++L)
+	{
+		if (!State->Has(LevelMilestone(L)))
+		{
+			State->Reach(LevelMilestone(L));
+			OnReputationLevel.Broadcast(L, LevelTitle(L), GetUnlocksText(L));
+		}
+	}
+}
+
+void UDNIStorySubsystem::CheckAchievements()
+{
+	UDNIFarmState* State = Farm();
+	if (!State)
+	{
+		return;
+	}
+	for (const FDNIStoryAchievement& A : FDNIStoryData::Get().Achievements)
+	{
+		if (!AchievementsPaid.Contains(A.Id) && Passes(A.When))
+		{
+			AchievementsPaid.Add(A.Id);
+			State->AddMoney(A.Money);
+			State->Count(TEXT("Achievements"));
+			AddReputation(A.Rep);
+			OnAchievement.Broadcast(A);
+		}
+	}
+}
+
+void UDNIStorySubsystem::CheckStuck(float DeltaTime)
+{
+	CharityCooldown = FMath::Max(0.f, CharityCooldown - DeltaTime);
+	StuckTimer += DeltaTime;
+	if (StuckTimer < 5.f || TutorialStep < 3)
+	{
+		return;
+	}
+	StuckTimer = 0.f;
+	UDNIFarmState* State = Farm();
+	UDNIInventoryComponent* Bag = PlayerInventory(GetWorld());
+	if (!State || !Bag || CharityCooldown > 0.f || State->GetMoney() >= 2)
+	{
+		return;
+	}
+	// Dry: no seeds in the bag, no coins, nothing planted, nothing in the bag to sell.
+	for (const FDNIItemDef& Def : DNIItems::All())
+	{
+		if ((Def.Kind == EDNIItemKind::Seed && Def.Id != DNIItems::Fertiliser || Def.Kind == EDNIItemKind::Produce) && Bag->CountOf(Def.Id) > 0)
+		{
+			return;
+		}
+	}
+	for (TActorIterator<ADNICropPlant> It(GetWorld()); It; ++It)
+	{
+		if (It->IsPlanted())
+		{
+			return;
+		}
+	}
+	if (Bag->Add(DNIItems::TomatoSeed, 3) > 0)
+	{
+		CharityCooldown = 120.f;
+		State->Count(TEXT("Charity"));
+		const FText* Line = FDNIStoryData::Get().Lines.Find(TEXT("charity"));
+		OnCharity.Broadcast(Line ? *Line : LOCTEXT("Charity", "Dot has sent three seeds. No charge."));
+	}
+}
+
+void UDNIStorySubsystem::PayGoal(const FDNIStoryGoal& Paid)
+{
+	if (Paid.Rep > 0 && !GoalsPaid.Contains(Paid.Id))
+	{
+		GoalsPaid.Add(Paid.Id);
+		AddReputation(Paid.Rep);
+	}
+}
+
+void UDNIStorySubsystem::GrantStart()
+{
+	UDNIFarmState* State = Farm();
+	if (State && State->GetCounter(DNICounters::StartGranted) == 0)
+	{
+		State->Count(DNICounters::StartGranted);
+		State->AddMoney(StartCoins);
+	}
+}
+
+// ---------------------------------------------------------------- the refresh
+
+const FDNIStoryGoal* UDNIStorySubsystem::CurrentTutorialGoal() const
+{
+	return NthTutorialGoal(TutorialStep);
+}
+
+bool UDNIStorySubsystem::IsTutorialActive() const
+{
+	return CurrentTutorialGoal() != nullptr;
+}
+
 void UDNIStorySubsystem::Refresh()
 {
 	bDirty = false;
-	if (const FDNIStoryOrder* Order = GetOrder(); Order && GetOrderProgress() >= Order->Count)
+	bRefreshing = true;
+	UDNIFarmState* State = Farm();
+
+	GrantStart();
+	SpreadSales();
+	const FDNIStoryData& Data = FDNIStoryData::Get();
+	for (const FDNIStoryOrder& Order : Data.Orders)
 	{
-		FinishOrder();
+		if (OrderOpen(Order) && GetOrderProgress(Order) >= Order.Count)
+		{
+			FinishOrder(Order);
+		}
+	}
+	CheckReputation();
+	CheckAchievements();
+
+	// The first crop that is not a tomato.
+	if (State && State->GetCounter(TEXT("NewCrop")) == 0)
+	{
+		for (const TCHAR* Crop : { TEXT("Planted.Carrot"), TEXT("Planted.Strawberry"), TEXT("Planted.Chili"), TEXT("Planted.Pumpkin"), TEXT("Planted.Glowcap") })
+		{
+			if (State->GetCounter(Crop) > 0)
+			{
+				State->Count(TEXT("NewCrop"));
+				break;
+			}
+		}
 	}
 
-	const FDNIStoryData& Data = FDNIStoryData::Get();
 	for (const FDNIStoryNote& Note : Data.Notes)
 	{
 		if (!Arrived.Contains(Note.Id) && !Waiting.Contains(Note.Id) && Passes(Note.When))
@@ -149,106 +581,130 @@ void UDNIStorySubsystem::Refresh()
 		}
 	}
 
-	DropMarble();
-
-	Goal = nullptr;
-	for (const FDNIStoryGoal& Candidate : Data.Goals)
+	// The tutorial: strictly in order, never back.
+	while (const FDNIStoryGoal* Step = CurrentTutorialGoal())
 	{
-		const bool bPast = !Candidate.Until.Kind.IsEmpty() && Passes(Candidate.Until);
-		if (Passes(Candidate.When) && !Passes(Candidate.Done) && !bPast)
+		const bool bSkipped = !Step->Skip.Kind.IsEmpty() && Passes(Step->Skip);
+		if (!Passes(Step->Done) && !bSkipped)
 		{
-			Goal = &Candidate;
 			break;
 		}
+		PayGoal(*Step);
+		++TutorialStep;
+		StepSeconds = 0.f;
 	}
+	if (!CurrentTutorialGoal() && State && !State->Has(DNIMilestones::TutorialDone))
+	{
+		State->Reach(DNIMilestones::TutorialDone);
+	}
+
+	for (const FDNIStoryGoal& Candidate : Data.Goals)
+	{
+		if (!Candidate.bTutorial && Candidate.Rep > 0 && Passes(Candidate.When) && Passes(Candidate.Done))
+		{
+			PayGoal(Candidate);
+		}
+	}
+
+	Listed.Reset();
+	Goal = nullptr;
+	if (const FDNIStoryGoal* Step = CurrentTutorialGoal())
+	{
+		Goal = Step;
+	}
+	else
+	{
+		for (const FDNIStoryGoal& Candidate : Data.Goals)
+		{
+			const bool bPast = !Candidate.Until.Kind.IsEmpty() && Passes(Candidate.Until);
+			if (!Candidate.bTutorial && Passes(Candidate.When) && !Passes(Candidate.Done) && !bPast)
+			{
+				Listed.Add(&Candidate);
+			}
+		}
+		Goal = Listed.IsEmpty() ? nullptr : Listed[0];
+	}
+	bRefreshing = false;
 	OnChanged.Broadcast();
 }
 
-void UDNIStorySubsystem::DropMarble()
+// ---------------------------------------------------------------- goals for the HUD
+
+namespace
 {
-	if (!Arrived.Contains(TEXT("pim1")) || Marble.IsValid() || !Farm() || Farm()->GetCounter(TEXT("Found.Marble")) > 0)
+	FText Progress(const UDNIStorySubsystem& Story, const FDNIStoryTest& Done, int32 Value)
 	{
-		return;
-	}
-	// It came down the crack, so it lies beside the pool of light.
-	const FVector At = DNICavern::LightPool + FVector(-78.f, 64.f, 0.f);
-	FHitResult Floor;
-	if (GetWorld()->LineTraceSingleByObjectType(Floor, At + FVector(0.f, 0.f, 60.f), At - FVector(0.f, 0.f, 200.f), FCollisionObjectQueryParams(ECC_WorldStatic)))
-	{
-		Marble = GetWorld()->SpawnActor<ADNIMarble>(Floor.ImpactPoint + FVector(0.f, 0.f, 2.4f), FRotator::ZeroRotator);
-	}
-}
-
-const FDNIStoryOrder* UDNIStorySubsystem::GetOrder() const
-{
-	const TArray<FDNIStoryOrder>& Orders = FDNIStoryData::Get().Orders;
-	return Orders.IsValidIndex(OrdersDone) && Passes(Orders[OrdersDone].When) ? &Orders[OrdersDone] : nullptr;
-}
-
-const FDNIStoryOrder* UDNIStorySubsystem::GetNextOrderRaw() const
-{
-	const TArray<FDNIStoryOrder>& Orders = FDNIStoryData::Get().Orders;
-	return Orders.IsValidIndex(OrdersDone) ? &Orders[OrdersDone] : nullptr;
-}
-
-const FDNIStoryOrder* UDNIStorySubsystem::GetNextOrder() const
-{
-	const TArray<FDNIStoryOrder>& Orders = FDNIStoryData::Get().Orders;
-	const int32 Index = OrdersDone + (GetOrder() ? 1 : 0);
-	return Orders.IsValidIndex(Index) ? &Orders[Index] : nullptr;
-}
-
-int32 UDNIStorySubsystem::GetOrderProgress() const
-{
-	const FDNIStoryOrder* Order = GetOrder();
-	const UDNIFarmState* State = Farm();
-	return Order && State ? FMath::Clamp(State->GetCounter(SoldCounter(*Order)) - OrderBase, 0, Order->Count) : 0;
-}
-
-void UDNIStorySubsystem::FinishOrder()
-{
-	const FDNIStoryOrder* Order = GetOrder();
-	UDNIFarmState* State = Farm();
-	if (!Order || !State)
-	{
-		return;
-	}
-	// Anything sold beyond the order counts towards the next one if it wants the same thing.
-	const int32 Filled = OrderBase + Order->Count;
-	++OrdersDone;
-	if (const FDNIStoryOrder* Next = GetNextOrderRaw())
-	{
-		OrderBase = Next->Item == Order->Item ? Filled : State->GetCounter(SoldCounter(*Next));
-	}
-
-	State->Count(TEXT("Orders.Done"));
-	State->AddMoney(Order->Money);
-	if (Order->GiftCount > 0)
-	{
-		UDNIInventoryComponent* Bag = PlayerInventory(GetWorld());
-		const int32 Given = Bag ? Bag->Add(Order->GiftItem, Order->GiftCount) : 0;
-		// A full bag must not eat the reward: pay for what did not fit.
-		const FDNIItemDef* Def = DNIItems::Find(Order->GiftItem);
-		if (Def && Given < Order->GiftCount)
+		const bool bCounts = Done.Kind == TEXT("count") || Done.Kind == TEXT("bedsinbox") || Done.Kind == TEXT("bedsfed");
+		if (!bCounts || Done.AtLeast <= 1)
 		{
-			State->AddMoney((Order->GiftCount - Given) * Def->Price);
+			return FText::GetEmpty();
 		}
+		return FText::Format(LOCTEXT("Progress", "{0} of {1}"), FMath::Min(Value, Done.AtLeast), Done.AtLeast);
 	}
-	if (!Order->Milestone.IsNone())
+}
+
+void UDNIStorySubsystem::GetGoals(TArray<FDNIGoalView>& Out, int32 Max) const
+{
+	if (const FDNIStoryGoal* Step = CurrentTutorialGoal())
 	{
-		State->Reach(Order->Milestone);
+		FDNIGoalView& V = Out.AddDefaulted_GetRef();
+		V.Text = Step->Text;
+		V.Progress = Progress(*this, Step->Done, TestValue(Step->Done));
+		V.bTutorial = true;
+		V.Icon = Step->Icon;
+		return;
 	}
-	bDirty = true;
-	OnOrderDone.Broadcast(*Order);
+	for (const FDNIStoryGoal* G : Listed)
+	{
+		if (Out.Num() >= Max)
+		{
+			break;
+		}
+		FDNIGoalView& V = Out.AddDefaulted_GetRef();
+		V.Text = G->Text;
+		V.Progress = Progress(*this, G->Done, TestValue(G->Done));
+		V.Icon = G->Icon;
+	}
+}
+
+FText UDNIStorySubsystem::GetTutorialPrompt() const
+{
+	const FDNIStoryGoal* Step = CurrentTutorialGoal();
+	return Step ? Step->Prompt : FText::GetEmpty();
+}
+
+FText UDNIStorySubsystem::GetTutorialKey() const
+{
+	const FDNIStoryGoal* Step = CurrentTutorialGoal();
+	return Step ? Step->Key : FText::GetEmpty();
+}
+
+FName UDNIStorySubsystem::GetTutorialStepId() const
+{
+	const FDNIStoryGoal* Step = CurrentTutorialGoal();
+	return Step ? Step->Id : NAME_None;
+}
+
+FName UDNIStorySubsystem::GetGuideId() const
+{
+	const FDNIStoryGoal* Step = CurrentTutorialGoal();
+	return Step ? Step->Guide : NAME_None;
 }
 
 FText UDNIStorySubsystem::GetGoalProgress() const
 {
-	if (!Goal || Goal->Done.AtLeast <= 1)
+	return Goal ? Progress(*this, Goal->Done, TestValue(Goal->Done)) : FText::GetEmpty();
+}
+
+void UDNIStorySubsystem::DebugSkipStep()
+{
+	if (CurrentTutorialGoal())
 	{
-		return FText::GetEmpty();
+		PayGoal(*CurrentTutorialGoal());
+		++TutorialStep;
+		StepSeconds = 0.f;
+		bDirty = true;
 	}
-	return FText::Format(LOCTEXT("Progress", "{0} / {1}"), FMath::Min(TestValue(Goal->Done), Goal->Done.AtLeast), Goal->Done.AtLeast);
 }
 
 void UDNIStorySubsystem::MarkRead(FName Note)
@@ -279,8 +735,26 @@ void UDNIStorySubsystem::SetAppearance(const FDNIAppearance& NewLook)
 
 void UDNIStorySubsystem::SaveState(FArchive& Ar)
 {
-	int32 Version = 1;
-	Ar << Version << Arrived << Read << Waiting << OrdersDone << OrderBase;
+	int32 Version = 3;
+	Ar << Version << Arrived << Read << Waiting;
+	if (Version < 2)
+	{
+		// Beta 1 save: one order at a time. The orders restart; the tutorial counts as finished.
+		int32 OrdersDoneOld = 0;
+		int32 OrderBaseOld = 0;
+		Ar << OrdersDoneOld << OrderBaseOld;
+		TutorialStep = 1000;
+	}
+	else if (Version < 3)
+	{
+		// v2 kept fills per order; the orders restart, the tutorial position stays.
+		TMap<FName, int32> OldFill;
+		Ar << OrdersDoneIds << OldFill << LastSold << TutorialStep << GoalsPaid;
+	}
+	else
+	{
+		Ar << OrdersDoneIds << OrderFill << LastSold << TutorialStep << GoalsPaid << OrderOpened << AchievementsPaid << PlayTime;
+	}
 	Appearance.SaveState(Ar);
 	if (Ar.IsLoading())
 	{
@@ -294,11 +768,54 @@ void UDNIStorySubsystem::SaveState(FArchive& Ar)
 				It.RemoveCurrent();
 			}
 		}
-		OrdersDone = FMath::Clamp(OrdersDone, 0, FDNIStoryData::Get().Orders.Num());
+		StepSeconds = 0.f;
 		bDirty = true;
 		OnAppearance.Broadcast();
 		OnChanged.Broadcast();
 	}
+}
+
+// ---------------------------------------------------------------- testing aids
+
+namespace
+{
+	/** dni.Story Status | Count <name> [n] | Reach <name> | Money <n> | Rep <points> | Step <id>: for pictures and the scripted playthrough. */
+	FAutoConsoleCommandWithWorldAndArgs GDNIStory(TEXT("dni.Story"), TEXT("dni.Story Status | Count <name> [n] | Reach <name> | Money <n> | Rep <points> | Skip (finish the current tutorial step)"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(World);
+			UDNIFarmState* Farm = World ? World->GetSubsystem<UDNIFarmState>() : nullptr;
+			if (!Story || !Farm || Args.IsEmpty())
+			{
+				return;
+			}
+			const FString Verb = Args[0].ToLower();
+			if (Verb == TEXT("count") && Args.IsValidIndex(1))
+			{
+				Farm->Count(FName(*Args[1]), Args.IsValidIndex(2) ? FCString::Atoi(*Args[2]) : 1);
+			}
+			else if (Verb == TEXT("reach") && Args.IsValidIndex(1))
+			{
+				Farm->Reach(FName(*Args[1]));
+			}
+			else if (Verb == TEXT("money") && Args.IsValidIndex(1))
+			{
+				Farm->AddMoney(FCString::Atoi(*Args[1]));
+			}
+			else if (Verb == TEXT("rep") && Args.IsValidIndex(1))
+			{
+				Story->AddReputation(FCString::Atoi(*Args[1]));
+			}
+			else if (Verb == TEXT("skip"))
+			{
+				Story->DebugSkipStep();
+			}
+			TArray<FDNIGoalView> Goals;
+			Story->GetGoals(Goals, 3);
+			UE_LOG(LogDNI, Display, TEXT("Story: step=%s guide=%s tutorial=%d money=%d rep=%d level=%d orders=%d goal='%s'"),
+				*Story->GetTutorialStepId().ToString(), *Story->GetGuideId().ToString(), Story->IsTutorialActive() ? 1 : 0, Farm->GetMoney(),
+				Story->GetReputation(), Story->GetReputationLevel(), Story->NumOrdersDone(), Goals.IsEmpty() ? TEXT("") : *Goals[0].Text.ToString());
+		}));
 }
 
 #undef LOCTEXT_NAMESPACE

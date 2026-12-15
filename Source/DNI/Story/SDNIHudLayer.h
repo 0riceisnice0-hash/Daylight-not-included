@@ -19,6 +19,8 @@ public:
 	virtual void Tick(const FGeometry& Geometry, const double CurrentTime, const float DeltaTime) override;
 
 	void Notify(const FText& Text, FName Icon);
+	void NotifyBig(const FText& Title, const FText& Sub, FName Icon);
+	void NotifyProgress(const FText& Text);
 
 private:
 	struct FMessage
@@ -30,7 +32,21 @@ private:
 		TSharedPtr<SWidget> Widget;
 	};
 
+	struct FGoalRow
+	{
+		FText Text;
+		FText Progress;
+		bool bTutorial = false;
+	};
+
 	TSharedRef<SWidget> BuildGoal();
+	TSharedRef<SWidget> BuildGoalRow(int32 Index);
+	TSharedRef<SWidget> BuildCentre();
+	TSharedRef<SWidget> BuildAimPanel();
+	TSharedRef<SWidget> BuildBigToast();
+	TSharedRef<SWidget> BuildTutorialCard();
+	void GatherGoals(TArray<FGoalRow>& Out) const;
+	bool IsAiming() const;
 	TSharedRef<SWidget> BuildPurse();
 	TSharedRef<SWidget> BuildOrder();
 	TSharedRef<SWidget> BuildHotbar();
@@ -46,6 +62,16 @@ private:
 	TWeakObjectPtr<ADNIHUD> HUD;
 	TSharedPtr<SVerticalBox> Feed;
 	TArray<TSharedPtr<FMessage>> Messages;
+
+	// Big toast and progress line.
+	FText BigTitle;
+	FText BigSub;
+	FName BigIcon;
+	float BigAge = 99.f;
+	FText ProgressLine;
+	float ProgressAge = 99.f;
+	TArray<FGoalRow> Goals;
+	float GoalsRefresh = 0.f;
 
 	float ShownMoney = -1.f;
 	float MoneyPulse = 0.f;

@@ -1,6 +1,7 @@
 // Everything that lights the cave except the beam. One per level, at the world origin.
 #pragma once
 
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "GameFramework/Actor.h"
 #include "HAL/IConsoleManager.h"
@@ -60,10 +61,14 @@ public:
 	UFUNCTION(BlueprintCallable, CallInEditor, Category = "Rig") void ApplyRig();
 
 	/** The Hollow's frame (docs/BETA2_DESIGN.md section 1), cm. WORLD's DNILayout3.h has the final numbers: set these from it. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector SunDirection = FVector(0.8660254, 0.0, -0.5);
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector SunDirection = DNIHollow::SunDirection;
 	/** Where the tunnel comes out into the hall (top of the ramp). */
-	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector TunnelMouth = FVector(-3000.0, 2100.0, 2400.0);
-	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector HomeCentre = FVector(3100.0, 2100.0, 0.0);
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector TunnelMouth = DNIHollow::SlopePortal;
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector HomeCentre = FVector(2750.0, 1650.0, 0.0);
+	/** Where the beam lands on the floor: the permanently bleached stone, and the line crystals glint along. Written to MPC_DNI_Light. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector Sunspot = DNIHollow::SunspotCentre;
+	/** Half-sizes of the bleached patch and its worn ring (X along the beam, Y across). The beam itself is about 45 cm in radius. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector2D SunspotRadii = FVector2D(160.0, 85.0);
 
 	/** Warm honey light in and round the hut. Cosy, and never a plant light. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Home") TArray<FDNILantern> Lanterns;
@@ -82,7 +87,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarPools = 2.2f;
 
 	/** Barely-there light over everything, from above and weaker from below, so dark rock keeps its shape. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.34f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.46f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.50f, 0.60f, 0.78f);
 
 	/** Soft sky glow falling in through the opening. Gives the rock a lit side and a dark side. */
@@ -102,7 +107,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogDensity = 0.03f;
 	/** Haze lies thicker in the deep. Higher = thins faster with height. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Fog", meta = (ClampMin = 0)) float FogFalloff = 0.35f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Fog") FLinearColor FogColour = FLinearColor(0.016f, 0.030f, 0.050f);
+	UPROPERTY(EditAnywhere, Category = "Rig|Fog") FLinearColor FogColour = FLinearColor(0.018f, 0.036f, 0.044f);
 
 	/** Exposure limits (EV100). A narrow range: looking away from the beam must not turn night into day. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MinExposureEV = 0.4f;
@@ -132,6 +137,7 @@ private:
 	void UpdateFireflies(float DeltaTime);
 	void UpdateLanterns();
 	void PlaceHollowLights();
+	void WriteLightCollection();
 
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USpotLightComponent> RimSun;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlareMaterial;

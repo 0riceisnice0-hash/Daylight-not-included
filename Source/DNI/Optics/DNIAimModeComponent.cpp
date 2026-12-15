@@ -1,0 +1,346 @@
+#include "Optics/DNIAimModeComponent.h"
+
+#include "Audio/DNIAudioSubsystem.h"
+#include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
+#include "CollisionQueryParams.h"
+#include "Components/LineBatchComponent.h"
+#include "Engine/HitResult.h"
+#include "Core/DNIGame.h"
+#include "Core/DNIItemIds.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+#include "Optics/DNIAimable.h"
+#include "Optics/DNIOpticsLayout.h"
+#include "Optics/DNIOpticsSubsystem.h"
+
+#define LOCTEXT_NAMESPACE "DNIAimMode"
+
+UDNIAimModeComponent::UDNIAimModeComponent()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
+	PrimaryComponentTick.TickGroup = TG_PostPhysics;
+}
+
+APlayerController* UDNIAimModeComponent::GetController() const
+{
+	const APawn* Pawn = Cast<APawn>(GetOwner());
+	return Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+}
+
+FVector UDNIAimModeComponent::CameraLocationFor(const FRotator& InView) const
+{
+	const IDNIAimable* Aimable = Cast<IDNIAimable>(Optic.Get());
+	if (!Aimable)
+	{
+		return FVector::ZeroVector;
+	}
+	// Orbits the head: always behind it along the view, and above it so the optic sits low in the picture.
+	return Aimable->GetHeadLocation(Head) - InView.Vector() * CameraBack + FVector(0.0, 0.0, CameraLift);
+}
+
+bool UDNIAimModeComponent::Begin(AActor* InOptic, int32 InHead)
+{
+	IDNIAimable* Aimable = Cast<IDNIAimable>(InOptic);
+	APlayerController* PC = GetController();
+	if (!Aimable || !Aimable->CanAim() || !PC)
+	{
+		return false;
+	}
+	if (IsActive())
+	{
+		End(true);
+	}
+	Optic = InOptic;
+	Head = InHead >= 0 ? InHead : Aimable->GetAimHead();
+	StartDirection = Aimable->GetBeamDirection(Head);
+	View = StartDirection.Rotation();
+	View.Roll = 0.0;
+	Fov = static_cast<float>(FovRange.Y);
+	bPrecision = false;
+	bDirty = false;
+
+	if (!Camera)
+	{
+		FActorSpawnParameters Params;
+		Params.ObjectFlags |= RF_Transient;
+		Camera = GetWorld()->SpawnActor<ACameraActor>(Params);
+		Camera->GetCameraComponent()->bConstrainAspectRatio = false;
+	}
+	Camera->SetActorLocationAndRotation(CameraLocationFor(View), View);
+	Camera->GetCameraComponent()->SetFieldOfView(Fov);
+	PC->SetViewTargetWithBlend(Camera, FlyTime, VTBlend_EaseInOut, 2.f);
+
+	if (UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
+	{
+		Optics->SetAiming(InOptic, true);
+	}
+	SetComponentTickEnabled(true);
+	LastView = View;
+	UDNIAudioSubsystem::Sfx2D(this, TEXT("Mirror.Grab"));
+	UpdateHud();
+	return true;
+}
+
+void UDNIAimModeComponent::End(bool bConfirm)
+{
+	AActor* Was = Optic.Get();
+	if (!Was)
+	{
+		Optic.Reset();
+		return;
+	}
+	if (!bConfirm)
+	{
+		if (IDNIAimable* Aimable = Cast<IDNIAimable>(Was))
+		{
+			Aimable->AimBeam(Head, StartDirection);
+		}
+	}
+	else if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+	{
+		Farm->Reach(DNIMilestones::FirstAim);
+	}
+	Optic.Reset();
+	if (APlayerController* PC = GetController())
+	{
+		PC->SetViewTargetWithBlend(GetOwner(), FlyTime, VTBlend_EaseInOut, 2.f);
+	}
+	if (UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
+	{
+		Optics->SetAiming(Was, false);
+	}
+	UDNIAudioSubsystem::Sfx2D(this, TEXT("Mirror.Set"));
+	if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
+	{
+		Audio->SetLoop2D(TEXT("Mirror.Creak"), false);
+	}
+	Hud = FDNIAimHud();
+	if (APlayerController* PC = GetController())
+	{
+		if (ADNIHUD* HUD = Cast<ADNIHUD>(PC->GetHUD()))
+		{
+			HUD->SetAimHud(Hud);
+		}
+	}
+	SetComponentTickEnabled(false);
+}
+
+void UDNIAimModeComponent::AddLook(FVector2D MouseDelta, bool bInPrecision)
+{
+	if (!IsActive())
+	{
+		return;
+	}
+	bPrecision = bInPrecision;
+	// Zoomed in, the same hand movement turns less, so the crosshair keeps pace with the picture.
+	const double Scale = (bPrecision ? PrecisionScale : 1.0) * (Fov / FovRange.Y);
+	View.Yaw = FRotator::NormalizeAxis(View.Yaw + MouseDelta.X * Scale);
+	View.Pitch = FMath::Clamp(View.Pitch + MouseDelta.Y * Scale, -85.0, 80.0);
+	bDirty |= !MouseDelta.IsNearlyZero();
+}
+
+void UDNIAimModeComponent::Nudge(FVector2D Arrows)
+{
+	if (!IsActive())
+	{
+		return;
+	}
+	View.Yaw = FRotator::NormalizeAxis(View.Yaw + Arrows.X * NudgeDegrees);
+	View.Pitch = FMath::Clamp(View.Pitch + Arrows.Y * NudgeDegrees, -85.0, 80.0);
+	bDirty = true;
+}
+
+void UDNIAimModeComponent::Snap()
+{
+	if (!IsActive() || !bTargetHit)
+	{
+		return;
+	}
+	// Centre of the cell, at the height of what the crosshair is on (bed top, floor, deck).
+	const FVector Goal = DNIOpticsLayout::CellCentre(DNIOpticsLayout::CellOf(TargetPoint), TargetPoint.Z);
+	// The camera orbits with the view, so settle the view in a few steps.
+	for (int32 Step = 0; Step < 4; ++Step)
+	{
+		const FRotator Need = (Goal - CameraLocationFor(View)).Rotation();
+		View.Yaw = Need.Yaw;
+		View.Pitch = FMath::Clamp(Need.Pitch, -85.0, 80.0);
+	}
+	bDirty = true;
+}
+
+void UDNIAimModeComponent::Zoom(float Scroll)
+{
+	if (IsActive())
+	{
+		Fov = FMath::Clamp(Fov * FMath::Pow(0.88f, Scroll), static_cast<float>(FovRange.X), static_cast<float>(FovRange.Y));
+	}
+}
+
+void UDNIAimModeComponent::Steer()
+{
+	IDNIAimable* Aimable = Cast<IDNIAimable>(Optic.Get());
+	if (!Aimable)
+	{
+		return;
+	}
+	const FVector Eye = CameraLocationFor(View);
+	const FVector Forward = View.Vector();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIAimMode), true);
+	Params.AddIgnoredActor(Optic.Get());
+	Params.AddIgnoredActor(GetOwner());
+	FHitResult Hit;
+	bTargetHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Forward * MaxAimDistance, ECC_Visibility, Params);
+	TargetPoint = bTargetHit ? FVector(Hit.ImpactPoint) : Eye + Forward * MaxAimDistance;
+
+	// Send the beam from where it really leaves (the centre of the light on the glass) to the crosshair point.
+	FVector From = Aimable->GetHeadLocation(Head);
+	if (const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
+	{
+		const FDNIBeamReport Report = Optics->ReportBeam(Optic.Get(), Head);
+		if (Report.bValid)
+		{
+			From = Report.Origin;
+		}
+	}
+	const FVector Want = (TargetPoint - From).GetSafeNormal();
+	if (!Want.IsZero() && (Want | Aimable->GetBeamDirection(Head)) < 1.0 - 1.e-9)
+	{
+		Aimable->AimBeam(Head, Want);
+	}
+}
+
+void UDNIAimModeComponent::UpdateHud()
+{
+	Hud = FDNIAimHud();
+	Hud.bActive = IsActive();
+	if (!Hud.bActive)
+	{
+		return;
+	}
+	const IDNIAimable* Aimable = Cast<IDNIAimable>(Optic.Get());
+	Hud.bPrecision = bPrecision;
+	Hud.Title = Aimable ? Aimable->GetAimTitle() : FText::GetEmpty();
+	Hud.bHasTarget = bTargetHit;
+	Hud.TargetCell = DNIOpticsLayout::CellOf(TargetPoint);
+	if (const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
+	{
+		const FDNIBeamReport Report = Optics->ReportBeam(Optic.Get(), Head);
+		if (Report.bValid)
+		{
+			Hud.ArrivesPct = Report.Arriving;
+			Hud.DistanceM = static_cast<float>(FVector::Dist(Report.Origin, Report.Landing) / 100.0);
+			for (const TPair<TWeakObjectPtr<UObject>, float>& Fed : Report.Fed)
+			{
+				const UObject* Owner = Fed.Key.Get();
+				const AActor* Actor = Cast<AActor>(Owner) ? Cast<AActor>(Owner) : Owner ? Owner->GetTypedOuter<AActor>() : nullptr;
+				if (!Actor || Fed.Value < 0.002f)
+				{
+					continue;
+				}
+				FDNIAimFed& Entry = Hud.Fed.AddDefaulted_GetRef();
+				Entry.World = Actor->GetActorLocation();
+				Entry.Label = FText::Format(LOCTEXT("Fed", "+{0}"), FText::AsPercent(Fed.Value));
+			}
+		}
+	}
+}
+
+void UDNIAimModeComponent::DrawPatch() const
+{
+	const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this);
+	ULineBatchComponent* Lines = GetWorld()->GetLineBatcher(UWorld::ELineBatcherType::Foreground);
+	if (!Optics || !Lines)
+	{
+		return;
+	}
+	const FDNIBeamReport Report = Optics->ReportBeam(Optic.Get(), Head);
+	if (!Report.bValid || Report.Ends.Num() < 3)
+	{
+		return;
+	}
+	// The patch's outline: the convex hull of the ray ends, seen down the beam.
+	FVector U, V;
+	Report.Direction.FindBestAxisVectors(U, V);
+	TArray<FVector> Hull;
+	TArray<FVector> Points = Report.Ends;
+	Points.Sort([&](const FVector& A, const FVector& B)
+	{
+		const double AU = A | U, BU = B | U;
+		return AU != BU ? AU < BU : (A | V) < (B | V);
+	});
+	const auto Cross = [&](const FVector& O, const FVector& A, const FVector& B)
+	{
+		return ((A - O) | U) * ((B - O) | V) - ((A - O) | V) * ((B - O) | U);
+	};
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+	{
+		const int32 Start = Hull.Num();
+		for (int32 Index = 0; Index < Points.Num(); ++Index)
+		{
+			const FVector& P = Points[Pass == 0 ? Index : Points.Num() - 1 - Index];
+			while (Hull.Num() >= Start + 2 && Cross(Hull[Hull.Num() - 2], Hull.Last(), P) <= 0.0)
+			{
+				Hull.Pop(EAllowShrinking::No);
+			}
+			Hull.Add(P);
+		}
+		Hull.Pop(EAllowShrinking::No);
+	}
+	const FLinearColor Edge(1.f, 0.92f, 0.55f);
+	for (int32 Index = 0; Index < Hull.Num(); ++Index)
+	{
+		Lines->DrawLine(Hull[Index] + FVector(0.0, 0.0, 1.0), Hull[(Index + 1) % Hull.Num()] + FVector(0.0, 0.0, 1.0), Edge, SDPG_World, 1.5f, 0.f);
+	}
+}
+
+void UDNIAimModeComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	if (!IsActive())
+	{
+		if (Optic.IsStale())
+		{
+			End(true);
+		}
+		SetComponentTickEnabled(false);
+		return;
+	}
+	Steer();
+	bDirty = false;
+	// The bearing creaks while it turns, louder the faster.
+	const float Speed = DeltaTime > 0.f ? static_cast<float>(FMath::Abs(FRotator::NormalizeAxis(View.Yaw - LastView.Yaw)) + FMath::Abs(View.Pitch - LastView.Pitch)) / DeltaTime : 0.f;
+	LastView = View;
+	if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
+	{
+		Audio->SetLoop2D(TEXT("Mirror.Creak"), Speed > 1.f, FMath::Clamp(Speed / 90.f, 0.f, 1.f));
+	}
+	if (Camera)
+	{
+		Camera->SetActorLocationAndRotation(CameraLocationFor(View), View);
+		Camera->GetCameraComponent()->SetFieldOfView(Fov);
+	}
+	UpdateHud();
+	DrawPatch();
+	if (APlayerController* PC = GetController())
+	{
+		if (ADNIHUD* HUD = Cast<ADNIHUD>(PC->GetHUD()))
+		{
+			HUD->SetAimHud(Hud);
+		}
+	}
+}
+
+void UDNIAimModeComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (Camera)
+	{
+		Camera->Destroy();
+		Camera = nullptr;
+	}
+	Super::EndPlay(Reason);
+}
+
+#undef LOCTEXT_NAMESPACE

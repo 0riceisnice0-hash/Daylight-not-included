@@ -1,0 +1,19 @@
+# FACTORYART status (15 Dec, after first full pass)
+
+## Done and verified (Blender, by script; nothing seen in engine yet)
+- ~65 meshes in `Art/export/factory3` with a v1 manifest (bounds, sockets, pivots, footprint): belts (straight, turn, ramp, support top/leg/foot, merger, splitter, crate + fill, chute mouth), machines (generator set, pylon + glow, battery + gauge, unplugged card, harvester in 9 jointed parts, sprinkler, planter), optics (shared base, 4 yokes, mirror/splitter/lens/prism parts, glass separate, diffuser), structures (scaffold + ladder, platform + deck, stairs), decor (lantern + glow, sign, flower pot, bench, fences, path tile).
+- Rebuild: `D:\blender\blender.exe -b -P Art/factory3/build.py`. Pictures: `f3_preview.py -- sheet <group> | icons | view <Item>`.
+- 29 icons `Art/export/factory3/icons/T_Icon_<Item>.png` (256 px, transparent). Pictures in `Screenshots/_agents/FACTORYART/`: contact sheets (belts, optics, machines, structures, decor), `icon sheet.png`, `view_Harvester.png`.
+- Agreed in writing: BUILDER (names, z 30; I changed the turn arc centre to (50,-50) and split the support), MACHINES (their updated sizes, SM_Mac_* names), CROPS (they own beds/plants/belt items). HOME told about the chute mouth, UI about icons, INTEGRATOR that the batch is ready.
+
+## Not verified
+- Import into UE (ue_import.py materials are unrun), in-engine pictures, scale next to the player, collision, UVs of the rubber scrolling in game.
+- The Blender previews use stand-in materials (glass transparency, lamp colour differ from UE).
+
+## Next
+1. In-engine pictures once INTEGRATOR runs the level build (a showcase row via placements.json if wanted).
+2. Fix what the engine shows (rubber scroll direction, socket offsets, glass look).
+3. Polish: scuffs/decals, belt arrow paint, more decor (rug, lamp post), a cable material for MACHINES.
+
+## Waiting on
+INTEGRATOR (level build), BUILDER/MACHINES (feedback on sockets), HOME (chute face).

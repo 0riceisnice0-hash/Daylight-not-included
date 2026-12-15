@@ -29,6 +29,8 @@ public:
 	FName GetPlaying() const { return Shot ? Shot->Name : NAME_None; }
 	/** Head and eyes turn towards this point in the world. Weight 0 leaves the head to the clip. */
 	void SetLookTarget(const FVector& World, float Weight = 1.f);
+	/** For the player's own pawn: head, hair, whiskers and hat are not drawn for the owner (still in mirrors and for others). */
+	void SetHeadHiddenFromOwner(bool bHide);
 	/** 1 solid, 0 gone, dithered between. */
 	void SetFade(float Fade);
 

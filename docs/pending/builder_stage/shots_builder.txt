@@ -1,0 +1,18 @@
+# BUILDER pictures: the showcase factory, a belt climbing over a belt on supports, the splitter, a ghost, then the self-test and bench.
+exec dni.Factory.Showcase
+wait 4
+view builder_bridge_side 1250 700 330   1650 1250 110
+view builder_bridge_low 1900 900 140   1450 1250 120
+view builder_overview 900 300 700   1800 1000 50
+view builder_splitter 1150 200 330   1450 450 40
+wait 6
+view builder_items_moving 1350 1000 260   1650 1250 120
+exec dni.Give Conveyor 20
+exec dni.Give Scaffold 5
+stand 1200 1700 0   1200 1300 0
+wait 2
+shot builder_ghost_belt
+exec dni.Factory.SelfTest
+wait 30
+exec dni.Factory.Bench 1200
+wait 20

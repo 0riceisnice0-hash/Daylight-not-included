@@ -5,7 +5,7 @@
 #include "Components/PointLightComponent.h"
 #include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Core/DNILayout2.h"
+#include "Optics/DNIOpticsLayout.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -37,7 +37,7 @@ namespace
 	constexpr int32 MaxFills = 5;
 	constexpr int32 MaxLandingFills = 3;
 	/** The sun shaft is drawn from this far above the opening, so it plainly comes in from outside. */
-	constexpr float SkyReach = 1500.f;
+	constexpr float SkyReach = 0.f;
 	constexpr int32 MaxGlows = 16;
 	constexpr int32 MaxMotes = 1000;
 
@@ -423,7 +423,7 @@ void ADNIBeamVisuals::BuildMap(FLeg& Leg, TConstArrayView<FDNIBeamSegment> Segme
 	Leg.HalfWidth = MaxOffset + Blob * 2.5f;
 	const float Texel = 2.f * Leg.HalfWidth / MapSize;
 	const int32 Reach = FMath::Clamp(FMath::CeilToInt32(Blob * 2.5f / Texel), 1, MapSize);
-	const float Normalise = FMath::Square(DNICavern::ShaftRadius) / (2.f * Blob * Blob);
+	const float Normalise = FMath::Square(DNIOpticsLayout::SourceRadius()) / (2.f * Blob * Blob);
 
 	Leg.Map.Init(FVector3f(0.f, Leg.Length, 0.f), MapSize * MapSize);
 	TArray<float, TInlineAllocator<MapSize * MapSize>> Nearest;
@@ -449,7 +449,8 @@ void ADNIBeamVisuals::BuildMap(FLeg& Leg, TConstArrayView<FDNIBeamSegment> Segme
 				const float DV = (Y + 0.5f) * Texel - Leg.HalfWidth - OffV;
 				const float Weight = FMath::Exp(-(DU * DU + DV * DV) / (2.f * Blob * Blob));
 				const int32 Cell = Y * MapSize + X;
-				Leg.Map[Cell].Z += Weight * Segment.Power.GetLuminance() * Normalise;
+				// The patch shows what arrives: after loss with distance and after any plant the ray crossed.
+				Leg.Map[Cell].Z += Weight * Segment.Arrived.GetLuminance() * Normalise;
 				if (Weight > Nearest[Cell])
 				{
 					// Depth comes from one ray, never a blend: between a near post and a far wall there is nothing to light.
@@ -659,10 +660,10 @@ void ADNIBeamVisuals::DrawLandings(TConstArrayView<FDNIBeamSegment> Segments)
 
 		void Add(const FDNIBeamSegment& Segment)
 		{
-			const float Share = Segment.Power.GetLuminance();
+			const float Share = Segment.Arrived.GetLuminance();
 			Location += Segment.End * Share;
 			Normal += Segment.HitNormal * Share;
-			Power += Segment.Power;
+			Power += Segment.Arrived;
 			Weight += Share;
 		}
 		FVector OffSurface(double Distance) const { return Location / Weight + Normal.GetSafeNormal() * Distance; }
@@ -957,11 +958,26 @@ void ADNIBeamVisuals::Animate(float DeltaTime)
 
 	// Always the same way off, like the real sun, so it shows only where the opening lines up with it.
 	const UDNIOpticsSubsystem* Optics = UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld());
-	const FVector ToSun = Optics ? -Optics->GetSunDirection() : -DNICavern::SunDirection();
+	const FVector ToSun = Optics ? -Optics->GetSunDirection() : -DNIOpticsLayout::SourceDirection();
 	constexpr double SunDistance = 20000.0;
 	// The disc fills a tenth of the plane, the rest is for its rays.
 	const double Plane = 2.0 * SunDistance * FMath::Tan(FMath::DegreesToRadians(SunSize * 0.5)) * 10.0;
 	SunDisc->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(-ToSun).ToQuat(), Eye + ToSun * SunDistance, FVector(Plane / 100.0)));
+}
+
+bool ADNIBeamVisuals::IsInBeam(const FVector& Point) const
+{
+	for (const FLeg& Leg : Legs)
+	{
+		const FVector Local = Point - Leg.Origin;
+		const float S = static_cast<float>(Local | Leg.Axis);
+		const FVector3f Cell = Leg.Sample(S, static_cast<float>(Local | Leg.U), static_cast<float>(Local | Leg.V));
+		if (Cell.Z > 0.05f && S >= Cell.X && S <= Cell.Y)
+		{
+			return true;
+		}
+	}
+	return false;
 }
 
 float ADNIBeamVisuals::GetGlare(const FVector& Eye, const FVector& Look, FVector& OutSource) const

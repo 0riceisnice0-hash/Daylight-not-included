@@ -17,6 +17,7 @@
 #include "Misc/Crc.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Parse.h"
+#include "Misc/PackageName.h"
 #include "Misc/Paths.h"
 #include "Save/DNISaveFormat.h"
 #include "Serialization/MemoryReader.h"
@@ -25,10 +26,10 @@
 namespace
 {
 	constexpr uint32 FileMagic = 0x494E4444;   // "DDNI"
-	constexpr int32 FileVersion = 1;
+	constexpr int32 FileVersion = 2;      // 1 = Beta 1; the farm inside has its own version (DNISaveFormat::CurrentVersion)
 	constexpr double AutosaveEvery = 120.0;
 	constexpr double AutosaveDelay = 2.0;      // lets the thing that caused it finish first
-	const TCHAR* const LevelName = TEXT("/Game/Maps/Cavern");
+	const TCHAR* const DefaultLevelName = TEXT("/Game/Maps/Cavern");
 
 	struct FFileContent
 	{
@@ -100,6 +101,9 @@ void UDNISaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 
 	// Automated runs get their own folder: a test must never touch the player's farms.
 	const TCHAR* CommandLine = FCommandLine::Get();
+	// -DNIMap=/Game/Maps/Name picks the level New game and Continue open (trial caves); otherwise the shipped one.
+	FString Map;
+	LevelName = FParse::Value(CommandLine, TEXT("DNIMap="), Map) && !Map.IsEmpty() ? Map : FString(DefaultLevelName);
 	Folder = FPaths::ProjectSavedDir() / TEXT("SaveGames");
 	if (FParse::Param(CommandLine, TEXT("DNIPlaytest")) || FParse::Param(CommandLine, TEXT("DNIPerf")) || FParse::Param(CommandLine, TEXT("DNITestSaves")))
 	{
@@ -137,6 +141,8 @@ UDNISaveSubsystem::ERead UDNISaveSubsystem::ReadSlot(int32 Slot, FDNISaveSlotInf
 	}
 	const FString File = SlotFile(Slot);
 	bool bAny = false;
+	bool bOld = false;
+	bool bNewer = false;
 	for (const bool bWholeOnly : { true, false })
 	for (const TCHAR* Suffix : { TEXT(""), TEXT(".new"), TEXT(".old") })
 	{
@@ -148,6 +154,21 @@ UDNISaveSubsystem::ERead UDNISaveSubsystem::ReadSlot(int32 Slot, FDNISaveSlotInf
 		FFileContent Content;
 		if (Decode(Path, Content))
 		{
+			const int32 StateVersion = DNISaveFormat::PeekVersion(Content.State);
+			if (DNISaveFormat::IsOldFarm(StateVersion) || DNISaveFormat::IsNewerFarm(StateVersion))
+			{
+				bOld |= DNISaveFormat::IsOldFarm(StateVersion);
+				bNewer |= DNISaveFormat::IsNewerFarm(StateVersion);
+				// Said once, when the slot is read for loading; the menu asks about every slot every frame.
+				if (OutState && bWholeOnly)
+				{
+					UE_LOG(LogDNI, Warning, TEXT("Save: %s holds a farm of version %d; this game reads %d"), *Path, StateVersion, DNISaveFormat::CurrentVersion);
+				}
+				OutInfo.SavedAt = Content.SavedAt;
+				OutInfo.PlaySeconds = static_cast<float>(Content.PlaySeconds);
+				OutInfo.Money = Content.Money;
+				continue;
+			}
 			if (!DNISaveFormat::IsComplete(Content.State))
 			{
 				if (bWholeOnly)
@@ -173,7 +194,12 @@ UDNISaveSubsystem::ERead UDNISaveSubsystem::ReadSlot(int32 Slot, FDNISaveSlotInf
 		// A lone .new is what a crash during the very first save leaves behind: nothing was lost that had been saved.
 		bAny |= FCString::Strcmp(Suffix, TEXT(".new")) != 0;
 	}
-	OutInfo.bUsed = OutInfo.bUnreadable = bAny;
+	OutInfo.bUsed = OutInfo.bUnreadable = bAny || bOld || bNewer;
+	OutInfo.bOldFarm = bOld;
+	if (bOld || bNewer)
+	{
+		return ERead::Unreadable;
+	}
 	return bAny ? ERead::Unreadable : ERead::Missing;
 }
 
@@ -192,6 +218,11 @@ TArray<FDNISaveSlotInfo> UDNISaveSubsystem::GetSlots() const
 		Out.Add(GetSlotInfo(Slot));
 	}
 	return Out;
+}
+
+FText UDNISaveSubsystem::GetOldFarmMessage()
+{
+	return NSLOCTEXT("DNI", "OldFarm", "This farm was grown in Beta 1, in the old cave. The new Hollow is a different place, so your plants and machines cannot move in. Nothing is lost: the old file stays safe beside this one. Start a new farm whenever you like.");
 }
 
 int32 UDNISaveSubsystem::GetLatestSlot() const
@@ -275,7 +306,7 @@ void UDNISaveSubsystem::OpenLevelFor(int32 Slot, bool bLoad)
 	}
 	UWorld* World = GetGameInstance()->GetWorld();
 	// The menu sits over a level nobody has played in yet, so that one will do.
-	const bool bAlreadyClean = ActiveSlot == INDEX_NONE && World && World->HasBegunPlay() && World->GetOutermost()->GetName().EndsWith(TEXT("Cavern"));
+	const bool bAlreadyClean = ActiveSlot == INDEX_NONE && World && World->HasBegunPlay() && World->GetOutermost()->GetName().EndsWith(FPackageName::GetShortName(LevelName));
 	bDiscardOnTearDown = !bAlreadyClean;
 	ActiveSlot = Slot;
 	bLoadPending = bLoad;
@@ -286,7 +317,7 @@ void UDNISaveSubsystem::OpenLevelFor(int32 Slot, bool bLoad)
 	OldWorld = bAlreadyClean ? nullptr : World;
 	if (!bAlreadyClean)
 	{
-		UGameplayStatics::OpenLevel(GetGameInstance(), LevelName, true, Slot != INDEX_NONE ? TEXT("Play") : TEXT(""));
+		UGameplayStatics::OpenLevel(GetGameInstance(), FName(*LevelName), true, Slot != INDEX_NONE ? TEXT("Play") : TEXT(""));
 	}
 }
 
@@ -401,6 +432,11 @@ bool UDNISaveSubsystem::SaveNow()
 	return Write(false);
 }
 
+bool UDNISaveSubsystem::Rest()
+{
+	return Write(false);
+}
+
 bool UDNISaveSubsystem::Write(bool bAutosave)
 {
 	UWorld* World = GetGameInstance()->GetWorld();
@@ -434,13 +470,22 @@ bool UDNISaveSubsystem::Write(bool bAutosave)
 	const FString New = File + TEXT(".new");
 	const FString Old = File + TEXT(".old");
 	Files.MakeDirectory(*Folder, true);
+	// A Beta 1 farm is kept as it was, once, before the first save of a new farm takes its place.
+	{
+		FFileContent Prior;
+		const FString Backup = Folder / FString::Printf(TEXT("Farm%d.beta1.dni"), ActiveSlot + 1);
+		if (!Files.FileExists(*Backup) && Decode(File, Prior) && DNISaveFormat::IsOldFarm(DNISaveFormat::PeekVersion(Prior.State)))
+		{
+			Files.Copy(*Backup, *File);
+		}
+	}
 	FFileContent Check;
 	bool bWorked = WriteThrough(New, Encode(Content)) && Decode(New, Check);
 	if (bWorked)
 	{
 		FFileContent Previous;
 		// Only a whole save may become the spare copy.
-		if (Decode(File, Previous) && DNISaveFormat::IsComplete(Previous.State))
+		if (Decode(File, Previous) && DNISaveFormat::PeekVersion(Previous.State) == DNISaveFormat::CurrentVersion && DNISaveFormat::IsComplete(Previous.State))
 		{
 			bWorked = Files.Move(*Old, *File, true, true);
 		}

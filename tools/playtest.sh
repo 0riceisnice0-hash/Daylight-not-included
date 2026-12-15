@@ -1,10 +1,12 @@
 #!/bin/bash
 # Role 5 only: the scripted playthrough, off-screen, below normal priority. Prints every step. Exit 0 only if all passed.
 # Usage: sh tools/playtest.sh [packaged exe]      Results: Saved/Playtest (copied there from a package too)
+# Beta 2 route in the Hollow: DNI_PLAYTEST=b2 sh tools/playtest.sh [exe]   (adds -DNIBeta2; with DNI_MAP for a trial map)
 cd "$(dirname "$0")/.." || exit 1
 . tools/lock.sh
 . tools/user_playing.sh; wait_for_user
 take_lock playtest
+extra=""; [ "$DNI_PLAYTEST" = b2 ] && extra=" -DNIBeta2"
 saved=Saved
 if [ -n "$1" ]; then
 	# The exe at the top of a package only starts the real one; go straight to that for a trustworthy exit code.
@@ -12,7 +14,7 @@ if [ -n "$1" ]; then
 	saved="$(dirname "$1")/DaylightNotIncluded/Saved"
 fi
 rm -f "$saved/Playtest/report.json" "$saved/Playtest/closing.txt" Saved/playtest_first.log
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest" -Minutes 35 ${exe:+-Exe "$(cygpath -w "$exe")"}
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest$extra" -Minutes 35 ${exe:+-Exe "$(cygpath -w "$exe")"}
 [ -n "$1" ] && { rm -rf Saved/Playtest; cp -r "$saved/Playtest" Saved/Playtest; }
 python tools/playtest_report.py Saved/Playtest/report.json; good=$?
 # The first game ended by having its window closed. Start it again: Continue must bring everything back, bag included.
@@ -21,7 +23,7 @@ if [ -f "$saved/Playtest/closing.txt" ]; then
 	for f in dni dni.old; do [ -f "Saved/UserSave_2352/Farm1.$f" ] && cp "Saved/UserSave_2352/Farm1.$f" "$saved/SaveGames/Test/Farm2.$f"; done
 	for last in "" " -DNILastStart"; do      # the second start leaves by the button to the desktop, the third looks at what that kept
 		rm -f "$saved/PlaytestClose/report.json"
-		powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest -DNIAfterClose$last" -Minutes 5 ${exe:+-Exe "$(cygpath -w "$exe")"}
+		powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest$extra -DNIAfterClose$last" -Minutes 5 ${exe:+-Exe "$(cygpath -w "$exe")"}
 		[ -n "$1" ] && { rm -rf Saved/PlaytestClose; cp -r "$saved/PlaytestClose" Saved/PlaytestClose; }
 		python tools/playtest_report.py Saved/PlaytestClose/report.json || good=1
 	done

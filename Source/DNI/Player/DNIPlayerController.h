@@ -28,6 +28,8 @@ public:
 
 	/** Takes hold of an IDNIAimable: the mouse now moves its beam. Ends on E, Escape or walking away. */
 	void BeginAdjust(AActor* Equipment, int32 Head);
+	/** (action, key) pairs for the Controls screen. */
+	static void GetBindings(TArray<TPair<FText, FText>>& Out);
 	void EndAdjust();
 
 	// Read-only state
@@ -45,6 +47,8 @@ public:
 	/** The first hint on screen, empty when there is none. */
 	FText GetHintText() const { return HintText; }
 	FText GetHintKey() const { return HintKey; }
+	/** 0..1 while holding E to dig a plant up. */
+	float GetDigProgress() const { return DigTime; }
 
 	UPROPERTY(EditAnywhere, Category = "DNI|Look") float LookDegreesPerUnit = 1.6f;
 	/** Look speed with the hand mirror while right mouse is held. */
@@ -52,6 +56,7 @@ public:
 
 	/** Degrees the beam itself turns, so the patch of light tracks the hand like a cursor. */
 	UPROPERTY(EditAnywhere, Category = "DNI|Aim") float AimDegreesPerUnit = 1.6f;
+	UPROPERTY(EditAnywhere, Category = "DNI|Aim") float NudgeDegrees = 0.1f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Aim") float FineAimScale = 0.2f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Aim") float AimSmoothTime = 0.045f;
 
@@ -79,12 +84,21 @@ private:
 	void HandleWheel(const FInputActionValue& Value);
 	void HandleSlot(int32 Slot);
 	void HandleInteract();
-	void HandleInteractUp() { bInteractDown = false; }
+	void HandleInteractUp();
+	void HandleBuild();
 	void HandleAlt();
 	void HandleUse();
 	void HandleUseUp();
-	void HandleFineOn() { bFineMouse = true; }
+	void HandleFineOn();
 	void HandleFineOff() { bFineMouse = false; }
+	void HandleCrouch();
+	void HandleCrouchUp();
+	void HandleSnap();
+	void HandleNudgeLeft() { Nudge(FVector2D(-1.0, 0.0)); }
+	void HandleNudgeRight() { Nudge(FVector2D(1.0, 0.0)); }
+	void HandleNudgeUp() { Nudge(FVector2D(0.0, 1.0)); }
+	void HandleNudgeDown() { Nudge(FVector2D(0.0, -1.0)); }
+	void Nudge(const FVector2D& Arrows);
 	void HandleJump();
 	void HandleJumpUp();
 	void HandleRotate();
@@ -122,6 +136,8 @@ private:
 	FVector2D AimNow = FVector2D::ZeroVector;
 	FVector2D FollowVelocity = FVector2D::ZeroVector;
 	bool bFineMouse = false;
+	int32 CrouchKeys = 0;
+	float DigTime = 0.f;
 	bool bInteractDown = false;
 	double NextPick = 0.0;
 	float SidestepTimeLeft = 0.f;

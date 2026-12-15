@@ -84,6 +84,17 @@ void UDNIFarmerBody::Build()
 	}
 }
 
+void UDNIFarmerBody::SetHeadHiddenFromOwner(bool bHide)
+{
+	for (UStaticMeshComponent* Part : { Head.Get(), Hair.Get(), Whiskers.Get(), Hat.Get() })
+	{
+		if (Part)
+		{
+			Part->SetOwnerNoSee(bHide);
+		}
+	}
+}
+
 void UDNIFarmerBody::SetAppearance(const FDNIAppearance& Look)
 {
 	Appearance = Look;

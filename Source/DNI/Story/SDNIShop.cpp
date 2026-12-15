@@ -65,7 +65,7 @@ void SDNIShop::Construct(const FArguments& InArgs)
 
 	ChildSlot
 	[
-		Panel(LOCTEXT("Title", "PRODUCE LIFT"), LOCTEXT("Keys", "The village pays on sight. Goods come down in the cage.  Esc to close."), 1180.f,
+		Panel(LOCTEXT("Title", "The Lift"), LOCTEXT("Keys", "The village pays on sight. Goods come down in the cage.  Esc to close."), 1180.f,
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
@@ -110,7 +110,12 @@ void SDNIShop::Construct(const FArguments& InArgs)
 					]
 				]
 			],
-			Purse)
+			SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 18.f, 0.f)
+			[
+				TextButton(LOCTEXT("UpgradesTab", "Upgrades"), FSimpleDelegate::CreateLambda([this] { if (HUD.IsValid()) { HUD->OpenUpgrades(); } }), true, 24.f, TEXT("Shop.Upgrades"))
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Purse])
 	];
 	Rebuild();
 }

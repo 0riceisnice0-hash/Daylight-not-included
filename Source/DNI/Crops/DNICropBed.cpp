@@ -1,86 +1,303 @@
 #include "Crops/DNICropBed.h"
 
+#include "Audio/DNIAudioSubsystem.h"
+#include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Crops/DNICropDefs.h"
 #include "Crops/DNICropPlant.h"
+#include "Crops/DNICropSubsystem.h"
 #include "Engine/World.h"
+#include "GameFramework/Pawn.h"
 #include "Player/DNIArt.h"
+
+#define LOCTEXT_NAMESPACE "DNICropBed"
 
 ADNICropBed::ADNICropBed()
 {
-	PrimaryActorTick.bCanEverTick = false;
-	Bed = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Bed"));
-	RootComponent = Bed;
-	// Movable so the mesh can still be found and set when play begins.
-	Bed->SetMobility(EComponentMobility::Movable);
-	Bed->SetCollisionProfileName(TEXT("BlockAll"));
-}
-
-ADNICropPlant* ADNICropBed::GetPlant(int32 Spot) const
-{
-	return Plants.IsValidIndex(Spot) ? Plants[Spot].Get() : nullptr;
-}
-
-void ADNICropBed::OnConstruction(const FTransform& Transform)
-{
-	Super::OnConstruction(Transform);
-	if (UStaticMesh* Mesh = DNIArt::Mesh(TEXT("SM_CropBed")))
+	PrimaryActorTick.bCanEverTick = true;
+	Soil = MakePart(TEXT("Soil"), nullptr, false);
+	for (int32 i = 0; i < 4; ++i)
 	{
-		Bed->SetStaticMesh(Mesh);
+		Walls.Add(MakePart(*FString::Printf(TEXT("Wall%d"), i), nullptr, false));
+		Posts.Add(MakePart(*FString::Printf(TEXT("Post%d"), i), nullptr, false));
+	}
+	// One simple box does the blocking: the player cannot walk over a bed, light stops on it, and looks go through to the plant.
+	Block = CreateDefaultSubobject<UBoxComponent>(TEXT("Block"));
+	Block->SetupAttachment(Root);
+	Block->InitBoxExtent(FVector(49.0, 49.0, SoilTop * 0.5));
+	Block->SetRelativeLocation(FVector(0.0, 0.0, SoilTop * 0.5));
+	Block->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+	Block->SetCollisionResponseToChannel(ECC_Visibility, ECR_Ignore);
+	Block->SetCollisionResponseToChannel(ECC_Camera, ECR_Ignore);
+	Block->SetCanEverAffectNavigation(false);
+	InitFootprint(this);
+}
+
+FIntPoint ADNICropBed::SideStep(int32 Side)
+{
+	static const FIntPoint Steps[4] = { FIntPoint(1, 0), FIntPoint(0, 1), FIntPoint(-1, 0), FIntPoint(0, -1) };
+	return Steps[((Side % 4) + 4) % 4];
+}
+
+FIntVector ADNICropBed::GetCell() const
+{
+	return UDNICropSubsystem::CellOf(GetActorLocation());
+}
+
+void ADNICropBed::DressPart(UStaticMeshComponent* Part, const TCHAR* MeshName, const FVector& GreySize, const FVector& GreyCentre, double Yaw)
+{
+	// Everything is set in world axes, so a bed turned by the placement still shows its walls on the right sides.
+	if (UStaticMesh* Art = DNIArt::Mesh(MeshName))
+	{
+		Part->SetStaticMesh(Art);
+		Part->SetWorldRotation(FRotator(0.0, Yaw, 0.0));
+		Part->SetRelativeLocation(FVector::ZeroVector);
+		Part->SetRelativeScale3D(FVector::OneVector);
+	}
+	else
+	{
+		Part->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
+		Part->SetWorldRotation(FRotator::ZeroRotator);
+		Part->SetRelativeLocation(GreyCentre);
+		Part->SetRelativeScale3D(GreySize / 100.0);
+	}
+}
+
+void ADNICropBed::RefreshWalls()
+{
+	if (!Soil || !GetWorld())
+	{
+		return;
+	}
+	const UDNICropSubsystem* Beds = GetWorld()->GetSubsystem<UDNICropSubsystem>();
+	const FIntVector Cell = GetCell();
+	const auto HasBed = [&](int32 DX, int32 DY)
+	{
+		const ADNICropBed* Other = Beds ? Beds->Find(FIntVector(Cell.X + DX, Cell.Y + DY, Cell.Z)) : nullptr;
+		return Other && Other != this;
+	};
+	bool bWall[4];
+	for (int32 Side = 0; Side < 4; ++Side)
+	{
+		bWall[Side] = !HasBed(SideStep(Side).X, SideStep(Side).Y);
+	}
+	DressPart(Soil, TEXT("SM_Bed_Soil"), FVector(98.0, 98.0, SoilTop), FVector(0.0, 0.0, SoilTop * 0.5), 0.0);
+	for (int32 Side = 0; Side < 4; ++Side)
+	{
+		const FIntPoint Step = SideStep(Side);
+		const FVector Centre(Step.X * 46.0, Step.Y * 46.0, 19.0);
+		const FVector Size(Step.X != 0 ? 8.0 : 100.0, Step.Y != 0 ? 8.0 : 100.0, 38.0);
+		DressPart(Walls[Side], TEXT("SM_Bed_Wall"), Size, Centre, Side * 90.0);
+		Walls[Side]->SetVisibility(bWall[Side]);
+
+		// The post at the corner between this side and the next one.
+		const FIntPoint Next = SideStep(Side + 1);
+		const bool bDiagonal = HasBed(Step.X + Next.X, Step.Y + Next.Y);
+		const bool bPost = bWall[Side] || bWall[(Side + 1) % 4] || !bDiagonal;
+		DressPart(Posts[Side], TEXT("SM_Bed_Post"), FVector(10.0, 10.0, 44.0), FVector((Step.X + Next.X) * 45.0, (Step.Y + Next.Y) * 45.0, 22.0), Side * 90.0);
+		Posts[Side]->SetVisibility(bPost);
 	}
 }
 
 void ADNICropBed::BeginPlay()
 {
 	Super::BeginPlay();
-	if (!Bed->GetStaticMesh())
+	LastCell = GetCell();
+	if (IsGhost())
 	{
-		UStaticMeshComponent* Box = NewObject<UStaticMeshComponent>(this);
-		Box->SetMobility(EComponentMobility::Movable);
-		Box->SetupAttachment(Bed);
-		Box->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
-		Box->SetRelativeLocation(FVector(0.0, 0.0, SoilHeight * 0.5));
-		Box->SetRelativeScale3D(FVector(1.1, 3.6, SoilHeight / 100.0));
-		Box->SetCollisionProfileName(TEXT("BlockAll"));
-		Box->RegisterComponent();
+		// A ghost follows the cursor: walls must follow what is next to it.
+		RefreshWalls();
+		return;
 	}
-	for (int32 i = 0; i < SpotCount; ++i)
+	SetActorTickEnabled(false);
+	// Placed by the player, not loaded from a save: the tutorial counts it.
+	if (GetWorld()->GetTimeSeconds() > 3.0)
 	{
-		const FVector Local(0.0, (i - 0.5 * (SpotCount - 1)) * Spacing, SoilHeight);
-		const FTransform At(GetActorRotation(), GetActorTransform().TransformPosition(Local));
-		ADNICropPlant* Plant = GetWorld()->SpawnActorDeferred<ADNICropPlant>(ADNICropPlant::StaticClass(), At, this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-		Plant->PlantIndex = i;
-		Plant->FinishSpawning(At);
-		Plants.Add(Plant);
+		if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+		{
+			Farm->Count(TEXT("BedPlaced"));
+		}
+	}
+	const FVector At = GetActorLocation() + FVector(0.0, 0.0, SoilTop);
+	Plant = GetWorld()->SpawnActorDeferred<ADNICropPlant>(ADNICropPlant::StaticClass(), FTransform(FRotator::ZeroRotator, At), this, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+	if (Plant)
+	{
+		Plant->FinishSpawning(FTransform(FRotator::ZeroRotator, At));
+	}
+	if (UDNICropSubsystem* Beds = GetWorld()->GetSubsystem<UDNICropSubsystem>())
+	{
+		Beds->Add(this);
+		bRegistered = true;
+	}
+}
+
+void ADNICropBed::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (bRegistered)
+	{
+		if (UDNICropSubsystem* Beds = GetWorld() ? GetWorld()->GetSubsystem<UDNICropSubsystem>() : nullptr)
+		{
+			Beds->Remove(this);
+		}
+		bRegistered = false;
+	}
+	if (Plant)
+	{
+		Plant->Destroy();
+		Plant = nullptr;
+	}
+	Super::EndPlay(Reason);
+}
+
+void ADNICropBed::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (IsGhost() && GetCell() != LastCell)
+	{
+		LastCell = GetCell();
+		RefreshWalls();
+	}
+}
+
+ADNICropBed* ADNICropBed::FindAt(const UWorld* World, const FIntVector& Cell)
+{
+	const UDNICropSubsystem* Beds = World ? World->GetSubsystem<UDNICropSubsystem>() : nullptr;
+	return Beds ? Beds->Find(Cell) : nullptr;
+}
+
+ADNICropBed* ADNICropBed::FindAt(const UWorld* World, const FVector& At)
+{
+	if (ADNICropBed* Bed = FindAt(World, UDNICropSubsystem::CellOf(At)))
+	{
+		return Bed;
+	}
+	// A point inside the plant or on the soil is higher than the floor of its level: try the level below too.
+	FIntVector Below = UDNICropSubsystem::CellOf(At - FVector(0.0, 0.0, 100.0));
+	return FindAt(World, Below);
+}
+
+void ADNICropBed::WaterAt(const UWorld* World, const FVector& Where, float Amount)
+{
+	if (ADNICropBed* Bed = FindAt(World, Where))
+	{
+		if (Bed->Plant)
+		{
+			Bed->Plant->AddWater(Amount);
+		}
 	}
 }
 
 void ADNICropBed::AddWaterAt(const FVector& Where, float Amount)
 {
-	for (ADNICropPlant* Plant : Plants)
+	const FVector Local = Where - GetActorLocation();
+	if (Plant && FMath::Abs(Local.X) < 58.0 && FMath::Abs(Local.Y) < 58.0 && Local.Z > -12.0 && Local.Z < 160.0)
 	{
-		if (!Plant)
-		{
-			continue;
-		}
-		const FVector Spot = Plant->GetActorLocation();
-		if (Where.Z < Spot.Z - 12.0 || Where.Z > Spot.Z + 130.0)
-		{
-			continue;
-		}
-		// Generous front to back, so water poured at the foot of a plant from the near side counts for it.
-		const FVector Local = GetActorTransform().InverseTransformVectorNoScale(Where - Spot);
-		const double Off = FVector2D(Local.X / 52.0, Local.Y / 30.0).Size();
-		Plant->AddWater(Amount * static_cast<float>(FMath::Clamp(1.6 * (1.0 - Off), 0.0, 1.0)));
+		Plant->AddWater(Amount);
 	}
 }
 
-void ADNICropBed::SaveState(FArchive& Ar)
+bool ADNICropBed::IsRipe() const
 {
-	int32 Version = 1;
-	int32 Num = Plants.Num();
-	Ar << Version << Num;
-	for (int32 i = 0; i < FMath::Min(Num, Plants.Num()) && !Ar.IsError(); ++i)
+	return Plant && Plant->HasRipeFruit();
+}
+
+bool ADNICropBed::IsEmpty() const
+{
+	return !Plant || !Plant->IsPlanted();
+}
+
+bool ADNICropBed::PlantSeedItem(FName SeedItem)
+{
+	const FDNICropDef* Def = DNICrops::FromSeed(SeedItem);
+	return Def && Plant && Plant->PlantCrop(Def->Id);
+}
+
+float ADNICropBed::GetMoisture() const
+{
+	return Plant ? Plant->GetMoisture() : 1.f;
+}
+
+FName ADNICropBed::Harvest(int32& OutCount, APawn* PickerOrNull)
+{
+	OutCount = 0;
+	return Plant ? Plant->Harvest(OutCount, PickerOrNull) : NAME_None;
+}
+
+FVector ADNICropBed::GetFruitWorldLocation() const
+{
+	return Plant ? Plant->GetFruitWorldLocation() : GetActorLocation() + FVector(0.0, 0.0, SoilTop);
+}
+
+bool ADNICropBed::Fertilise(APawn* Player)
+{
+	UDNIInventoryComponent* Inventory = Player ? Player->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
+	if (!Inventory || IsFertilised() || !Inventory->Remove(DNICrops::Fertiliser))
 	{
-		Plants[i]->SaveSpot(Ar);
+		return false;
+	}
+	FertiliserLeft = DNICrops::FertiliserHarvests;
+	UDNIAudioSubsystem::Sfx(this, TEXT("Place.Soil"), GetActorLocation());
+	if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+	{
+		Farm->Count(TEXT("Fertilise"));
+	}
+	return true;
+}
+
+void ADNICropBed::ConsumeFertiliser()
+{
+	FertiliserLeft = FMath::Max(0, FertiliserLeft - 1);
+}
+
+FText ADNICropBed::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
+{
+	return Plant ? Plant->GetInteractHint(Player, Part) : FText::GetEmpty();
+}
+
+void ADNICropBed::Interact(APawn* Player, UPrimitiveComponent* Part)
+{
+	if (Plant)
+	{
+		Plant->Interact(Player, Part);
 	}
 }
+
+void ADNICropBed::GetContents(TArray<FDNIStack>& Out) const
+{
+	// Picking the bed up gives the seed back (money spent is never lost).
+	if (Plant && Plant->IsPlanted() && Plant->GetDef())
+	{
+		FDNIStack Seed;
+		Seed.Item = Plant->GetDef()->SeedItem;
+		Seed.Count = 1;
+		Out.Add(Seed);
+	}
+}
+
+void ADNICropBed::ClearContents()
+{
+	if (Plant && Plant->IsPlanted())
+	{
+		Plant->DigUp(nullptr);
+	}
+}
+
+#if !DNI_CROPS_SAVECONTENTS
+void ADNICropBed::SaveState(FArchive& Ar)
+{
+	Super::SaveState(Ar);
+	SaveBed(Ar);
+}
+#endif
+
+void ADNICropBed::SaveBed(FArchive& Ar)
+{
+	int32 Version = 2;
+	Ar << Version << FertiliserLeft << LastSeed;
+	if (Plant)
+	{
+		Plant->SaveSpot(Ar);
+	}
+}
+
+#undef LOCTEXT_NAMESPACE

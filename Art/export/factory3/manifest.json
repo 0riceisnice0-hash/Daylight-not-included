@@ -1,0 +1,2162 @@
+{
+ "assets": [
+  {
+   "name": "SM_Belt_ChuteMouth",
+   "file": "SM_Belt_ChuteMouth.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 2088,
+   "bounds_min": [
+    -52.0,
+    -50.0,
+    0.0
+   ],
+   "bounds_max": [
+    56.0,
+    50.0,
+    68.5
+   ],
+   "note": "Belt end that tips into the sell chute. 1x1. Belt arrives from -X at z=30; the funnel throat opens over +X at z 20. Face of the chute (HOME) should meet x=+50.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "drop": [
+     44,
+     0,
+     22
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Belt_Merger",
+   "file": "SM_Belt_Merger.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 1254,
+   "bounds_min": [
+    -50.5,
+    -50.5,
+    0.0
+   ],
+   "bounds_max": [
+    50.5,
+    50.5,
+    38.0
+   ],
+   "note": "Three belts in (-X back, +Y side, -Y side), one out (+X). Rubber arms flow towards the hub; items alternate. All four sides open.",
+   "nanite": false,
+   "sockets": {
+    "in_back": [
+     -50,
+     0,
+     30
+    ],
+    "in_left": [
+     0,
+     -50,
+     30
+    ],
+    "in_right": [
+     0,
+     50,
+     30
+    ],
+    "out": [
+     50,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Belt_Ramp",
+   "file": "SM_Belt_Ramp.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 2012,
+   "bounds_min": [
+    -100.0,
+    -45.4,
+    0.0
+   ],
+   "bounds_max": [
+    102.8,
+    45.4,
+    135.9
+   ],
+   "note": "200 x 100 (two cells, +X flow, climbs 100 over 200). Origin = bottom centre of the 2-cell footprint at the LOW level. Entry surface z=30 at x=-100, exit z=130 at x=+100. Place with yaw 180 for a ramp DOWN. The high end has no feet: put an SM_Belt_Support under x=+60..100.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -100,
+     0,
+     30
+    ],
+    "out": [
+     100,
+     0,
+     130
+    ],
+    "mid_support": [
+     0,
+     0,
+     70
+    ]
+   },
+   "footprint": "2x1x2"
+  },
+  {
+   "name": "SM_Belt_Splitter",
+   "file": "SM_Belt_Splitter.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 1298,
+   "bounds_min": [
+    -50.5,
+    -50.5,
+    0.0
+   ],
+   "bounds_max": [
+    50.5,
+    50.5,
+    38.0
+   ],
+   "note": "One belt in (-X), three out (+X, +Y, -Y), items alternate. Rubber arms flow away from the hub.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "out_fwd": [
+     50,
+     0,
+     30
+    ],
+    "out_left": [
+     0,
+     -50,
+     30
+    ],
+    "out_right": [
+     0,
+     50,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Belt_Straight",
+   "file": "SM_Belt_Straight.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 2104,
+   "bounds_min": [
+    -50.0,
+    -46.8,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    46.8,
+    37.2
+   ],
+   "note": "100 x 100. Flow +X. Frame = M_MetalPainted/M_Metal, rubber = M_Fac_Rubber (UV v in metres along flow, scroll with Tread+Speed*Time). Rubber top z=30, rail top z=36, 60 cm rubber.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "out": [
+     50,
+     0,
+     30
+    ],
+    "item_surface": [
+     0,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Belt_SupportFoot",
+   "file": "SM_Belt_SupportFoot.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 448,
+   "bounds_min": [
+    -11.0,
+    -53.0,
+    0.0
+   ],
+   "bounds_max": [
+    11.0,
+    53.0,
+    8.0
+   ],
+   "note": "Origin = ground (z=0), 8 cm tall, one pair of foot plates under the legs.",
+   "nanite": false,
+   "footprint": "1x1"
+  },
+  {
+   "name": "SM_Belt_SupportLeg",
+   "file": "SM_Belt_SupportLeg.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 536,
+   "bounds_min": [
+    -6.5,
+    -52.0,
+    -100.0
+   ],
+   "bounds_max": [
+    6.5,
+    52.0,
+    0.0
+   ],
+   "note": "Origin = top, hangs 100 down. Plain so it may be stacked or scaled in Z. Legs y=+-47.",
+   "nanite": false,
+   "footprint": "1x1"
+  },
+  {
+   "name": "SM_Belt_SupportTop",
+   "file": "SM_Belt_SupportTop.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 672,
+   "bounds_min": [
+    -8.6,
+    -52.0,
+    -41.0
+   ],
+   "bounds_max": [
+    8.6,
+    52.0,
+    0.0
+   ],
+   "note": "Origin = TOP of the cross bar, hangs 40 cm down. Put at z = 100*level + 8 (under the belt chassis). Legs at y=+-47; a ground belt along X passes between them (clear 44 each side). Extend with SM_Belt_SupportLeg, end with SM_Belt_SupportFoot.",
+   "nanite": false,
+   "sockets": {
+    "leg_bottom": [
+     0,
+     0,
+     -40
+    ]
+   },
+   "footprint": "1x1"
+  },
+  {
+   "name": "SM_Belt_Turn",
+   "file": "SM_Belt_Turn.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 2296,
+   "bounds_min": [
+    -46.0,
+    -50.1,
+    0.0
+   ],
+   "bounds_max": [
+    50.1,
+    46.0,
+    36.0
+   ],
+   "note": "Fed from -Y (flow +Y), exits +X: a LEFT turn, quarter circle radius 50 about (50,-50) in the cell. Mirror Y (scale -1) for the right turn. Rubber v in metres along the flow.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     0,
+     -50,
+     30
+    ],
+    "out": [
+     50,
+     0,
+     30
+    ],
+    "arc_centre": [
+     50,
+     -50,
+     0
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Crate",
+   "file": "SM_Crate.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2756,
+   "bounds_min": [
+    -54.0,
+    -50.7,
+    0.0
+   ],
+   "bounds_max": [
+    54.0,
+    50.7,
+    68.5
+   ],
+   "note": "Storage crate, 100 x 100 x 66, in-slot on -X and out-slot on +X at belt height (z 30). Fill pile is SM_Crate_Fill.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "out": [
+     50,
+     0,
+     30
+    ],
+    "fill_pivot": [
+     0,
+     0,
+     10
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Crate_Fill",
+   "file": "SM_Crate_Fill.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 328,
+   "bounds_min": [
+    -37.8,
+    -37.8,
+    0.0
+   ],
+   "bounds_max": [
+    37.8,
+    37.8,
+    40.0
+   ],
+   "note": "Heap of produce, origin at its bottom centre (0,0,10); scale Z 0.05..1 by fill (50 = full). 76 x 76 x 40.",
+   "nanite": false,
+   "footprint": "1x1"
+  },
+  {
+   "name": "SM_Decor_Bench",
+   "file": "SM_Decor_Bench.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 796,
+   "bounds_min": [
+    -22.7,
+    -48.0,
+    0.0
+   ],
+   "bounds_max": [
+    20.7,
+    48.0,
+    88.6
+   ],
+   "note": "Park bench, 1 cell wide (along Y: 100) and 44 deep (X); sit facing +X; seat height 44, back to 84.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_FenceCorner",
+   "file": "SM_Decor_FenceCorner.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 560,
+   "bounds_min": [
+    -7.0,
+    -7.0,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    50.0,
+    88.0
+   ],
+   "note": "Corner: rails to +X and +Y.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_FencePost",
+   "file": "SM_Decor_FencePost.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 248,
+   "bounds_min": [
+    -7.0,
+    -7.0,
+    0.0
+   ],
+   "bounds_max": [
+    7.0,
+    7.0,
+    88.0
+   ],
+   "note": "Post only (ends, T junctions use Straight + Corner overlap).",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_FenceStraight",
+   "file": "SM_Decor_FenceStraight.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 560,
+   "bounds_min": [
+    -50.0,
+    -7.0,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    7.0,
+    88.0
+   ],
+   "note": "Fence run along X: rails full cell length so neighbours join, post at the cell centre. Rotate 90 for Y.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_FlowerPot",
+   "file": "SM_Decor_FlowerPot.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Fac_Soil"
+   ],
+   "collision": "simple",
+   "tris": 4752,
+   "bounds_min": [
+    -25.5,
+    -24.5,
+    0.0
+   ],
+   "bounds_max": [
+    24.5,
+    24.5,
+    60.0
+   ],
+   "note": "Clay pot with flowers, 1x1 (footprint 56 wide), 62 tall.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_Lantern",
+   "file": "SM_Decor_Lantern.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1340,
+   "bounds_min": [
+    -22.0,
+    -22.0,
+    0.0
+   ],
+   "bounds_max": [
+    25.6,
+    22.0,
+    99.3
+   ],
+   "note": "Standing lantern on a post, 1x1, 98 tall. Glow bulb is SM_Decor_Lantern_Glow (M_Fac_Lamp State 0.5 = warm amber). Warm light socket (0,0,76). Decor light does not grow plants.",
+   "nanite": false,
+   "sockets": {
+    "light": [
+     0,
+     0,
+     76
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_Lantern_Glow",
+   "file": "SM_Decor_Lantern_Glow.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 44,
+   "bounds_min": [
+    8.5,
+    -5.5,
+    66.0
+   ],
+   "bounds_max": [
+    19.5,
+    5.5,
+    84.0
+   ],
+   "note": "ACTOR FRAME: the lit core inside the lantern, M_Fac_Lamp (State 0.5).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Decor_PathTile",
+   "file": "SM_Decor_PathTile.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 440,
+   "bounds_min": [
+    -50.0,
+    -50.0,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    50.0,
+    4.4
+   ],
+   "note": "Flagstone tile, 100 x 100 x 4 (top z 4), walkable. Tiles join in any direction.",
+   "nanite": false,
+   "footprint": "1x1x0"
+  },
+  {
+   "name": "SM_Decor_Sign",
+   "file": "SM_Decor_Sign.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 580,
+   "bounds_min": [
+    -11.0,
+    -36.0,
+    0.0
+   ],
+   "bounds_max": [
+    11.0,
+    36.0,
+    91.0
+   ],
+   "note": "Post and board, 1x1, 92 tall. Board faces +X; cream paint panel is a flat 56 x 24 quad area at x=+3.6 (z 62..86) for a label.",
+   "nanite": false,
+   "sockets": {
+    "label_centre": [
+     3.8,
+     0,
+     74
+    ],
+    "label_size": [
+     56,
+     24,
+     0
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Mac_Battery",
+   "file": "SM_Mac_Battery.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2040,
+   "bounds_min": [
+    -43.0,
+    -43.0,
+    0.0
+   ],
+   "bounds_max": [
+    43.0,
+    45.8,
+    100.3
+   ],
+   "note": "80 x 80 x 90 cabinet. Gauge window on +X (the SM_Mac_BatteryGauge bar sits in it). Terminals on top.",
+   "nanite": false,
+   "sockets": {
+    "cable": [
+     0,
+     0,
+     98
+    ],
+    "gauge_bottom": [
+     40.6,
+     0,
+     22
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Mac_BatteryGauge",
+   "file": "SM_Mac_BatteryGauge.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 44,
+   "bounds_min": [
+    -0.6,
+    -7.0,
+    0.0
+   ],
+   "bounds_max": [
+    0.6,
+    7.0,
+    54.0
+   ],
+   "note": "Pivot at the BOTTOM of the bar, at socket gauge_bottom (40.6,0,22); scale Z 0..1 by charge (full height 54). M_Fac_Lamp: State 0 red empty .. 1 green full.",
+   "nanite": false,
+   "pivots": {
+    "bottom": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_GenBase",
+   "file": "SM_Mac_GenBase.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 4680,
+   "bounds_min": [
+    -103.0,
+    -103.0,
+    0.0
+   ],
+   "bounds_max": [
+    103.0,
+    103.0,
+    77.5
+   ],
+   "note": "200 x 200 x 45 base plus the two hinge posts (to z 76). Panel hinge axis is Y through (0,0,70). Footprint 2x2.",
+   "nanite": false,
+   "sockets": {
+    "panel_hinge": [
+     0,
+     0,
+     70
+    ],
+    "cable": [
+     0,
+     0,
+     45
+    ],
+    "dial_centre": [
+     101.5,
+     60,
+     55
+    ],
+    "lamp": [
+     98,
+     -60,
+     55
+    ]
+   },
+   "footprint": "2x2x1"
+  },
+  {
+   "name": "SM_Mac_GenDial",
+   "file": "SM_Mac_GenDial.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 936,
+   "bounds_min": [
+    92.0,
+    42.8,
+    37.8
+   ],
+   "bounds_max": [
+    103.5,
+    77.2,
+    72.2
+   ],
+   "note": "ACTOR FRAME (origin = GenBase origin): dial housing with its face at x=101.5, centred (101.5,60,55). Needle is SM_Mac_Needle at that point. Ticks: red, amber, then green from three quarters.",
+   "nanite": false,
+   "sockets": {
+    "needle_root": [
+     102,
+     60,
+     55
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_GenPanel",
+   "file": "SM_Mac_GenPanel.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Fac_Solar"
+   ],
+   "collision": "simple",
+   "tris": 1268,
+   "bounds_min": [
+    -92.0,
+    -96.0,
+    -5.8
+   ],
+   "bounds_max": [
+    92.0,
+    96.0,
+    6.0
+   ],
+   "note": "180 x 180 x 8, pivot = centre. At rest the cell face looks UP (+Z). Trunnion pins along Y. Material slot with M_Fac_Solar is the cells (custom data 0 = Output). Keep tilt within 50 degrees of horizontal so the lower edge clears the base.",
+   "nanite": false,
+   "pivots": {
+    "hinge": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "2x2"
+  },
+  {
+   "name": "SM_Mac_HarvBase",
+   "file": "SM_Mac_HarvBase.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1444,
+   "bounds_min": [
+    -40.0,
+    -40.0,
+    0.0
+   ],
+   "bounds_max": [
+    47.1,
+    40.0,
+    27.4
+   ],
+   "note": "80 x 80 x 26 plinth. Turret pivot (0,0,26). Little lip on +X shows the facing. Footprint 1x1.",
+   "nanite": false,
+   "sockets": {
+    "turret": [
+     0,
+     0,
+     26
+    ],
+    "cable": [
+     -34,
+     0,
+     14
+    ],
+    "drop_cell_centre": [
+     100,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Mac_HarvClaw",
+   "file": "SM_Mac_HarvClaw.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 336,
+   "bounds_min": [
+    -2.7,
+    -4.4,
+    -3.4
+   ],
+   "bounds_max": [
+    17.0,
+    2.7,
+    3.4
+   ],
+   "note": "ONE finger for +Y (the -Y one is this mirrored in Y). Origin = its root, axis Z. 15 long along +X, tip curls toward y=0. Yaw +25 opens it. Place at (5,+-5,0) from the wrist.",
+   "nanite": false,
+   "sockets": {
+    "tip": [
+     15,
+     -3,
+     0
+    ]
+   },
+   "pivots": {
+    "root": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_HarvElbow",
+   "file": "SM_Mac_HarvElbow.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 868,
+   "bounds_min": [
+    -7.5,
+    -13.0,
+    -7.5
+   ],
+   "bounds_max": [
+    7.5,
+    13.0,
+    7.5
+   ],
+   "note": "15 dia joint, axis Y, origin = elbow. Covers the fork between upper arm and forearm.",
+   "nanite": false,
+   "pivots": {
+    "elbow": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_HarvFore",
+   "file": "SM_Mac_HarvFore.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 332,
+   "bounds_min": [
+    -5.2,
+    -6.0,
+    -7.1
+   ],
+   "bounds_max": [
+    72.6,
+    6.0,
+    5.4
+   ],
+   "note": "Origin = elbow, 72 long along +X, ~8 thick, wrist at (72,0,0). Positive pitch lifts the tip.",
+   "nanite": false,
+   "sockets": {
+    "wrist": [
+     72,
+     0,
+     0
+    ]
+   },
+   "pivots": {
+    "elbow": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_HarvHand",
+   "file": "SM_Mac_HarvHand.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 272,
+   "bounds_min": [
+    0.0,
+    -9.0,
+    -6.0
+   ],
+   "bounds_max": [
+    8.0,
+    9.0,
+    7.0
+   ],
+   "note": "Origin = wrist, 8 x 16 x 12, points +X (turn it to point down). Finger roots are 5 cm out from the wrist and 5 cm to each side.",
+   "nanite": false,
+   "sockets": {
+    "finger_root_left": [
+     5,
+     -5,
+     0
+    ],
+    "finger_root_right": [
+     5,
+     5,
+     0
+    ],
+    "grip_point": [
+     20,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_HarvHousing",
+   "file": "SM_Mac_HarvHousing.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1268,
+   "bounds_min": [
+    -15.0,
+    -19.0,
+    17.0
+   ],
+   "bounds_max": [
+    14.0,
+    19.0,
+    51.0
+   ],
+   "note": "22 x 30 x 34 on the turret; same origin as the turret (so it turns with it). Shoulder pivot at (0,0,44) from that origin (world z 70), axis Y. Faces +X.",
+   "nanite": false,
+   "sockets": {
+    "shoulder": [
+     0,
+     0,
+     44
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_HarvTurret",
+   "file": "SM_Mac_HarvTurret.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 692,
+   "bounds_min": [
+    -23.4,
+    -23.4,
+    0.0
+   ],
+   "bounds_max": [
+    23.4,
+    23.4,
+    19.0
+   ],
+   "note": "46 x 46 x 18 drum, origin = its bottom centre = the turret pivot (world z 26). Turns about Z.",
+   "nanite": false,
+   "pivots": {
+    "yaw": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_HarvUpper",
+   "file": "SM_Mac_HarvUpper.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 572,
+   "bounds_min": [
+    -7.4,
+    -10.0,
+    -7.4
+   ],
+   "bounds_max": [
+    81.0,
+    10.0,
+    10.2
+   ],
+   "note": "Origin = shoulder (axis Y), 80 long along +X, ~10 thick. Elbow at (80,0,0). Positive pitch lifts the tip.",
+   "nanite": false,
+   "sockets": {
+    "elbow": [
+     80,
+     0,
+     0
+    ]
+   },
+   "pivots": {
+    "shoulder": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_Lamp",
+   "file": "SM_Mac_Lamp.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp",
+    "M_Metal",
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 644,
+   "bounds_min": [
+    -6.4,
+    -7.9,
+    -7.9
+   ],
+   "bounds_max": [
+    8.4,
+    7.9,
+    7.9
+   ],
+   "note": "Glow bulb in a cage, origin = bulb centre, faces +X. Material M_Fac_Lamp (custom data 0 State, 1 Blink).",
+   "nanite": false,
+   "sockets": {
+    "centre": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_Needle",
+   "file": "SM_Mac_Needle.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "none",
+   "tris": 136,
+   "bounds_min": [
+    -0.4,
+    -2.2,
+    -2.2
+   ],
+   "bounds_max": [
+    1.4,
+    2.2,
+    10.6
+   ],
+   "note": "Pivot at the needle root; rest pose points up (+Z); turns about X. Sweep -125..+125 degrees: set roll about X, 0 = straight up (red end low).",
+   "nanite": false,
+   "pivots": {
+    "root": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_PlanterBase",
+   "file": "SM_Mac_PlanterBase.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 756,
+   "bounds_min": [
+    -33.0,
+    -33.0,
+    0.0
+   ],
+   "bounds_max": [
+    33.0,
+    33.0,
+    30.0
+   ],
+   "note": "64 x 64 x 30 body. Footprint 1x1.",
+   "nanite": false,
+   "sockets": {
+    "cable": [
+     0,
+     -30,
+     12
+    ],
+    "chute_pivot": [
+     0,
+     0,
+     78
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Mac_PlanterChute",
+   "file": "SM_Mac_PlanterChute.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 368,
+   "bounds_min": [
+    0.0,
+    -7.0,
+    -6.4
+   ],
+   "bounds_max": [
+    63.0,
+    7.0,
+    6.0
+   ],
+   "note": "Origin at its root (0,0,78), 62 long along +X; swivels about Z and tips about Y. Mouth at (60,0,-6) pointing down.",
+   "nanite": false,
+   "sockets": {
+    "mouth": [
+     60,
+     0,
+     -6
+    ]
+   },
+   "pivots": {
+    "root": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_PlanterHopper",
+   "file": "SM_Mac_PlanterHopper.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1132,
+   "bounds_min": [
+    -23.6,
+    -23.6,
+    30.0
+   ],
+   "bounds_max": [
+    23.6,
+    23.6,
+    82.0
+   ],
+   "note": "ACTOR FRAME (origin = floor): seed hopper, 44 dia, funnel from z 30 to 70, swivel collar up to 80. Chute pivot (0,0,78).",
+   "nanite": false,
+   "sockets": {
+    "chute_pivot": [
+     0,
+     0,
+     78
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_Pylon",
+   "file": "SM_Mac_Pylon.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2444,
+   "bounds_min": [
+    -25.0,
+    -32.3,
+    0.0
+   ],
+   "bounds_max": [
+    25.0,
+    32.3,
+    265.0
+   ],
+   "note": "40 x 40 x 270: timber pole, brass insulators. Cable socket (0,0,260). Footprint 1x1, three levels tall and thin.",
+   "nanite": false,
+   "sockets": {
+    "cable": [
+     0,
+     0,
+     260
+    ],
+    "glow_centre": [
+     0,
+     0,
+     236
+    ]
+   },
+   "footprint": "1x1x3"
+  },
+  {
+   "name": "SM_Mac_PylonGlow",
+   "file": "SM_Mac_PylonGlow.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Strip"
+   ],
+   "collision": "none",
+   "tris": 220,
+   "bounds_min": [
+    -13.0,
+    -12.7,
+    231.0
+   ],
+   "bounds_max": [
+    13.0,
+    12.7,
+    237.4
+   ],
+   "note": "ACTOR FRAME: faint glowing ring around the pole at z 236, M_Fac_Strip (custom data 0 Power) so it reads live.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_SprBase",
+   "file": "SM_Mac_SprBase.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 564,
+   "bounds_min": [
+    -28.0,
+    -28.0,
+    0.0
+   ],
+   "bounds_max": [
+    28.0,
+    28.0,
+    8.0
+   ],
+   "note": "56 x 56 x 8 foot plate. Footprint 1x1.",
+   "nanite": false,
+   "sockets": {
+    "cable": [
+     0,
+     0,
+     4
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Mac_SprHead",
+   "file": "SM_Mac_SprHead.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 376,
+   "bounds_min": [
+    -9.0,
+    -9.0,
+    0.0
+   ],
+   "bounds_max": [
+    9.0,
+    9.0,
+    11.0
+   ],
+   "note": "18 dia x 9 hub, origin (0,0,58) on top of the post, spins about Z. Nozzle arms are SM_Mac_SprNozzle (placed by code).",
+   "nanite": false,
+   "pivots": {
+    "spin": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_SprNozzle",
+   "file": "SM_Mac_SprNozzle.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 260,
+   "bounds_min": [
+    2.0,
+    -2.7,
+    1.4
+   ],
+   "bounds_max": [
+    29.3,
+    2.7,
+    9.8
+   ],
+   "note": "One arm, 26 long along +X from the hub (origin at its root), nozzle tip angled 30 degrees up. Spray exits at (26,0,3).",
+   "nanite": false,
+   "sockets": {
+    "spray": [
+     26,
+     0,
+     3
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_SprPost",
+   "file": "SM_Mac_SprPost.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1242,
+   "bounds_min": [
+    -7.0,
+    -6.8,
+    8.0
+   ],
+   "bounds_max": [
+    15.0,
+    6.8,
+    58.0
+   ],
+   "note": "Pipe post, 9 dia, from the floor up to z 58, with a valve wheel on +X. Head pivot (0,0,58).",
+   "nanite": false,
+   "sockets": {
+    "head": [
+     0,
+     0,
+     58
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_Unplugged",
+   "file": "SM_Mac_Unplugged.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Fac_Lamp"
+   ],
+   "collision": "simple",
+   "tris": 264,
+   "bounds_min": [
+    -1.5,
+    -15.0,
+    -15.0
+   ],
+   "bounds_max": [
+    3.4,
+    15.0,
+    15.0
+   ],
+   "note": "30 x 4 x 30 card facing +X, amber plug icon in M_Fac_Lamp (State 0.5). The machine billboards it above itself.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_Base",
+   "file": "SM_Opt_Base.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2252,
+   "bounds_min": [
+    -45.1,
+    -51.0,
+    0.0
+   ],
+   "bounds_max": [
+    45.1,
+    43.0,
+    40.0
+   ],
+   "note": "Shared stand, 1x1, 40 tall. Yaw pivot socket (0,0,40). Three rubber feet.",
+   "nanite": false,
+   "sockets": {
+    "yaw": [
+     0,
+     0,
+     40
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Opt_DiffBase",
+   "file": "SM_Opt_DiffBase.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1440,
+   "bounds_min": [
+    -40.0,
+    -40.0,
+    0.0
+   ],
+   "bounds_max": [
+    40.0,
+    40.0,
+    50.0
+   ],
+   "note": "Diffuser stand: 1x1, post to z 50. Dome socket (0,0,50). On a scaffold it simply stands on the deck.",
+   "nanite": false,
+   "sockets": {
+    "dome": [
+     0,
+     0,
+     50
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Opt_DiffDome",
+   "file": "SM_Opt_DiffDome.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Fac_GlassFrost"
+   ],
+   "collision": "simple",
+   "tris": 1182,
+   "bounds_min": [
+    -36.4,
+    -36.4,
+    0.0
+   ],
+   "bounds_max": [
+    36.4,
+    36.4,
+    38.4
+   ],
+   "note": "Frosted dome with brass collar, origin = dome base centre (0,0,0), r 36, 34 tall. Dome material M_Fac_GlassFrost (custom data 0 'Glow' 0..1 for how much light it gets).",
+   "nanite": false,
+   "sockets": {
+    "centre": [
+     0,
+     0,
+     16
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_LensGlass",
+   "file": "SM_Opt_LensGlass.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Glass"
+   ],
+   "collision": "none",
+   "tris": 448,
+   "bounds_min": [
+    -7.0,
+    -29.5,
+    -29.5
+   ],
+   "bounds_max": [
+    7.0,
+    29.5,
+    29.5
+   ],
+   "note": "Biconvex lens, axis X, radius 29.5, 14 thick at the middle, material M_Fac_Glass. Pivot = trunnion centre.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_LensRing",
+   "file": "SM_Opt_LensRing.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1904,
+   "bounds_min": [
+    -8.0,
+    -44.0,
+    -35.9
+   ],
+   "bounds_max": [
+    7.4,
+    44.0,
+    36.0
+   ],
+   "note": "Round lens mount, axis = X (light travels along X), outer r 36, pins on Y to the yoke. Pivot = trunnion centre.",
+   "nanite": false,
+   "pivots": {
+    "trunnion": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_MirrorFrame",
+   "file": "SM_Opt_MirrorFrame.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1192,
+   "bounds_min": [
+    -18.0,
+    -44.0,
+    -37.9
+   ],
+   "bounds_max": [
+    4.6,
+    44.0,
+    37.9
+   ],
+   "note": "72 x 72 frame, pivot = trunnion centre (world z 64 on the stack), pitches about Y. Reflecting face looks +X; the glass is a separate part on plane x=0.",
+   "nanite": false,
+   "pivots": {
+    "trunnion": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_MirrorGlass",
+   "file": "SM_Opt_MirrorGlass.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_Glass_Mirror"
+   ],
+   "collision": "none",
+   "tris": 2,
+   "bounds_min": [
+    0.0,
+    -31.0,
+    -31.0
+   ],
+   "bounds_max": [
+    0.0,
+    31.0,
+    31.0
+   ],
+   "note": "Mirror glass: 62 x 62 quad EXACTLY on plane x=0 facing +X (single sided), material M_Glass_Mirror. Same pivot as the frame. This is the reflecting surface the solver should use.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_PrismCradle",
+   "file": "SM_Opt_PrismCradle.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 772,
+   "bounds_min": [
+    -4.6,
+    -44.0,
+    -32.9
+   ],
+   "bounds_max": [
+    4.6,
+    44.0,
+    33.0
+   ],
+   "note": "Ring + four clamps that hold the crystal; axis X, pivot = trunnion centre (the crystal centre).",
+   "nanite": false,
+   "pivots": {
+    "trunnion": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_PrismCrystal",
+   "file": "SM_Opt_PrismCrystal.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Glass"
+   ],
+   "collision": "none",
+   "tris": 92,
+   "bounds_min": [
+    -30.0,
+    -18.0,
+    -18.0
+   ],
+   "bounds_max": [
+    30.0,
+    18.0,
+    18.0
+   ],
+   "note": "Square-section bipyramid crystal, 60 long on the X axis (light in at -X tip, four faces fan the beams), 36 across the corners. Material M_Fac_Glass.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_SplitterFrame",
+   "file": "SM_Opt_SplitterFrame.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1412,
+   "bounds_min": [
+    -18.0,
+    -44.0,
+    -37.9
+   ],
+   "bounds_max": [
+    4.6,
+    44.0,
+    37.9
+   ],
+   "note": "Beam splitter frame, 72 x 72, same pivot and axes as the mirror frame; teal with a dashed centre rule showing 'half'.",
+   "nanite": false,
+   "pivots": {
+    "trunnion": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_SplitterGlass",
+   "file": "SM_Opt_SplitterGlass.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_GlassHalf"
+   ],
+   "collision": "none",
+   "tris": 12,
+   "bounds_min": [
+    -0.6,
+    -31.0,
+    -31.0
+   ],
+   "bounds_max": [
+    0.6,
+    31.0,
+    31.0
+   ],
+   "note": "Half-silvered pane: 62 x 62 x 1.2 slab centred on plane x=0, material M_Fac_GlassHalf (translucent). Same pivot as the frame.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_YokeLens",
+   "file": "SM_Opt_YokeLens.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1848,
+   "bounds_min": [
+    -18.0,
+    -51.2,
+    0.0
+   ],
+   "bounds_max": [
+    18.0,
+    51.2,
+    44.0
+   ],
+   "note": "Lens fork. Origin = yaw pivot (sits on SM_Opt_Base socket 'yaw'); yaws about Z. Trunnion axis Y at local (0,0,24) -> world z 64.",
+   "nanite": false,
+   "sockets": {
+    "trunnion": [
+     0,
+     0,
+     24.0
+    ]
+   },
+   "pivots": {
+    "yaw": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_YokeMirror",
+   "file": "SM_Opt_YokeMirror.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1848,
+   "bounds_min": [
+    -18.0,
+    -51.2,
+    0.0
+   ],
+   "bounds_max": [
+    18.0,
+    51.2,
+    44.0
+   ],
+   "note": "Mirror fork. Origin = yaw pivot (sits on SM_Opt_Base socket 'yaw'); yaws about Z. Trunnion axis Y at local (0,0,24) -> world z 64.",
+   "nanite": false,
+   "sockets": {
+    "trunnion": [
+     0,
+     0,
+     24.0
+    ]
+   },
+   "pivots": {
+    "yaw": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_YokePrism",
+   "file": "SM_Opt_YokePrism.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1848,
+   "bounds_min": [
+    -18.0,
+    -51.2,
+    0.0
+   ],
+   "bounds_max": [
+    18.0,
+    51.2,
+    44.0
+   ],
+   "note": "Prism fork. Origin = yaw pivot (sits on SM_Opt_Base socket 'yaw'); yaws about Z. Trunnion axis Y at local (0,0,24) -> world z 64.",
+   "nanite": false,
+   "sockets": {
+    "trunnion": [
+     0,
+     0,
+     24.0
+    ]
+   },
+   "pivots": {
+    "yaw": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Opt_YokeSplitter",
+   "file": "SM_Opt_YokeSplitter.fbx",
+   "kind": "optic",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1848,
+   "bounds_min": [
+    -18.0,
+    -51.2,
+    0.0
+   ],
+   "bounds_max": [
+    18.0,
+    51.2,
+    44.0
+   ],
+   "note": "Splitter fork. Origin = yaw pivot (sits on SM_Opt_Base socket 'yaw'); yaws about Z. Trunnion axis Y at local (0,0,24) -> world z 64.",
+   "nanite": false,
+   "sockets": {
+    "trunnion": [
+     0,
+     0,
+     24.0
+    ]
+   },
+   "pivots": {
+    "yaw": [
+     0,
+     0,
+     0
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Platform",
+   "file": "SM_Platform.fbx",
+   "kind": "structure",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood",
+    "M_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2512,
+   "bounds_min": [
+    -100.0,
+    -100.0,
+    0.0
+   ],
+   "bounds_max": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "note": "2 x 2 x 1 level deck on four legs, deck top exactly z=100. Origin = centre of the 2x2 footprint at the floor.",
+   "nanite": false,
+   "sockets": {
+    "deck_top": [
+     0,
+     0,
+     100
+    ]
+   },
+   "footprint": "2x2x1"
+  },
+  {
+   "name": "SM_Platform_Deck",
+   "file": "SM_Platform_Deck.fbx",
+   "kind": "structure",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 616,
+   "bounds_min": [
+    -100.0,
+    -100.0,
+    83.5
+   ],
+   "bounds_max": [
+    100.0,
+    100.0,
+    100.0
+   ],
+   "note": "Only the deck of SM_Platform (no legs), for platforms stacked on scaffolds. Top z=100, underside z=84.",
+   "nanite": false,
+   "sockets": {
+    "deck_top": [
+     0,
+     0,
+     100
+    ]
+   },
+   "footprint": "2x2x1"
+  },
+  {
+   "name": "SM_Scaffold",
+   "file": "SM_Scaffold.fbx",
+   "kind": "structure",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Metal",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 2336,
+   "bounds_min": [
+    -51.0,
+    -51.0,
+    0.0
+   ],
+   "bounds_max": [
+    51.0,
+    51.0,
+    100.0
+   ],
+   "note": "1 x 1 x 1 level. Deck TOP is exactly z=100: stack another Scaffold, or anything else, on it. Corner posts, X braces on all four sides, mid rail.",
+   "nanite": false,
+   "sockets": {
+    "deck_top": [
+     0,
+     0,
+     100
+    ],
+    "ladder_face": [
+     50,
+     0,
+     0
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Scaffold_Ladder",
+   "file": "SM_Scaffold_Ladder.fbx",
+   "kind": "structure",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted"
+   ],
+   "collision": "simple",
+   "tris": 792,
+   "bounds_min": [
+    44.0,
+    -19.0,
+    0.0
+   ],
+   "bounds_max": [
+    55.5,
+    19.0,
+    114.0
+   ],
+   "note": "Ladder against the +X face of a scaffold (rotate by yaw for other faces). Origin = the scaffold's origin; rails at x=52, up to z 112 so you can climb onto the deck.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Stairs",
+   "file": "SM_Stairs.fbx",
+   "kind": "structure",
+   "pivot": "see note",
+   "materials": [
+    "M_MetalPainted",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 2784,
+   "bounds_min": [
+    -100.3,
+    -50.0,
+    0.0
+   ],
+   "bounds_max": [
+    103.0,
+    50.0,
+    163.5
+   ],
+   "note": "200 (X) x 100 (Y). Low end at x=-100 (first tread top z=20), top tread ends at x=+100 with surface z=100. Climb towards +X. Handrails both sides (rail up to z 160).",
+   "nanite": false,
+   "sockets": {
+    "bottom": [
+     -100,
+     0,
+     0
+    ],
+    "top": [
+     100,
+     0,
+     100
+    ]
+   },
+   "footprint": "2x1x1"
+  }
+ ]
+}

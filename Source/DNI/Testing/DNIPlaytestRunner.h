@@ -123,6 +123,39 @@ private:
 	void EmptyCrateAndRefill();
 	void StopLoaded();
 	void WatchPanel();
+	// Beta 2: the first 20 minutes in the Hollow, -DNIPlaytest -DNIBeta2; DNIPlaytestBeta2.cpp. Grows as features land.
+	void DeclareBeta2Steps(TFunctionRef<void(const TCHAR*, double, void (FDNIPlaytestRunner::*)())> Add);
+	void B2StepStart();
+	void B2StepBeds();
+	void B2StepPlant();
+	void B2StepWater();
+	void B2StepHandMirror();
+	void B2StepHarvest();
+	void B2StepSell();
+	void B2StepBuyMirror();
+	void B2StepPlaceMirror();
+	void B2StepAim();
+	/** The planted plant on tutorial bed cell Index (0..), or null. */
+	ADNICropPlant* B2Plant(int32 Index) const;
+	ADNICropBed* B2Bed(int32 Index) const;
+	FVector B2CellFloor(int32 Index) const;
+	/** The nearest actor whose class is named so (no header needed, so a not-yet-landed class just reads as missing). */
+	AActor* FindByClass(const TCHAR* ClassName, const FVector& Near) const;
+	/** Gets a buildable into the hand: from the hotbar if carried, else through the B menu. */
+	void TakeBuildable(FName Item);
+	void B2PickAll();
+	void B2WaterAll();
+	/** Hand mirror up, standing where the beam crosses it at chest height, facing the tutorial beds; tries small shifts. */
+	void B2StandInSun();
+	/** Hand mirror on whichever planted one is furthest behind, watering when dry, until all are ripe or Limit seconds pass. */
+	void B2GrowAll(double Limit);
+	/** A point beside the tutorial bed row, on the side nearer the start, Distance cm from cell Index. */
+	FVector2D B2StandBeside(int32 Index, double Distance) const;
+	ADNIMirror* B2Mirror() const;
+	TArray<FIntPoint> B2Cells;
+	FVector2D B2MirrorStand = FVector2D::ZeroVector;
+	bool bBeta2 = false;
+
 	/** Second start, -DNIAfterClose: Continue must bring back what was there when the first one's window was closed. */
 	void StepAfterClose();
 	/** Leaves by the pause menu's button to the desktop. The start after that, -DNILastStart, compares once more. */

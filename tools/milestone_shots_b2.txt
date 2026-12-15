@@ -1,0 +1,10 @@
+# Beta 2 (the Hollow, DNILayout3): the same views at every milestone from 06 on. Do not move these cameras; add new lines at the end.
+# "_" in a name becomes a space in the finished file.
+view 1_Where_you_start          1700 1950 165     -10300 2150 6842
+view 2_Sunspot_and_beam         1000 1450 380     1550 2150 0
+view 3_Home_hut                 1650 1350 260     2950 1750 150
+view 4_Farm_floor               2150 -300 950     -3000 -900 0
+view 5_Lift_and_sell_chute      1550 750 260      2650 1225 120
+view 6_Up_the_slope             1100 1950 420     -3000 2150 2627
+view 7_Far_end                  -400 -1200 320    -6300 -2600 150
+shot 8_Player_view

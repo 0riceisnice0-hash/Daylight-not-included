@@ -107,7 +107,7 @@ TSharedRef<SWidget> SDNIScreen::Panel(const FText& Title, const FText& Footer, f
 {
 	return SNew(SBorder)
 		.BorderImage(White())
-		.BorderBackgroundColor(FLinearColor(0.f, 0.f, 0.f, 0.45f))
+		.BorderBackgroundColor(FLinearColor(0.012f, 0.006f, 0.002f, 0.62f))
 		.HAlign(HAlign_Center)
 		.VAlign(VAlign_Center)
 		[
@@ -115,20 +115,23 @@ TSharedRef<SWidget> SDNIScreen::Panel(const FText& Title, const FText& Footer, f
 			[
 				SNew(SBorder)
 				.BorderImage(Plate())
-				.BorderBackgroundColor(FLinearColor(0.030f, 0.038f, 0.041f, 0.985f))
-				.Padding(FMargin(46.f, 28.f, 46.f, 26.f))
+				.BorderBackgroundColor(FLinearColor(0.040f, 0.024f, 0.014f, 0.97f))
+				.Padding(FMargin(48.f, 30.f, 48.f, 28.f))
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 20.f)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 22.f)
 					[
 						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Label(Title, Cream, Ink, 26.f)]
+						+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
+						[
+							SNew(STextBlock).Text(Title).Font(Bold(40.f)).ColorAndOpacity(Amber)
+						]
 						+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right).VAlign(VAlign_Center)[Corner ? Corner.ToSharedRef() : SNullWidget::NullWidget]
 					]
 					+ SVerticalBox::Slot().AutoHeight()[Content]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 18.f, 0.f, 0.f)
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 20.f, 0.f, 0.f)
 					[
-						SNew(STextBlock).Text(Footer).Font(Body(15.f)).ColorAndOpacity(Fade(Cream, 0.75f))
+						SNew(STextBlock).Text(Footer).Font(Body(17.f)).ColorAndOpacity(Fade(Cream, 0.7f))
 					]
 				]
 			]
@@ -144,46 +147,39 @@ void SDNIMainMenu::Construct(const FArguments& InArgs)
 	ChildSlot
 	[
 		SNew(SOverlay)
+		// A warm dark wash over the whole picture, deeper on the left where the words are.
+		+ SOverlay::Slot()
+		[
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.012f, 0.006f, 0.002f, 0.55f))
+		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill)
 		[
-			SNew(SBox).WidthOverride(640.f)
+			SNew(SBox).WidthOverride(760.f)
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().FillHeight(0.9f)
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(84.f, 0.f, 0.f, 0.f)
+				SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.02f, 0.01f, 0.004f, 0.45f)).Padding(0.f)
 				[
-					SNew(SBorder)
-					.BorderImage(Sign())
-					.BorderBackgroundColor(Cream)
-					.Padding(FMargin(30.f, 16.f, 34.f, 18.f))
-					.RenderTransformPivot(FVector2D(0.f, 0.5f))
-					.RenderTransform(FSlateRenderTransform(FQuat2f(FMath::DegreesToRadians(-1.6f))))
+					SNew(SVerticalBox)
+					+ SVerticalBox::Slot().FillHeight(0.8f)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(96.f, 0.f, 0.f, 0.f)
 					[
-						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight()
-						[
-							SNew(STextBlock).Text(LOCTEXT("Title1", "DAYLIGHT")).Font(Stencil(62.f)).ColorAndOpacity(Ink)
-						]
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, -10.f, 0.f, 0.f)
-						[
-							SNew(STextBlock).Text(LOCTEXT("Title2", "NOT INCLUDED")).Font(Stencil(38.f)).ColorAndOpacity(Red)
-						]
+						SNew(STextBlock).Text(LOCTEXT("Title1", "Daylight")).Font(Bold(86.f)).ColorAndOpacity(Cream)
+						.ShadowOffset(FVector2D(0.f, 4.f)).ShadowColorAndOpacity(Fade(Ink, 0.9f))
 					]
-				]
-				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(112.f, 14.f, 0.f, 34.f)
-				[
-					SNew(SBorder).BorderImage(Paper()).BorderBackgroundColor(PaperTint).Padding(FMargin(14.f, 4.f, 16.f, 6.f))
-					.RenderTransformPivot(FVector2D(0.f, 0.5f))
-					.RenderTransform(FSlateRenderTransform(FQuat2f(FMath::DegreesToRadians(0.9f))))
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(100.f, -14.f, 0.f, 0.f)
 					[
-						SNew(STextBlock).Text(Tagline ? *Tagline : FText::GetEmpty()).Font(Hand(TEXT("typed"), 17.f)).ColorAndOpacity(Ink)
+						SNew(STextBlock).Text(LOCTEXT("Title2", "Not Included")).Font(Bold(54.f)).ColorAndOpacity(Amber)
+						.ShadowOffset(FVector2D(0.f, 3.f)).ShadowColorAndOpacity(Fade(Ink, 0.9f))
 					]
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(102.f, 12.f, 60.f, 38.f)
+					[
+						SNew(STextBlock).Text(Tagline ? *Tagline : FText::GetEmpty()).Font(Body(22.f)).ColorAndOpacity(Fade(Cream, 0.85f)).AutoWrapText(true)
+					]
+					+ SVerticalBox::Slot().AutoHeight().Padding(96.f, 0.f, 80.f, 0.f)
+					[
+						SNew(SBox).MinDesiredHeight(420.f)[SAssignNew(List, SVerticalBox)]
+					]
+					+ SVerticalBox::Slot().FillHeight(1.f)
 				]
-				+ SVerticalBox::Slot().AutoHeight().Padding(84.f, 0.f, 60.f, 0.f)
-				[
-					SNew(SBox).MinDesiredHeight(390.f)[SAssignNew(List, SVerticalBox)]
-				]
-				+ SVerticalBox::Slot().FillHeight(1.f)
 			]
 		]
 	];
@@ -201,6 +197,10 @@ void SDNIMainMenu::GoTo(EPage NewPage, int32 Slot)
 
 	const auto Describe = [](const FDNISaveSlotInfo& Info)
 	{
+		if (Info.bOldFarm)
+		{
+			return UDNISaveSubsystem::GetOldFarmMessage();
+		}
 		if (Info.bUnreadable)
 		{
 			return LOCTEXT("Unreadable", "Cannot be read");
@@ -274,6 +274,15 @@ void SDNIMainMenu::GoTo(EPage NewPage, int32 Slot)
 				} });
 				continue;
 			}
+			if (Info.bOldFarm)
+			{
+				Entries.Add({ FText::Format(LOCTEXT("OldFarm", "Farm {0}: from the old cave"), Index + 1), Describe(Info), [this, Hud, Index]
+				{
+					AskThen(FText::Format(LOCTEXT("OldOverwrite", "Start a new farm in plot {0}? The old one stays on disk until you save over it."), Index + 1), LOCTEXT("NewFarmHere", "New farm"), EPage::Farms,
+						[Hud, Index] { if (Hud.IsValid()) { Hud->OpenCustomise(Index); } });
+				} });
+				continue;
+			}
 			if (!Info.bUnreadable)
 			{
 				Entries.Add({ FarmName(Index), Describe(Info), [Hud, Index] { if (Hud.IsValid()) { Hud->LoadFarm(Index); } } });
@@ -333,10 +342,10 @@ TSharedRef<SWidget> SDNIMainMenu::MakeEntry(int32 Index)
 	const bool bHasDetail = !Entry.Detail.IsEmpty();
 	const auto Chosen = [this, Index] { return Selected == Index; };
 	return SNew(SBorder)
-		.BorderImage(Plate())
-		.BorderBackgroundColor_Lambda([Chosen, bDanger] { return FSlateColor(Chosen() ? (bDanger ? Red : Amber) : Fade(SteelDark, 0.82f)); })
+		.BorderImage(Round())
+		.BorderBackgroundColor_Lambda([Chosen, bDanger] { return FSlateColor(Chosen() ? (bDanger ? Red : Amber) : Fade(SteelMid, 0.85f)); })
 		.Padding(0.f)
-		.RenderTransform_Lambda([Chosen] { return FSlateRenderTransform(FVector2f(Chosen() ? 12.f : 0.f, 0.f)); })
+		.RenderTransform_Lambda([Chosen] { return FSlateRenderTransform(FVector2f(Chosen() ? 14.f : 0.f, 0.f)); })
 		.OnMouseMove_Lambda([this, Index](const FGeometry&, const FPointerEvent& Event)
 		{
 			if (!Event.GetCursorDelta().IsZero())
@@ -349,9 +358,10 @@ TSharedRef<SWidget> SDNIMainMenu::MakeEntry(int32 Index)
 			SNew(SButton)
 			.ButtonStyle(&BareButton())
 			.IsFocusable(false)
-			.ContentPadding(FMargin(44.f, 9.f, 40.f, 11.f))
+			.ContentPadding(FMargin(40.f, 10.f, 40.f, 12.f))
 			.OnClicked_Lambda([this, Index]
 			{
+				PlayUI(TEXT("UI.Click"));
 				// Copied, because acting usually rebuilds the list.
 				if (Entries.IsValidIndex(Index))
 				{
@@ -364,12 +374,12 @@ TSharedRef<SWidget> SDNIMainMenu::MakeEntry(int32 Index)
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(STextBlock).Text(Entry.Text).Font(Stencil(bDanger ? 18.f : 25.f))
+					SNew(STextBlock).Text(Entry.Text).Font(Bold(bDanger ? 22.f : 32.f))
 					.ColorAndOpacity_Lambda([Chosen, bDanger] { return FSlateColor(Chosen() && !bDanger ? Ink : Cream); })
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(STextBlock).Text(Entry.Detail).Font(Body(16.f))
+					SNew(STextBlock).Text(Entry.Detail).Font(Body(18.f))
 					.Visibility(bHasDetail ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
 					.ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Fade(Cream, 0.8f)); })
 				]
@@ -424,49 +434,49 @@ void SDNICustomise::Construct(const FArguments& InArgs)
 	const TSharedRef<SVerticalBox> Rows = SNew(SVerticalBox);
 	for (int32 i = 0; i < static_cast<int32>(EDNILook::Count); ++i)
 	{
-		Rows->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 4.f)[MakeRow(static_cast<EDNILook>(i))];
+		Rows->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[MakeRow(static_cast<EDNILook>(i))];
 	}
 
 	ChildSlot
 	[
 		SNew(SOverlay)
-		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Center).Padding(64.f, 0.f, 0.f, 0.f)
+		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill)
 		[
-			SNew(SBox).WidthOverride(640.f)
+			SNew(SBox).WidthOverride(700.f)
 			[
 				SNew(SBorder)
-				.BorderImage(Plate())
-				.BorderBackgroundColor(FLinearColor(0.030f, 0.038f, 0.041f, 0.95f))
-				.Padding(FMargin(44.f, 28.f, 40.f, 28.f))
+				.BorderImage(White())
+				.BorderBackgroundColor(FLinearColor(0.025f, 0.013f, 0.006f, 0.9f))
+				.Padding(FMargin(56.f, 40.f, 48.f, 36.f))
 				[
 					SNew(SVerticalBox)
-					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 0.f, 0.f, 16.f)
+					+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Left).Padding(0.f, 0.f, 0.f, 22.f)
 					[
-						Label(LOCTEXT("Who", "WHO BOUGHT THE CAVE?"), Cream, Ink, 24.f)
+						SNew(STextBlock).Text(LOCTEXT("Who", "Your farmer")).Font(Bold(58.f)).ColorAndOpacity(Cream)
 					]
-					+ SVerticalBox::Slot().AutoHeight()[Rows]
-					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 18.f, 0.f, 0.f)
+					+ SVerticalBox::Slot().FillHeight(1.f).VAlign(VAlign_Top)[Rows]
+					+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 22.f, 0.f, 0.f)
 					[
 						SNew(SHorizontalBox)
-						+ SHorizontalBox::Slot().AutoWidth()[TextButton(LOCTEXT("Back", "Back"), OnBack)]
-						+ SHorizontalBox::Slot().AutoWidth().Padding(10.f, 0.f, 0.f, 0.f)
+						+ SHorizontalBox::Slot().AutoWidth()[TextButton(LOCTEXT("Back", "Back"), OnBack, true, 22.f)]
+						+ SHorizontalBox::Slot().AutoWidth().Padding(12.f, 0.f, 0.f, 0.f)
 						[
 							TextButton(LOCTEXT("Surprise", "Surprise me"), FSimpleDelegate::CreateLambda([this]
 							{
 								Look.Randomise();
 								Show(EDNILook::Skin, true);
-							}))
+							}), true, 22.f)
 						]
-						+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right)[TextButton(LOCTEXT("Sign", "Sign the deed"), OnDone, true, 21.f)]
+						+ SHorizontalBox::Slot().FillWidth(1.f).HAlign(HAlign_Right)[TextButton(LOCTEXT("Sign", "Start farming"), OnDone, true, 26.f)]
 					]
 				]
 			]
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Right).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 60.f, 40.f)
 		[
-			SNew(SBorder).BorderImage(Round()).BorderBackgroundColor(Fade(SteelDark, 0.8f)).Padding(FMargin(14.f, 6.f))
+			SNew(SBorder).BorderImage(Round()).BorderBackgroundColor(Fade(SteelDark, 0.8f)).Padding(FMargin(16.f, 8.f))
 			[
-				SNew(STextBlock).Text(LOCTEXT("Turn", "Drag to turn.  Arrow keys to choose.  Enter to sign.")).Font(Body(16.f)).ColorAndOpacity(Cream)
+				SNew(STextBlock).Text(LOCTEXT("Turn", "Drag to turn him around.   Up and down to choose a row, left and right to change it.")).Font(Body(18.f)).ColorAndOpacity(Cream)
 			]
 		]
 	];
@@ -477,58 +487,74 @@ TSharedRef<SWidget> SDNICustomise::MakeRow(EDNILook Which)
 {
 	const int32 Index = static_cast<int32>(Which);
 	const TConstArrayView<FDNILookOption> Options = DNILooks::Options(Which);
-	const TSharedRef<SHorizontalBox> Choices = SNew(SHorizontalBox);
-	for (int32 i = 0; i < Options.Num(); ++i)
+	const int32 Num = Options.Num();
+	const bool bColourRow = Which == EDNILook::Skin || Which == EDNILook::HairColour || Which == EDNILook::Shirt || Which == EDNILook::Overalls || Which == EDNILook::Boots;
+	const auto Step = [this, Which, Num](int32 By) { Choose(Which, (Look.Get(Which) + By + Num) % FMath::Max(1, Num)); };
+	const auto Arrow = [Step](const TCHAR* Glyph, int32 By)
 	{
-		const bool bColour = Options[i].Mesh.IsNone() && Which != EDNILook::Hair && Which != EDNILook::Hat && Which != EDNILook::Whiskers;
-		const auto Chosen = [this, Which, i] { return Look.Get(Which) == i; };
-		TSharedRef<SWidget> Face = SNullWidget::NullWidget;
-		if (bColour)
-		{
-			Face = SNew(SBox).WidthOverride(38.f).HeightOverride(34.f)
-				[
-					SNew(SOverlay)
-					+ SOverlay::Slot().Padding(3.f)[SNew(SImage).Image(Round()).ColorAndOpacity(Options[i].Colour)]
-					+ SOverlay::Slot()
-					[
-						SNew(SImage).Image(Ring()).ColorAndOpacity(Amber)
-						.Visibility_Lambda([Chosen] { return Chosen() ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
-					]
-				];
-		}
-		else
-		{
-			Face = SNew(SBorder).BorderImage(Round()).Padding(FMargin(9.f, 4.f, 9.f, 5.f))
-				.BorderBackgroundColor_Lambda([Chosen] { return FSlateColor(Chosen() ? Amber : FLinearColor(0.07f, 0.083f, 0.087f)); })
-				[
-					SNew(STextBlock).Text(Options[i].Name).Font(Bold(16.f)).ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Cream); })
-				];
-		}
-		Choices->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, bColour ? 4.f : 6.f, 0.f)
-		[
-			SNew(SButton).ButtonStyle(&BareButton()).IsFocusable(false).ContentPadding(0.f)
-			.ToolTipText(Options[i].Name)
-			.OnClicked_Lambda([this, Which, i] { Choose(Which, i); return FReply::Handled(); })
+		return SNew(SButton).ButtonStyle(&SteelButton()).IsFocusable(false).ContentPadding(FMargin(14.f, 2.f, 14.f, 4.f))
+			.OnClicked_Lambda([Step, By] { Step(By); return FReply::Handled(); })
 			[
-				Face
-			]
-		];
+				SNew(STextBlock).Text(FText::FromString(Glyph)).Font(Bold(26.f)).ColorAndOpacity(Cream)
+			];
+	};
+
+	// Colour rows show every swatch; the others show the chosen name between two arrows.
+	TSharedRef<SWidget> Middle = SNullWidget::NullWidget;
+	if (bColourRow)
+	{
+		const TSharedRef<SHorizontalBox> Swatches = SNew(SHorizontalBox);
+		for (int32 i = 0; i < Num; ++i)
+		{
+			const auto Chosen = [this, Which, i] { return Look.Get(Which) == i; };
+			Swatches->AddSlot().AutoWidth().VAlign(VAlign_Center).Padding(3.f, 0.f)
+			[
+				SNew(SButton).ButtonStyle(&BareButton()).IsFocusable(false).ContentPadding(0.f).ToolTipText(Options[i].Name)
+				.OnClicked_Lambda([this, Which, i] { Choose(Which, i); return FReply::Handled(); })
+				[
+					SNew(SBox).WidthOverride(44.f).HeightOverride(44.f)
+					[
+						SNew(SOverlay)
+						+ SOverlay::Slot().Padding(4.f)[SNew(SImage).Image(Round()).ColorAndOpacity(Options[i].Colour)]
+						+ SOverlay::Slot()
+						[
+							SNew(SImage).Image(Ring()).ColorAndOpacity(Amber)
+							.Visibility_Lambda([Chosen] { return Chosen() ? EVisibility::HitTestInvisible : EVisibility::Hidden; })
+						]
+					]
+				]
+			];
+		}
+		Middle = Swatches;
 	}
-	return SNew(SBorder).BorderImage(Round()).Padding(FMargin(10.f, 4.f))
-		.BorderBackgroundColor_Lambda([this, Index] { return FSlateColor(Row == Index ? FLinearColor(1.f, 1.f, 1.f, 0.05f) : FLinearColor::Transparent); })
+	else
+	{
+		Middle = SNew(SHorizontalBox)
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Arrow(TEXT("<"), -1)]
+			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center).HAlign(HAlign_Center)
+			[
+				SNew(STextBlock).Font(Bold(24.f)).ColorAndOpacity(Cream)
+				.Text_Lambda([this, Which, Options] { return Options.IsValidIndex(Look.Get(Which)) ? Options[Look.Get(Which)].Name : FText::GetEmpty(); })
+			]
+			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Arrow(TEXT(">"), 1)];
+	}
+
+	return SNew(SBorder).BorderImage(Round()).Padding(FMargin(16.f, 6.f, 14.f, 6.f))
+		.BorderBackgroundColor_Lambda([this, Index] { return FSlateColor(Row == Index ? Fade(Amber, 0.22f) : Fade(SteelMid, 0.55f)); })
+		.OnMouseButtonDown_Lambda([this, Index](const FGeometry&, const FPointerEvent&) { Row = Index; return FReply::Unhandled(); })
 		[
-			SNew(SBox).HeightOverride(40.f)
+			SNew(SBox).HeightOverride(52.f)
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 				[
-					SNew(SBox).WidthOverride(116.f)
+					SNew(SBox).WidthOverride(150.f)
 					[
-						SNew(STextBlock).Text(DNILooks::Title(Which)).Font(Bold(18.f))
-						.ColorAndOpacity_Lambda([this, Index] { return FSlateColor(Row == Index ? Amber : Cream); })
+						SNew(STextBlock).Text(DNILooks::Title(Which)).Font(Bold(24.f))
+						.ColorAndOpacity_Lambda([this, Index] { return FSlateColor(Row == Index ? Amber : Fade(Cream, 0.85f)); })
 					]
 				]
-				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Choices]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[Middle]
 			]
 		];
 }
@@ -871,6 +897,30 @@ void SDNIBag::QuickMove(int32 Slot)
 
 // ---------------------------------------------------------------- letters
 
+namespace
+{
+	/** Paper ids for open orders look like "order:<id>". Returns null for notes. */
+	const FDNIStoryOrder* DNIFindOrderPaper(const UDNIStorySubsystem* S, FName Paper)
+	{
+		const FString Text = Paper.ToString();
+		if (!S || !Text.StartsWith(TEXT("order:")))
+		{
+			return nullptr;
+		}
+		TArray<const FDNIStoryOrder*> Open;
+		S->GetOpenOrders(Open);
+		const FName Id(*Text.Mid(6));
+		for (const FDNIStoryOrder* Order : Open)
+		{
+			if (Order && Order->Id == Id)
+			{
+				return Order;
+			}
+		}
+		return nullptr;
+	}
+}
+
 void SDNILetters::Construct(const FArguments& InArgs)
 {
 	Begin(InArgs._HUD);
@@ -878,9 +928,11 @@ void SDNILetters::Construct(const FArguments& InArgs)
 	const FDNIStoryData& Data = FDNIStoryData::Get();
 	if (S)
 	{
-		if (S->GetOrder())
+		TArray<const FDNIStoryOrder*> Open;
+		S->GetOpenOrders(Open);
+		for (const FDNIStoryOrder* Order : Open)
 		{
-			Papers.Add(TEXT("order"));
+			Papers.Add(FName(*(TEXT("order:") + Order->Id.ToString())));
 		}
 		// Newest first, but the listing keeps its place under the order.
 		for (const FName Id : S->GetNotes())
@@ -905,10 +957,11 @@ void SDNILetters::Construct(const FArguments& InArgs)
 	for (int32 i = 0; i < Papers.Num(); ++i)
 	{
 		const FName Id = Papers[i];
-		const bool bOrder = Id == TEXT("order");
+		const FDNIStoryOrder* OrderPaper = DNIFindOrderPaper(S, Id);
+		const bool bOrder = OrderPaper != nullptr;
 		const FDNIStoryNote* Note = Data.FindNote(Id);
-		const FText Title = bOrder ? S->GetOrder()->Title : Note->Title;
-		const FDNIStoryPerson* Who = Data.FindPerson(bOrder ? S->GetOrder()->From : Note->From);
+		const FText Title = bOrder ? OrderPaper->Title : Note->Title;
+		const FDNIStoryPerson* Who = Data.FindPerson(bOrder ? OrderPaper->From : Note->From);
 		const auto Chosen = [this, i] { return Current == i; };
 		Index->AddSlot().Padding(0.f, 0.f, 8.f, 5.f)
 		[
@@ -924,11 +977,11 @@ void SDNILetters::Construct(const FArguments& InArgs)
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Text(Title).Font(Bold(17.f)).AutoWrapText(true).ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Cream); })
+							SNew(STextBlock).Text(Title).Font(Bold(20.f)).AutoWrapText(true).ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Cream); })
 						]
 						+ SVerticalBox::Slot().AutoHeight()
 						[
-							SNew(STextBlock).Font(Body(15.f)).ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Fade(Cream, 0.72f)); })
+							SNew(STextBlock).Font(Body(17.f)).ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Fade(Cream, 0.78f)); })
 							.Text(bOrder ? FText::Format(LOCTEXT("OrderFrom", "Order from {0}"), Who ? Who->Name : FText::GetEmpty()) : Who ? Who->Name : FText::GetEmpty())
 						]
 					]
@@ -947,7 +1000,7 @@ void SDNILetters::Construct(const FArguments& InArgs)
 
 	ChildSlot
 	[
-		Panel(LOCTEXT("Board", "NOTICE BOARD"), LOCTEXT("BoardKeys", "Up and down to leaf through.  Esc to close."), 1080.f,
+		Panel(LOCTEXT("Board", "Notice board"), LOCTEXT("BoardKeys", "Up and down to leaf through.  Esc to close."), 1080.f,
 			SNew(SBox).HeightOverride(620.f)
 			[
 				SNew(SHorizontalBox)
@@ -959,7 +1012,7 @@ void SDNILetters::Construct(const FArguments& InArgs)
 	int32 First = Papers.Find(InArgs._Note);
 	if (First == INDEX_NONE)
 	{
-		First = Papers.IndexOfByPredicate([S](FName Id) { return Id != TEXT("order") && !S->IsRead(Id); });
+		First = Papers.IndexOfByPredicate([S](FName Id) { return !Id.ToString().StartsWith(TEXT("order:")) && !S->IsRead(Id); });
 	}
 	Select(FMath::Max(0, First));
 }
@@ -974,7 +1027,10 @@ void SDNILetters::Select(int32 Index)
 	Current = Index;
 	if (UDNIStorySubsystem* S = Story())
 	{
-		S->MarkRead(Papers[Index]);
+		if (!Papers[Index].ToString().StartsWith(TEXT("order:")))
+		{
+			S->MarkRead(Papers[Index]);
+		}
 	}
 	Sheet->SetContent(MakeSheet(Papers[Index]));
 }
@@ -983,7 +1039,7 @@ TSharedRef<SWidget> SDNILetters::MakeSheet(FName Id) const
 {
 	const FDNIStoryData& Data = FDNIStoryData::Get();
 	const UDNIStorySubsystem* S = Story();
-	const FDNIStoryOrder* Order = Id == TEXT("order") && S ? S->GetOrder() : nullptr;
+	const FDNIStoryOrder* Order = DNIFindOrderPaper(S, Id);
 	const FDNIStoryNote* Note = Data.FindNote(Id);
 	if (!Order && !Note)
 	{
@@ -1012,27 +1068,44 @@ TSharedRef<SWidget> SDNILetters::MakeSheet(FName Id) const
 		];
 	if (Order)
 	{
-		FText Reward = Order->Money > 0 ? FText::Format(LOCTEXT("Bonus", "{0} on top of the usual price"), Money(Order->Money)) : FText::GetEmpty();
+		FText Reward = FText::Format(LOCTEXT("RewardLine", "+{0} coins, +{1} reputation"), Order->Money, Order->Rep);
 		if (Order->GiftCount > 0)
 		{
 			Reward = FText::Format(LOCTEXT("BonusGift", "{0}, and {1} x {2}"), Reward, Order->GiftCount, ItemName(Order->GiftItem));
 		}
-		Words->AddSlot().AutoHeight().Padding(0.f, 26.f, 0.f, 0.f)
-		[
-			SNew(SHorizontalBox)
-			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 14.f, 0.f)[ItemIcon(Order->Item, 64.f)]
-			+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
+		// One row per crop: icon, how many sent of how many.
+		for (int32 Line = 0; Line < Order->Lines.Num(); ++Line)
+		{
+			const FDNIOrderLine& L = Order->Lines[Line];
+			Words->AddSlot().AutoHeight().Padding(0.f, Line == 0 ? 26.f : 6.f, 0.f, 0.f)
 			[
-				SNew(SVerticalBox)
-				+ SVerticalBox::Slot().AutoHeight()
+				SNew(SHorizontalBox)
+				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 14.f, 0.f)[ItemIcon(L.Item, 56.f)]
+				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)
 				[
-					SNew(STextBlock).Font(Bold(24.f)).ColorAndOpacity(Ink).Text(FText::Format(LOCTEXT("Sent", "{0} of {1} sent up"), S->GetOrderProgress(), Order->Count))
+					SNew(STextBlock).Font(Bold(26.f)).ColorAndOpacity(Ink)
+					.Text(FText::Format(LOCTEXT("SentLine", "{0}: {1} of {2}"), ItemName(L.Item), S->GetLineProgress(*Order, Line), L.Count))
 				]
-				+ SVerticalBox::Slot().AutoHeight()
-				[
-					SNew(STextBlock).Font(Body(19.f)).ColorAndOpacity(Ink).AutoWrapText(true).Text(Reward)
-				]
-			]
+			];
+		}
+		Words->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Bold(22.f)).ColorAndOpacity(Ink).Text(S->GetOrderProgressText(*Order))
+		];
+		Words->AddSlot().AutoHeight().Padding(0.f, 4.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Body(21.f)).ColorAndOpacity(Ink).AutoWrapText(true).Text(Reward)
+		];
+		Words->AddSlot().AutoHeight().Padding(0.f, 8.f, 0.f, 0.f)
+		[
+			SNew(STextBlock).Font(Bold(20.f)).ColorAndOpacity(Red)
+			.Visibility_Lambda([this, Copy = *Order] { return Story() && Story()->GetRushSecondsLeft(Copy) >= 0.f ? EVisibility::HitTestInvisible : EVisibility::Collapsed; })
+			.Text_Lambda([this, Copy = *Order]
+			{
+				const float Left = Story() ? Story()->GetRushSecondsLeft(Copy) : -1.f;
+				return Left > 0.f ? FText::Format(LOCTEXT("Rush", "Rush! {0}:{1} left for {2} extra coins"), FMath::FloorToInt32(Left / 60.f), FText::AsNumber(FMath::FloorToInt32(FMath::Fmod(Left, 60.f)), &FNumberFormattingOptions().SetMinimumIntegralDigits(2)), Copy.RushBonus)
+					: LOCTEXT("RushGone", "The rush bonus is gone, but the order still stands.");
+			})
 		];
 	}
 	return SNew(SBorder).BorderImage(Paper()).BorderBackgroundColor(PaperTint).Padding(FMargin(44.f, 34.f, 44.f, 30.f))

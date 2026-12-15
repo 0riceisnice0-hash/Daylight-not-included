@@ -1,45 +1,56 @@
-// What the mounted mirror and the splitter share: a foot on the floor, being aimed by hand, being placed and picked up.
+// Base of every placed optic (mirror, beam splitter, prism, diffuser, lens): a grid buildable that light interacts with and the player can aim.
 #pragma once
 
-#include "Core/DNIGame.h"
 #include "Core/DNITypes.h"
-#include "GameFramework/Actor.h"
+#include "Factory/DNIBuildable.h"
 #include "Optics/DNIAimable.h"
 #include "DNIOpticStand.generated.h"
 
+class ULineBatchComponent;
 class USoundBase;
 class UStaticMeshComponent;
 
 UCLASS(Abstract)
-class ADNIOpticStand : public AActor, public IDNIOpticalSurface, public IDNIAimable, public IDNIInteractable, public IDNISaveable
+class DNI_API ADNIOpticStand : public ADNIBuildable, public IDNIOpticalSurface, public IDNIAimable
 {
 	GENERATED_BODY()
 
 public:
 	ADNIOpticStand();
 
-	/** Call once when a player has just built it, never for a load. The head swings up and settles, beam and all. */
-	virtual void OnPlaced(APawn* Player);
+	/** Called once when a player has just built it, never for a load. The head swings up and settles; if it stands in light it aims itself. */
+	virtual void OnPlaced(APawn* Player) override;
 
-	// IDNIInteractable
+	/** The base writes its header, then SaveContents, which writes the aim. Subclasses override SaveAim. */
+	virtual void SaveContents(FArchive& Ar) override { SaveAim(Ar); }
+	virtual void SaveAim(FArchive& Ar) {}
+
+	// IDNIInteractable: E aims (aim mode), F picks up (the buildable base).
 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
 	virtual void Interact(APawn* Player, UPrimitiveComponent* Part) override;
-	virtual FText GetAltHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
-	virtual void AltInteract(APawn* Player, UPrimitiveComponent* Part) override;
 
-	// IDNIOpticalSurface, IDNIAimable and IDNISaveable::SaveState are left to the subclasses.
+	// IDNIOpticalSurface and IDNIAimable are completed by the subclasses.
 	virtual void InteractWithLight(const FDNILightRay& In, const FHitResult& Hit, TArray<FDNILightRay>& Out) override {}
-	virtual FVector GetHeadLocation(int32 Head) const override { return GetActorLocation(); }
+	virtual FVector GetHeadLocation(int32 Head) const override { return GetActorLocation() + FVector(0.0, 0.0, PivotHeight); }
 	virtual FVector GetBeamDirection(int32 Head) const override { return GetActorForwardVector(); }
 	virtual void AimBeam(int32 Head, const FVector& Direction) override {}
-	virtual void SaveState(FArchive& Ar) override {}
+
+	/** Direction of the strongest light arriving at the optic in the last solve, or the source's when it is dark. */
+	FVector GetIncomingDirection(float* OutPower = nullptr) const;
+
+	/** Turn to something sensible for light arriving along Incoming: back towards the farm, low. */
+	virtual void AutoAim(const FVector& Incoming);
+
+	/** dni.Beam.Debug 2: glass outline, normal and aim. */
+	virtual void DrawOpticDebug(ULineBatchComponent* Lines) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, Category = "Stand") float PivotHeight = 150.f;
-	UPROPERTY(EditAnywhere, Category = "Stand") float FootRadius = 35.f;
+	UPROPERTY(EditAnywhere, Category = "Stand") float FootRadius = 30.f;
 
-	UPROPERTY(EditAnywhere, Category = "Sound") TObjectPtr<USoundBase> PlacedSound;
+	/** How far ahead an auto-aimed beam should land, cm. */
+	UPROPERTY(EditAnywhere, Category = "Stand") float AutoAimReach = 700.f;
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -52,6 +63,11 @@ protected:
 	float GetSwing() const { return Swing; }
 	float GetDrop() const { return Drop; }
 
+	/** A query-only box that answers the LightBeam and Visibility channels and nothing else. */
+	static void MakeSensor(class UShapeComponent* Shape);
+	/** A visible part: blocks the player, but light passes it (only sensors answer light). */
+	static void MakeVisible(UStaticMeshComponent* Mesh);
+
 	UPROPERTY(VisibleAnywhere, Category = "Stand") TObjectPtr<USceneComponent> FloorRoot;
 	UPROPERTY(VisibleAnywhere, Category = "Stand") TObjectPtr<UStaticMeshComponent> Base;
 
@@ -59,4 +75,7 @@ private:
 	float SettleTime = -1.f;
 	float Swing = 0.f;
 	float Drop = 0.f;
+	/** Solve count after which auto-aim looks at the light, or -1. */
+	int32 AutoAimAfterSolve = -1;
+	float AutoAimWait = 0.f;
 };
