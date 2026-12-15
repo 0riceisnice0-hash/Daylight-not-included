@@ -1,4 +1,4 @@
-# OPTICS status (rewritten 19:52, 2026-12-15)
+# OPTICS status (updated 20:50, 2026-12-15)
 
 ## Build
 - Optics compiles green: Saved/compile_optics.log 19:45, Result: Succeeded.
@@ -20,3 +20,14 @@
 - PLAYER has not added the aim component yet; dni.Optics.Aim creates a temporary one.
 - CROPS and MACHINES have not been confirmed to have switched to volumes and cells.
 - LOOK's materials (M_DNI_Glass, Frost, DiffuseGlow, Ring) have not been confirmed.
+
+## 20:50
+- Since 19:52:
+  - Stands now raise or lower their head to the light (45 to 195 cm), and the ghost preview matches.
+  - Added the `dni.Optics.Spawn Scaffold` command.
+  - The save-load hook is in: no solve while DNISaveFormat::IsLoading, then one solve on OnAfterRead.
+  - Picked up WORLD's moves (mirror now 46 m away, portal moved down). The Sunspot gets 0.88 of the beam.
+- The 20:25 red was a compile that read the old header just before the edit (INTEGRATOR confirmed). The files on disk are consistent.
+- Under PROCESS_V4 I now work in D:/DNI_wt/OPTICS. All work so far went into main with the 20:43 snapshot.
+- The train is red at 20:47 for a reason outside Optics: D:/DNI_train/Source is empty. I told the lead.
+- The picture request (26 shots) is waiting in Saved/shot_requests/OPTICS.txt. Still nothing has been seen in game.

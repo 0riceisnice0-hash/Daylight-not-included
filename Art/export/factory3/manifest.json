@@ -130,6 +130,54 @@
    "footprint": "2x1x2"
   },
   {
+   "name": "SM_Belt_Sorter",
+   "file": "SM_Belt_Sorter.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Rubber",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 624,
+   "bounds_min": [
+    -50.7,
+    -46.7,
+    -0.2
+   ],
+   "bounds_max": [
+    50.7,
+    50.0,
+    91.0
+   ],
+   "note": "Item sorter: straight belt cell with a filter box on top: in -X, items matching the filter go straight on, the rest leave +Y. Filter dial pivot at (0,0,86) about X. Suggested id BeltSorter.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "out_match": [
+     50,
+     0,
+     30
+    ],
+    "out_other": [
+     0,
+     50,
+     30
+    ],
+    "dial": [
+     0,
+     0,
+     86
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
    "name": "SM_Belt_Splitter",
    "file": "SM_Belt_Splitter.fbx",
    "kind": "belt",
@@ -413,6 +461,54 @@
    "footprint": "1x1"
   },
   {
+   "name": "SM_Decor_BeltLamp",
+   "file": "SM_Decor_BeltLamp.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 384,
+   "bounds_min": [
+    -9.0,
+    15.0,
+    -0.4
+   ],
+   "bounds_max": [
+    9.0,
+    46.1,
+    84.0
+   ],
+   "note": "Belt-side lamp on a short post, 1x1 (stands beside a belt, e.g. at y 40 of the cell), 70 high. Glow core SM_Decor_BeltLamp_Glow. Suggested id BeltLamp; lights the farm warmly, grows nothing.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_BeltLamp_Glow",
+   "file": "SM_Decor_BeltLamp_Glow.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 196,
+   "bounds_min": [
+    -6.5,
+    17.7,
+    64.0
+   ],
+   "bounds_max": [
+    6.5,
+    30.3,
+    77.0
+   ],
+   "note": "ACTOR FRAME: lit bulb of the belt lamp (M_Fac_Lamp).",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Decor_Bench",
    "file": "SM_Decor_Bench.fbx",
    "kind": "decor",
@@ -437,6 +533,95 @@
    "note": "Park bench, 1 cell wide (along Y: 100) and 44 deep (X); sit facing +X; seat height 44, back to 84.",
    "nanite": false,
    "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_CatBed",
+   "file": "SM_Decor_CatBed.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1140,
+   "bounds_min": [
+    -34.8,
+    -35.3,
+    3.0
+   ],
+   "bounds_max": [
+    35.5,
+    35.4,
+    17.9
+   ],
+   "note": "Round cushioned cat bed in a wicker rim, 70 dia x 18. Suggested id CatBed.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_CompostBin",
+   "file": "SM_Decor_CompostBin.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Soil"
+   ],
+   "collision": "simple",
+   "tris": 1192,
+   "bounds_min": [
+    -48.1,
+    -49.1,
+    -0.2
+   ],
+   "bounds_max": [
+    47.3,
+    47.2,
+    72.2
+   ],
+   "note": "Slatted compost bin, 90 x 90 x 70, open top with brown fill. Item id suggestion: CompostBin.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_FarmSign",
+   "file": "SM_Decor_FarmSign.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1336,
+   "bounds_min": [
+    -9.2,
+    -53.1,
+    -0.2
+   ],
+   "bounds_max": [
+    11.0,
+    53.2,
+    148.0
+   ],
+   "note": "Big arched farm-name sign over two posts, 100 wide x 20 deep x 150 high; cream label board 76 x 22 at x +8 (centre (8.6,0,122)) for the player's text. Suggested id FarmSign.",
+   "nanite": false,
+   "sockets": {
+    "label_centre": [
+     8.8,
+     0,
+     122
+    ],
+    "label_size": [
+     76,
+     22,
+     0
+    ]
+   },
+   "footprint": "1x1x2"
   },
   {
    "name": "SM_Decor_FenceCorner",
@@ -540,6 +725,61 @@
    "footprint": "1x1x1"
   },
   {
+   "name": "SM_Decor_HangingLantern",
+   "file": "SM_Decor_HangingLantern.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 632,
+   "bounds_min": [
+    -9.0,
+    -9.0,
+    -43.1
+   ],
+   "bounds_max": [
+    9.0,
+    9.0,
+    8.7
+   ],
+   "note": "Ceiling/pole hanging lantern, origin at the hook (0,0,0) hanging 40 down. Glow core is SM_Decor_HangingLantern_Glow (M_Fac_Lamp State .5). Suggested id HangingLantern.",
+   "nanite": false,
+   "sockets": {
+    "light": [
+     0,
+     0,
+     -26
+    ]
+   },
+   "footprint": "part"
+  },
+  {
+   "name": "SM_Decor_HangingLantern_Glow",
+   "file": "SM_Decor_HangingLantern_Glow.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Lamp"
+   ],
+   "collision": "none",
+   "tris": 44,
+   "bounds_min": [
+    -5.0,
+    -5.0,
+    -35.0
+   ],
+   "bounds_max": [
+    5.0,
+    5.0,
+    -15.0
+   ],
+   "note": "ACTOR FRAME of the hanging lantern: lit core.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Decor_Lantern",
    "file": "SM_Decor_Lantern.fbx",
    "kind": "decor",
@@ -607,13 +847,13 @@
    "collision": "none",
    "tris": 644,
    "bounds_min": [
-    -8.5,
-    -4.7,
+    -11.1,
+    -9.4,
     0.0
    ],
    "bounds_max": [
-    8.3,
-    10.0,
+    9.6,
+    7.8,
     3.2
    ],
    "note": "ACTOR FRAME tuft of moss for path tiles and fence feet (optional).",
@@ -643,6 +883,39 @@
    "note": "Flagstone tile, 100 x 100 x 4 (top z 4), walkable. Tiles join in any direction.",
    "nanite": false,
    "footprint": "1x1x0"
+  },
+  {
+   "name": "SM_Decor_RainBarrel",
+   "file": "SM_Decor_RainBarrel.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 2120,
+   "bounds_min": [
+    -35.6,
+    -35.6,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    35.6,
+    101.8
+   ],
+   "note": "Rain barrel, 70 dia x 90 with a tap on +X and a funnel lid. Suggested id RainBarrel (a free refill for the can later).",
+   "nanite": false,
+   "sockets": {
+    "tap": [
+     38,
+     0,
+     22
+    ]
+   },
+   "footprint": "1x1x1"
   },
   {
    "name": "SM_Decor_Rug",
@@ -705,6 +978,57 @@
     ]
    },
    "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Decor_Signpost",
+   "file": "SM_Decor_Signpost.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Wood",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 444,
+   "bounds_min": [
+    -12.4,
+    -32.3,
+    -0.2
+   ],
+   "bounds_max": [
+    13.7,
+    32.3,
+    128.1
+   ],
+   "note": "Wooden signpost with two arrow boards (blank cream panels), 1x1, 130 high.",
+   "nanite": false,
+   "footprint": "1x1x2"
+  },
+  {
+   "name": "SM_Decor_Trellis",
+   "file": "SM_Decor_Trellis.fbx",
+   "kind": "decor",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 1532,
+   "bounds_min": [
+    -7.6,
+    -53.1,
+    -0.3
+   ],
+   "bounds_max": [
+    7.6,
+    53.1,
+    146.7
+   ],
+   "note": "Garden trellis 100 wide (Y) x 12 deep x 150 high with a little ivy, on two stakes. Suggested id Trellis.",
+   "nanite": false,
+   "footprint": "1x1x2"
   },
   {
    "name": "SM_Mac_Battery",
@@ -1213,6 +1537,42 @@
     ]
    },
    "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_MirrorMotor",
+   "file": "SM_Mac_MirrorMotor.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "simple",
+   "tris": 996,
+   "bounds_min": [
+    -35.6,
+    -35.6,
+    -0.6
+   ],
+   "bounds_max": [
+    35.6,
+    35.6,
+    48.0
+   ],
+   "note": "Mirror-tracking motor: a box with a worm gear that sits beside an optic stand (1x1, 40 high); gear spindle pivot at (0,0,30) spins about Z. Suggested id MirrorMotor (MACHINES / OPTICS to decide what it drives).",
+   "nanite": false,
+   "sockets": {
+    "cable": [
+     -30,
+     0,
+     12
+    ],
+    "spindle": [
+     0,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
   },
   {
    "name": "SM_Mac_Needle",

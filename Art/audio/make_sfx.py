@@ -327,3 +327,10 @@ cloth = bp(noise(n, r), 400, 3500) * (np.sin(np.pi * np.clip(t / .5, 0, 1)) ** 2
 sigh = np.zeros(n); x = (t - .7) / 1.2; sigh = lp(noise(n, r), 900) * np.where((x > 0) & (x < 1), np.sin(np.pi * np.clip(x, 0, 1)) ** 2, 0) * .5
 sigh += .25 * np.sin(2 * np.pi * (170 - 40 * np.clip(x, 0, 1)) * t) * np.where((x > 0) & (x < 1), np.sin(np.pi * np.clip(x, 0, 1)) ** 2, 0)
 out("S_Bed_Rest", cloth + sigh + thump(t, 70, .06) * .5 * (t < .3), .5, cave=.08)
+
+
+# ---- first light reaches a crop: a rising music-box figure that blooms into a soft shimmer --------------------------------
+r = rng("firstlight")
+seq = [(0.00, 76, .7), (0.13, 79, .75), (0.26, 83, .8), (0.40, 88, .9), (0.58, 91, 1.0)]
+y = place(3.2, *[(a, musicbox(mtof(m), 2.4, v, r), 1) for a, m, v in seq], (.58, bell(mtof(100), 2.4, .22), 1), (.1, pad_note(mtof(64), 1.2, .5, 1.4), .12), (.1, pad_note(mtof(71), 1.2, .5, 1.4), .09))
+out("S_Plant_FirstLight", y, .7, cave=.28)

@@ -28,9 +28,8 @@ status() { printf 'state=%s\nresult=%s\nhead=%s\nwhen=%s\nincluded=%s\nleft_out=
 prfile() { echo "Saved/train/pr/$1.txt"; }
 
 compile_build() {  # mirror $INT into $BUILD and compile; log path in $LOG; returns 0 if green
-  cp -f "$INT/DaylightNotIncluded.uproject" "$BUILD/"
-  cmd //c "robocopy \"$(cygpath -w "$INT/Source")\" \"D:\\DNI_train\\Source\" /MIR /NFL /NDL /NJH /NJS /NP" > /dev/null
-  cmd //c "robocopy \"$(cygpath -w "$INT/Config")\" \"D:\\DNI_train\\Config\" /MIR /NFL /NDL /NJH /NJS /NP" > /dev/null
+  cmd //c "tools\\train_sync.bat" > /dev/null 2>&1
+  [ -f "$BUILD/Source/DaylightNotIncludedEditor.Target.cs" ] || { echo "sync failed" > Saved/train/last_compile.log; return 1; }
   LOG="Saved/train/logs/compile_$(date +%H%M%S).log"
   env -u MSYS_NO_PATHCONV -u MSYS2_ARG_CONV_EXCL cmd //c "start /belownormal /b /wait cmd /c tools\\train_build.bat" > "$LOG" 2>&1
   cp -f "$LOG" Saved/train/last_compile.log
