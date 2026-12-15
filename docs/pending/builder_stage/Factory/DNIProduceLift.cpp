@@ -4,7 +4,7 @@
 #include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
-#include "Core/DNILayout2.h"
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
 #include "Crops/DNICropPlant.h"
 #include "Engine/HitResult.h"
@@ -157,7 +157,7 @@ ADNIProduceLift* ADNIProduceLift::Get(const UObject* WorldContext)
 
 void ADNIProduceLift::BeginPlay()
 {
-	SetActorLocationAndRotation(DNICavern::Lift, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
+	SetActorLocationAndRotation(DNIHollow::LiftPos, FRotator::ZeroRotator, false, nullptr, ETeleportType::TeleportPhysics);
 
 	using DNIFactoryArt::Dress;
 	Cage->SetRelativeLocation(FVector(0.0, -14.0, CageFloor));

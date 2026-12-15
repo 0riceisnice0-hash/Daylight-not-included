@@ -66,7 +66,7 @@ protected:
 	virtual void ApplyAim() override;
 
 private:
-	void ApplyMeshes();
+	virtual void ApplyMeshes() override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<USceneComponent> YawPivot;
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<USceneComponent> PitchPivot;

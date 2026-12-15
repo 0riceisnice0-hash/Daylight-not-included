@@ -107,6 +107,7 @@ void ADNISolarGenerator::BeginPlay()
 		const FIntVector First = DNIMachineLinks::ToGrid(GetActorLocation() - FVector(50.0, 50.0, -1.0));
 		VolumeHandle = DNIMachineLinks::RegisterPanel(this, PanelTransform(), PanelHalf, First, FIntPoint(2, 2));
 		SentPanel = ShownPanel;
+		UE_LOG(LogDNI, Log, TEXT("Solar generator %s: light %s"), *GetName(), VolumeHandle != INDEX_NONE ? TEXT("through an OPTICS volume") : TEXT("through the old receiver hits"));
 		if (VolumeHandle != INDEX_NONE)
 		{
 			// The volume is the truth: the meshes must not stop the ray before it.

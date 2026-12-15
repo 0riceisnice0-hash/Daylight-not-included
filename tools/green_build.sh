@@ -47,9 +47,11 @@ compile() {
 }
 broken() {  # Source files named by C++/UHT errors, by errors in their generated .gen.cpp, and by linker errors (via the .obj name)
   local log=Saved/compile_green.log n
-  { grep -iE "error" "$log" | grep -oE "Source[\\/][^(:]+\.(cpp|h)" | tr '\\' '/'
+  { grep -iE "error" "$log" | grep -oE "Source[\\/]DNI[\\/][^(:]+\.(cpp|h)" | tr '\\' '/'
     for n in $(grep -iE "error" "$log" | grep -oE "[A-Za-z0-9_]+\.gen\.cpp" | sed 's/\.gen\.cpp//' | sort -u); do find Source -name "$n.h"; done
     for n in $(grep -E "LNK[0-9]+" "$log" | grep -oE "[A-Za-z0-9_]+\.cpp\.obj" | sed 's/\.cpp\.obj//' | sort -u); do find Source -name "$n.cpp"; done
+    # errors in engine headers belong to the file being compiled: the last "Compile [x64] X.cpp" line before them
+    for n in $(awk '/Compile \[x64\]/ {f=$NF} /[Ee]rror/ && !/Source[\\\/]DNI/ && f!="" {print f}' "$log" | sed 's/\.cpp$//' | sort -u); do find Source -name "$n.cpp"; done
   } | sort -u
 }
 

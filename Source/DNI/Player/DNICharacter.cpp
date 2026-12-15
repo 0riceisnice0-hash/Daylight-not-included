@@ -23,6 +23,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Optics/DNIHandMirrorComponent.h"
+#include "Story/DNIFarmerBody.h"
+#include "Story/DNIStorySubsystem.h"
 #if __has_include("Optics/DNIAimModeComponent.h")
 #include "Optics/DNIAimModeComponent.h"
 #define DNI_HAS_AIMMODE 1
@@ -130,6 +132,8 @@ ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
 	CanRose->SetupAttachment(CanMesh);
 	CanRose->SetRelativeLocation(DNIBody::CanRoseAt);
 
+	CanWater = MakeMesh(TEXT("CanWater"), CanMesh);
+
 	Stream = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Stream"));
 	Stream->SetupAttachment(GetCapsuleComponent());
 	Stream->SetUsingAbsoluteLocation(true);
@@ -184,6 +188,21 @@ void ADNICharacter::BeginPlay()
 		CanMesh->SetRelativeScale3D(FVector(0.24));
 		CanMesh->SetRelativeLocation(FVector(0.0, 0.0, -22.0));
 	}
+	CanWater->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
+	if (UMaterialInterface* WaterMat = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
+	{
+		CanWater->SetMaterial(0, WaterMat);
+	}
+	// The body stands at the feet; its head is hidden from the player's own eyes.
+	Body = NewObject<UDNIFarmerBody>(this, TEXT("FarmerBody"));
+	Body->SetupAttachment(GetCapsuleComponent());
+	Body->RegisterComponent();
+	if (const UDNIStorySubsystem* Story = GetWorld() ? GetWorld()->GetSubsystem<UDNIStorySubsystem>() : nullptr)
+	{
+		Body->SetAppearance(Story->GetAppearance());
+	}
+	Body->SetHeadHiddenFromOwner(true);
+	Body->SetVisibility(false, true);
 	Stream->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
 	if (UMaterialInterface* Drop = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
 	{
@@ -325,6 +344,7 @@ void ADNICharacter::Tick(float DeltaSeconds)
 		}
 	}
 	UpdateTool(DeltaSeconds);
+	UpdateBody();
 }
 
 // ---------------------------------------------------------------- tools
@@ -459,6 +479,22 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 		{
 			PalmMesh->SetScalarParameterValueOnMaterials(TEXT("Ripeness"), 1.f);
 		}
+		if (bSeed)
+		{
+			// Each crop's packet has its own colour.
+			const FDNICropDef* Def = DNICrops::FromSeed(Inventory->GetHeld().Item);
+			const FName Crop = Def ? Def->Id : NAME_None;
+			FLinearColor Tint(0.85f, 0.2f, 0.15f);
+			if (Crop == TEXT("Carrot")) { Tint = FLinearColor(0.95f, 0.45f, 0.08f); }
+			else if (Crop == TEXT("Strawberry")) { Tint = FLinearColor(0.9f, 0.25f, 0.4f); }
+			else if (Crop == TEXT("Chili")) { Tint = FLinearColor(0.6f, 0.05f, 0.05f); }
+			else if (Crop == TEXT("Pumpkin")) { Tint = FLinearColor(0.95f, 0.65f, 0.1f); }
+			else if (Crop == TEXT("Glowcap")) { Tint = FLinearColor(0.2f, 0.75f, 0.7f); }
+			for (const TCHAR* Name : { TEXT("Tint"), TEXT("Color"), TEXT("BaseColor"), TEXT("PacketColor") })
+			{
+				PalmMesh->SetVectorParameterValueOnMaterials(Name, FVector(Tint.R, Tint.G, Tint.B));
+			}
+		}
 		if (USceneComponent* Palm = Arms->GetPalm(true))
 		{
 			PalmMesh->AttachToComponent(Palm, FAttachmentTransformRules::KeepRelativeTransform);
@@ -495,6 +531,47 @@ void ADNICharacter::UpdateTool(float DeltaSeconds)
 		UpdateHandMirror();
 	}
 	UpdatePouring(DeltaSeconds);
+	UpdateCanWater();
+}
+
+void ADNICharacter::UpdateBody()
+{
+	if (!Body)
+	{
+		return;
+	}
+	const float Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
+	const bool bShow = Pitch < BodyShowPitch && !bHandsBusy && !bIsCrouched;
+	if (Body->IsVisible() != bShow)
+	{
+		Body->SetVisibility(bShow, true);
+	}
+	// Feet at the bottom of the capsule, a little behind the eye so the chest does not fill the view.
+	Body->SetRelativeLocation(FVector(-BodyBack, 0.0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+}
+
+void ADNICharacter::UpdateCanWater()
+{
+	const UStaticMesh* Can = CanMesh->GetStaticMesh();
+	const bool bShow = Tool == EDNIHeldTool::WateringCan && Can && Water > 0.01f;
+	if (CanWater->IsVisible() != bShow)
+	{
+		CanWater->SetVisibility(bShow);
+	}
+	if (!bShow)
+	{
+		return;
+	}
+	// A cylinder (100 cm across, 100 high, centred) fitted to the can's body: slightly narrower, as tall as the water.
+	const FBoxSphereBounds Box = Can->GetBounds();
+	const double Radius = FMath::Min(Box.BoxExtent.X, Box.BoxExtent.Y) * 0.78;
+	const double Full = Box.BoxExtent.Z * 2.0 * 0.62;
+	const double Height = FMath::Max(0.5, Full * Water);
+	const FVector Base = Box.Origin - FVector(0.0, 0.0, Box.BoxExtent.Z * 0.9);
+	const FVector Scale = CanMesh->GetRelativeScale3D();
+	CanWater->SetRelativeScale3D(FVector(Radius * 2.0 / 100.0, Radius * 2.0 / 100.0, Height / 100.0));
+	CanWater->SetRelativeLocation(Base + FVector(0.0, 0.0, Height * 0.5));
+	(void)Scale;
 }
 
 void ADNICharacter::UpdateHandMirror()

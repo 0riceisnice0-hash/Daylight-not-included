@@ -44,7 +44,7 @@ protected:
 	virtual void ApplyAim() override;
 
 private:
-	void ApplyMeshes();
+	virtual void ApplyMeshes() override;
 	/** Sets the cube so light along In turns towards Turn (made square to In). */
 	void SetFrame(const FVector& In, const FVector& Turn);
 

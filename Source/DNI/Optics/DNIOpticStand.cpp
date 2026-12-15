@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "Audio/DNIAudioSubsystem.h"
 #include "Optics/DNIAimModeComponent.h"
+#include "Optics/DNIOpticsPreview.h"
 #include "Optics/DNIOpticsLayout.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNIPlayerController.h"
@@ -92,8 +93,44 @@ FVector ADNIOpticStand::GetIncomingDirection(float* OutPower) const
 	return In;
 }
 
+void ADNIOpticStand::SaveContents(FArchive& Ar)
+{
+	// The fitted head height, then the subclass's aim.
+	float Height = PivotHeight;
+	Ar << Height;
+	if (Ar.IsLoading() && !Ar.IsError() && FMath::IsFinite(Height) && !FMath::IsNearlyEqual(Height, PivotHeight))
+	{
+		PivotHeight = FMath::Clamp(Height, MinPivot, MaxPivot);
+		ApplyMeshes();
+		ApplyAim();
+	}
+	SaveAim(Ar);
+}
+
+bool ADNIOpticStand::FitHeightToLight()
+{
+	if (!FitsHeightToLight())
+	{
+		return false;
+	}
+	FDNILightAtColumn Light;
+	if (!DNIOpticsPreview::FindLightAtColumn(UDNIOpticsSubsystem::Get(this), GetActorLocation(), MinPivot, MaxPivot, PivotHeight, this, Light)
+		|| Light.Power < 0.01f)
+	{
+		return false;
+	}
+	if (!FMath::IsNearlyEqual(Light.Height, PivotHeight, 1.f))
+	{
+		PivotHeight = Light.Height;
+		ApplyMeshes();
+		ApplyAim();
+	}
+	return true;
+}
+
 void ADNIOpticStand::OnPlaced(APawn* Player)
 {
+	FitHeightToLight();
 	Super::OnPlaced(Player);
 	UDNIAudioSubsystem::Sfx(this, TEXT("Place.Glass"), GetActorLocation());
 	SettleTime = 0.f;

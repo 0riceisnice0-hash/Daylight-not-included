@@ -48,7 +48,7 @@ void ADNILens::ApplyMeshes()
 	{
 		return;
 	}
-	const double PostHeight = PivotHeight - Radius;
+	const double PostHeight = FMath::Max(PivotHeight - Radius, 4.0);
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Lens_Base"));
 	Base->SetStaticMesh(BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
 	Base->SetRelativeLocation(BaseArt ? FVector::ZeroVector : FVector(0.0, 0.0, PostHeight * 0.5));

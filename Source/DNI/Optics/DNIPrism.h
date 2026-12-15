@@ -38,7 +38,7 @@ protected:
 	virtual void ApplyAim() override;
 
 private:
-	void ApplyMeshes();
+	virtual void ApplyMeshes() override;
 	void SetFan(double Yaw, double Pitch);
 
 	UPROPERTY(VisibleAnywhere, Category = "Prism") TObjectPtr<USceneComponent> Head;

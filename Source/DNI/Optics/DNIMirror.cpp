@@ -73,7 +73,7 @@ void ADNIMirror::ApplyMeshes()
 	};
 	const double HalfWidth = GlassHalfSize.X + FrameWidth;
 	const double HalfHeight = GlassHalfSize.Y + FrameWidth;
-	const double PostHeight = PivotHeight - HalfHeight - 6.0;
+	const double PostHeight = FMath::Max(PivotHeight - HalfHeight - 6.0, 4.0);
 	Fit(Base, { TEXT("SM_Optic_Mirror_Base"), TEXT("SM_Mount_Base") }, TEXT("Cylinder"), FVector(0.0, 0.0, PostHeight * 0.5), FVector(FootRadius, FootRadius, PostHeight));
 	Fit(Yoke, { TEXT("SM_Optic_Mirror_Yoke"), TEXT("SM_Mount_Yoke") }, TEXT("Cube"), FVector(0.0, 0.0, -HalfHeight - 4.0), FVector(10.0, HalfWidth * 2.0 + 10.0, 6.0));
 	Fit(Panel, { TEXT("SM_Optic_Mirror_Panel"), TEXT("SM_Mount_Panel") }, TEXT("Cube"), FVector(GlassOffset - 2.5, 0.0, 0.0), FVector(5.0, HalfWidth * 2.0, HalfHeight * 2.0));

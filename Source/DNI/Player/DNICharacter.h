@@ -7,6 +7,7 @@
 #include "DNICharacter.generated.h"
 
 class UCameraComponent;
+class UDNIFarmerBody;
 class UDNIHandMirrorComponent;
 class UDNIPlacementComponent;
 class UInstancedStaticMeshComponent;
@@ -78,6 +79,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float EyeHeight = 158.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float CrouchEyeHeight = 95.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float CrouchSpeed = 250.f;
+	/** Where the body stands from the capsule centre line, cm: back a little so the boots show ahead when looking down. */
+	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float BodyBack = 14.f;
+	/** Camera pitch (degrees, down is negative) below which the body shows. */
+	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float BodyShowPitch = -32.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float StrideLength = 140.f;
 	/** Nothing the player may stand on is lower than this, or further out. */
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float LowestFeet = -250.f;
@@ -118,6 +123,13 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<USceneComponent> CanGrip;
 	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<USceneComponent> CanRose;
 	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UInstancedStaticMeshComponent> Stream;
+
+	/** The water in the can, a cylinder fitted inside the can mesh whose height follows the level. */
+	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> CanWater;
+	/** The farmer's own body, seen only when looking down. Head hidden from the owner. */
+	UPROPERTY(Transient) TObjectPtr<UDNIFarmerBody> Body;
+	void UpdateBody();
+	void UpdateCanWater();
 
 	/** Seed packet or tomato, in the palm. */
 	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> PalmMesh;

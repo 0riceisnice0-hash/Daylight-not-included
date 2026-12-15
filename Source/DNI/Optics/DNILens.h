@@ -32,7 +32,7 @@ protected:
 	virtual void ApplyAim() override;
 
 private:
-	void ApplyMeshes();
+	virtual void ApplyMeshes() override;
 
 	UPROPERTY(VisibleAnywhere, Category = "Lens") TObjectPtr<USceneComponent> Head;
 	UPROPERTY(VisibleAnywhere, Category = "Lens") TObjectPtr<UStaticMeshComponent> Glass;

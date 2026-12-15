@@ -178,9 +178,18 @@ def import_icons():
         note(f"imported {count} icons into /Game/UI")
 
 
+HELD = []  # materials C++ loaded at module start (class defaults): cannot be rebuilt in this run
+
+
 def new_material(name):
+    """A fresh, empty material to fill in. If C++ already holds it (loaded while the DNI module started), it cannot be emptied
+    (the editor asserts !IsRooted): returns None and the existing asset is kept as it is."""
     path = f"/Game/Materials/{name}"
     if assets.does_asset_exist(path):
+        if unreal.find_object(None, f"{path}.{name}") is not None:
+            HELD.append(name)
+            note(f"{name} kept as it is: C++ loaded it at start (a class default), so it cannot be rebuilt here")
+            return None
         material = assets.load_asset(path)
         edit.delete_all_material_expressions(material)
     else:
@@ -208,6 +217,8 @@ def prop(a, out, target):
 def surface_material(slot, textures, rock_from_role1=False):
     """One plain material per slot: few shaders, easy to read, cheap on low settings."""
     material = new_material(slot)
+    if material is None:
+        return False
     short = slot[2:]
     P = unreal.MaterialProperty
     sampler = unreal.MaterialSamplerType
@@ -280,11 +291,12 @@ def import_materials(slots, textures, given):
         asset = f"/Game/Materials/{slot}"
         sources = [files.get(f"T_{slot[2:]}_{kind}", "") for kind in ("BC", "N", "ORM")]
         stamp = digest(MATERIAL_VERSION, *sources)
-        if not cache.fresh(asset, stamp):
-            surface_material(slot, textures)
+        if not cache.fresh(asset, stamp) and surface_material(slot, textures) is not False:
             cache.done(asset, stamp)
         made[slot] = assets.load_asset(asset)
     for material in made.values():
+        if material is None or material.get_name() in HELD:
+            continue
         # The editor sets these by itself when needed; a packaged game cannot, and shows the grey default instead.
         missing = [f for f in ("used_with_instanced_static_meshes", "used_with_nanite")
                    if isinstance(material, unreal.Material) and not material.get_editor_property(f)]
@@ -316,7 +328,8 @@ if CAVE3_LIVE:
     NOT_LIVE += [a for a in OLD_CAVES if a not in NOT_LIVE]
 else:
     NOT_LIVE += [] if "cave3" in NOT_LIVE else ["cave3"]
-MAP = os.environ.get("DNI_MAP", MAP)  # e.g. DNI_MAP=/Game/Maps/Hollow_Try to try cave3 without touching the shipped map
+MAP = os.environ.get("DNI_MAP", MAP)
+MAP = MAP[MAP.find("/Game/"):] if "/Game/" in MAP else MAP  # Git Bash turns /Game/... into C:/Program Files/Git/Game/...  # e.g. DNI_MAP=/Game/Maps/Hollow_Try to try cave3 without touching the shipped map
 
 
 def areas():
@@ -625,7 +638,33 @@ def run_script(path, call_main=True):
         return None
 
 
+def guard_held_materials():
+    """Materials C++ loaded while the DNI module started (class defaults) cannot be emptied: the editor asserts !IsRooted and dies,
+    taking every area's import with it. Before any script runs, note which are in memory, and make
+    MaterialEditingLibrary.delete_all_material_expressions raise a Python error for those instead (the calling script then fails
+    with a problem in build_level.json, and the build goes on)."""
+    held = set()
+    for path in assets.list_assets("/Game/Materials", recursive=True):
+        package = path.split(".")[0]
+        name = package.rsplit("/", 1)[-1]
+        if unreal.find_object(None, f"{package}.{name}") is not None:
+            held.add(f"{package}.{name}")
+    if held:
+        note("held by C++ at start (not rebuilt this run): " + ", ".join(sorted(h.rsplit(".", 1)[-1] for h in held)))
+    original = unreal.MaterialEditingLibrary.delete_all_material_expressions
+
+    def guarded(material):
+        if material is not None and material.get_path_name() in held:
+            raise RuntimeError(f"{material.get_name()} is held by C++ (loaded at module start): not emptied, would crash the editor")
+        return original(material)
+    try:
+        unreal.MaterialEditingLibrary.delete_all_material_expressions = staticmethod(guarded)
+    except (TypeError, AttributeError) as error:
+        note(f"could not guard delete_all_material_expressions: {error}")
+
+
 def main():
+    guard_held_materials()
     for folder in ("/Game/Textures", "/Game/Materials", "/Game/Meshes", "/Game/Maps", "/Game/UI"):
         if not assets.does_directory_exist(folder):
             assets.make_directory(folder)
@@ -635,6 +674,8 @@ def main():
     if skip_light:
         note("materials_light.py main() skipped (DNI_SKIP_LIGHT=1): existing light materials kept")
     light = run_script(os.path.join(ROOT, "tools", "materials_light.py"), call_main=not skip_light)
+    for failure in getattr(light, "FAILURES", []) or []:
+        problem(f"materials_light: {failure}")
     given = {"M_Glass_Mirror": "/Game/Materials/Light/M_DNI_Mirror"}
     given.update(getattr(light, "ROCK_SLOTS", {}))
     for script in (("character", "ue_character.py"), ("tools", "materials_tools.py"), ("factory", "import_factory.py")):

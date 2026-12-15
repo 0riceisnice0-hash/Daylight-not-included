@@ -4,7 +4,9 @@ param([string]$GameArgs = "", [int]$Minutes = 15, [string]$Exe = "", [int]$Width
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
 # DNI_MAP (same as build_level.py) runs a trial map, e.g. /Game/Maps/Hollow_Try. Editor runs only.
 $Map = if ($env:DNI_MAP) { $env:DNI_MAP } else { "/Game/Maps/Cavern" }
-if ($env:DNI_MAP) { $GameArgs += " -DNIMap=$($env:DNI_MAP)" }
+# Git Bash turns /Game/... into C:/Program Files/Git/Game/...: keep the part from /Game/ on.
+$Map = $Map.Substring([Math]::Max(0, $Map.IndexOf("/Game/")))
+if ($env:DNI_MAP) { $GameArgs += " -DNIMap=$Map" }
 $Common = "-windowed -ResX=$Width -ResY=$Height -WinX=40 -WinY=40 -nosplash -nosound -log -unattended $GameArgs"
 if (-not $Window) { $Common += " -RenderOffscreen" }
 if ($Exe) { $Program = (Resolve-Path $Exe).Path; $All = $Common }

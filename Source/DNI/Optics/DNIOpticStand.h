@@ -22,7 +22,7 @@ public:
 	virtual void OnPlaced(APawn* Player) override;
 
 	/** The base writes its header, then SaveContents, which writes the aim. Subclasses override SaveAim. */
-	virtual void SaveContents(FArchive& Ar) override { SaveAim(Ar); }
+	virtual void SaveContents(FArchive& Ar) override;
 	virtual void SaveAim(FArchive& Ar) {}
 
 	// IDNIInteractable: E aims (aim mode), F picks up (the buildable base).
@@ -47,6 +47,14 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 
 	UPROPERTY(EditAnywhere, Category = "Stand") float PivotHeight = 150.f;
+
+	/** The stand telescopes: when placed, the head rises or drops (within these, cm above the floor) to meet the light crossing its cell. */
+	static constexpr float MinPivot = 45.f;
+	static constexpr float MaxPivot = 195.f;
+	virtual bool FitsHeightToLight() const { return true; }
+
+	/** Move the head to the height that catches the most light in the last solve. True if it found light. */
+	bool FitHeightToLight();
 	UPROPERTY(EditAnywhere, Category = "Stand") float FootRadius = 30.f;
 
 	/** How far ahead an auto-aimed beam should land, cm. */
@@ -57,6 +65,8 @@ protected:
 
 	/** Move everything above the foot to match the aim plus the current swing, and ask for a solve. */
 	virtual void ApplyAim() {}
+	/** Build or re-fit the meshes to PivotHeight and the part sizes. */
+	virtual void ApplyMeshes() {}
 	void RequestSolve() const;
 
 	/** Meshes and materials are only loaded for actors in a game world: never for class defaults or in the editor's level build,

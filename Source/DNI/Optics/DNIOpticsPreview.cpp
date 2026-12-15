@@ -5,7 +5,94 @@
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Optics/DNIOpticStand.h"
 #include "Optics/DNIOpticsSubsystem.h"
+
+bool DNIOpticsPreview::FindLightAtColumn(const UDNIOpticsSubsystem* Optics, const FVector& Floor, float MinHeight, float MaxHeight, float Preferred,
+	const AActor* Ignore, FDNILightAtColumn& Out)
+{
+	Out = FDNILightAtColumn();
+	if (!Optics)
+	{
+		return false;
+	}
+	// Rays that pass within the aperture of the column at some height in range (plan distance first, it is cheap).
+	struct FNear
+	{
+		FVector Start;
+		FVector End;
+		FVector Dir;
+		float Power;
+		float Arrived;
+	};
+	TArray<FNear, TInlineAllocator<512>> Near;
+	const FVector2D Column(Floor.X, Floor.Y);
+	for (const FDNIBeamSegment& Segment : Optics->GetLastSegments())
+	{
+		if (Ignore && Segment.Emitter.Get() == Ignore)
+		{
+			continue;
+		}
+		const float Arrived = Segment.Arrived.GetLuminance();
+		if (Segment.Power.GetLuminance() < 1.e-4f)
+		{
+			continue;
+		}
+		const FVector2D A(Segment.Start.X, Segment.Start.Y);
+		const FVector2D B(Segment.End.X, Segment.End.Y);
+		const FVector2D AB = B - A;
+		const double Len2 = AB.SizeSquared();
+		const double T = Len2 > 1.e-6 ? FMath::Clamp(FVector2D::DotProduct(Column - A, AB) / Len2, 0.0, 1.0) : 0.0;
+		if (FVector2D::DistSquared(A + AB * T, Column) > Aperture * Aperture)
+		{
+			continue;
+		}
+		Near.Add({ Segment.Start, Segment.End, (Segment.End - Segment.Start).GetSafeNormal(), Segment.Power.GetLuminance(), Arrived });
+	}
+	if (Near.IsEmpty())
+	{
+		return false;
+	}
+	// Try heights every 5 cm; score = power of the rays passing within the aperture of a head there.
+	float BestPower = 0.f;
+	double BestHeight = Preferred;
+	FVector BestDir = FVector::ZeroVector;
+	for (double H = MinHeight; H <= MaxHeight + 0.1; H += 5.0)
+	{
+		const FVector Head(Floor.X, Floor.Y, Floor.Z + H);
+		float P = 0.f;
+		FVector Dir = FVector::ZeroVector;
+		for (const FNear& Ray : Near)
+		{
+			const FVector Closest = FMath::ClosestPointOnSegment(Head, Ray.Start, Ray.End);
+			if (FVector::DistSquared(Closest, Head) < Aperture * Aperture)
+			{
+				// Power where it passes the head, after loss so far along the ray.
+				const double Len = FVector::Dist(Ray.Start, Ray.End);
+				const float Along = Len > 1.0 ? static_cast<float>(FVector::Dist(Ray.Start, Closest) / Len) : 0.f;
+				const float Here = FMath::Lerp(Ray.Power, Ray.Arrived, Along);
+				P += Here;
+				Dir += Ray.Dir * Here;
+			}
+		}
+		const bool bBetter = P > BestPower * 1.02f
+			|| (P >= BestPower * 0.98f && P > 0.f && FMath::Abs(H - Preferred) < FMath::Abs(BestHeight - Preferred));
+		if (bBetter)
+		{
+			BestPower = FMath::Max(P, BestPower);
+			BestHeight = H;
+			BestDir = Dir;
+		}
+	}
+	if (BestPower <= 0.f)
+	{
+		return false;
+	}
+	Out.Height = static_cast<float>(BestHeight);
+	Out.Power = BestPower;
+	Out.Direction = BestDir.GetSafeNormal();
+	return true;
+}
 
 void DNIOpticsPreview::DrawGhost(UDNIOpticsSubsystem* Optics, AActor* Ghost)
 {
@@ -15,30 +102,29 @@ void DNIOpticsPreview::DrawGhost(UDNIOpticsSubsystem* Optics, AActor* Ghost)
 	{
 		return;
 	}
-	// Head height of a two-level optic.
-	const FVector Head = Ghost->GetActorLocation() + FVector(0.0, 0.0, 145.0);
-
-	// Light crossing the head in the last solve: power-weighted direction of the rays passing within the glass.
-	FVector Sum = FVector::ZeroVector;
-	float Power = 0.f;
-	for (const FDNIBeamSegment& Segment : Optics->GetLastSegments())
-	{
-		const FVector Closest = FMath::ClosestPointOnSegment(Head, Segment.Start, Segment.End);
-		if (FVector::DistSquared(Closest, Head) < 46.0 * 46.0)
-		{
-			const float P = Segment.Power.GetLuminance();
-			Sum += (Segment.End - Segment.Start).GetSafeNormal() * P;
-			Power += P;
-		}
-	}
+	// The head rises or drops to meet the light, as the placed optic will (ADNIOpticStand::FitHeightToLight).
+	const ADNIOpticStand* Stand = Cast<ADNIOpticStand>(Ghost);
+	const float Preferred = Stand ? Stand->PivotHeight : 145.f;
+	const bool bFits = !Stand || Stand->FitsHeightToLight();
+	FDNILightAtColumn Light;
+	const bool bLit = DNIOpticsPreview::FindLightAtColumn(Optics, Ghost->GetActorLocation(),
+		bFits ? ADNIOpticStand::MinPivot : Preferred, bFits ? ADNIOpticStand::MaxPivot : Preferred, Preferred, Ghost, Light);
+	const FVector Head = Ghost->GetActorLocation() + FVector(0.0, 0.0, bLit ? Light.Height : Preferred);
 	const FLinearColor Dim(1.f, 0.85f, 0.4f, 0.6f);
-	if (Power < 0.01f)
+	if (!bLit || Light.Power < 0.01f)
 	{
 		// No light here: a small dark ring says so.
 		Lines->DrawCircle(Head, FVector::ForwardVector, FVector::RightVector, FLinearColor(0.35f, 0.35f, 0.4f), 30.f, 20, SDPG_Foreground);
 		return;
 	}
-	const FVector In = Sum.GetSafeNormal();
+	// The ring at the head: brighter the more of the beam it catches.
+	{
+		FVector U, V;
+		Light.Direction.FindBestAxisVectors(U, V);
+		const float Caught = FMath::Clamp(Light.Power, 0.f, 1.f);
+		Lines->DrawCircle(Head, U, V, FLinearColor(1.f, 0.9f, 0.5f) * (0.3f + 0.7f * Caught), static_cast<float>(DNIOpticsPreview::Aperture), 24, SDPG_Foreground);
+	}
+	const FVector In = Light.Direction;
 	// The same rule the placed optic uses to aim itself: back towards the farm, landing about 7 m away.
 	FVector Back = -FVector(In.X, In.Y, 0.0).GetSafeNormal();
 	if (Back.IsZero())

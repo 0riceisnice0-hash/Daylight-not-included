@@ -56,7 +56,7 @@ void ADNIBeamSplitter::ApplyMeshes()
 	{
 		return;
 	}
-	const double PostHeight = PivotHeight - CubeHalf;
+	const double PostHeight = FMath::Max(PivotHeight - CubeHalf, 4.0);
 	const auto Fit = [](UStaticMeshComponent* Component, const TCHAR* Art, const TCHAR* Shape, const FVector& Location, const FVector& SizeCm, const FRotator& Turn)
 	{
 		UStaticMesh* Mesh = DNIArt::Mesh(Art);

@@ -183,9 +183,11 @@ namespace
 		R.Check(Charged > 300.f && Charged <= 10.f * ADNIBattery::RateWatts + 1.f,
 			FString::Printf(TEXT("battery charges at most %.0f W: %.0f J after 10 s"), ADNIBattery::RateWatts, Charged));
 		Gen->SetTestLight(0.f);
-		Run(World, 3.f);
+		Run(World, 1.5f); // the generator's output fades over about a second
+		const float AtDusk = Battery->GetPower()->GetStored();
+		Run(World, 5.f);
 		R.Check(Harv->GetPower()->HasPower(), TEXT("in the dark the battery keeps the harvester powered"));
-		R.Check(Battery->GetPower()->GetStored() < Charged, FString::Printf(TEXT("battery drains (%.0f J left)"), Battery->GetPower()->GetStored()));
+		R.Check(Battery->GetPower()->GetStored() < AtDusk - 4.f, FString::Printf(TEXT("battery drains by the harvester's 1 W (%.1f J to %.1f J in 5 s)"), AtDusk, Battery->GetPower()->GetStored()));
 
 		// 4. Pylons carry power: two pylons 7 cells apart, a sprinkler far from the generator by the second one.
 		Gen->SetTestLight(0.8f);
@@ -297,6 +299,8 @@ namespace
 		Planter->Load(TEXT("CarrotSeed"), 12);
 		CropBed(World, H + FIntPoint(0, 3), TEXT("Empty"), 0.f);
 		CropBed(World, H + FIntPoint(-2, 3), TEXT("Empty"), 0.f);
+		// One harvester out of every reach, to show the unplugged icon.
+		SpawnAt<ADNIHarvester>(World, CellAt(O + FIntPoint(9, -6)), 180.0);
 		UE_LOG(LogDNI, Display, TEXT("dni.Machines.Demo: built at cell (%d, %d)%s"), O.X, O.Y, bFake ? TEXT(", generator on test light") : TEXT(""));
 	}
 
@@ -352,6 +356,14 @@ namespace
 	FAutoConsoleCommandWithWorldAndArgs DemoCommand(TEXT("dni.Machines.Demo"),
 		TEXT("dni.Machines.Demo [x y] [fake]: builds the machines showcase there (fake = generator lit without a beam)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World) { Demo(Args, World); }));
+	FAutoConsoleCommandWithWorld SprayCommand(TEXT("dni.Machines.Spray"), TEXT("Every powered sprinkler sprays now, dry beds or not."),
+		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World)
+		{
+			for (TActorIterator<ADNISprinkler> It(World); It; ++It)
+			{
+				It->ForceSpray();
+			}
+		}));
 	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Machines.Clear"), TEXT("Removes what dni.Machines.SelfTest or Demo built."),
 		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World) { if (World) { Clear(World); } }));
 	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Machines.Bench"),

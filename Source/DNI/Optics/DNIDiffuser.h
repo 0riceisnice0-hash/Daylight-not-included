@@ -29,6 +29,7 @@ public:
 
 	virtual void InteractWithLight(const FDNILightRay& In, const FHitResult& Hit, TArray<FDNILightRay>& Out) override;
 	virtual bool CanAim() const override { return false; }
+	virtual bool FitsHeightToLight() const override { return false; }
 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
 	virtual void DrawOpticDebug(ULineBatchComponent* Lines) const override;
 	virtual void Tick(float DeltaSeconds) override;
@@ -57,7 +58,7 @@ protected:
 	virtual void ApplyAim() override;
 
 private:
-	void ApplyMeshes();
+	virtual void ApplyMeshes() override;
 	void UpdateLook();
 
 	UPROPERTY(VisibleAnywhere, Category = "Diffuser") TObjectPtr<UStaticMeshComponent> DomeMesh;

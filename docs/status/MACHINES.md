@@ -1,8 +1,14 @@
-# MACHINES status (Beta 2, 15 Dec)
+# MACHINES status (Beta 2, 15 Dec, 19:50)
 
 ## Done and verified
-- 19:21: all Machines .cpp files compiled with zero diagnostics (checked the per-file .sarif). The whole build was red from HOME
-  (DNIHomeCritters narrowing) and OPTICS (DNILens shadowing), not from Machines. Nothing run in engine yet.
+- Whole tree green at ~19:43 with all of Machines/** (compile only).
+- **Self-test ran headless** (`-nullrhi`, old Cavern map, `Saved/Machines/run_selftest.sh`), result `Saved/machines_selftest.txt`: 17 of 18 pass:
+  networks, 50 W from half a beam, idle 1 W, no power when dark, battery charge rate cap, battery carries the harvester in the dark,
+  pylon chain over 11 cells, cutting a pylon, 9-cell gap does not link, brown-out bound, **a real pick: ripe tomato bed (CROPS) -> harvester
+  -> BUILDER's belt** (1 fruit put on the belt in 8 s of stepped time), **planter planted an empty bed**. The 1 failure was the test's own
+  timing (generator fade still charging); test fixed, rerun pending.
+- Bench: 2000 nodes, 2712 links: rebuild 5.3 ms (only when something is built/removed), balance step 0.25 ms (10 per second).
+- Not yet seen rendered: no pictures yet (waiting for the Hollow_Try map to exist so the generator stands in the real beam).
 
 ## In Source, not yet verified
 - `Machines/DNIPowerComponent` + `DNIPowerSubsystem` (+ `ADNIPowerCables`): networks, links (pylon 8 cells, generator/battery 3 cells),
