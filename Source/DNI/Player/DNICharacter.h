@@ -161,6 +161,7 @@ private:
 	float EyeNow = 158.f;
 	bool bLeftFoot = false;
 	FName ShownItem;
+	FName BodyClip;
 	bool bStartPlaced = false;
 	bool bHasBed = false;
 	FVector BedFeet = FVector::ZeroVector;

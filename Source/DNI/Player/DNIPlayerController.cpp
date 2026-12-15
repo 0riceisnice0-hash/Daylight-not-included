@@ -1,5 +1,6 @@
 #include "Player/DNIPlayerController.h"
 
+#include "Camera/CameraActor.h"
 #include "Camera/PlayerCameraManager.h"
 #include "CollisionQueryParams.h"
 #include "Core/DNIItemIds.h"
@@ -209,6 +210,8 @@ void ADNIPlayerController::SetupInputComponent()
 	Button(TEXT("IA_NudgeU"), EKeys::Up, &ADNIPlayerController::HandleNudgeUp);
 	Button(TEXT("IA_NudgeD"), EKeys::Down, &ADNIPlayerController::HandleNudgeDown);
 	Button(TEXT("IA_Build"), EKeys::B, &ADNIPlayerController::HandleBuild);
+	Button(TEXT("IA_Journal"), EKeys::J, &ADNIPlayerController::HandleJournal);
+	Button(TEXT("IA_Photo"), EKeys::F12, &ADNIPlayerController::HandlePhoto);
 	Button(TEXT("IA_Bag"), EKeys::Tab, &ADNIPlayerController::HandleBag);
 	Button(TEXT("IA_Back"), EKeys::Escape, &ADNIPlayerController::HandleBack);
 	// Escape stops play-in-editor before the game sees it.
@@ -220,6 +223,15 @@ void ADNIPlayerController::PlayerTick(float DeltaTime)
 {
 	// Input handlers run inside Super, so everything below reacts to this frame's mouse.
 	Super::PlayerTick(DeltaTime);
+
+	if (IsPhoto())
+	{
+		UpdatePhoto(DeltaTime);
+	}
+	else if (FreeCam)
+	{
+		EndPhoto();
+	}
 
 	// OPTICS' optic Interact starts aim mode on the component itself; take it on here so every key path sees "adjusting".
 	if (ADNICharacter* AimFarmer = GetFarmer())
@@ -326,6 +338,8 @@ void ADNIPlayerController::GetBindings(TArray<TPair<FText, FText>>& Out)
 	Add(LOCTEXT("BUndo", "Undo"), LOCTEXT("KUndo", "Z"));
 	Add(LOCTEXT("BBuild", "Build menu"), LOCTEXT("KBuild", "B"));
 	Add(LOCTEXT("BBag", "Bag"), LOCTEXT("KBag", "Tab"));
+	Add(LOCTEXT("BJournal", "Journal"), LOCTEXT("KJournal", "J"));
+	Add(LOCTEXT("BPhoto", "Photo mode: hide the HUD, fly the camera (WASD, mouse, E up, Q down, Shift fast)"), LOCTEXT("KPhoto", "F12"));
 	Add(LOCTEXT("BAim", "While aiming: mouse aims, right click is precise"), LOCTEXT("KAim", "Mouse, right click"));
 	Add(LOCTEXT("BNudge", "While aiming: nudge"), LOCTEXT("KNudge", "Arrow keys"));
 	Add(LOCTEXT("BSnap", "While aiming: snap to the cell"), LOCTEXT("KSnap", "Q"));
@@ -343,12 +357,18 @@ bool ADNIPlayerController::IsBlocked() const
 {
 	const ADNIHUD* HUD = ADNIHUD::Get(this);
 	const UDNISettingsSubsystem* Settings = GetGameInstance() ? GetGameInstance()->GetSubsystem<UDNISettingsSubsystem>() : nullptr;
-	return (HUD && (HUD->IsInMainMenu() || HUD->IsScreenOpen())) || (Settings && Settings->IsMenuOpen());
+	return (HUD && (HUD->IsInMainMenu() || HUD->IsScreenOpen() || HUD->IsPhotoMode())) || (Settings && Settings->IsMenuOpen());
 }
 
 void ADNIPlayerController::HandleMove(const FInputActionValue& Value)
 {
 	APawn* Body = GetPawn();
+	if (IsPhoto())
+	{
+		// Free camera: the player stands still while the camera flies.
+		FreeAxis = Value.Get<FVector2D>().GetClampedToMaxSize(1.0);
+		return;
+	}
 	if (!Body || IsBlocked() || DNIAim::IsActive(GetFarmer()))
 	{
 		return;
@@ -362,6 +382,13 @@ void ADNIPlayerController::HandleMove(const FInputActionValue& Value)
 
 void ADNIPlayerController::HandleLook(const FInputActionValue& Value)
 {
+	if (IsPhoto())
+	{
+		const FVector2D Mouse = Value.Get<FVector2D>() * UDNIGameUserSettings::GetMouseSensitivity();
+		RotationInput.Yaw += Mouse.X * LookDegreesPerUnit;
+		RotationInput.Pitch += Mouse.Y * LookDegreesPerUnit;
+		return;
+	}
 	if (IsBlocked())
 	{
 		return;
@@ -554,6 +581,77 @@ void ADNIPlayerController::HandleUseUp()
 	}
 }
 
+bool ADNIPlayerController::IsPhoto() const
+{
+	const ADNIHUD* HUD = ADNIHUD::Get(this);
+	return HUD && HUD->IsPhotoMode();
+}
+
+void ADNIPlayerController::HandleJournal()
+{
+	ADNIHUD* HUD = ADNIHUD::Get(this);
+	if (HUD && !HUD->IsInMainMenu() && !IsPhoto() && !IsAdjusting() && (!HUD->IsScreenOpen() || HUD->GetScreen() == EDNIScreen::Journal))
+	{
+		HUD->OpenJournal();
+	}
+}
+
+void ADNIPlayerController::HandlePhoto()
+{
+	ADNIHUD* HUD = ADNIHUD::Get(this);
+	if (!HUD || HUD->IsInMainMenu() || IsAdjusting())
+	{
+		return;
+	}
+	HUD->TogglePhotoMode();
+	if (HUD->IsPhotoMode() && !FreeCam)
+	{
+		FVector Eye;
+		FRotator View;
+		GetPlayerViewPoint(Eye, View);
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		FreeCam = GetWorld()->SpawnActor<ACameraActor>(Eye, View, Params);
+		if (FreeCam)
+		{
+			SetViewTargetWithBlend(FreeCam, 0.f);
+		}
+	}
+	else if (!HUD->IsPhotoMode())
+	{
+		EndPhoto();
+	}
+}
+
+void ADNIPlayerController::EndPhoto()
+{
+	if (FreeCam)
+	{
+		FreeCam->Destroy();
+		FreeCam = nullptr;
+	}
+	if (GetPawn())
+	{
+		SetViewTargetWithBlend(GetPawn(), 0.f);
+	}
+	FreeAxis = FVector2D::ZeroVector;
+}
+
+void ADNIPlayerController::UpdatePhoto(float DeltaTime)
+{
+	if (!FreeCam)
+	{
+		return;
+	}
+	const FRotator Look = GetControlRotation();
+	const FRotationMatrix Frame(Look);
+	const float Up = (IsInputKeyDown(EKeys::E) ? 1.f : 0.f) - (IsInputKeyDown(EKeys::Q) ? 1.f : 0.f);
+	const float Speed = IsInputKeyDown(EKeys::LeftShift) ? 1800.f : 500.f;
+	const FVector Move = Frame.GetUnitAxis(EAxis::X) * FreeAxis.Y + Frame.GetUnitAxis(EAxis::Y) * FreeAxis.X + FVector::UpVector * Up;
+	FreeCam->SetActorLocationAndRotation(FreeCam->GetActorLocation() + Move * Speed * DeltaTime, Look);
+	FreeAxis = FVector2D::ZeroVector;
+}
+
 void ADNIPlayerController::HandleCrouch()
 {
 	++CrouchKeys;
@@ -655,6 +753,11 @@ void ADNIPlayerController::HandleBag()
 
 void ADNIPlayerController::HandleBack()
 {
+	if (IsPhoto())
+	{
+		HandlePhoto();
+		return;
+	}
 	const ADNIHUD* HUD = ADNIHUD::Get(this);
 	if (HUD && (HUD->IsScreenOpen() || HUD->IsInMainMenu()))
 	{

@@ -91,6 +91,11 @@ private:
 	void HandleUseUp();
 	void HandleFineOn();
 	void HandleFineOff() { bFineMouse = false; }
+	void HandleJournal();
+	void HandlePhoto();
+	void EndPhoto();
+	void UpdatePhoto(float DeltaTime);
+	bool IsPhoto() const;
 	void HandleCrouch();
 	void HandleCrouchUp();
 	void HandleSnap();
@@ -137,6 +142,8 @@ private:
 	FVector2D FollowVelocity = FVector2D::ZeroVector;
 	bool bFineMouse = false;
 	int32 CrouchKeys = 0;
+	FVector2D FreeAxis = FVector2D::ZeroVector;
+	UPROPERTY(Transient) TObjectPtr<class ACameraActor> FreeCam;
 	bool AimWasComponent = false;
 	float DigTime = 0.f;
 	bool bInteractDown = false;
