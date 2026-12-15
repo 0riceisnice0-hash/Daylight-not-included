@@ -9,7 +9,7 @@
     "M_Hollow_Floor"
    ],
    "collision": "complex",
-   "tris": 12782,
+   "tris": 45852,
    "bounds_min": [
     -6600.0,
     -3400.0,
@@ -18,7 +18,7 @@
    "bounds_max": [
     3300.0,
     2450.0,
-    159.0
+    260.0
    ],
    "note": "Dead flat z=0. The buildable floor.",
    "nanite": false

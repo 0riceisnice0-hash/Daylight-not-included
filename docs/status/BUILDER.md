@@ -33,3 +33,9 @@ Area: `Source/DNI/Factory/**`. Worktree `D:/DNI_wt/BUILDER` (branch builder); sh
 - Town decor in the cave: TownBench (1x2), TownPlanter, TownLampPost (lit, 3 levels), PicketFence (drag). Classes are DNIDecor<Id>. The items still need DNIItems defs from PROGRESSION (asked).
 - Blueprints: BeginCopy (C) and BeginPaste (V) on the placement component. API in docs/design/BUILDER.md. PLAYER binds the keys (asked).
 - Not yet seen in game: all of the above.
+
+## 22:45
+- PR #32 (art wiring, town decor, blueprint API), #38 (blueprint self-test) and #51 (sell chute aim box for E) are all GREEN and merged.
+- Headless on the newest DLL: SelfTest PASSED 62/62, including the blueprint checks (copy 3 belts and a splitter, paste turned, pay, refuse a second paste, undo with a full refund) and the four town items being in the menu. Bench 1200: step 0.564 ms average, 4.18 ms worst; draw 1.80 ms; none lost.
+- INTEGRATOR cycle 5: the chute E prompt never showed. Fix shipped (#51), unconfirmed until their next run. Bed 2 and the lift standing points are waiting on their logs. The lift points are not blocked by the lift itself.
+- My pictures: no new INTEGRATOR batch yet. BUILDER.txt is still filed.

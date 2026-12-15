@@ -9,6 +9,13 @@ view builder_merger_splitter 1100 0 380   1350 450 30
 view builder_overview 700 -300 900   1700 900 50
 wait 4
 view builder_items_moving 1350 950 240   1650 1250 120
+exec dni.Factory.Yard
+wait 4
+# Yard cells x 12..21, y -6..0 (world x 1200..2200, y -600..100): scaffolds + platform, ladder, fence corner/T, town decor, crate fill.
+view builder_yard_overview 1000 600 420   1650 -300 60
+view builder_yard_scaffold_ladder 1050 -100 220   1350 -450 90
+view builder_yard_fence_town 2000 700 260   1900 -250 60
+view builder_yard_crates 1300 100 200   1450 -200 50
 exec dni.Factory.Money 5000
 exec dni.Factory.Hold Conveyor
 exec dni.Factory.Aim 13 17 0

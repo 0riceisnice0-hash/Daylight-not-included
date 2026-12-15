@@ -26,6 +26,9 @@ Pictures requested: `Saved/shot_requests/LOOK.txt` -> `Screenshots/_agents/LOOK/
 ## 22:10 update
 - EV sweep (ev_sweep, DLL 44141bf): EV 0.4 best (warm, readable), 1.0 dim, 1.6 murky. PR #24 (EV 1.2 + fills) merged 22:03; follow-up PR sets default EV 0.7. Re-sweep requested (ev_sweep2).
 
+## 23:00 update
+- Beam: BeamTube fallback (rig draws a golden additive shaft along the sun segments) is in PR on branch look; M_DNI_BeamTube in materials_light.py. Fireflies now 7 cm warm specks (PR). Floor: noise stretched (was one flat colour), pebbles added (materials_light.py). Needs level build + green DLL; pictures requested (tube folder).
+
 ## Known / open
 - Held by C++ at level-build start so not rebuilt: M_DNI_Mirror, M_Hollow_Crystal/Glowcap/Lantern, M_HomeSky, MPC. Their content stays as last built.
 - Ramp pixel blocks (w01): probably shading resolution or greybox vertex colour; larger texture scale may help; WORLD is told.

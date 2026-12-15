@@ -44,7 +44,7 @@ X0, X1 = HALL["x"]; Y0, Y1 = HALL["y"]; ROOF = HALL["roof"]; YW = HALL["wall_y_w
 def floor():
     P = Poly()
     for x0, x1, y0, y1 in ((X0, PORTALX, Y0, YW), (PORTALX, FOOTX, Y0, RAMPY[0]), (FOOTX, X1, Y0, Y1)):          # cut into long strips so no triangle is huge
-        xs = np.unique(np.r_[np.arange(x0, x1, 100.), x0, x1]); ys = np.unique(np.r_[np.arange(y0, y1, 100.), y0, y1])
+        xs = np.unique(np.r_[np.arange(x0, x1, 50.), x0, x1]); ys = np.unique(np.r_[np.arange(y0, y1, 50.), y0, y1])
         if x0 == FOOTX: xs = np.unique(np.r_[xs, np.arange(1400, 1701, 25.)]); ys = np.unique(np.r_[ys, np.arange(2000, 2301, 25.)])        # fine cells round the Sunspot for its worn ring
         for a, b in zip(xs[:-1], xs[1:]):
             for c, d in zip(ys[:-1], ys[1:]):
@@ -64,8 +64,10 @@ def floor_sculpt(V, T, col, pinned):
     """The floor stays dead flat on the buildable rectangles and the home zone; the margin round them is a low rubble slope up to the walls."""
     x, y, z = V.T; d = rect_dist(x, y); n1, n2 = vnoise(V, 650, 61), vnoise(V, 170, 62)
     h = sstep(d, 0, 120) * (np.minimum(.5 * d, 135) * (.8 + .35 * n1) + 32 * np.clip(vnoise(V, 300, 63) - .2, 0, 1) * sstep(d, 100, 400) + 9 * n2 * sstep(d, 60, 300))
-    h = np.clip(np.maximum(h, 0), 0, 160); D = V.copy(); D[:, 2] += h; c = col.copy(); m = d > 0
-    c[m, 0] = np.clip(.8 - .35 * sstep(d[m], 0, 300), .3, 1); c[m, 1] = np.clip(.75 - .2 * n2[m], 0, 1); c[m, 2] = np.clip(.25 + .4 * sstep(d[m], 100, 400) * (n1[m] + 1) * .5, 0, 1); c[m, 3] = 0
+    stal = np.clip((vnoise(V, 420, 64) - .45) / .55, 0, 1) ** 1.5; rocks = np.clip(vnoise(V, 140, 65) - .3, 0, 1)                                       # stalagmites and loose rocks, only in the margin
+    h = h + 235 * stal * sstep(d, 180, 420) + 30 * rocks * sstep(d, 60, 200)
+    h = np.clip(np.maximum(h, 0), 0, 260); D = V.copy(); D[:, 2] += h; c = col.copy(); m = d > 0
+    c[m, 0] = np.clip(.8 - .35 * sstep(d[m], 0, 300), .3, 1); c[m, 1] = np.clip(.75 - .2 * n2[m], 0, 1); c[m, 2] = np.clip(.2 + .75 * np.clip(vnoise(V[m], 500, 66) * 1.4 + .2, 0, 1) * sstep(d[m], 40, 300), 0, 1); c[m, 0] = c[m, 0] * (1 - .25 * np.clip(vnoise(V[m], 500, 66), 0, 1)); c[m, 3] = 0
     return D, c, vertex_normals(D, T)
 
 

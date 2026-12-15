@@ -382,12 +382,25 @@ float N2; { float2 q = R2 / 900.0; float2 i = floor(q), f = frac(q); f = f * f *
 float N3; { float2 q = R1 / 260.0; float2 i = floor(q), f = frac(q); f = f * f * (3.0 - 2.0 * f); float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453); float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453); N3 = lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y); }
 float N4; { float2 q = R2 / 70.0; float2 i = floor(q), f = frac(q); f = f * f * (3.0 - 2.0 * f); float a = frac(sin(dot(i, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i + float2(1, 0), float2(127.1, 311.7))) * 43758.5453); float c = frac(sin(dot(i + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float d = frac(sin(dot(i + float2(1, 1), float2(127.1, 311.7))) * 43758.5453); N4 = lerp(lerp(a, b, f.x), lerp(c, d, f.x), f.y); }
 float Macro = N1 * 0.50 + N2 * 0.30 + N3 * 0.15 + N4 * 0.05;
-float Patch = (Macro * 2.0 - 1.0) * 1.6;
-float Drift = (N1 * 2.0 - 1.0) * 1.4;
-float3 Dry = float3(0.235, 0.168, 0.110);
-float3 Dark = float3(0.170, 0.118, 0.078);
+// Noise averages out near the middle, so stretch it: without this the floor reads as one flat colour.
+float Patch = saturate((Macro - 0.5) * 3.2 + 0.5) * 2.0 - 1.0;
+float Drift = saturate((N1 - 0.5) * 3.0 + 0.5) * 2.0 - 1.0;
+float3 Dry = float3(0.285, 0.205, 0.130);
+float3 Dark = float3(0.130, 0.088, 0.056);
 float3 Stone = lerp(Dark, Dry, saturate(Patch * 0.5 + 0.5));
-Stone = lerp(Stone, Stone * float3(0.86, 0.98, 1.02), saturate(Drift * 0.4 + 0.3) * 0.6);
+Stone = lerp(Stone, Stone * float3(0.80, 0.97, 1.04), saturate(Drift * 0.5 + 0.4) * 0.7);
+// Pebbles and small stones: a jittered grid of round bits, some pale, some dark, most absent.
+{
+    float2 G = P / 34.0;
+    float2 Id = floor(G);
+    float2 F = frac(G) - 0.5;
+    float H1 = frac(sin(dot(Id, float2(127.1, 311.7))) * 43758.5453);
+    float H2 = frac(sin(dot(Id, float2(269.5, 183.3))) * 43758.5453);
+    float H3 = frac(sin(dot(Id, float2(419.2, 371.9))) * 43758.5453);
+    float D = length(F - (float2(H1, H2) - 0.5) * 0.5);
+    float Stoneness = (1.0 - smoothstep(0.07 + 0.08 * H3, 0.13 + 0.10 * H3, D)) * step(0.62, H3);
+    Stone = lerp(Stone, Stone * (0.55 + 1.1 * H1) + 0.012, Stoneness * 0.85);
+}
 float Grain = dot(DirtZ.rgb, float3(0.3, 0.59, 0.11));
 Stone *= 0.94 + 0.12 * Grain;
 float2 Cell = frac(P / 100.0);
