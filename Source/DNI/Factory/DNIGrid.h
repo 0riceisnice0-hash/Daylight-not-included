@@ -82,9 +82,13 @@ public:
 
 	FDNIGridChanged OnChanged;
 
+	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 	virtual void Deinitialize() override;
 
 private:
+	/** After a save is loaded: every buildable hears about its neighbours once, instead of once per neighbour spawned. */
+	void AfterLoad(UWorld& World);
+	FDelegateHandle AfterLoadHandle;
 	void TellNeighbours(const TArray<FIntVector>& Changed, const AActor* Except);
 
 	TMap<FIntVector, TWeakObjectPtr<AActor>> Cells;

@@ -328,13 +328,13 @@ void ADNIPathTile::BuildStandIn()
 
 ADNIRug::ADNIRug()
 {
-	Footprint.Size = FIntVector(2, 2, 1);
+	Footprint.Size = FIntVector(1, 1, 1);      // FACTORYART's SM_Decor_Rug is 92 x 92; lay several for a bigger rug
 }
 
 void ADNIRug::BuildStandIn()
 {
-	Shape(0, TEXT("Cube"), FVector(190.0, 190.0, 1.5), FVector(0.0, 0.0, 0.75), FLinearColor(0.55f, 0.16f, 0.12f), false);
-	Shape(1, TEXT("Cube"), FVector(150.0, 150.0, 1.6), FVector(0.0, 0.0, 0.8), FLinearColor(0.85f, 0.6f, 0.3f), false);
+	Shape(0, TEXT("Cube"), FVector(92.0, 92.0, 1.5), FVector(0.0, 0.0, 0.75), FLinearColor(0.55f, 0.16f, 0.12f), false);
+	Shape(1, TEXT("Cube"), FVector(72.0, 72.0, 1.6), FVector(0.0, 0.0, 0.8), FLinearColor(0.85f, 0.6f, 0.3f), false);
 }
 
 #undef LOCTEXT_NAMESPACE
