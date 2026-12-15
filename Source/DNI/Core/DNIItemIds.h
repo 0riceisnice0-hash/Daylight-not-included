@@ -54,6 +54,8 @@ namespace DNIItems
 	inline const FName Rug(TEXT("Rug"));
 	inline const FName Fence(TEXT("Fence"));
 	inline const FName PathTile(TEXT("PathTile"));
+	inline const FName GrowLamp(TEXT("GrowLamp"));
+	inline const FName Composter(TEXT("Composter"));
 	inline const FName TownBench(TEXT("TownBench"));
 	inline const FName TownPlanter(TEXT("TownPlanter"));
 	inline const FName TownLampPost(TEXT("TownLampPost"));
