@@ -467,7 +467,9 @@ void ADNIPlayerController::HandleInteract()
 	}
 	ADNICharacter* Farmer = GetFarmer();
 	IDNIInteractable* Target = Cast<IDNIInteractable>(FocusActor.Get());
-	if (Farmer && GetFocusedPlant() && DNIControl::CanDig(GetFocusedPlant(), 0))
+	const bool bOffersUse = Farmer && Target && !Target->GetInteractHint(Farmer, FocusPart.Get()).IsEmpty();
+	// A ripe crop is picked with E; only a plant with nothing to pick is dug up by holding E.
+	if (Farmer && !bOffersUse && GetFocusedPlant() && DNIControl::CanDig(GetFocusedPlant(), 0))
 	{
 		// Nothing to pick: holding E digs the plant up.
 		bInteractDown = true;
