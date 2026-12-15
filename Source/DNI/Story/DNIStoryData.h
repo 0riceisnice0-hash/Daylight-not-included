@@ -74,6 +74,7 @@ struct FDNIStoryOrder
 	int32 GiftCount = 0;
 	FName Milestone;
 	FDNIStoryTest When;
+	bool bDaily = false;           // belongs to the rotating daily pool: three at a time, a new three each day
 };
 
 struct FDNIStoryGoal

@@ -37,6 +37,9 @@ class DNI_API UDNIStorySubsystem : public UTickableWorldSubsystem, public IDNISa
 
 public:
 	static constexpr int32 MaxOpenOrders = 3;
+	/** The village board's rotating orders: DailySlots at a time, a new set every DayLength seconds of play (there is no day and night). */
+	static constexpr int32 DailySlots = 3;
+	static constexpr float DayLength = 480.f;
 
 	static UDNIStorySubsystem* Get(const UObject* Context);
 
@@ -57,6 +60,12 @@ public:
 
 	// Orders: up to MaxOpenOrders are open at once. Sales (by hand or by belt) fill them in the order they were pinned up.
 	void GetOpenOrders(TArray<const FDNIStoryOrder*>& Out) const;
+	/** Just the rotating daily orders on the board right now (a subset of GetOpenOrders). */
+	void GetDailyOrders(TArray<const FDNIStoryOrder*>& Out) const;
+	bool IsDailyOrder(const FDNIStoryOrder& Order) const { return Order.bDaily; }
+	/** Day number (0 at the start) and the seconds until the daily orders change. */
+	int32 GetDay() const { return FMath::FloorToInt(PlayTime / DayLength); }
+	float GetSecondsToNextDay() const { return DayLength - FMath::Fmod(PlayTime, DayLength); }
 	int32 GetOrderProgress(const FDNIStoryOrder& Order) const;
 	/** One line of a multi-crop order ("a salad box"): how many of that crop have been sent. */
 	int32 GetLineProgress(const FDNIStoryOrder& Order, int32 LineIndex) const;
@@ -151,6 +160,7 @@ private:
 	TMap<FName, int32> LastSold;    // item -> Sold.<item> already shared out
 	int32 TutorialStep = 0;         // index into the tutorial goals; never goes back
 	float StepSeconds = 0.f;
+	int32 LastDay = 0;
 	float Poll = 0.f;
 	const FDNIStoryGoal* Goal = nullptr;
 	TArray<const FDNIStoryGoal*> Listed;
