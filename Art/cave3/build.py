@@ -198,10 +198,10 @@ def ramp():
             P.add([(a, c, zf(a)), (b, c, zf(b)), (b, d, zf(b)), (a, d, zf(a))], (0, 0, 1), G, True)
     tk = ticks(XT, PORTALX, FOOTX)
     for a, b in zip(tk[:-1], tk[1:]):
-        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 70), (1890., zf(x) + 90), (1935., zf(x) + 60), (1935., zf(x) - 6)]
+        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 240), (1890., zf(x) + 290), (1935., zf(x) + 230), (1935., zf(x) - 6)]
         nrm = [(0, -1, 0), (0, -.3, 1), (0, .3, 1), (0, 1, 0)]
         for k in range(4): P.add([(a, *sec(a)[k]), (b, *sec(b)[k]), (b, *sec(b)[k + 1]), (a, *sec(a)[k + 1])], nrm[k], (.9, .5, 0, 0), True)
-    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 70), (1890., zf(x) + 90), (1935., zf(x) + 60), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
+    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 240), (1890., zf(x) + 290), (1935., zf(x) + 230), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
     return P
 
 
@@ -211,7 +211,7 @@ def ramp_sculpt(V, T, col, pinned):
     side = sstep(np.abs(y - 2150), 150, 280)                                                                                   # stones only beside the beam's corridor
     n1, n2, n3 = vnoise(V, 700, 51), vnoise(V, 230, 52), vnoise(V, 330, 53)
     dz = fade * (12 * n1 + 6 * n2 + 4 * np.abs(vnoise(V, 90, 54)) + 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3)
-    dl = np.where(lip, np.maximum(0, -8 + 85 * np.clip(vnoise(V, 260, 55) + .3, 0, 1.2) + 30 * vnoise(V, 110, 56) + 25 * np.abs(vnoise(V, 60, 57))), 0)
+    dl = np.where(lip, np.maximum(0, -40 + 170 * np.clip(vnoise(V, 700, 55) + .3, 0, 1.4) + 45 * vnoise(V, 220, 56) + 25 * np.abs(vnoise(V, 70, 57))), 0)
     D = V.copy(); D[:, 2] += dz + dl
     c = np.column_stack([np.full(len(V), .8) * (.9 + .1 * n2), np.where(lip, .3, .85), np.where(lip, .3, .2 + .3 * np.clip(n3, 0, 1)), np.where(lip, .5, 0)]).astype(np.float32)
     return D, c, vertex_normals(D, T)
