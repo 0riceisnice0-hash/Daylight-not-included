@@ -238,6 +238,11 @@ void ADNIPlayerController::PlayerTick(float DeltaTime)
 	// OPTICS' optic Interact starts aim mode on the component itself; take it on here so every key path sees "adjusting".
 	if (ADNICharacter* AimFarmer = GetFarmer())
 	{
+		// A build item in hand and aim mode never go together (the build menu can choose while aiming).
+		if (IsAdjusting() && AimFarmer->GetPlacement()->IsPlacing())
+		{
+			EndAdjust();
+		}
 		const bool bAimOn = DNIAim::IsActive(AimFarmer);
 		if (bAimOn && !IsAdjusting())
 		{
@@ -446,8 +451,10 @@ void ADNIPlayerController::HandleWheel(const FInputActionValue& Value)
 void ADNIPlayerController::HandleSlot(int32 Slot)
 {
 	ADNICharacter* Farmer = GetFarmer();
-	if (Farmer && !IsBlocked() && !IsAdjusting())
+	if (Farmer && !IsBlocked())
 	{
+		// Picking another slot leaves aim mode first.
+		EndAdjust();
 		Farmer->ReleaseUse();
 		Farmer->GetPlacement()->StopBuilding();
 		Farmer->GetInventory()->Select(Slot);
