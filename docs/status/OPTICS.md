@@ -82,3 +82,15 @@
 ## 22:57: run6 was on a stale build again
 - run_2251 started at 22:51 on 97e5a41 (published 22:44), one train before PR #54. The Panel 0.391 there says nothing about the fix.
 - The published build 6ba1e1e (22:56) contains #54 and #59. **run7 is filed** (the same 3 shots, to OPTICS/run7).
+
+## 23:15: hand mirror on the tutorial beds; the Perfect Mirror panel, third attempt
+- **Hand mirror (PR #73, GREEN, 1fe924d):**
+  - The cycle 7 playtest's middle bed got 0.04. The bed row (12,14..16) points at the Sunspot, so the reflected patch skims down the row at about 11 degrees and is about 2.5 m long, centred on the crosshair's light-trace hit.
+  - The playtest aimed at the plant +20 cm. Plants ignore LightBeam, so the patch centre fell on bed 14 and bed 15 only got the patch's edge.
+  - Fix: the hand mirror now reflects 80% (was 75%, now the same as a Tin mirror) and is gently convex (R 50 m). The centre ray still lands on the crosshair, and the grazing patch now stretches to about 3.4 m.
+  - Expect about 0.08 per bed, against tomato's FullLight of 0.07.
+  - Asked PLAYER to aim at the cell's soil centre when the crosshair is over a crop, and INTEGRATOR to aim the playtest at the soil.
+- **Panel blocking the source, again:** run7 (run_2306, on 6ba1e1e, which includes #54) still shows Panel 0.391.
+  - Cause: SM_Home_PerfectMirror_Panel is 800 x 560 (extent about 490), over my 450 limit. Overlap queries may also miss complex-only meshes.
+  - New PR: the limit is now 1200. The solver adopts any such part that stops a source ray within BeamRadius+100 of the source, then traces again, logging "rays pass through ... (hit N cm from the source)" at Display.
+- PR #77 is GREEN and merged (29a432c, 23:14). run8 filed to check it (3 shots, OPTICS/run8).
