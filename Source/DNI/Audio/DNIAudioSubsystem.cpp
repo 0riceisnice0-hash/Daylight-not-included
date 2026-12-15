@@ -3,6 +3,7 @@
 #include "Components/AudioComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/World.h"
+#include "TimerManager.h"
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
@@ -102,7 +103,7 @@ void UDNIAudioSubsystem::BuildTable()
 	Add(TEXT("Build.Undo"), TEXT("S_Build_Undo"), 0.7f, 1, 0.1f);
 
 	// Belts, selling, orders, goals
-	Add(TEXT("Belt.Loop"), TEXT("S_Belt_Hum"), 0.5f, 3); Last().bLoop = true; Last().Activity = 0.f;
+	Add(TEXT("Belt.Loop"), TEXT("S_Belt_Hum"), 0.5f, 3); Last().bLoop = true; Last().Activity = 0.f; Last().bGrowsWithFactory = true;
 	Add(TEXT("Belt.ItemDrop"), TEXT("S_Belt_Drop_1,S_Belt_Drop_2,S_Belt_Drop_3"), 0.7f, 3, 0.08f, 0.1f);
 	Add(TEXT("Sell.Coin"), TEXT("S_Coin_1,S_Coin_2,S_Coin_3"), 0.9f, 4, 0.06f, 0.07f); Last().Activity = 0.08f;
 	Add(TEXT("Order.Register"), TEXT("S_Order_Register"), 1.f, 2, 0.2f, 0.02f);
@@ -133,6 +134,7 @@ void UDNIAudioSubsystem::BuildTable()
 	// Plants and water. The first four are the ones the user liked: untouched.
 	Add(TEXT("Plant.Seed"), TEXT("S_Plant_Seed"), 0.9f, 3, 0.08f);
 	Add(TEXT("Plant.Wake"), TEXT("S_Plant_Wake"), 0.8f, 3, 0.1f);
+	Add(TEXT("Plant.FirstLight"), TEXT("S_Plant_FirstLight"), 0.9f, 1, 5.f, 0.f); Last().Activity = 0.f;	// follows the very first Plant.Wake of a world
 	Add(TEXT("Plant.Grow"), TEXT("S_Plant_Grow"), 0.8f, 3, 0.1f);
 	Add(TEXT("Plant.Ripe"), TEXT("S_Plant_Ripe"), 0.9f, 3, 0.1f);
 	Add(TEXT("Plant.Pick"), TEXT("S_Plant_Pick"), 1.f, 4, 0.05f, 0.04f);
@@ -325,6 +327,16 @@ bool UDNIAudioSubsystem::Play(const FDNISfxDef& Def, bool b3D, FVector Location,
 	++S.Played; ++TotalPlayed;
 	if (Def.Activity > 0.f) { PulseActivity(Def.Activity); }
 	Report(TEXT("played"));
+	if (!bFirstLightDone && Def.Name == TEXT("Plant.Wake"))
+	{
+		bFirstLightDone = true;	// the first time light reaches a crop in this world: a little chime after the usual perk-up sound
+		FTimerHandle H;
+		const FVector At = Location; const bool b = b3D;
+		GetWorld()->GetTimerManager().SetTimer(H, FTimerDelegate::CreateWeakLambda(this, [this, At, b]()
+		{
+			if (const FDNISfxDef* D = Find(TEXT("Plant.FirstLight"))) { Play(*D, b, At, 1.f, 1.f); }
+		}), 0.35f, false);
+	}
 	return true;
 }
 
@@ -412,7 +424,8 @@ void UDNIAudioSubsystem::TickLoops(float Dt)
 			if (D2 < Max2) { Cands.Add({ E.Actor.Get(), D2, E.Intensity }); }
 		}
 		Cands.Sort([](const FCand& A, const FCand& B) { return A.D2 < B.D2; });
-		if (Cands.Num() > Def->MaxVoices) { Cands.SetNum(Def->MaxVoices); }
+		const int32 Allowed = Def->bGrowsWithFactory ? FMath::Clamp(1 + (FactorySize > 0.25f) + (FactorySize > 0.55f), 1, Def->MaxVoices) : Def->MaxVoices;
+		if (Cands.Num() > Allowed) { Cands.SetNum(Allowed); }
 
 		while (L.Voices.Num() < Def->MaxVoices) { L.Voices.AddDefaulted(); }
 		// 1. keep voices whose owner is still winning
@@ -456,7 +469,8 @@ void UDNIAudioSubsystem::TickLoops(float Dt)
 				V.Comp->SetPitchMultiplier(Pitch * (0.97f + 0.06f * FMath::Frac(reinterpret_cast<UPTRINT>(V.Comp.Get()) * 0.0001f)));
 			}
 			V.Smooth = FMath::FInterpConstantTo(V.Smooth, Target, Dt, 3.5f);
-			V.Comp->SetVolumeMultiplier(V.Smooth * Def->Volume * BusGain(Def->Bus));
+			const float Grow = Def->bGrowsWithFactory ? FMath::Lerp(0.7f, 1.f, FactorySize) : 1.f;
+			V.Comp->SetVolumeMultiplier(V.Smooth * Def->Volume * Grow * BusGain(Def->Bus));
 			if (V.Smooth <= 0.001f && Target <= 0.f && V.Comp->IsPlaying()) { V.Comp->Stop(); }
 		}
 	}
@@ -521,6 +535,15 @@ void UDNIAudioSubsystem::StopMusic(float FadeSeconds)
 void UDNIAudioSubsystem::PulseActivity(float Amount) { Activity = FMath::Clamp(Activity + Amount, 0.f, 1.f); }
 void UDNIAudioSubsystem::SetDuck(float Gain01) { DuckTarget = FMath::Clamp(Gain01, 0.f, 1.f); }
 
+void UDNIAudioSubsystem::UpdateFactorySize(float Dt)
+{
+	// Counts working emitters. About 60 belts, a few harvesters and generators make a "full" factory.
+	const auto Count = [this](const TCHAR* N) { int32 K = 0; if (const FLoopState* L = Loops.Find(FName(N))) { for (const FLoopEmitter& E : L->Emitters) { K += (E.Actor.IsValid() && E.Intensity > 0.01f); } } return K; };
+	FactoryTarget = FMath::Clamp(Count("Belt.Loop") / 60.f + Count("Harvester.Whirr") * 0.12f + Count("Generator.Hum") * 0.10f + Count("Sprinkler.Spray") * 0.04f, 0.f, 1.f);
+	FactorySize = FMath::FInterpTo(FactorySize, FactoryTarget, Dt, 0.15f);	// takes several seconds to follow, so the music never lurches
+	if (!bGrowthTrackSwitched && FactorySize > 0.6f && CurrentTrack == TEXT("Music.Hearth")) { bGrowthTrackSwitched = true; PlayMusic(TEXT("Music.Lantern"), 8.f); }
+}
+
 void UDNIAudioSubsystem::TickMusic(float Dt)
 {
 	Activity = FMath::Max(0.f, Activity - Dt * 0.05f);	// calm again after about 20 s of nothing
@@ -529,7 +552,8 @@ void UDNIAudioSubsystem::TickMusic(float Dt)
 	const float Busy = FMath::SmoothStep(0.15f, 0.8f, Activity);
 	const float Ducked = FMath::Lerp(1.f, 0.62f, Busy);	// busier: whole music sits back
 	const float Def = (Find(CurrentTrack) ? Find(CurrentTrack)->Volume : 1.f);
-	const float Level = MusicFade * Ducked * DuckGain * Def * BusGain(EDNIAudioBus::Music);
+	const float Intro = FMath::Lerp(0.5f, 1.f, FMath::SmoothStep(30.f, 120.f, WorldAge));	// the first minute is quieter and eases in
+	const float Level = MusicFade * Ducked * DuckGain * Def * Intro * BusGain(EDNIAudioBus::Music);
 	if (MusicBase.Comp)
 	{
 		MusicBase.Gain = FMath::FInterpTo(MusicBase.Gain, Level, Dt, 4.f);
@@ -539,7 +563,7 @@ void UDNIAudioSubsystem::TickMusic(float Dt)
 	}
 	if (MusicLayer.Comp)
 	{
-		MusicLayer.Gain = FMath::FInterpTo(MusicLayer.Gain, Level * Busy * 1.25f, Dt, 1.2f);	// the layer swells in slowly and leaves slowly
+		MusicLayer.Gain = FMath::FInterpTo(MusicLayer.Gain, Level * FMath::Max(Busy, FactorySize * 0.75f) * 1.25f, Dt, 1.2f);	// the layer swells in slowly and leaves slowly
 		MusicLayer.Comp->SetVolumeMultiplier(MusicLayer.Gain);
 	}
 	const double Now = FPlatformTime::Seconds();
@@ -559,7 +583,7 @@ void UDNIAudioSubsystem::TickAmbience(float Dt)
 	const FDNISfxDef* Bed = Find(TEXT("Amb.Bed"));
 	if (bAmbience && Bed && !AmbBed) { AmbBed = MakeLoopComponent(*Bed, false, FVector::ZeroVector); if (AmbBed) { AmbBed->SetVolumeMultiplier(0.f); AmbBed->Play(); } }
 	AmbGain = FMath::FInterpConstantTo(AmbGain, bAmbience ? 1.f : 0.f, Dt, 0.3f);
-	if (AmbBed && Bed) { AmbBed->SetVolumeMultiplier(AmbGain * Bed->Volume * DuckGain * BusGain(EDNIAudioBus::Ambience)); }
+	if (AmbBed && Bed) { AmbBed->SetVolumeMultiplier(AmbGain * Bed->Volume * DuckGain * FMath::Lerp(0.6f, 1.f, FMath::SmoothStep(20.f, 90.f, WorldAge)) * BusGain(EDNIAudioBus::Ambience)); }
 	if (!bAmbience) { return; }
 
 	const FVector Ear = ListenerLocation();
@@ -570,7 +594,7 @@ void UDNIAudioSubsystem::TickAmbience(float Dt)
 		const float Ang = Rng.FRandRange(0.f, 2.f * PI), R = Rng.FRandRange(500.f, 2200.f);
 		PlaySfx(TEXT("Amb.Drip"), Ear + FVector(FMath::Cos(Ang) * R, FMath::Sin(Ang) * R, -Rng.FRandRange(80.f, 220.f)), 1.f, 1.f);
 	}
-	if (NextWind <= 0.f) { NextWind = Rng.FRandRange(14.f, 34.f); PlaySfx2D(TEXT("Amb.Wind"), Rng.FRandRange(0.6f, 1.f)); }
+	if (NextWind <= 0.f && WorldAge > 40.f) { NextWind = Rng.FRandRange(14.f, 34.f); PlaySfx2D(TEXT("Amb.Wind"), Rng.FRandRange(0.6f, 1.f)); }
 	if (NextReson <= 0.f) { NextReson = Rng.FRandRange(28.f, 60.f); PlaySfx2D(TEXT("Amb.Resonance"), Rng.FRandRange(0.6f, 1.f)); }
 }
 
@@ -578,7 +602,8 @@ void UDNIAudioSubsystem::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	WorldAge += DeltaTime;
-	if (!bMusicStarted && WorldAge > 4.f) { bMusicStarted = true; if (CurrentTrack.IsNone()) { PlayMusic(TEXT("Music.Hearth"), 6.f); } }
+	if (!bMusicStarted && WorldAge > 8.f) { bMusicStarted = true; if (CurrentTrack.IsNone()) { PlayMusic(TEXT("Music.Hearth"), 12.f); } }
+	UpdateFactorySize(DeltaTime);
 	TickLoops(DeltaTime);
 	TickLoops2D(DeltaTime);
 	TickMusic(DeltaTime);
