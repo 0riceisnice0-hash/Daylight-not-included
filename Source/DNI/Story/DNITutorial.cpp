@@ -17,7 +17,7 @@ namespace
 	// Where the first beds go (grid cells; a cell spans [X*100, X*100+100)). From docs/BETA2_DESIGN.md: the Sunspot is near (1550, 2100) and the
 	// farm lies behind it in -X. Three beds in a row along Y, about 5 m from the Sunspot, off the ramp and out of the beam, so the hand mirror
 	// held in the Sunspot reaches them. WORLD may move the Sunspot; change these three numbers and the box follows.
-	constexpr int32 BedX = 11;
+	constexpr int32 BedX = 12;
 	constexpr int32 BedY0 = 14;
 	constexpr int32 BedCount = 3;
 	constexpr int32 SunspotX = 15;
