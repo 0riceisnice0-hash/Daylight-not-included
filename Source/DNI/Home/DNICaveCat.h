@@ -16,6 +16,8 @@ struct FDNICatSpot
 	UPROPERTY(EditAnywhere) FVector Location = FVector::ZeroVector;
 	UPROPERTY(EditAnywhere) float Base = 5.f;
 	UPROPERTY(EditAnywhere) float Yaw = 0.f;
+	/** Random lift added when choosing: a spot with a big Whim (the sun beam) is picked now and then even if cosier ones exist. */
+	UPROPERTY(EditAnywhere) float Whim = 0.6f;
 };
 
 UCLASS()

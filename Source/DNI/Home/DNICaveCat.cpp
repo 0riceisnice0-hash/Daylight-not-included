@@ -125,7 +125,7 @@ void ADNICaveCat::Choose(bool bForce)
 	float CurrentScore = Current != INDEX_NONE ? ScoreSpot(Spots[Current]) : -1.f;
 	for (int32 i = 0; i < Spots.Num(); ++i)
 	{
-		const float S = ScoreSpot(Spots[i]) + FMath::FRandRange(0.f, 0.6f);   // a little whim
+		const float S = ScoreSpot(Spots[i]) + FMath::FRandRange(0.f, Spots[i].Whim);   // a little whim
 		if (S > BestScore)
 		{
 			BestScore = S;
