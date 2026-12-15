@@ -3,7 +3,8 @@
 A stylised first-person cave-farming and factory game for Steam, in Unreal Engine 5.9 (C++). You farm tomatoes under a village using
 sunlight from one crack, bounced with mirrors, then automate with solar-powered belts. The user is the game's owner and director.
 
-**A new session must first read `docs/HANDOVER.md`**, then `docs/status/ROLE_*.md`, then `docs/FEEDBACK_BETA1.md` and `docs/PLAN_BETA2.md`.
+**A new session must first read `docs/HANDOVER.md`** (end of day 2), then `docs/PROCESS_V4.md`, then `docs/status/<NAME>.md` for each area.
+Day 1 background: `docs/HANDOVER_DAY1.md`, `docs/FEEDBACK_BETA1.md`, `docs/PLAN_BETA2.md`.
 `docs/transcripts/2026-12-14/conversation_readable.md` has everything the user said on day 1 in their own words.
 
 ## How the user likes to work
@@ -39,4 +40,7 @@ roles, give each its `docs/status/ROLE_N.md` and the contract, and new addresses
   Level build: `tools/build_level.py` via `tools/rebuild.sh`. Tests: `tools/playtest.sh`, `tools/selftest.sh`, `tools/shots.sh`, `tools/bench.sh`.
   Package and release: `tools/package.bat`, `tools/beta.sh`. Ask role 5's status file for details.
 - While the user's game runs from an editor copy, Live Coding blocks editor compiles. Packaged builds avoid that.
-- Git: local snapshot repo only (no remote), INTEGRATOR commits. Day 2 team: docs/CONTRACT_V3.md, docs/TEAM.md, design docs/BETA2_DESIGN.md.
+- Git (from 15 Dec 21:00): GitHub `0riceisnice0-hash/Daylight-not-included`, branch `main`, PRs only, no CI/Actions/reviews.
+  Agents work in worktrees `D:/DNI_wt/<NAME>` and ship with `tools/pr.sh`; the lead runs the merge train `tools/merge_train.sh`
+  (compiles in D:/DNI_train, publishes the DLL via `tools/train_publish.sh`). Full rules: **docs/PROCESS_V4.md** (this replaces the
+  old compile_locked flow). Day 2 team (14 areas): docs/TEAM.md, docs/status/<NAME>.md, docs/design/<NAME>.md.
