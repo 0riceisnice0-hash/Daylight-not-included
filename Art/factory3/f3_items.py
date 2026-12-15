@@ -114,3 +114,8 @@ for _c in ("Mushroom", "Glowberry", "Potato", "Sunflower"):
     item(f"CrateFull_{_c}", [("SM_Belt_Straight", (-100, 0, 0)), (f"SM_CrateFull_{_c}", (0, 0, 0)), ("SM_Belt_Straight", (100, 0, 0))], "crops7", zoom=.85)
 for _c in ("Tomato", "Carrot", "Strawberry", "Chili", "Pumpkin", "Glowcap"):
     item(f"CrateFull_{_c}", [("SM_Belt_Straight", (-100, 0, 0)), (f"SM_CrateFull_{_c}", (0, 0, 0)), ("SM_Belt_Straight", (100, 0, 0))], "crates6", zoom=.85)
+
+# ---- wave 8 (MACHINES brief)
+item("GrowLamp", [("SM_Mac_GrowLamp", (0, 0, 0)), ("SM_Mac_GrowLampGlow", (0, 0, 0))], "wave8", az=-40, zoom=.9)
+item("Composter", [("SM_Mac_Composter", (0, 0, 0)), ("SM_Mac_CompostFill", (0, 0, 52))], "wave8", az=-40)
+item("FertiliserSack", [("SM_Item_Fertiliser", (0, 0, 0))], "wave8", az=-40, zoom=.4)

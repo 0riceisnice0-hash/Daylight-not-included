@@ -2113,6 +2113,31 @@
    "footprint": "part"
   },
   {
+   "name": "SM_Item_Fertiliser",
+   "file": "SM_Item_Fertiliser.fbx",
+   "kind": "item",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 756,
+   "bounds_min": [
+    -10.9,
+    -10.5,
+    0.0
+   ],
+   "bounds_max": [
+    10.9,
+    10.5,
+    28.0
+   ],
+   "note": "Fertiliser sack, 22 x 16 x 26, origin at its underside centre; tied neck, teal label.",
+   "nanite": false,
+   "footprint": "part"
+  },
+  {
    "name": "SM_Mac_Battery",
    "file": "SM_Mac_Battery.fbx",
    "kind": "machine",
@@ -2179,6 +2204,68 @@
     ]
    },
    "footprint": "part"
+  },
+  {
+   "name": "SM_Mac_CompostFill",
+   "file": "SM_Mac_CompostFill.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint"
+   ],
+   "collision": "none",
+   "tris": 460,
+   "bounds_min": [
+    -37.8,
+    -36.1,
+    -60.0
+   ],
+   "bounds_max": [
+    37.8,
+    36.1,
+    2.3
+   ],
+   "note": "Heap of dark compost, 80 x 80, TOP at local z 0 (scale Z with fill; it hangs downward, so place it with its origin at the fill level). Same origin XY as the composter.",
+   "nanite": false,
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Mac_Composter",
+   "file": "SM_Mac_Composter.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Wood",
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 2398,
+   "bounds_min": [
+    -58.3,
+    -48.6,
+    -0.4
+   ],
+   "bounds_max": [
+    50.1,
+    48.6,
+    80.1
+   ],
+   "note": "Composter 1x1, 90 tall: slatted wood bin with green corner posts, a hopper lip at the back (-X, top ~60) where items drop in, and a hatch/chute on the front (+X) at z 30 where sacks come out. Unpowered. SM_Mac_CompostFill is the heap inside.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -45,
+     0,
+     60
+    ],
+    "out": [
+     45,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
   },
   {
    "name": "SM_Mac_GenBase",
@@ -2372,6 +2459,67 @@
     ]
    },
    "footprint": "2x2"
+  },
+  {
+   "name": "SM_Mac_GrowLamp",
+   "file": "SM_Mac_GrowLamp.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel"
+   ],
+   "collision": "simple",
+   "tris": 1524,
+   "bounds_min": [
+    -37.1,
+    -37.0,
+    -1.2
+   ],
+   "bounds_max": [
+    37.0,
+    36.8,
+    161.9
+   ],
+   "note": "Grow lamp 1x1, 170 tall: slim post on a base plate, arm to a hood holding a flat 70 x 70 lamp head facing down at z ~150 (underside z 142). Emitter is SM_Mac_GrowLampGlow. Sockets: cable, lamp_face (head underside centre).",
+   "nanite": false,
+   "sockets": {
+    "cable": [
+     -30,
+     0,
+     10
+    ],
+    "lamp_face": [
+     0,
+     0,
+     141
+    ]
+   },
+   "footprint": "1x1x2"
+  },
+  {
+   "name": "SM_Mac_GrowLampGlow",
+   "file": "SM_Mac_GrowLampGlow.fbx",
+   "kind": "machine",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Strip"
+   ],
+   "collision": "none",
+   "tris": 44,
+   "bounds_min": [
+    -32.0,
+    -32.0,
+    141.0
+   ],
+   "bounds_max": [
+    32.0,
+    32.0,
+    143.0
+   ],
+   "note": "Emitter panel under the grow lamp head: 64 x 64 x 2 at z 141..143. Material M_Fac_Strip, custom data 0 = Power (0..1). Same origin as SM_Mac_GrowLamp.",
+   "nanite": false,
+   "footprint": "1x1x2"
   },
   {
    "name": "SM_Mac_HarvBase",

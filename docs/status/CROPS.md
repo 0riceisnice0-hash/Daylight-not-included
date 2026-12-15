@@ -35,3 +35,5 @@ Added since: ADNICropBed::GetMoisture, IsEmpty, PlantSeedItem, GetLastSeed (MACH
 - Variety and cave-air sway added (per-plant scale 0.93-1.07, yaw up to 35 degrees, ambient sway on every plant); not compiled yet. No rebuild queued by me.
 
 21:20 First in-engine pictures (Screenshots/_agents/CROPS/engine, 8 shots, seed DLL): tomato, pumpkin and glowcap rows grow through five stages, beds merge into one raised wooden bed, soil reads as before, M_DNI_Crop brightness looks right. Not yet checked: carrot, strawberry, chili, beam shots. Test row at 1450,1900 overlaps a solar generator (grid claim warnings) and the camera is partly blocked by factory pieces; will move it.
+
+22:30 Note from OPTICS: a plant is credited twice for one beam (canopy box share 0.65 plus the soil cell it sits on). Watch growth speed in sunlight when tuning; if too generous, weight the two parts or ask OPTICS to drop cell credit under a registered canopy. Lazy plant visuals (PR #31) and FertiliseAuto (pending verdict) are compile-checked, not run.

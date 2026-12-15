@@ -22,6 +22,10 @@
 | Tab | bag / inventory screen | same | - |
 | Esc | pause menu (closes a screen first) | leaves build mode first | **confirm** and leave |
 | F10 | pause menu (editor fallback) | | |
+| J | open/close the journal (when no other screen is open) | same | - |
+| F12 | photo mode: free camera (WASD move, E up, Q down, Shift fast); F12 or Esc leaves | - | - |
+| X | - | **copy**: drag over an area (BUILDER's BeginCopy); C stays crouch | - |
+| V | - | **paste** the last copy as a ghost: R turns it, LMB builds all, Z takes it all back (BeginPaste) | - |
 
 Notes: Hotbar is 9 slots (1..9). Crouch never changes speed of anything else. No planting animation: LMB with a seed plants at once.
 

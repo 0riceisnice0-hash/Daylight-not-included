@@ -86,3 +86,15 @@ the optic itself on `OnPlaced` when it stands in a beam (Sunspot: back towards t
   - Why: the main beam comes down at 30 degrees, so at a fixed 145 cm head it crosses cell x=12/13, not the Sunspot cells. Best cells to catch the full beam are x=13 (head ~115) and x=14 (head ~58). In cell 15/16 (the bleached floor itself) the beam is at the floor, so even the lowest head catches only part of it.
 - **Sound** (AUDIO's names): Mirror.Grab / Mirror.Set when aim mode starts and ends; a Mirror.Creak loop whose volume follows how fast the aim turns; a Beam.Hum loop while the player's eye or chest is inside a lit beam; Place.Glass when any optic is placed.
 - Meshes and materials load only for actors in a game world (`CanDress`). If the class defaults loaded them, the editor could no longer rebuild those materials.
+
+## Signed off by the lead (22:30, 15 Dec)
+These differ from BETA2_DESIGN and are approved as they stand:
+1. Diffuser glow squares are odd-sized (3x3 / 3x3 / 5x5 / 7x7 / 9x9 by level, centre cell skipped), instead of 2/4/6.
+2. The prism fans its four beams around its own upright axis at one shared, aimable pitch, not around the incoming beam.
+3. The lens cannot be aimed: it squeezes the beam (x0.5 width, 0.92 through) and keeps its direction.
+4. Distance loss starts at the tunnel portal (SlopePortal). The run from the Perfect Mirror to the portal is free.
+
+## Non-beam lights (22:30)
+- `RegisterCellLight(Owner, FirstCell, Size, Level, PowerPerCell)` / `UpdateCellLight(Handle, Power)` / `UnregisterCellLight(Handle)`. Example user: MACHINES' Grow Lamp.
+- Each cell gets PowerPerCell (1.0 = a whole beam) every solve, credited straight down to the owners of that cell (RegisterCells). It reaches plants only through their cells, never through light boxes.
+- Mirrors: minimum head height = glass half-height + frame + 4 cm (about 69 cm), so the 115 cm glass clears the floor when stood upright.
