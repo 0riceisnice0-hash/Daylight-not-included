@@ -95,6 +95,8 @@ public:
 	void OpenCustomise(int32 Slot);
 	void OpenMainMenu();
 	void CloseScreen();
+	/** Opens each play screen in turn, checks it built and has a size, logs "UI smoke: <name> OK|FAIL", closes it. Returns the number of failures. */
+	int32 SmokeScreens();
 	bool IsScreenOpen() const { return Screen != EDNIScreen::None; }
 	EDNIScreen GetScreen() const { return Screen; }
 	/** True until the player has chosen New game or Continue. Ignore gameplay input while it is. */

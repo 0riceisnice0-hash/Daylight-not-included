@@ -54,7 +54,7 @@ namespace
 				return;
 			}
 			const FString& Name = Args[0];
-			const bool bPlayScreen = Name == TEXT("build") || Name == TEXT("upgrades") || Name == TEXT("pause") || Name == TEXT("controls") || Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
+			const bool bPlayScreen = Name == TEXT("smoke") || Name == TEXT("build") || Name == TEXT("upgrades") || Name == TEXT("pause") || Name == TEXT("controls") || Name == TEXT("bag") || Name == TEXT("shop") || Name == TEXT("board") || Name == TEXT("note") || Name == TEXT("none");
 			if (bPlayScreen && HUD->IsInMainMenu())
 			{
 				HUD->BeginPlaying();	// these belong to play, so leave the menu first
@@ -64,6 +64,7 @@ namespace
 			else if (Name == TEXT("bag")) { HUD->CloseScreen(); HUD->ToggleBag(); }
 			else if (Name == TEXT("shop")) { HUD->OpenShop(ADNIProduceLift::Get(World)); }
 			else if (Name == TEXT("board")) { HUD->OpenBoard(); }
+			else if (Name == TEXT("smoke")) { HUD->SmokeScreens(); }
 			else if (Name == TEXT("upgrades")) { HUD->OpenUpgrades(); }
 			else if (Name == TEXT("build")) { HUD->CloseScreen(); HUD->OpenBuildMenu(); }
 			else if (Name == TEXT("pause")) { HUD->CloseScreen(); HUD->OpenPause(); }
@@ -316,6 +317,42 @@ void ADNIHUD::OpenShop(AActor* Lift)
 }
 
 void ADNIHUD::OpenBoard() { OpenNote(NAME_None); }
+
+int32 ADNIHUD::SmokeScreens()
+{
+	struct FCase { const TCHAR* Name; EDNIScreen Expect; TFunction<void()> Open; };
+	ADNIProduceLift* Lift = ADNIProduceLift::Get(this);
+	TArray<FCase> Cases;
+	Cases.Add({ TEXT("bag"), EDNIScreen::Bag, [this] { ToggleBag(); } });
+	Cases.Add({ TEXT("build"), EDNIScreen::BuildMenu, [this] { OpenBuildMenu(); } });
+	Cases.Add({ TEXT("upgrades"), EDNIScreen::Upgrades, [this] { OpenUpgrades(); } });
+	Cases.Add({ TEXT("pause"), EDNIScreen::Pause, [this] { OpenPause(); } });
+	Cases.Add({ TEXT("controls"), EDNIScreen::Controls, [this] { OpenControls(); } });
+	Cases.Add({ TEXT("board"), EDNIScreen::Board, [this] { OpenBoard(); } });
+	if (Lift)
+	{
+		Cases.Add({ TEXT("shop"), EDNIScreen::Shop, [this, Lift] { OpenShop(Lift); } });
+	}
+	int32 Failures = 0;
+	for (const FCase& Case : Cases)
+	{
+		CloseScreen();
+		Case.Open();
+		bool bOk = Screen == Case.Expect && ScreenWidget.IsValid();
+		FVector2D Size = FVector2D::ZeroVector;
+		if (bOk)
+		{
+			ScreenWidget->SlatePrepass(1.f);
+			Size = FVector2D(ScreenWidget->GetDesiredSize());
+			bOk = Size.X > 100.0 && Size.Y > 100.0;
+		}
+		UE_LOG(LogTemp, Display, TEXT("UI smoke: %s %s (desired %.0f x %.0f)"), Case.Name, bOk ? TEXT("OK") : TEXT("FAIL"), Size.X, Size.Y);
+		Failures += bOk ? 0 : 1;
+	}
+	CloseScreen();
+	UE_LOG(LogTemp, Display, TEXT("UI smoke: %d screens, %d failed"), Cases.Num(), Failures);
+	return Failures;
+}
 
 void ADNIHUD::OpenBuildMenu()
 {
