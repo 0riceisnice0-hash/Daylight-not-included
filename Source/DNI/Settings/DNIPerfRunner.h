@@ -51,6 +51,7 @@ private:
 	bool bMountPlaced = false;
 	TArray<TWeakObjectPtr<AActor>> StressActors;
 	FString StressSummary;
+	FString StressMode;
 	FString PickedQuality;
 	float PickedScale = 0.f;
 	TWeakObjectPtr<AActor> OldViewTarget;

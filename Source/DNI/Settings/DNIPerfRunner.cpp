@@ -4,7 +4,10 @@
 #include "Camera/CameraComponent.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Core/DNILayout2.h"
+#include "Core/DNILayout3.h"
 #include "Core/DNITypes.h"
+#include "EngineUtils.h"
+#include "GameFramework/Pawn.h"
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "DynamicRHI.h"
@@ -140,8 +143,23 @@ bool FDNIPerfRunner::Begin()
 	if (bStress)
 	{
 		// The Hollow floor A is x -6000..1200, y -3100..1500: the farm is about 7000 x 4300 from this corner.
-		const FVector Corner(-5900.0, -3000.0, 0.0);
-		const DNISaveTest::FStressCounts Made = DNISaveTest::SpawnStressFarm(*Game->GetWorld(), Corner, 1.f);
+		// -DNIStressMode=full (default), realistic (first 20 minutes: 10 beds, 3 mirrors, 20 belts, 1 harvester) or empty
+		FString Mode = TEXT("full");
+		FParse::Value(FCommandLine::Get(), TEXT("DNIStressMode="), Mode);
+		// The small farm stands near the ramp foot, where a first farm would be.
+		const FVector Corner = (Mode == TEXT("realistic") || Mode == TEXT("empty")) ? FVector(-600.0, 100.0, 0.0) : FVector(-5900.0, -3000.0, 0.0);
+		DNISaveTest::FStressCounts Made;
+		if (Mode == TEXT("realistic"))
+		{
+			DNISaveTest::FStressSpec Spec;
+			Spec.BeltLines = 1; Spec.BeltRun = 20; Spec.Beds = 10; Spec.Harvesters = 1; Spec.Optics = 3;
+			Made = DNISaveTest::SpawnFarm(*Game->GetWorld(), Corner, Spec);
+		}
+		else if (Mode != TEXT("empty"))
+		{
+			Made = DNISaveTest::SpawnStressFarm(*Game->GetWorld(), Corner, 1.f);
+		}
+		StressMode = Mode;
 		for (AActor* Actor : Made.Made)
 		{
 			StressActors.Add(Actor);
@@ -149,9 +167,28 @@ bool FDNIPerfRunner::Begin()
 		StressSummary = FString::Printf(TEXT("%d belts (%d items), %d beds, %d harvesters, %d optics, %d other"), Made.Belts, Made.BeltItems, Made.Beds, Made.Harvesters, Made.Optics, Made.Other);
 		UE_LOG(LogDNI, Display, TEXT("[Perf] stress farm: %s"), *StressSummary);
 		StressViews.Reset();
-		StressViews.Add({ TEXT("stress_overview"), Corner + FVector(6800.0, -300.0, 650.0), Made.BedCentre });
-		StressViews.Add({ TEXT("stress_belts"), Corner + FVector(300.0, -250.0, 170.0), Made.BeltCentre });
-		StressViews.Add({ TEXT("stress_harvesters"), Made.HarvestCentre + FVector(-2200.0, -900.0, 260.0), Made.HarvestCentre });
+		if (Mode == TEXT("full") || (Mode != TEXT("realistic") && Mode != TEXT("empty")))
+		{
+			StressViews.Add({ TEXT("stress_overview"), Corner + FVector(6800.0, -300.0, 650.0), Made.BedCentre });
+			StressViews.Add({ TEXT("stress_belts"), Corner + FVector(300.0, -250.0, 170.0), Made.BeltCentre });
+			StressViews.Add({ TEXT("stress_harvesters"), Made.HarvestCentre + FVector(-2200.0, -900.0, 260.0), Made.HarvestCentre });
+			// Ablation: the overview again with one more kind of thing switched off (no tick, hidden) each time, so the drop in
+			// game and render time names what each costs. Cumulative: plants and beds, then belts, harvesters, optics.
+			const FVector Eye = Corner + FVector(6800.0, -300.0, 650.0);
+			StressViews.Add({ TEXT("ablate_no_beds_plants"), Eye, Made.BedCentre });
+			StressViews.Add({ TEXT("ablate_plus_no_belts"), Eye, Made.BedCentre });
+			StressViews.Add({ TEXT("ablate_plus_no_harvesters"), Eye, Made.BedCentre });
+			StressViews.Add({ TEXT("ablate_plus_no_optics"), Eye, Made.BedCentre });
+		}
+		else
+		{
+			// What a player sees in the first twenty minutes: the start spot looking up the slope, the farm floor from the ramp foot, and a wide hall view.
+			const FVector StartEye = DNIHollow::PlayerStart + FVector(0.0, 0.0, 165.0);
+			const FRotator StartLook(DNIHollow::PlayerStartPitch, DNIHollow::PlayerStartYaw, 0.0);
+			StressViews.Add({ TEXT("hollow_start"), StartEye, StartEye + StartLook.Vector() * 1000.0 });
+			StressViews.Add({ TEXT("hollow_farm_floor"), FVector(1100.0, 1200.0, 200.0), Corner + FVector(750.0, 500.0, 50.0) });
+			StressViews.Add({ TEXT("hollow_wide"), FVector(1000.0, -2600.0, 320.0), FVector(-3000.0, 300.0, 250.0) });
+		}
 	}
 
 	// A mounted mirror in the shaft, shining on the bed: what a farm looks like most of the time. Gone when the run ends.
@@ -189,9 +226,39 @@ void FDNIPerfRunner::StartPreset()
 	EnterPhase(EPhase::WarmUp);
 }
 
+namespace
+{
+	/** Which group a stress actor belongs to: 0 beds and plants, 1 belts, 2 harvesters, 3 optics, -1 other. */
+	int32 StressGroup(const AActor* Actor)
+	{
+		const FString Name = Actor->GetClass()->GetName();
+		if (Name.Contains(TEXT("CropBed")) || Name.Contains(TEXT("CropPlant"))) return 0;
+		if (Name.Contains(TEXT("Conveyor"))) return 1;
+		if (Name.Contains(TEXT("Harvester"))) return 2;
+		if (Name.Contains(TEXT("Mirror")) || Name.Contains(TEXT("BeamSplitter")) || Name.Contains(TEXT("Diffuser")) || Name.Contains(TEXT("Prism")) || Name.Contains(TEXT("Lens"))) return 3;
+		return -1;
+	}
+}
+
 void FDNIPerfRunner::ShowView(int32 Index)
 {
 	View = Index;
+	if (bStress && Game.IsValid() && Game->GetWorld())
+	{
+		// Views 0..2 have everything on; ablation view 3+k switches groups 0..k off. Plants are separate actors the farm did not list.
+		const int32 Off = Index - 3;
+		for (TActorIterator<AActor> It(Game->GetWorld()); It; ++It)
+		{
+			const int32 Group = StressGroup(*It);
+			if (Group < 0 || It->IsA<APawn>())
+			{
+				continue;
+			}
+			const bool bOn = Group > Off;
+			It->SetActorTickEnabled(bOn);
+			It->SetActorHiddenInGame(!bOn);
+		}
+	}
 	const FPerfView& Target = ViewAt(Index);
 	if (Mount.IsValid())
 	{
@@ -453,6 +520,7 @@ void FDNIPerfRunner::Finish(const TCHAR* Problem)
 	Report->SetNumberField(TEXT("resolution_scale_before_the_run"), PickedScale);
 	Report->SetBoolField(TEXT("mounted_mirror_lit"), bMountPlaced);
 	Report->SetStringField(TEXT("stress_farm"), StressSummary);
+	Report->SetStringField(TEXT("stress_mode"), StressMode);
 	Report->SetArrayField(TEXT("presets"), PresetResults);
 
 	FString Text;

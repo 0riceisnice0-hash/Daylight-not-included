@@ -92,12 +92,23 @@ namespace
 
 DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVector& Corner, float Scale)
 {
+	FStressSpec Spec;
+	Spec.BeltRun = 60;      // lines of 60 so the farm fits the 72 m wide Hollow floor
+	Spec.BeltLines = FMath::Max(1, FMath::RoundToInt(18.f * Scale));      // 18 lines of 60 = 1080 belts
+	Spec.Beds = FMath::RoundToInt(300.f * Scale);
+	Spec.Harvesters = FMath::RoundToInt(40.f * Scale);
+	Spec.Optics = FMath::RoundToInt(30.f * Scale);
+	return SpawnFarm(World, Corner, Spec);
+}
+
+DNISaveTest::FStressCounts DNISaveTest::SpawnFarm(UWorld& World, const FVector& Corner, const FStressSpec& Spec)
+{
 	FStressCounts Out;
-	constexpr int32 BeltRun = 60;      // belts per line: lines of 60 so the farm fits the 72 m wide Hollow floor
-	const int32 BeltLines = FMath::Max(1, FMath::RoundToInt(18.f * Scale));      // 18 lines of 60 = 1080 belts
-	const int32 BedCount = FMath::RoundToInt(300.f * Scale);
-	const int32 HarvesterCount = FMath::RoundToInt(40.f * Scale);
-	const int32 OpticCount = FMath::RoundToInt(30.f * Scale);
+	const int32 BeltRun = Spec.BeltRun;
+	const int32 BeltLines = Spec.BeltLines;
+	const int32 BedCount = Spec.Beds;
+	const int32 HarvesterCount = Spec.Harvesters;
+	const int32 OpticCount = Spec.Optics;
 
 	// Belts: straight lines along +X, two tomatoes on each belt. Every cell 100 cm, rotation 0.
 	for (int32 Line = 0; Line < BeltLines; ++Line)

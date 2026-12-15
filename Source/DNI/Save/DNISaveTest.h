@@ -22,4 +22,8 @@ namespace DNISaveTest
 	 * Corner is the south-west corner on the floor. Classes that do not exist yet are skipped and named in the log.
 	 */
 	DNI_API FStressCounts SpawnStressFarm(UWorld& World, const FVector& Corner, float Scale = 1.f);
+
+	/** An exact farm: BeltLines lines of BeltRun belts, Beds beds (two in three planted), Harvesters (each with its belt and 7 beds), Optics mirrors/splitters. */
+	struct FStressSpec { int32 BeltLines = 0, BeltRun = 0, Beds = 0, Harvesters = 0, Optics = 0; };
+	DNI_API FStressCounts SpawnFarm(UWorld& World, const FVector& Corner, const FStressSpec& Spec);
 }
