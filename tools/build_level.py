@@ -274,6 +274,23 @@ def import_materials(slots, textures, given):
 # Exported but not yet in the game: never imported until it goes live (then it replaces "cave" and leaves this list).
 NOT_LIVE = [a for a in os.environ.get("DNI_NOT_LIVE", "cave_beta2").split(",") if a]
 
+# ---------------------------------------------------------------- Beta 2 world (INTEGRATOR, 15 Dec)
+# The Hollow (WORLD's cave3) goes live when Art/export/cave3/LIVE exists, or for one run with DNI_CAVE3=1 (DNI_CAVE3=0 forces the old cave).
+# Once live: the old caves are never imported, the old anchors (crack, bed, drip pool, footbridge, ...) are not placed, and WORLD's
+# tools/level_world.py places everything with place(ctx) (see docs/design/INTEGRATOR.md for ctx).
+# New Beta 2 areas need nothing here to import meshes: Art/export/<area>/manifest.json (+ optional placements.json) is enough.
+# An area that needs its own editor code (sounds, Niagara, materials) puts it in Art/<area>/ue_import.py with main() and optional SLOTS.
+BETA2_AREAS = ("cave3", "factory3", "home", "crops", "audio", "fx")
+OLD_CAVES = ("cave", "cave_beta2", "cave2")
+WORLD_SCRIPT = os.path.join(ROOT, "tools", "level_world.py")
+_cave3_env = os.environ.get("DNI_CAVE3", "")
+CAVE3_LIVE = _cave3_env == "1" or (_cave3_env != "0" and os.path.isfile(os.path.join(EXPORT, "cave3", "LIVE")))
+if CAVE3_LIVE:
+    NOT_LIVE += [a for a in OLD_CAVES if a not in NOT_LIVE]
+else:
+    NOT_LIVE += [] if "cave3" in NOT_LIVE else ["cave3"]
+MAP = os.environ.get("DNI_MAP", MAP)  # e.g. DNI_MAP=/Game/Maps/Hollow_Try to try cave3 without touching the shipped map
+
 
 def areas():
     return sorted(d for d in os.listdir(EXPORT) if not d.startswith(".") and d not in NOT_LIVE
@@ -460,6 +477,49 @@ def place_class(name, location, rotation=None, stand_in=(60, 60, 60)):
     return None
 
 
+class WorldContext:
+    """What tools/level_world.py gets in place(ctx). Add to it through INTEGRATOR, so WORLD never needs to edit this file."""
+
+    def __init__(self, entries, meshes):
+        self.unreal, self.assets, self.actors = unreal, assets, actors
+        self.root, self.art, self.export = ROOT, ART, EXPORT
+        self.entries, self.meshes = entries, meshes  # mesh name -> manifest entry / imported StaticMesh (None if it failed)
+        self.spawn, self.place_class, self.box = spawn, place_class, box
+        self.turn, self.vec, self.note, self.problem = turn, vec, note, problem
+        self.lighting_rig_placed = False  # set True if level_world spawns DNILightingRig itself
+
+    def place_mesh(self, name, location, rotation=None, scale=1.0, label=None):
+        """Places an imported mesh by name. Returns the actor, or None (with a problem) if the mesh is missing."""
+        if not self.meshes.get(name):
+            problem(f"level_world wants missing mesh {name}")
+            return None
+        return place_mesh(self.meshes[name], self.entries[name], location, rotation, scale, label)
+
+
+def place_world(entries, meshes):
+    """Beta 2: WORLD's level_world.place(ctx) places the sun source, anchors, home, spring, lift, chute and the PlayerStart."""
+    ctx = WorldContext(entries, meshes)
+    module = None
+    if os.path.isfile(WORLD_SCRIPT):
+        sys.path.insert(0, os.path.dirname(WORLD_SCRIPT))
+        try:
+            spec = importlib.util.spec_from_file_location("level_world", WORLD_SCRIPT)
+            module = importlib.util.module_from_spec(spec)
+            sys.modules["level_world"] = module
+            spec.loader.exec_module(module)
+            module.place(ctx)
+            note("level_world placed the Hollow")
+        except Exception:
+            problem(f"{WORLD_SCRIPT} failed:\n{traceback.format_exc()}")
+    else:
+        problem("cave3 is live but tools/level_world.py is missing")
+    if not ctx.lighting_rig_placed:
+        spawn(unreal.DNILightingRig, (0, 0, 0), label="LightingRig")
+    if not any(isinstance(a, unreal.PlayerStart) for a in actors.get_all_level_actors()):
+        problem("level_world placed no PlayerStart: a stand-in goes at (0, 0, 100)")
+        spawn(unreal.PlayerStart, (0, 0, 100), label="PlayerStart")
+
+
 def build_map(entries, meshes):
     if assets.does_asset_exist(MAP):
         levels.load_level(MAP)
@@ -493,6 +553,12 @@ def build_map(entries, meshes):
                        item.get("scale", 1), f"{item['asset']}_{index}")
             count += 1
     note(f"{count} props")
+
+    if CAVE3_LIVE:
+        place_world(entries, meshes)
+        if not levels.save_current_level():
+            problem("the map did not save")
+        return
 
     sun = spawn(unreal.DNISunSource, CRACK, label="SunSource")
     sun.set_editor_property("aim_point", vec(LIGHT_POOL))
@@ -541,6 +607,9 @@ def main():
     given.update(getattr(light, "ROCK_SLOTS", {}))
     for script in (("character", "ue_character.py"), ("tools", "materials_tools.py"), ("factory", "import_factory.py")):
         given.update(getattr(run_script(os.path.join(ART, *script)), "SLOTS", {}))
+    for area in BETA2_AREAS:  # each owner's own editor code (sounds, Niagara, special materials); skipped while the area is not live
+        if area not in NOT_LIVE:
+            given.update(getattr(run_script(os.path.join(ART, area, "ue_import.py")), "SLOTS", {}) or {})
 
     entries = read_manifests()
     slots = sorted({slot for entry in entries.values() for slot in entry["materials"]})
@@ -553,7 +622,7 @@ def main():
     build_map(entries, meshes)
     for path in assets.list_assets("/Game/Meshes", recursive=False):
         name = path.rsplit("/", 1)[-1].split(".")[0]
-        if "cave" not in HOLD and name.startswith(("SM_Cave_", "SM_Cavern_", "SM_Outside")) and name not in entries:
+        if not any(a.startswith("cave") for a in HOLD) and name.startswith(("SM_Cave_", "SM_Cavern_", "SM_Outside")) and name not in entries:
             assets.delete_asset(path.split(".")[0])
             cache.known.pop(path.split(".")[0], None)
             note(f"deleted {name}: no longer exported")

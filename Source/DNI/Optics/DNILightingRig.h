@@ -7,6 +7,8 @@
 #include "DNILightingRig.generated.h"
 
 class ADNIBeamVisuals;
+class UInstancedStaticMeshComponent;
+class UStaticMesh;
 class UDirectionalLightComponent;
 class UMaterialInstanceDynamic;
 class UExponentialHeightFogComponent;
@@ -30,6 +32,20 @@ struct FDNICavePool
 	UPROPERTY(EditAnywhere, Category = "Pool") bool bShadow = false;
 };
 
+/** A warm lantern. Light only: it never feeds a plant or a generator, because only the optics solver does that. */
+USTRUCT()
+struct FDNILantern
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, Category = "Lantern") FVector Location = FVector::ZeroVector;
+	UPROPERTY(EditAnywhere, Category = "Lantern") float Radius = 700.f;
+	UPROPERTY(EditAnywhere, Category = "Lantern") float Intensity = 2.f;
+	UPROPERTY(EditAnywhere, Category = "Lantern") FLinearColor Colour = FLinearColor(1.f, 0.60f, 0.26f);
+	/** Lanterns that cast a shadow on High and up (the hut's own: a post or a table throws a soft shadow). */
+	UPROPERTY(EditAnywhere, Category = "Lantern") bool bShadow = false;
+};
+
 UCLASS()
 class ADNILightingRig : public AActor
 {
@@ -42,6 +58,23 @@ public:
 
 	/** Push the properties below into the components. Runs on construction, on play and when a graphics CVar changes. */
 	UFUNCTION(BlueprintCallable, CallInEditor, Category = "Rig") void ApplyRig();
+
+	/** The Hollow's frame (docs/BETA2_DESIGN.md section 1), cm. WORLD's DNILayout3.h has the final numbers: set these from it. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector SunDirection = FVector(0.8660254, 0.0, -0.5);
+	/** Where the tunnel comes out into the hall (top of the ramp). */
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector TunnelMouth = FVector(-3000.0, 2100.0, 2400.0);
+	UPROPERTY(EditAnywhere, Category = "Rig|Hollow") FVector HomeCentre = FVector(3100.0, 2100.0, 0.0);
+
+	/** Warm honey light in and round the hut. Cosy, and never a plant light. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Home") TArray<FDNILantern> Lanterns;
+	UPROPERTY(EditAnywhere, Category = "Rig|Home", meta = (ClampMin = 0)) float LanternScale = 1.f;
+	/** How far a lantern's brightness wanders, as a fraction. A candle breathes; it does not strobe. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Home", meta = (ClampMin = 0, ClampMax = 0.2)) float LanternFlicker = 0.035f;
+
+	/** Fireflies drifting round home. The count is the most drawn; dni.Fireflies lowers it. */
+	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") float FireflyRadius = 900.f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") float FireflyBrightness = 3.5f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Fireflies") FLinearColor FireflyColour = FLinearColor(0.78f, 1.f, 0.34f);
 
 	/** The first one or two sit over the farm, the rest mark out the far side. Change the count only in the defaults: components are made once. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") TArray<FDNICavePool> Pools;
@@ -96,6 +129,9 @@ protected:
 
 private:
 	void UpdateGlare(float DeltaTime);
+	void UpdateFireflies(float DeltaTime);
+	void UpdateLanterns();
+	void PlaceHollowLights();
 
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USpotLightComponent> RimSun;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlareMaterial;
@@ -113,6 +149,12 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TArray<TObjectPtr<UPointLightComponent>> PoolLights;
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UDirectionalLightComponent> ShapeAbove;
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UDirectionalLightComponent> ShapeBelow;
+
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TArray<TObjectPtr<UPointLightComponent>> LanternLights;
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UInstancedStaticMeshComponent> Fireflies;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FireflyMaterial;
+	float Clock = 0.f;
+	int32 FirefliesPlaced = 0;
 
 	FConsoleVariableSinkHandle CVarHandle;
 };

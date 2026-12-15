@@ -28,7 +28,39 @@ struct FDNIHint
 	FText Text;
 };
 
-enum class EDNIScreen : uint8 { None, MainMenu, Customise, Bag, Shop, Board, Note };
+/** A bed, machine or optic that the aimed beam feeds. Pushed by OPTICS. */
+struct FDNIAimFed
+{
+	FText Label;
+	FVector World = FVector::ZeroVector;
+};
+
+/** Aim mode data, pushed every frame by OPTICS while an optic is being aimed. */
+struct FDNIAimHud
+{
+	bool bActive = false;
+	bool bPrecision = false;
+	bool bHasTarget = false;
+	FIntPoint TargetCell = FIntPoint::ZeroValue;
+	/** 0..1 of the beam's power that reaches the target. */
+	float ArrivesPct = 0.f;
+	float DistanceM = 0.f;
+	FText Title;
+	TArray<FDNIAimFed> Fed;
+};
+
+/** What placing the ghost would cost. Pushed by BUILDER or PLAYER while a ghost shows. */
+struct FDNIGhostReadout
+{
+	bool bVisible = false;
+	bool bValid = true;
+	bool bAffordable = true;
+	int32 Cost = 0;
+	int32 Count = 1;
+	FText Note;
+};
+
+enum class EDNIScreen : uint8 { None, MainMenu, Customise, Bag, Shop, Board, Note, BuildMenu, Pause, Controls };
 
 /**
  * Everything drawn over the game, all Slate. Also the door to every screen: the controller and the lift call the
@@ -50,6 +82,12 @@ public:
 	/** Lift is the actor whose buy and sell functions the shop will call. */
 	void OpenShop(AActor* Lift);
 	void OpenBoard();
+	/** B toggles it. */
+	void OpenBuildMenu();
+	bool IsBuildMenuOpen() const { return Screen == EDNIScreen::BuildMenu; }
+	/** Esc with nothing else open. Resume, Controls, Settings, Save, Main menu. */
+	void OpenPause();
+	void OpenControls();
 	void OpenNote(FName Note);
 	/** Slot is where the new farm will be saved. */
 	void OpenCustomise(int32 Slot);
@@ -62,6 +100,23 @@ public:
 
 	/** Gentle one-line message at the side; repeats are merged. Icon is an item id or None. */
 	void Notify(const FText& Text, FName Icon = NAME_None);
+	/** A big centre-top moment: "Order done!" with a line under it. */
+	void NotifyBig(const FText& Title, const FText& Sub, FName Icon = NAME_None);
+	/** One line that is replaced in place rather than stacked, e.g. "Fete: 20 of 60". Empty clears it. */
+	void NotifyProgress(const FText& Text);
+
+	// Pushed by other areas each frame.
+	void SetAimHud(const FDNIAimHud& InAim) { Aim = InAim; }
+	const FDNIAimHud& GetAimHud() const { return Aim; }
+	void SetGhostReadout(const FDNIGhostReadout& InGhost) { Ghost = InGhost; }
+	const FDNIGhostReadout& GetGhostReadout() const { return Ghost; }
+	/** The E prompt under the crosshair: a verb and the key to press. Both empty clears it. */
+	void SetPrompt(const FText& Verb, const FText& Key) { PromptVerb = Verb; PromptKey = Key; }
+	const FText& GetPromptVerb() const { return PromptVerb; }
+	const FText& GetPromptKey() const { return PromptKey; }
+	/** 0..1 ring while hold-E digs up a plant. Negative hides it. */
+	void SetHoldProgress(float Fraction) { HoldProgress = Fraction; }
+	float GetHoldProgress() const { return HoldProgress; }
 
 	// Pushed by the player code.
 	void SetHeldState(const FDNIHeldState& State) { Held = State; }
@@ -112,6 +167,11 @@ private:
 	UPROPERTY(Transient) TObjectPtr<ADNIMenuStage> Stage;
 
 	FDNIHeldState Held;
+	FDNIAimHud Aim;
+	FDNIGhostReadout Ghost;
+	FText PromptVerb;
+	FText PromptKey;
+	float HoldProgress = -1.f;
 	TArray<FDNIHint> Hints;
 	bool bCrosshair = true;
 	bool bCrosshairHot = false;

@@ -1,4 +1,4 @@
-// The look of every screen: enamel signs, stencils, steel and paper. One place for colours, fonts and brushes.
+// The look of every screen: warm, cozy. Honey and cream on dark brown, soft rounded plates, big type. One place for colours, fonts and brushes.
 #pragma once
 
 #include "CoreMinimal.h"
@@ -9,16 +9,17 @@
 
 namespace DNIUI
 {
-	// Linear.
-	inline const FLinearColor Cream(0.807f, 0.723f, 0.527f);
-	inline const FLinearColor Ink(0.013f, 0.011f, 0.009f);
-	inline const FLinearColor SteelDark(0.010f, 0.013f, 0.015f);
-	inline const FLinearColor SteelMid(0.028f, 0.036f, 0.040f);
-	inline const FLinearColor Green(0.016f, 0.055f, 0.046f);
-	inline const FLinearColor Red(0.445f, 0.042f, 0.023f);
-	inline const FLinearColor Amber(0.807f, 0.342f, 0.042f);
-	inline const FLinearColor PaperTint(0.871f, 0.776f, 0.578f);
-
+	// Linear. Names kept from Beta 1 so older code recolours itself: "Steel" is now warm brown wood.
+	inline const FLinearColor Cream(0.860f, 0.760f, 0.560f);
+	inline const FLinearColor Ink(0.026f, 0.015f, 0.009f);
+	inline const FLinearColor SteelDark(0.030f, 0.018f, 0.011f);
+	inline const FLinearColor SteelMid(0.070f, 0.042f, 0.024f);
+	inline const FLinearColor Green(0.050f, 0.110f, 0.030f);
+	inline const FLinearColor Red(0.480f, 0.075f, 0.035f);
+	inline const FLinearColor Amber(0.900f, 0.440f, 0.060f);
+	inline const FLinearColor PaperTint(0.900f, 0.790f, 0.590f);
+	inline const FLinearColor Moss(0.130f, 0.300f, 0.070f);
+	inline const FLinearColor Sky(0.150f, 0.380f, 0.520f);
 	inline FLinearColor Fade(const FLinearColor& Colour, float Alpha) { return FLinearColor(Colour.R, Colour.G, Colour.B, Alpha); }
 
 	FSlateFontInfo Body(float Size);
@@ -29,10 +30,10 @@ namespace DNIUI
 
 	// Nine-slice plates. All are light grey to white, to be tinted by whoever uses them.
 	const FSlateBrush* White();
-	const FSlateBrush* Plate();     // painted steel: worn edge, rivets
-	const FSlateBrush* Sign();      // enamel: rounded, chipped rim
+	const FSlateBrush* Plate();     // soft rounded wood plate
+	const FSlateBrush* Sign();      // rounded sign
 	const FSlateBrush* Paper();     // torn and creased
-	const FSlateBrush* Slot();      // pressed tin tray
+	const FSlateBrush* Slot();      // rounded tray
 	const FSlateBrush* Round();     // soft pill
 	const FSlateBrush* Ring();      // outline only
 
@@ -46,6 +47,9 @@ namespace DNIUI
 	TSharedRef<SWidget> KeyCap(const TAttribute<FText>& Key, float Size = 15.f);
 	/** Falls back to the item's initial if its picture is missing. */
 	TSharedRef<SWidget> ItemIcon(const TAttribute<FName>& Item, float Size);
+	/** A stencilled word on a small sign. */
+	/** A rounded card with a warm outline: the base of every panel. Tint it with a colour. */
+	TSharedRef<SWidget> Card(TSharedRef<SWidget> Content, const FLinearColor& Tint, const FMargin& Padding);
 	/** A stencilled word on a small sign. */
 	TSharedRef<SWidget> Label(const FText& Text, const FLinearColor& Back, const FLinearColor& Front, float Size = 18.f);
 	/** Tag lets the playtest find one button among many that say the same. */

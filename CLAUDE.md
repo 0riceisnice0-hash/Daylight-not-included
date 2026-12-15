@@ -39,4 +39,4 @@ roles, give each its `docs/status/ROLE_N.md` and the contract, and new addresses
   Level build: `tools/build_level.py` via `tools/rebuild.sh`. Tests: `tools/playtest.sh`, `tools/selftest.sh`, `tools/shots.sh`, `tools/bench.sh`.
   Package and release: `tools/package.bat`, `tools/beta.sh`. Ask role 5's status file for details.
 - While the user's game runs from an editor copy, Live Coding blocks editor compiles. Packaged builds avoid that.
-- Git: this folder is not a git repository.
+- Git: local snapshot repo only (no remote), INTEGRATOR commits. Day 2 team: docs/CONTRACT_V3.md, docs/TEAM.md, design docs/BETA2_DESIGN.md.

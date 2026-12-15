@@ -54,6 +54,10 @@ public:
 	/** Right mouse: steadier aim. */
 	void SetSteady(bool bInSteady) { bSteady = bInSteady; }
 	void RefillCan();
+	/** Can contents in whole waterings (a full can is about 6). */
+	float GetWaterings() const;
+	/** C or Ctrl held. Standing back up waits for headroom. */
+	void SetCrouchHeld(bool bHeld);
 	void PlayHandMotion(EDNIHandMotion Motion);
 	/** Puts the player back at the start of the terrace with everything they carry. */
 	void ReturnToTerrace();
@@ -64,13 +68,15 @@ public:
 
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float JogSpeed = 450.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float EyeHeight = 158.f;
+	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float CrouchEyeHeight = 95.f;
+	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float CrouchSpeed = 250.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float StrideLength = 140.f;
 	/** Nothing the player may stand on is lower than this, or further out. */
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float LowestFeet = -250.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float FurthestX = 4500.f;
 
 	/** Seconds of pouring in a full can. */
-	UPROPERTY(EditAnywhere, Category = "DNI|Water") float CanSeconds = 20.f;
+	UPROPERTY(EditAnywhere, Category = "DNI|Water") float CanSeconds = 6.6f;
 	/** Share of a spot soaked per second of pouring. */
 	UPROPERTY(EditAnywhere, Category = "DNI|Water") float SoakPerSecond = 2.f;
 	/** One click pours this long, enough for a whole soaking. The water needs a moment to get there. */
@@ -127,6 +133,7 @@ private:
 	bool bHandsBusy = false;
 
 	float SmoothedBodyZ = 0.f;
+	float EyeNow = 158.f;
 	float DistanceSinceStep = 0.f;
 	float BobClock = 0.f;
 };

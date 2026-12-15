@@ -40,22 +40,22 @@ namespace
 	{
 		TSharedRef<const FCompositeFont> BodyFont = LoadFont(TEXT("Barlow-Medium.ttf"));
 		TSharedRef<const FCompositeFont> BoldFont = LoadFont(TEXT("Barlow-Bold.ttf"));
-		TSharedRef<const FCompositeFont> StencilFont = LoadFont(TEXT("Stencil.ttf"));
+		TSharedRef<const FCompositeFont> StencilFont = LoadFont(TEXT("Barlow-Bold.ttf"));
 		TSharedRef<const FCompositeFont> TypedFont = LoadFont(TEXT("Typed.ttf"));
 		TSharedRef<const FCompositeFont> NeatFont = LoadFont(TEXT("Neat.ttf"));
 		TSharedRef<const FCompositeFont> ScrawlFont = LoadFont(TEXT("Scrawl.ttf"));
 
 		FSlateColorBrush WhiteBrush = FSlateColorBrush(FLinearColor::White);
-		FSlateBrush PlateBrush = Nine(TEXT("T_UI_Plate"), 0.25f, 5.f);
-		FSlateBrush SignBrush = Nine(TEXT("T_UI_Sign"), 0.25f, 9.f);
+		FSlateRoundedBoxBrush PlateBrush = FSlateRoundedBoxBrush(FLinearColor::White, 18.f, FLinearColor(1.f, 0.72f, 0.38f, 0.20f), 2.f);
+		FSlateRoundedBoxBrush SignBrush = FSlateRoundedBoxBrush(FLinearColor::White, 14.f, FLinearColor(1.f, 0.72f, 0.38f, 0.25f), 2.f);
 		FSlateBrush PaperBrush = Nine(TEXT("T_UI_Paper"), 0.2f, 2.f);
-		FSlateBrush SlotBrush = Nine(TEXT("T_UI_Slot"), 0.25f, 6.f);
-		FSlateRoundedBoxBrush RoundBrush = FSlateRoundedBoxBrush(FLinearColor::White, 7.f);
+		FSlateRoundedBoxBrush SlotBrush = FSlateRoundedBoxBrush(FLinearColor::White, 12.f, FLinearColor(1.f, 0.72f, 0.38f, 0.14f), 1.5f);
+		FSlateRoundedBoxBrush RoundBrush = FSlateRoundedBoxBrush(FLinearColor::White, 10.f);
 		FSlateRoundedBoxBrush RingBrush = FSlateRoundedBoxBrush(FLinearColor::Transparent, 7.f, FLinearColor::White, 3.f);
 
 		// Plain: the enamel sign's painted line would run through a small button's words.
-		FButtonStyle Sign = Buttons(RoundBrush, DNIUI::Cream, FLinearColor(1.f, 0.86f, 0.55f), DNIUI::Amber, FLinearColor(0.13f, 0.125f, 0.11f, 0.8f));
-		FButtonStyle Steel = Buttons(PlateBrush, FLinearColor(0.055f, 0.068f, 0.072f), FLinearColor(0.13f, 0.15f, 0.15f), DNIUI::Amber, FLinearColor(0.02f, 0.024f, 0.026f, 0.8f));
+		FButtonStyle Sign = Buttons(RoundBrush, DNIUI::Cream, FLinearColor(1.f, 0.82f, 0.50f), DNIUI::Amber, FLinearColor(0.15f, 0.12f, 0.09f, 0.8f));
+		FButtonStyle Steel = Buttons(PlateBrush, FLinearColor(0.085f, 0.052f, 0.030f), FLinearColor(0.18f, 0.11f, 0.06f), DNIUI::Amber, FLinearColor(0.03f, 0.02f, 0.012f, 0.8f));
 		FButtonStyle Bare;
 
 		TMap<FName, TSharedPtr<FSlateBrush>> Icons;
@@ -196,6 +196,11 @@ namespace DNIUI
 					.Visibility_Lambda([Item] { return Item.Get().IsNone() || Icon(Item.Get()) ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 				]
 			];
+	}
+
+	TSharedRef<SWidget> Card(TSharedRef<SWidget> Content, const FLinearColor& Tint, const FMargin& Padding)
+	{
+		return SNew(SBorder).BorderImage(Plate()).BorderBackgroundColor(Tint).Padding(Padding)[Content];
 	}
 
 	TSharedRef<SWidget> Label(const FText& Text, const FLinearColor& Back, const FLinearColor& Front, float Size)

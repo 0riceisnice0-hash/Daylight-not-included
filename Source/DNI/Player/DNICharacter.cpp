@@ -26,6 +26,7 @@ namespace DNIBody
 {
 	constexpr float CapsuleRadius = 26.f;
 	constexpr float CapsuleHalfHeight = 84.f;
+	constexpr float CrouchedHalfHeight = 54.f;
 	constexpr float StepSmoothTime = 0.08f;
 	constexpr float MaxStepLag = 35.f;
 
@@ -65,6 +66,10 @@ ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
 
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->MaxWalkSpeed = JogSpeed;
+	Move->MaxWalkSpeedCrouched = CrouchSpeed;
+	Move->SetCrouchedHalfHeight(DNIBody::CrouchedHalfHeight);
+	Move->NavAgentProps.bCanCrouch = true;
+	Move->bCanWalkOffLedgesWhenCrouching = true;
 	Move->MaxAcceleration = 2600.f;
 	Move->BrakingDecelerationWalking = 2200.f;
 	Move->GroundFriction = 6.f;
@@ -129,7 +134,8 @@ void ADNICharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	GetCharacterMovement()->MaxWalkSpeed = JogSpeed;
-	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z);
+	EyeNow = EyeHeight;
+	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z) - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	// The view offset must see this frame's step, not last frame's.
 	AddTickPrerequisiteComponent(GetCharacterMovement());
 
@@ -217,7 +223,7 @@ void ADNICharacter::ReturnToTerrace()
 	GetCharacterMovement()->StopMovementImmediately();
 	const FRotator Facing(0.0, 0.0, 0.0);
 	SetActorLocationAndRotation(DNICavern::PlayerStart + FVector(0.0, 0.0, DNIBody::CapsuleHalfHeight + 8.0), Facing, false, nullptr, ETeleportType::TeleportPhysics);
-	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z);
+	SmoothedBodyZ = static_cast<float>(GetActorLocation().Z) - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetControlRotation(Facing);
@@ -243,12 +249,15 @@ void ADNICharacter::Tick(float DeltaSeconds)
 		ReturnToTerrace();
 	}
 
+	// SmoothedBodyZ follows the feet: steps are eased, and crouching drops the eye by its own smooth dip.
+	const float FeetZ = static_cast<float>(GetActorLocation().Z) - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const float BodyZ = static_cast<float>(GetActorLocation().Z);
 	const bool bOnGround = GetCharacterMovement()->IsMovingOnGround();
-	// Only steps are smoothed. In the air the view goes exactly where the body goes.
-	SmoothedBodyZ += (BodyZ - SmoothedBodyZ) * (1.f - FMath::Exp(-DeltaSeconds / (bOnGround ? DNIBody::StepSmoothTime : 0.015f)));
-	SmoothedBodyZ = FMath::Clamp(SmoothedBodyZ, BodyZ - DNIBody::MaxStepLag, BodyZ + DNIBody::MaxStepLag);
-	Camera->SetRelativeLocation(FVector(0.f, 0.f, EyeHeight - DNIBody::CapsuleHalfHeight + SmoothedBodyZ - BodyZ));
+	SmoothedBodyZ += (FeetZ - SmoothedBodyZ) * (1.f - FMath::Exp(-DeltaSeconds / (bOnGround ? DNIBody::StepSmoothTime : 0.015f)));
+	SmoothedBodyZ = FMath::Clamp(SmoothedBodyZ, FeetZ - DNIBody::MaxStepLag, FeetZ + DNIBody::MaxStepLag);
+	const float WantedEye = bIsCrouched ? CrouchEyeHeight : EyeHeight;
+	EyeNow += (WantedEye - EyeNow) * (1.f - FMath::Exp(-DeltaSeconds / 0.07f));
+	Camera->SetRelativeLocation(FVector(0.f, 0.f, SmoothedBodyZ + EyeNow - BodyZ));
 
 	if (bOnGround)
 	{
@@ -315,6 +324,23 @@ void ADNICharacter::ReleaseUse()
 {
 	bUsing = false;
 	Placement->ReleasePlace();
+}
+
+float ADNICharacter::GetWaterings() const
+{
+	return Water * CanSeconds / FMath::Max(ShortestPour, 0.1f);
+}
+
+void ADNICharacter::SetCrouchHeld(bool bHeld)
+{
+	if (bHeld)
+	{
+		Crouch();
+	}
+	else
+	{
+		UnCrouch();
+	}
 }
 
 void ADNICharacter::RefillCan()

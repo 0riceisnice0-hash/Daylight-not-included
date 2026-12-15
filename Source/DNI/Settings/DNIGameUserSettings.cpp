@@ -1,6 +1,7 @@
 #include "Settings/DNIGameUserSettings.h"
 
 #include "Core/DNITypes.h"
+#include "AudioDevice.h"
 #include "Engine/Engine.h"
 #include "HAL/IConsoleManager.h"
 #include "Misc/App.h"
@@ -19,12 +20,86 @@ float UDNIGameUserSettings::GetMouseSensitivity()
 void UDNIGameUserSettings::SetMouseSensitivity(float NewValue)
 {
 	MouseSensitivity = FMath::Clamp(NewValue, MinMouseSensitivity, MaxMouseSensitivity);
+	OnChanged.Broadcast();
 }
 
 void UDNIGameUserSettings::SetSunGlare(float NewValue)
 {
 	SunGlare = FMath::Clamp(NewValue, 0.f, 100.f);
 	ApplySunGlare();
+	OnChanged.Broadcast();
+}
+
+float UDNIGameUserSettings::GetVolumeValue(EDNIVolume Bus) const
+{
+	switch (Bus)
+	{
+	case EDNIVolume::Master: return FMath::Clamp(MasterVolume, 0.f, 1.f);
+	case EDNIVolume::Music: return FMath::Clamp(MusicVolume, 0.f, 1.f);
+	case EDNIVolume::Sfx: return FMath::Clamp(SfxVolume, 0.f, 1.f);
+	default: return FMath::Clamp(AmbienceVolume, 0.f, 1.f);
+	}
+}
+
+float UDNIGameUserSettings::GetVolume(EDNIVolume Bus)
+{
+	const UDNIGameUserSettings* Settings = Get();
+	return Settings ? Settings->GetVolumeValue(Bus) : 1.f;
+}
+
+float UDNIGameUserSettings::GetEffectiveVolume(EDNIVolume Bus)
+{
+	return Bus == EDNIVolume::Master ? GetVolume(Bus) : GetVolume(Bus) * GetVolume(EDNIVolume::Master);
+}
+
+void UDNIGameUserSettings::SetVolume(EDNIVolume Bus, float Value)
+{
+	Value = FMath::Clamp(Value, 0.f, 1.f);
+	switch (Bus)
+	{
+	case EDNIVolume::Master: MasterVolume = Value; break;
+	case EDNIVolume::Music: MusicVolume = Value; break;
+	case EDNIVolume::Sfx: SfxVolume = Value; break;
+	default: AmbienceVolume = Value; break;
+	}
+	ApplyMasterVolume();
+	OnChanged.Broadcast();
+}
+
+void UDNIGameUserSettings::ApplyMasterVolume() const
+{
+	// AUDIO's buses ride on top of this: Master scales the whole device, so a missing sound class can never bypass the slider.
+	if (GEngine)
+	{
+		if (FAudioDeviceHandle Device = GEngine->GetMainAudioDevice())
+		{
+			Device->SetTransientPrimaryVolume(FMath::Clamp(MasterVolume, 0.f, 1.f));
+		}
+	}
+}
+
+float UDNIGameUserSettings::GetAimPrecisionFactor()
+{
+	const UDNIGameUserSettings* Settings = Get();
+	return Settings ? FMath::Clamp(Settings->AimPrecision, MinAimPrecision, MaxAimPrecision) : 0.15f;
+}
+
+void UDNIGameUserSettings::SetAimPrecisionFactor(float NewValue)
+{
+	AimPrecision = FMath::Clamp(NewValue, MinAimPrecision, MaxAimPrecision);
+	OnChanged.Broadcast();
+}
+
+float UDNIGameUserSettings::GetFieldOfView()
+{
+	const UDNIGameUserSettings* Settings = Get();
+	return Settings ? FMath::Clamp(Settings->FieldOfView, MinFieldOfView, MaxFieldOfView) : 90.f;
+}
+
+void UDNIGameUserSettings::SetFieldOfView(float Degrees)
+{
+	FieldOfView = FMath::Clamp(Degrees, MinFieldOfView, MaxFieldOfView);
+	OnChanged.Broadcast();
 }
 
 void UDNIGameUserSettings::ApplySunGlare() const
@@ -127,6 +202,8 @@ void UDNIGameUserSettings::ApplyNonResolutionSettings()
 	Super::ApplyNonResolutionSettings();
 	ApplyAntiAliasingMethod();
 	ApplySunGlare();
+	ApplyMasterVolume();
+	OnChanged.Broadcast();
 }
 
 void UDNIGameUserSettings::ApplyAntiAliasingMethod() const
@@ -147,5 +224,11 @@ void UDNIGameUserSettings::SetToDefaults()
 	Super::SetToDefaults();
 	MouseSensitivity = 1.f;
 	SunGlare = 70.f;
+	MasterVolume = 0.8f;
+	MusicVolume = 0.6f;
+	SfxVolume = 1.f;
+	AmbienceVolume = 0.8f;
+	AimPrecision = 0.15f;
+	FieldOfView = 90.f;
 	bHardwareChecked = false;
 }
