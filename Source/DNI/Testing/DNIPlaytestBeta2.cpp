@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIPlacementComponent.h"
+#include "Factory/DNIProduceLift.h"
 #include "Optics/DNIMirror.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNICharacter.h"
@@ -591,18 +592,24 @@ void FDNIPlaytestRunner::B2StepBuyMirror()
 		Report.Check(TEXT("paid_the_price"), Money() == *Before - Price, FString::Printf(TEXT("%d before, %d after, price %d"), *Before, Money(), Price));
 	});
 	PressKeyInMenu(EKeys::Escape);
-	// Stock arrives by the lift: take it with E if it is not already in the bag.
-	for (int32 Try = 0; Try < 8; ++Try)
+	// Stock arrives by the lift. E before the cage is back opens the shop again (seen 23:1x), so wait for "Take the delivery" first.
+	Do(TEXT("the cage brings the delivery down"), 90.0, [this]()
 	{
-		Once(TEXT("collect"), [this]()
+		if (Carried(DNIItems::Mirror) > 0)
 		{
-			if (Carried(DNIItems::Mirror) == 0)
-			{
-				Wait(4.0);
-				PressKey(EKeys::E);
-			}
-		});
-	}
+			return true;
+		}
+		const ADNIProduceLift* Lift = Cast<ADNIProduceLift>(FindByClass(TEXT("DNIProduceLift"), DNIHollow::LiftPos));
+		return Lift && Lift->GetPhase() == EDNILiftPhase::Waiting && Lift->GetInteractHint(Body.Get(), nullptr).ToString() == TEXT("Take the delivery");
+	});
+	Once(TEXT("take it"), [this]()
+	{
+		if (Carried(DNIItems::Mirror) == 0)
+		{
+			LookAt(TEXT("the cage"), []() { return DNIHollow::LiftPos + FVector(0.0, 0.0, 110.0); }, 2.0);
+			PressKey(EKeys::E);
+		}
+	});
 	Do(TEXT("the Mirror is in the bag"), 10.0, [this]() { return Carried(DNIItems::Mirror) > 0; });
 	Shot(TEXT("mirror_bought"));
 	Once(TEXT("tutorial moves on"), [this]()
