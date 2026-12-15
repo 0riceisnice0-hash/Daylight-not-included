@@ -5,6 +5,7 @@
 #include "Factory/DNIConveyor.h"
 #include "DNISellChute.generated.h"
 
+class UBoxComponent;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
 
@@ -52,6 +53,8 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Hopper;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Lip;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UInstancedStaticMeshComponent> Coins;
+	/** What E looks for: the whole chute, whether or not its mesh has collision. Blocks only the Visibility channel. */
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UBoxComponent> Aim;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> Gold;
 
 	struct FCoin { FVector Velocity; FVector At; float Age; float Spin; };

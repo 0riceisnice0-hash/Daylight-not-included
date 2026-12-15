@@ -1,5 +1,6 @@
 #include "Factory/DNISellChute.h"
 
+#include "Components/BoxComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
@@ -25,6 +26,15 @@ ADNISellChute::ADNISellChute()
 	Coins->SetCastShadow(false);
 	Coins->SetUsingAbsoluteLocation(true);
 	Coins->SetUsingAbsoluteRotation(true);
+	Aim = CreateDefaultSubobject<UBoxComponent>(TEXT("Aim"));
+	Aim->SetupAttachment(Root);
+	Aim->SetBoxExtent(FVector(52.0, 55.0, 60.0));
+	Aim->SetRelativeLocation(FVector(0.0, 0.0, 60.0));
+	Aim->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	Aim->SetCollisionObjectType(ECC_WorldDynamic);
+	Aim->SetCollisionResponseToAllChannels(ECR_Ignore);
+	Aim->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	Aim->SetCanEverAffectNavigation(false);
 }
 
 ADNISellChute* ADNISellChute::Get(const UObject* WorldContext)
