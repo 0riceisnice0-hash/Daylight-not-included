@@ -54,6 +54,10 @@ namespace DNIItems
 	inline const FName Rug(TEXT("Rug"));
 	inline const FName Fence(TEXT("Fence"));
 	inline const FName PathTile(TEXT("PathTile"));
+	inline const FName TownBench(TEXT("TownBench"));
+	inline const FName TownPlanter(TEXT("TownPlanter"));
+	inline const FName TownLampPost(TEXT("TownLampPost"));
+	inline const FName PicketFence(TEXT("PicketFence"));
 	inline const FName Bunting(TEXT("Bunting"));
 	inline const FName FestivalTable(TEXT("FestivalTable"));
 	inline const FName Scarecrow(TEXT("Scarecrow"));
