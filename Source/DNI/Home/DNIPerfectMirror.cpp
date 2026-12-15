@@ -73,8 +73,8 @@ void ADNIPerfectMirror::Layout()
 	Glint->SetRelativeLocation(Normal * 40.f);
 	const float Plateau = GroundZ - GetActorLocation().Z;             // negative: below the glass
 	Ground->SetVisibility(false); // WORLD builds the plaza at SurfaceZ
-	Mound->SetVisibility(bPortal);
-	Town->SetVisibility(bPortal);
+	Mound->SetVisibility(false);   // the real village (FACTORYART's town pieces) is built at the surface now: no stand-in roofs
+	Town->SetVisibility(false);
 	Sky->SetVisibility(bPortal);
 	// The plateau reaches back (-X) from the tunnel mouth; the stand sits on it. A grassy rise behind carries the village roofs into view.
 	// The plateau's +X edge stops 70 cm short of the tunnel mouth so the mouth stays open.
