@@ -103,7 +103,7 @@ TSharedRef<SWidget> SDNIJournal::MakeAchievements() const
 	int32 Done = 0;
 	for (const FDNIStoryAchievement& A : FDNIStoryData::Get().Achievements)
 	{
-		const bool bDone = S && S->Passes(A.When);
+		const bool bDone = S && S->IsAchieved(A.Id);
 		Done += bDone ? 1 : 0;
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 7.f)
 		[
