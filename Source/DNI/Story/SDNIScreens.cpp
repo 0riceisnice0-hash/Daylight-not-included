@@ -954,6 +954,7 @@ void SDNILetters::Construct(const FArguments& InArgs)
 	}
 
 	const TSharedRef<SScrollBox> Index = SNew(SScrollBox);
+	bool bShownDailyHead = false;
 	for (int32 i = 0; i < Papers.Num(); ++i)
 	{
 		const FName Id = Papers[i];
@@ -963,6 +964,26 @@ void SDNILetters::Construct(const FArguments& InArgs)
 		const FText Title = bOrder ? OrderPaper->Title : Note->Title;
 		const FDNIStoryPerson* Who = Data.FindPerson(bOrder ? OrderPaper->From : Note->From);
 		const auto Chosen = [this, i] { return Current == i; };
+		const bool bDaily = OrderPaper && S->IsDailyOrder(*OrderPaper);
+		if (bDaily && !bShownDailyHead)
+		{
+			bShownDailyHead = true;
+			Index->AddSlot().Padding(0.f, 10.f, 8.f, 6.f)
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(LOCTEXT("Today", "Today's board")).Font(Bold(22.f)).ColorAndOpacity(Amber)]
+				+ SVerticalBox::Slot().AutoHeight()
+				[
+					SNew(STextBlock).Font(Body(17.f)).ColorAndOpacity(Fade(Cream, 0.8f))
+					.Text_Lambda([this]
+					{
+						const UDNIStorySubsystem* Now = Story();
+						const int32 Left = Now ? FMath::Max(0, FMath::CeilToInt32(Now->GetSecondsToNextDay())) : 0;
+						return FText::Format(LOCTEXT("NewOrdersIn", "New orders in {0}:{1}"), Left / 60, FText::AsNumber(Left % 60, &FNumberFormattingOptions().SetMinimumIntegralDigits(2)));
+					})
+				]
+			];
+		}
 		Index->AddSlot().Padding(0.f, 0.f, 8.f, 5.f)
 		[
 			SNew(SButton).ButtonStyle(&BareButton()).IsFocusable(false).ContentPadding(0.f)
