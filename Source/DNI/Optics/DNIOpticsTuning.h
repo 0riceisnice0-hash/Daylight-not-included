@@ -18,7 +18,8 @@ namespace DNIOpticsTuning
 	float BeamClarity(const UObject* WorldContext);
 
 	/** Fixed optic numbers (docs/OPTICS.md). */
-	inline constexpr float HandMirror = 0.75f;
+	inline constexpr float HandMirror = 0.80f;            // hand glass, like a Tin mirror; was 0.75
+	inline constexpr float HandMirrorConvexRadius = 5000.f; // cm; a gentle convex hand glass (see UDNIHandMirrorComponent)
 	inline constexpr float SplitterThroughput = 0.92f;    // shared equally by the two halves
 	inline constexpr float PrismThroughput = 0.92f;       // shared equally by the four beams
 	inline constexpr float DiffuserThroughput = 0.85f;    // of what lands on the dome, spread as glow

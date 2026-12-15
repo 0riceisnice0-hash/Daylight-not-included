@@ -3,6 +3,7 @@
 
 #include "Components/BoxComponent.h"
 #include "Core/DNITypes.h"
+#include "Optics/DNIOpticsTuning.h"
 #include "DNIHandMirrorComponent.generated.h"
 
 UCLASS(ClassGroup = DNI)
@@ -28,7 +29,12 @@ public:
 
 	/** Half axes of the oval glass, cm. Match to SM_Tool_HandMirror. */
 	UPROPERTY(EditAnywhere, Category = "DNI") FVector2D GlassHalfSize = FVector2D(28.0, 36.0);
-	UPROPERTY(EditAnywhere, Category = "DNI", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = 0.75f;
+	UPROPERTY(EditAnywhere, Category = "DNI", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = DNIOpticsTuning::HandMirror;
+	/**
+	 * Radius of curvature of the slightly convex glass, cm (0 = flat). The centre ray still lands on the crosshair, but the patch
+	 * grows with distance: aimed down a row of beds at a low, grazing angle it stretches over about three cells instead of two.
+	 */
+	UPROPERTY(EditAnywhere, Category = "DNI", meta = (ClampMin = 0)) float ConvexRadius = DNIOpticsTuning::HandMirrorConvexRadius;
 
 private:
 	/** Light the glass was last turned for. Eased, so crossing from one beam into another does not snap the wrist. */

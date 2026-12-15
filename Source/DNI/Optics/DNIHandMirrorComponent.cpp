@@ -73,9 +73,25 @@ void UDNIHandMirrorComponent::InteractWithLight(const FDNILightRay& In, const FH
 	{
 		return;
 	}
+	// Gently convex: the surface normal leans out with the distance from the centre, so the reflected rays fan apart by
+	// 2 * offset / radius. The centre ray is untouched, so the middle of the patch stays on the crosshair.
+	FVector Normal = Facing;
+	if (ConvexRadius > 1.f)
+	{
+		Normal = (Facing + (GetRightVector() * Local.Y + GetUpVector() * Local.Z) / static_cast<double>(ConvexRadius)).GetSafeNormal(UE_SMALL_NUMBER, Facing);
+	}
 	FDNILightRay& Ray = Out.Add_GetRef(In);
 	Ray.Origin = FVector(Hit.ImpactPoint) + Facing * 0.1;
-	Ray.Direction = DNIOptics::Reflect(In.Direction, Facing);
+	Ray.Direction = DNIOptics::Reflect(In.Direction, Normal);
+	if (FVector::DotProduct(Ray.Direction, Facing) <= 0.0)
+	{
+		Ray.Direction = DNIOptics::Reflect(In.Direction, Facing);
+	}
 	Ray.Power = In.Power * Reflectivity;
 	Ray.BundleRadius = FMath::Min(In.BundleRadius + In.Spread * static_cast<float>(Hit.Distance), static_cast<float>(GlassHalfSize.Y));
+	if (ConvexRadius > 1.f)
+	{
+		// Each sample's own footprint widens at the same rate as its neighbours drift apart.
+		Ray.Spread = In.Spread + 2.f * Ray.BundleRadius / ConvexRadius;
+	}
 }
