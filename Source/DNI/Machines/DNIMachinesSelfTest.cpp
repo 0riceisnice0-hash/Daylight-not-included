@@ -20,6 +20,7 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Core/DNITypes.h"
+#include "Core/DNILayout3.h"
 
 namespace
 {
@@ -100,6 +101,14 @@ namespace
 	/** Where to build: the arguments, else a few cells in front of the player. */
 	FIntPoint Origin(UWorld* World, const TArray<FString>& Args)
 	{
+		if (Args.Contains(TEXT("beam")))
+		{
+			// The generator's panel (70 cm up) where the beam axis comes down through 70 cm before the Sunspot, from WORLD's anchors.
+			const double PanelZ = 70.0;
+			const double X = DNIHollow::SunspotCentre.X - PanelZ / DNIHollow::SlopeTan;
+			const FVector Corner(FMath::RoundToDouble(X / 100.0) * 100.0, FMath::RoundToDouble(DNIHollow::SunspotCentre.Y / 100.0) * 100.0, 0.0);
+			return FIntPoint(FMath::RoundToInt32(Corner.X / 100.0) - 1, FMath::RoundToInt32(Corner.Y / 100.0) - 1);
+		}
 		if (Args.Num() >= 2 && Args[0].IsNumeric() && Args[1].IsNumeric())
 		{
 			return FIntPoint(FMath::FloorToInt32(FCString::Atod(*Args[0]) / 100.0), FMath::FloorToInt32(FCString::Atod(*Args[1]) / 100.0));
@@ -382,7 +391,7 @@ namespace
 		TEXT("dni.Machines.SelfTest [x y]: builds a power rig, checks the rules, writes Saved/machines_selftest.txt, leaves the rig up."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World) { SelfTest(Args, World); }));
 	FAutoConsoleCommandWithWorldAndArgs DemoCommand(TEXT("dni.Machines.Demo"),
-		TEXT("dni.Machines.Demo [x y] [fake]: builds the machines showcase there (fake = generator lit without a beam)."),
+		TEXT("dni.Machines.Demo [x y | beam] [fake]: builds the machines showcase there (fake = generator lit without a beam)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic([](const TArray<FString>& Args, UWorld* World) { Demo(Args, World); }));
 	FAutoConsoleCommandWithWorld SprayCommand(TEXT("dni.Machines.Spray"), TEXT("Every powered sprinkler sprays now, dry beds or not."),
 		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World)
@@ -391,6 +400,31 @@ namespace
 			{
 				It->ForceSpray();
 			}
+		}));
+	FAutoConsoleCommandWithWorld ReportCommand(TEXT("dni.Machines.Report"), TEXT("Logs every machine's state and network (and each generator's light and watts)."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			if (!World)
+			{
+				return;
+			}
+			int32 Count = 0;
+			for (TActorIterator<ADNIMachine> It(World); It; ++It)
+			{
+				if (It->IsGhost())
+				{
+					continue;
+				}
+				++Count;
+				FString Extra;
+				if (const ADNISolarGenerator* Gen = Cast<ADNISolarGenerator>(*It))
+				{
+					Extra = FString::Printf(TEXT(" [light %.2f, %.1f W]"), Gen->GetLight(), Gen->GetWatts());
+				}
+				UE_LOG(LogDNI, Display, TEXT("Machines report: %s at %s%s: %s"), *It->GetName(), *It->GetActorLocation().ToCompactString(), *Extra,
+					*It->GetInteractHint(nullptr, nullptr).ToString());
+			}
+			UE_LOG(LogDNI, Display, TEXT("Machines report: %d machines"), Count);
 		}));
 	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Machines.Clear"), TEXT("Removes what dni.Machines.SelfTest or Demo built."),
 		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World) { if (World) { Clear(World); } }));
