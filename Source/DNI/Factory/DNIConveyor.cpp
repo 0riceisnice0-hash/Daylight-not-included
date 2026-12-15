@@ -25,6 +25,8 @@ namespace
 
 ADNIBeltPiece::ADNIBeltPiece()
 {
+	// Ticks only for the landing bounce.
+	bKeepsTicking = false;
 	Footprint.Size = FIntVector(1, 1, 1);
 	Footprint.bFloats = true;
 }

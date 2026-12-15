@@ -56,6 +56,10 @@ public:
 
 	/** True for the throw-away copy the ghost is made from: no registering, no sounds. */
 	bool IsGhost() const { return ActorHasTag(TEXT("DNIGhost")); }
+	/** Ticks all the time once in the world (not only for the landing bounce). See bKeepsTicking. */
+	bool KeepsTicking() const { return bKeepsTicking; }
+	/** The landing bounce is playing. */
+	bool IsLanding() const { return LandTime >= 0.f; }
 
 	// ---------------------------------------------------------------- IDNIInteractable. F picks it up at full value.
 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override { return FText::GetEmpty(); }
@@ -73,6 +77,13 @@ protected:
 
 	/** Set in the constructor. Origin = bottom centre of the footprint. */
 	FDNIFootprint Footprint;
+
+	/**
+	 * True (the default): Tick runs from BeginPlay on, for good (machines, optics, beds, lamps). False: Tick runs only while the
+	 * landing bounce plays, then switches off. Belts, crates, structures and plain decor set it false in their constructor, so a
+	 * thousand belts cost nothing. Ghosts never keep ticking. Set it in the constructor; do not toggle tick yourself for this.
+	 */
+	bool bKeepsTicking = true;
 
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<USceneComponent> Root;
 	/** Everything visible hangs off this, so the landing can bounce it without moving the actor. */

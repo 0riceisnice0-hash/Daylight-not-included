@@ -42,6 +42,8 @@ namespace
 
 ADNIScaffold::ADNIScaffold()
 {
+	// Ticks only for the landing bounce.
+	bKeepsTicking = false;
 	Footprint.Size = FIntVector(1, 1, 1);
 	Footprint.bDeck = true;
 	Frame = MakePart(TEXT("Frame"), nullptr, false);
@@ -86,6 +88,8 @@ void ADNIScaffold::BeginPlay()
 
 ADNIPlatform::ADNIPlatform()
 {
+	// Ticks only for the landing bounce.
+	bKeepsTicking = false;
 	Footprint.Size = FIntVector(2, 2, 1);
 	Footprint.bDeck = true;
 	Frame = MakePart(TEXT("Frame"), nullptr, false);
@@ -128,6 +132,8 @@ void ADNIPlatform::BeginPlay()
 
 ADNIStairs::ADNIStairs()
 {
+	// Ticks only for the landing bounce.
+	bKeepsTicking = false;
 	Footprint.Size = FIntVector(2, 1, 1);
 	Whole = MakePart(TEXT("Whole"));
 	for (int32 i = 0; i < 5; ++i)
@@ -165,6 +171,8 @@ void ADNIStairs::BeginPlay()
 
 ADNIDecor::ADNIDecor()
 {
+	// Ticks only for the landing bounce.
+	bKeepsTicking = false;
 	Art = MakePart(TEXT("Art"));
 	GlowArt = MakePart(TEXT("GlowArt"), nullptr, false);
 	GlowArt->SetCastShadow(false);
@@ -232,6 +240,8 @@ void ADNIDecor::AddPole(int32 Index, const FVector& Foot, double Height)
 
 ADNIDecorLight::ADNIDecorLight()
 {
+	// Animates all the time.
+	bKeepsTicking = true;
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
@@ -631,6 +641,8 @@ void ADNIBeltLamp::BuildStandIn()
 
 ADNIWallClock::ADNIWallClock()
 {
+	// Animates all the time.
+	bKeepsTicking = true;
 	PrimaryActorTick.bCanEverTick = true;
 	PrimaryActorTick.bStartWithTickEnabled = true;
 	PrimaryActorTick.TickInterval = 0.5f;
