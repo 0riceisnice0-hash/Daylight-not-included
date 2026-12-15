@@ -145,6 +145,7 @@ void ADNIBuildable::BeginPlay()
 	Super::BeginPlay();
 	if (IsGhost())
 	{
+		SetActorTickEnabled(bGhostTicks);
 		return;
 	}
 	if (bKeepsTicking)
@@ -203,7 +204,7 @@ void ADNIBuildable::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	if (LandTime < 0.f)
 	{
-		if (!bKeepsTicking || IsGhost())
+		if (IsGhost() ? !bGhostTicks : !bKeepsTicking)
 		{
 			SetActorTickEnabled(false);
 		}

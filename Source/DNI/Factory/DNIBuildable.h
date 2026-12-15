@@ -84,6 +84,8 @@ protected:
 	 * thousand belts cost nothing. Ghosts never keep ticking. Set it in the constructor; do not toggle tick yourself for this.
 	 */
 	bool bKeepsTicking = true;
+	/** Ghosts (the placement preview) tick too, for previews drawn in Tick (machines' cable beads and reach ring). Off by default. */
+	bool bGhostTicks = false;
 
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<USceneComponent> Root;
 	/** Everything visible hangs off this, so the landing can bounce it without moving the actor. */
