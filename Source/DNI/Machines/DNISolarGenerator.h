@@ -27,6 +27,8 @@ public:
 	float GetWatts() const { return Watts; }
 	/** Light credited now, 1 = whole beam. */
 	float GetLight() const { return Smoothed; }
+	/** Where the light volume was last sent to OPTICS (for Report). */
+	FVector GetPanelAt() const { return SentAt; }
 
 	/** Self-test: ignore the solver and pretend this much light lands (negative = use the solver again). */
 	void SetTestLight(float Light) { TestLight = Light; }
@@ -52,6 +54,7 @@ private:
 	int32 VolumeHandle = INDEX_NONE;
 	FQuat ShownPanel = FQuat::Identity;
 	FQuat SentPanel = FQuat::Identity;
+	FVector SentAt = FVector::ZeroVector;
 	float Smoothed = 0.f;
 	float Watts = 0.f;
 	float NeedleAt = 0.f;

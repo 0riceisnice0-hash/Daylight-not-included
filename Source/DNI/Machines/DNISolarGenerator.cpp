@@ -107,6 +107,7 @@ void ADNISolarGenerator::BeginPlay()
 		const FIntVector First = DNIMachineLinks::ToGrid(GetActorLocation() - FVector(50.0, 50.0, -1.0));
 		VolumeHandle = DNIMachineLinks::RegisterPanel(this, PanelTransform(), PanelHalf, First, FIntPoint(2, 2));
 		SentPanel = ShownPanel;
+		SentAt = PanelTransform().GetLocation();
 		UE_LOG(LogDNI, Log, TEXT("Solar generator %s: light %s"), *GetName(), VolumeHandle != INDEX_NONE ? TEXT("through an OPTICS volume") : TEXT("through the old receiver hits"));
 		if (VolumeHandle != INDEX_NONE)
 		{
@@ -172,9 +173,11 @@ void ADNISolarGenerator::Tick(float DeltaTime)
 	}
 	ShownPanel = FQuat::Slerp(ShownPanel, Want, FMath::Clamp(DeltaTime * 0.8f, 0.f, 1.f));
 	Gimbal->SetWorldRotation(ShownPanel);
-	if (ShownPanel.AngularDistance(SentPanel) > FMath::DegreesToRadians(0.5))
+	// Turned, or moved (spawned then placed, picked up and rebuilt): the light volume follows.
+	if (ShownPanel.AngularDistance(SentPanel) > FMath::DegreesToRadians(0.5) || FVector::DistSquared(PanelTransform().GetLocation(), SentAt) > 1.0)
 	{
 		SentPanel = ShownPanel;
+		SentAt = PanelTransform().GetLocation();
 		DNIMachineLinks::UpdatePanel(VolumeHandle, PanelTransform(), PanelHalf);
 	}
 
