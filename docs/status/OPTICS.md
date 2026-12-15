@@ -94,3 +94,4 @@
   - Cause: SM_Home_PerfectMirror_Panel is 800 x 560 (extent about 490), over my 450 limit. Overlap queries may also miss complex-only meshes.
   - New PR: the limit is now 1200. The solver adopts any such part that stops a source ray within BeamRadius+100 of the source, then traces again, logging "rays pass through ... (hit N cm from the source)" at Display.
 - PR #77 is GREEN and merged (29a432c, 23:14). run8 filed to check it (3 shots, OPTICS/run8).
+- 23:25: run8 (run_2320) also ran on a stale build (b86bf7e, 23:10, before #77). The d1b8244 build (23:23) has #77. run9 filed.
