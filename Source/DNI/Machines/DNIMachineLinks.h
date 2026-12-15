@@ -38,6 +38,12 @@ namespace DNIMachineLinks
 	FVector GetFruitLocation(const AActor* Bed);
 	/** Takes what is ripe; None when there was nothing. OutCount is how many came off (at least 1 when not None). */
 	FName Harvest(AActor* Bed, int32& OutCount);
+	/** Plant growth 0..1 (1 = grown, first fruit ripe); negative when there is no plant. */
+	float GetGrowth(const AActor* Bed);
+	/** Light the plant gets, percent of "enough" (CROPS' GetLightPercent); negative when there is no plant. */
+	float GetLightPercent(const AActor* Bed);
+	/** Seconds a crop takes from seed to ripe at this much light (beam units), at growth speed 1; negative if it would not grow. */
+	float SecondsToRipen(FName Crop, float Light);
 	/** 0 dry .. 1 soaked; negative when unknown. */
 	float GetMoisture(const AActor* Bed);
 	/** Amount per second of soil moisture, for DeltaTime seconds. */

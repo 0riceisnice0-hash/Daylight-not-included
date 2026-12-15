@@ -4,6 +4,7 @@
 #include "Core/DNIGame.h"
 #include "Crops/DNICropBed.h"
 #include "Crops/DNICropDefs.h"
+#include "Crops/DNICropPlant.h"
 #include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -682,5 +683,26 @@ namespace DNIMachineLinks
 	{
 		const ADNICropBed* Crop = Cast<ADNICropBed>(Bed);
 		return Crop && Crop->IsFertilised();
+	}
+
+	float GetGrowth(const AActor* Bed)
+	{
+		const ADNICropBed* Crop = Cast<ADNICropBed>(Bed);
+		const ADNICropPlant* Plant = Crop ? Crop->GetPlant() : nullptr;
+		return Plant && Plant->IsPlanted() ? Plant->GetGrowth() : -1.f;
+	}
+
+	float GetLightPercent(const AActor* Bed)
+	{
+		const ADNICropBed* Crop = Cast<ADNICropBed>(Bed);
+		const ADNICropPlant* Plant = Crop ? Crop->GetPlant() : nullptr;
+		return Plant && Plant->IsPlanted() ? Plant->GetLightPercent() : -1.f;
+	}
+
+	float SecondsToRipen(FName CropId, float Light)
+	{
+		const FDNICropDef* Def = DNICrops::Find(CropId);
+		const float Rate = Def ? Def->RateForLight(Light) : 0.f;
+		return Rate > 0.f ? Def->SecondsToRipen / Rate : -1.f;
 	}
 }
