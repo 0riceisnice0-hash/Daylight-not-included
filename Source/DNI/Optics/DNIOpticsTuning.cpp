@@ -16,6 +16,12 @@ float DNIOpticsTuning::MirrorReflectivity(const UObject* WorldContext)
 	return MirrorTiers[0];
 }
 
+int32 DNIOpticsTuning::MirrorTier(const UObject* WorldContext)
+{
+	const UDNIUpgrades* Upgrades = UDNIUpgrades::Get(WorldContext);
+	return Upgrades ? FMath::Clamp(Upgrades->GetTier(DNIUpgradeIds::MirrorTier), 0, 3) : 0;
+}
+
 float DNIOpticsTuning::BeamClarity(const UObject* WorldContext)
 {
 	if (const UDNIUpgrades* Upgrades = UDNIUpgrades::Get(WorldContext))

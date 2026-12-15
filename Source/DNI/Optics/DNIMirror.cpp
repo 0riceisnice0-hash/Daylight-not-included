@@ -9,6 +9,7 @@
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Optics/DNIOpticsTuning.h"
 #include "Player/DNIArt.h"
+#include "Story/DNIUpgrades.h"
 
 #define LOCTEXT_NAMESPACE "DNIMirror"
 
@@ -23,6 +24,8 @@ ADNIMirror::ADNIMirror()
 	PitchPivot->SetupAttachment(YawPivot);
 	Panel = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Panel"));
 	Panel->SetupAttachment(PitchPivot);
+	GlassMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("GlassMesh"));
+	GlassMesh->SetupAttachment(PitchPivot);
 
 	Glass = CreateDefaultSubobject<UBoxComponent>(TEXT("Glass"));
 	Glass->SetupAttachment(PitchPivot);
@@ -30,6 +33,8 @@ ADNIMirror::ADNIMirror()
 
 	MakeVisible(Yoke);
 	MakeVisible(Panel);
+	MakeVisible(GlassMesh);
+	GlassMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 }
 
 void ADNIMirror::OnConstruction(const FTransform& Transform)
@@ -42,11 +47,33 @@ void ADNIMirror::OnConstruction(const FTransform& Transform)
 void ADNIMirror::BeginPlay()
 {
 	Super::BeginPlay();
+	if (UDNIUpgrades* Upgrades = UDNIUpgrades::Get(this))
+	{
+		UpgradesHandle = Upgrades->OnChanged.AddUObject(this, &ADNIMirror::OnUpgradesChanged);
+	}
 	ApplyMeshes();
 	if (!bAimSet)
 	{
 		// Until someone aims it, light leaves the way the actor faces, dipping a little towards bed height.
 		AimBeam(0, GetActorForwardVector() - FVector(0.0, 0.0, 0.25));
+	}
+	RequestSolve();
+}
+
+void ADNIMirror::EndPlay(const EEndPlayReason::Type Reason)
+{
+	if (UDNIUpgrades* Upgrades = UDNIUpgrades::Get(this))
+	{
+		Upgrades->OnChanged.Remove(UpgradesHandle);
+	}
+	Super::EndPlay(Reason);
+}
+
+void ADNIMirror::OnUpgradesChanged()
+{
+	if (DNIOpticsTuning::MirrorTier(this) != ShownTier)
+	{
+		ApplyMeshes();
 	}
 	RequestSolve();
 }
@@ -57,6 +84,47 @@ void ADNIMirror::ApplyMeshes()
 	{
 		return;
 	}
+	// FACTORYART's stack (docs/design/FACTORYART.md): base (yaw socket z 40) -> fork (trunnion z 24 above its origin) -> frame and
+	// glass on the trunnion, face +X. Scaled by ArtScale; the base stretches so the trunnion sits at PivotHeight.
+	if (UStaticMesh* GlassArt = DNIArt::Mesh(TEXT("SM_Opt_MirrorGlass")))
+	{
+		static const TCHAR* const TierFrames[] = { TEXT("SM_Opt_MirrorFrame_Tin"), TEXT("SM_Opt_MirrorFrame_Silvered"), TEXT("SM_Opt_MirrorFrame_Polished"), TEXT("SM_Opt_MirrorFrame_Sunglass") };
+		ShownTier = DNIOpticsTuning::MirrorTier(this);
+		UStaticMesh* Frame = DNIArt::Mesh(TierFrames[ShownTier]);
+		Frame = Frame ? Frame : DNIArt::Mesh(TEXT("SM_Opt_MirrorFrame"));
+		const FVector Scale(ArtScale);
+		GlassHalfSize = FVector2D(31.0 * ArtScale, 31.0 * ArtScale);
+		FrameWidth = static_cast<float>(5.0 * ArtScale);
+		GlassOffset = 0.f;
+
+		GlassMesh->SetStaticMesh(GlassArt);
+		GlassMesh->SetRelativeLocation(FVector::ZeroVector);
+		GlassMesh->SetRelativeScale3D(Scale);
+		if (UMaterialInterface* Material = DNIArt::Material(TEXT("M_DNI_Mirror"), TEXT("Light/")))
+		{
+			GlassMesh->SetMaterial(0, Material);
+		}
+		Panel->SetStaticMesh(Frame ? Frame : DNIArt::Shape(TEXT("Cube")));
+		Panel->SetRelativeLocation(FVector::ZeroVector);
+		Panel->SetRelativeScale3D(Frame ? Scale : FVector(0.05, 0.9, 0.9));
+
+		const double Trunnion = 24.0 * ArtScale;
+		UStaticMesh* Fork = DNIArt::Mesh(TEXT("SM_Opt_YokeMirror"));
+		Yoke->SetStaticMesh(Fork ? Fork : DNIArt::Shape(TEXT("Cube")));
+		Yoke->SetRelativeLocation(FVector(0.0, 0.0, -Trunnion));
+		Yoke->SetRelativeScale3D(Fork ? Scale : FVector(0.1, 0.9, 0.06));
+
+		UStaticMesh* Stand = DNIArt::Mesh(TEXT("SM_Opt_Base"));
+		const double StandTop = FMath::Max(static_cast<double>(PivotHeight) - Trunnion, 4.0);
+		Base->SetStaticMesh(Stand ? Stand : DNIArt::Shape(TEXT("Cylinder")));
+		Base->SetRelativeLocation(Stand ? FVector::ZeroVector : FVector(0.0, 0.0, StandTop * 0.5));
+		Base->SetRelativeScale3D(Stand ? FVector(1.0, 1.0, StandTop / 40.0) : FVector(FootRadius, FootRadius, StandTop) / 100.0);
+
+		Glass->SetBoxExtent(FVector(2.0, GlassHalfSize.X + FrameWidth, GlassHalfSize.Y + FrameWidth));
+		Glass->SetRelativeLocation(FVector(GlassOffset - 1.9, 0.0, 0.0));
+		return;
+	}
+	GlassMesh->SetStaticMesh(nullptr);
 	const auto Fit = [](UStaticMeshComponent* Component, std::initializer_list<const TCHAR*> Names, const TCHAR* Shape, const FVector& Location, const FVector& SizeCm)
 	{
 		UStaticMesh* Mesh = nullptr;

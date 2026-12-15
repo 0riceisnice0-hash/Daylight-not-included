@@ -12,6 +12,8 @@ namespace DNIOpticsTuning
 
 	/** Placed mirror reflectivity right now (upgrade tier applied). */
 	float MirrorReflectivity(const UObject* WorldContext);
+	/** Mirror tier bought: 0 Tin, 1 Silvered, 2 Polished, 3 Sunglass. */
+	int32 MirrorTier(const UObject* WorldContext);
 	/** Multiplier on loss per metre right now. */
 	float BeamClarity(const UObject* WorldContext);
 
