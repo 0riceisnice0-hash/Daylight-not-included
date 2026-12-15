@@ -336,6 +336,12 @@ void FDNIPlaytestRunner::B2StepBeds()
 			{
 				return;
 			}
+			// Placing a bed ends the build choice (seen 22:13): pick Crop bed from the B menu again, as a player would.
+			const UDNIPlacementComponent* Placing = Body->FindComponentByClass<UDNIPlacementComponent>();
+			if (Index > 0 && !(Placing && Placing->IsPlacing() && Placing->GetChosen() == DNIItems::CropBed))
+			{
+				TakeBuildable(DNIItems::CropBed);
+			}
 			WalkTo(TEXT("beside the green box"), B2StandBeside(Index, 260.0), 20.0, true);
 			LookAt(TEXT("the cell"), [this, Index]() { return B2CellFloor(Index); }, 0.6);
 			Do(TEXT("the ghost fits"), 5.0, [this]()
@@ -522,7 +528,21 @@ void FDNIPlaytestRunner::B2StepBuyMirror()
 	const FDNIItemDef* Def = DNIItems::Find(DNIItems::Mirror);
 	const FString Name = Def ? Def->Name.ToString() : FString(TEXT("Mirror"));
 	Once(TEXT("count"), [this, Before]() { *Before = Money(); });
-	WalkTo(TEXT("the lift"), FVector2D(DNIHollow::LiftPos) + FVector2D(-300.0, 0.0), 30.0, true);
+	Once(TEXT("find room in front of the lift"), [this]()
+	{
+		// (-300, 0) had no standing room at 22:13; try round the car, nearest first, all within reach (260) of its front.
+		static const FVector2D Offsets[] = { {-300.0, 0.0}, {-280.0, -200.0}, {-280.0, 200.0}, {-120.0, -320.0}, {-120.0, 320.0}, {-380.0, 0.0} };
+		for (const FVector2D& Offset : Offsets)
+		{
+			FVector2D Free;
+			if (NearestFree(FVector2D(DNIHollow::LiftPos) + Offset, 60.0, Free))
+			{
+				WalkTo(TEXT("the lift"), Free, 30.0, true);
+				return;
+			}
+		}
+		AbortStep(TEXT("no standing room anywhere in front of the lift (DNIHollow::LiftPos)"));
+	});
 	LookAt(TEXT("the lift"), []() { return DNIHollow::LiftPos + FVector(0.0, 0.0, 110.0); }, 2.0);
 	Wait(0.3);
 	PressKey(EKeys::E);
