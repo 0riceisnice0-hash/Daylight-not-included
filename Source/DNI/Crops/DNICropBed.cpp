@@ -47,7 +47,7 @@ FIntVector ADNICropBed::GetCell() const
 void ADNICropBed::DressPart(UStaticMeshComponent* Part, const TCHAR* MeshName, const FVector& GreySize, const FVector& GreyCentre, double Yaw)
 {
 	// Everything is set in world axes, so a bed turned by the placement still shows its walls on the right sides.
-	if (UStaticMesh* Art = DNIArt::Mesh(MeshName))
+	if (UStaticMesh* Art = DNICrops::CachedMesh(MeshName))
 	{
 		Part->SetStaticMesh(Art);
 		Part->SetWorldRotation(FRotator(0.0, Yaw, 0.0));
