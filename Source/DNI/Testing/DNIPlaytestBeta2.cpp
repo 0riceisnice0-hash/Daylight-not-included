@@ -547,8 +547,6 @@ void FDNIPlaytestRunner::B2StepSell()
 void FDNIPlaytestRunner::B2StepBuyMirror()
 {
 	const TSharedRef<int32> Before = MakeShared<int32>(0);
-	const FDNIItemDef* Def = DNIItems::Find(DNIItems::Mirror);
-	const FString Name = Def ? Def->Name.ToString() : FString(TEXT("Mirror"));
 	Once(TEXT("count"), [this, Before]() { *Before = Money(); });
 	Once(TEXT("find room in front of the lift"), [this]()
 	{
@@ -582,15 +580,8 @@ void FDNIPlaytestRunner::B2StepBuyMirror()
 	PressKey(EKeys::E);
 	Wait(1.0);
 	Shot(TEXT("shop"));
-	Click(Name);
-	Wait(0.5);
-	Once(TEXT("confirm if asked"), [this]()
-	{
-		if (FindText(TEXT("Buy")))
-		{
-			Click(TEXT("Buy"));
-		}
-	});
+	// The Mirror row's own Buy button (UI tags it Buy.<item>). A bare "Buy" is the first row's: tomato seeds (seen 23:0x).
+	Click(TEXT("#Buy.") + DNIItems::Mirror.ToString());
 	Wait(0.5);
 	Once(TEXT("paid"), [this, Before]()
 	{
