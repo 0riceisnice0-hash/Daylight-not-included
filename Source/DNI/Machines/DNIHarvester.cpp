@@ -409,6 +409,7 @@ void ADNIHarvester::Tick(float DeltaTime)
 	{
 		return;
 	}
+	UpdateTier(TEXT("HarvesterSpeed"), DeltaTime, { {Plinth.Get(), TEXT("SM_Mac_HarvBase")}, {Housing.Get(), TEXT("SM_Mac_HarvHousing")} });
 	const bool bBusy = Phase != EDNIHarvestPhase::Idle && !(Phase == EDNIHarvestPhase::Release && IdleReason == 2);
 	Power->SetDemand(bSwitchedOff ? 0.f : bBusy ? WorkingWatts : IdleWatts);
 

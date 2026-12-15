@@ -63,6 +63,22 @@ namespace DNIMachineLinks
 	/** Direction the strongest light travels into Owner. False when dark. */
 	bool GetIncoming(const AActor* Owner, FVector& OutDirection);
 
+	// ---- Optics that can be pointed (OPTICS' IDNIAimable: mirror, splitter, prism)
+	/** Aimable optics within Radius of Near (head positions), nearest first. */
+	void FindAimables(UWorld* World, const FVector& Near, double Radius, TArray<AActor*>& Out);
+	/** Head position and where its beam leaves now. False if Optic cannot be aimed. */
+	bool GetOpticBeam(const AActor* Optic, FVector& OutHead, FVector& OutBeam);
+	/** Turns the optic's head so its beam leaves along Direction (OPTICS' AimBeam; re-solves the light). */
+	void AimOptic(AActor* Optic, const FVector& Direction);
+	/** The player is aiming this optic by hand right now (aim mode): machines keep their hands off. */
+	bool IsPlayerAiming(const AActor* Optic);
+	/** Light arriving at the optic in the last solve, 1 = whole beam; 0 when dark or unknown. */
+	float OpticLight(const AActor* Optic);
+	/** Crop beds within Radius of Near. */
+	void FindBedsNear(UWorld* World, const FVector& Near, double Radius, TArray<AActor*>& Out);
+	/** Where light should land on a bed: the middle of its soil. */
+	FVector BedAimPoint(const AActor* Bed);
+
 	// ---- Sound (AUDIO)
 	void PlaySfx(const UObject* WorldContext, FName Name, const FVector& At, float Volume = 1.f, float Pitch = 1.f);
 	/** A looping sound on Emitter; Intensity 0..1 drives its volume and pitch. Call again to change it. */

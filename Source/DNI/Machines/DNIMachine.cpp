@@ -334,4 +334,47 @@ void ADNIMachine::SaveContents(FArchive& Ar)
 	SaveMachine(Ar);
 }
 
+void ADNIMachine::UpdateTier(FName Upgrade, float DeltaTime, std::initializer_list<FDNITierPart> Parts)
+{
+	TierClock -= DeltaTime;
+	if (TierClock > 0.f)
+	{
+		return;
+	}
+	TierClock = 1.f + FMath::FRand() * 0.2f;
+	const int32 Tier = DNIMachineLinks::UpgradeLevel(GetWorld(), Upgrade);
+	const bool bHigh = Tier >= 2;
+	if (ShownTier >= 0 && (ShownTier >= 2) == bHigh)
+	{
+		ShownTier = Tier;
+		return;
+	}
+	ShownTier = Tier;
+	int32 Swapped = 0;
+	for (const FDNITierPart& Part : Parts)
+	{
+		UStaticMesh* Plain = DNIArt::Mesh(Part.Name);
+		UStaticMesh* High = DNIArt::Mesh(*FString::Printf(TEXT("%s_T2"), Part.Name));
+		if (!Part.Mesh || !Plain || !High)
+		{
+			continue;
+		}
+		UStaticMesh* Now = Part.Mesh->GetStaticMesh();
+		if (Now != Plain && Now != High)
+		{
+			continue;
+		}
+		UStaticMesh* Want = bHigh ? High : Plain;
+		if (Now != Want)
+		{
+			Part.Mesh->SetStaticMesh(Want);
+			++Swapped;
+		}
+	}
+	if (Swapped > 0)
+	{
+		UE_LOG(LogDNI, Log, TEXT("%s: upgrade %s tier %d, %d parts now show the %s meshes"), *GetName(), *Upgrade.ToString(), Tier, Swapped, bHigh ? TEXT("T2") : TEXT("T1"));
+	}
+}
+
 #undef LOCTEXT_NAMESPACE
