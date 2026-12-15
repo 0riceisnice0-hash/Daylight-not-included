@@ -22,7 +22,7 @@ Write-Output "pid $($Game.Id)"
 $End = (Get-Date).AddMinutes($Minutes)
 while (-not $Game.WaitForExit(5000)) {
 	# The user's game comes first: anything running the game that a test did not start.
-	$Theirs = if ($Yield) { Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(UnrealEditor|DaylightNotIncluded)' -and $_.Name -notmatch 'Cmd' -and $_.CommandLine -notmatch '-DNI(Playtest|Shots|Perf)' } }
+	$Theirs = if ($Yield) { Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^(UnrealEditor|DaylightNotIncluded)' -and $_.Name -notmatch 'Cmd' -and $_.CommandLine -notmatch '-DNI(Playtest|Shots|Perf)|-unattended|-nullrhi' } }
 	$Why = if ($Theirs) { "stopped: the user started playing" } elseif ((Get-Date) -gt $End) { "stopped after $Minutes minutes" } else { "" }
 	if ($Why) { & taskkill.exe /PID $Game.Id /T /F | Out-Null; Write-Output $Why; exit 3 }
 }
