@@ -62,3 +62,10 @@
 - **Same as run3:** mirror to beds lands at (1157,1572) with 0.42 arriving, and ShowRays is still 0 of 509 ray ends outside the drawn beam. Splitter 0.25 + 0.25, prism 4 x 0.12, lens 0.49, and the diffuser on the scaffold catches 0.43.
 - **MACHINES' generator question:** the solver does credit the panel volume. In my section the generator's volume stopped 0.203 and its base 0.144. Their 0-light case at 22:22 is most likely their volume not following the actor after a move, since it is only updated on rotation. I sent them details and a suggested fix, plus `dni.Optics.Report` / `dni.Beam.Debug 2` for their next request.
 - **run5 filed:** the same 26-shot set goes to Screenshots/_agents/OPTICS/run5, to run on DLL 7c086f6 or later. Expected: the source gives about 0.93 at the Sunspot with no Panel entry, and the beams are brighter.
+
+## 22:47: run5 reviewed, and the housing fix redone (PR #54, GREEN, merged 22:45 as 7ebf0ce)
+- **run5 (run_2237, DLL 7c086f6, includes PR #29):** the Perfect Mirror panel still blocked 0.391 of the source beam.
+  - **Cause:** PR #29 chose what to skip by actor bounds. HOME's DNIPerfectMirror actor also carries the plateau, mound and sky meshes, so its bounds are huge and it never passed the "small prop" filter.
+  - **Fix (PR #54):** skip individual small parts near the source (component bounds under 450), using AddIgnoredComponent. The list is found again every 2 s, and LogDNI says "DNISunSource ...: rays pass through ...".
+- **run5 brightness:** the Sunspot landing (03) and the mirror's reflected beam and patch (07) are clearly visible now.
+- **run6 filed:** a short check of 3 pictures plus 2 Reports, to Screenshots/_agents/OPTICS/run6. Expected: no DNIPerfectMirror entry in "source rays end on", about 0.93 at the ray ends, and the mirror to the beds gets about 0.69 arriving, up from 0.42.
