@@ -111,7 +111,7 @@ public:
 
 	/** Exposure limits (EV100). A narrow range: looking away from the beam must not turn night into day. */
 	/** A fixed exposure (EV100: higher = darker picture), so the eyes never adapt and home never burns out. Below -50 = use the auto range below. dni.Look.EV overrides it. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float FixedExposureEV = 1.2f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float FixedExposureEV = 0.7f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MinExposureEV = 0.4f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MaxExposureEV = 1.4f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float ExposureCompensation = 0.f;
