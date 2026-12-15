@@ -9,6 +9,7 @@
 #include "Home/DNICaveCat.h"
 #include "Home/DNIHomeCritters.h"
 #include "Home/DNIHomeSubsystem.h"
+#include "Home/DNIMineCorner.h"
 #include "Home/DNITunnelDressing.h"
 #include "Home/DNIWallDresser.h"
 #include "Player/DNIArt.h"
@@ -184,6 +185,7 @@ void ADNIHome::BeginPlay()
 		World->SpawnActor<ADNITunnelDressing>(FVector::ZeroVector, FRotator::ZeroRotator, T);
 		FActorSpawnParameters P;
 		World->SpawnActor<ADNIWallDresser>(FVector::ZeroVector, FRotator::ZeroRotator, P);
+		World->SpawnActor<ADNIMineCorner>(FVector::ZeroVector, FRotator::ZeroRotator, P);
 	}
 }
 
