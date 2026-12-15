@@ -273,7 +273,7 @@ void ADNICharacter::GetRespawn(FVector& OutFeet, FRotator& OutFacing) const
 	OutFacing = FRotator(DNIHollow::PlayerStartPitch, DNIHollow::PlayerStartYaw, 0.0);
 }
 
-void ADNICharacter::ReturnToTerrace()
+void ADNICharacter::ReturnToTerrace(bool bFade)
 {
 	ReleaseUse();
 	GetCharacterMovement()->StopMovementImmediately();
@@ -285,10 +285,22 @@ void ADNICharacter::ReturnToTerrace()
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetControlRotation(Facing);
-		if (PC->PlayerCameraManager)
+		if (bFade && PC->PlayerCameraManager)
 		{
 			PC->PlayerCameraManager->StartCameraFade(1.f, 0.f, 0.9f, FLinearColor::Black);
 		}
+	}
+}
+
+void ADNICharacter::PossessedBy(AController* NewController)
+{
+	Super::PossessedBy(NewController);
+	// A new game starts at the foot of the slope looking up it, with the control rotation (the camera) set too, not only the actor.
+	// A loaded farm moves the player afterwards, so this never fights a save.
+	if (!bStartPlaced)
+	{
+		bStartPlaced = true;
+		ReturnToTerrace(false);
 	}
 }
 

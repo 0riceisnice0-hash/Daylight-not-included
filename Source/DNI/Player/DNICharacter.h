@@ -65,7 +65,8 @@ public:
 	void SetCrouchHeld(bool bHeld);
 	void PlayHandMotion(EDNIHandMotion Motion);
 	/** Puts the player back at the start of the terrace with everything they carry. */
-	void ReturnToTerrace();
+	void ReturnToTerrace(bool bFade = true);
+	virtual void PossessedBy(AController* NewController) override;
 	/** Where a fall, or Rest, puts the player: the hut bed once they have slept in it. */
 	void GetRespawn(FVector& OutFeet, FRotator& OutFacing) const;
 	/** The hut bed's E: sets the respawn point, tops up the can and saves. */
@@ -160,6 +161,7 @@ private:
 	float EyeNow = 158.f;
 	bool bLeftFoot = false;
 	FName ShownItem;
+	bool bStartPlaced = false;
 	bool bHasBed = false;
 	FVector BedFeet = FVector::ZeroVector;
 	float BedYaw = 0.f;
