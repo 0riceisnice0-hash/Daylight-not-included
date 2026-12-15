@@ -23,7 +23,7 @@ namespace
 	constexpr int32 BedX = 12;
 	constexpr int32 BedY0 = 14;
 	constexpr int32 BedCount = 3;
-	constexpr int32 SunspotX = 15;
+	constexpr int32 SunspotX = 14;
 	constexpr int32 SunspotY = 21;
 	constexpr float BoxHeight = 60.f;
 

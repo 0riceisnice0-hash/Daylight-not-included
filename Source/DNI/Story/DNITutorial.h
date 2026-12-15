@@ -51,7 +51,7 @@ public:
 	bool GetGuideCells(TArray<FIntPoint>& Out) const;
 	/** The bed cells a new player is told to use, whatever step it is. */
 	static void GetBedCells(TArray<FIntPoint>& Out);
-	/** The Sunspot cell (where the first Mirror goes). */
+	/** The cell where the first Mirror goes: (14,21), one cell up the beam from the Sunspot, where the glass catches about 95% of the beam. */
 	static FIntPoint GetSunspotCell();
 	/**
 	 * Placement check (dni.Tutorial.PlacementCheck, also run by dni.Story.TutorialSelfTest): every cell the tutorial asks the player to build on
