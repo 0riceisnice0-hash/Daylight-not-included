@@ -494,6 +494,26 @@ Roughness = 0.2;
 return float3(0.45, 0.28, 0.10);
 """
 
+# A plain golden shaft that does not depend on the beam map: soft-edged (bright along the middle seen from the side), fading at both ends,
+# slow dust-like drift. The lighting rig draws it along the sun's real segments (ADNILightingRig::UpdateBeamTube).
+BEAM_TUBE_HLSL = r"""
+float3 Axis = normalize(Dir.xyz);
+float T = dot(WorldPos - Start.xyz, Axis) / max(Length, 1.0);
+float Ends = smoothstep(0.0, 0.03, T) * (1.0 - smoothstep(0.93, 1.0, T));
+float3 V = normalize(CamPos - WorldPos);
+float Face = saturate(abs(dot(normalize(Normal), V)));
+float Soft = pow(Face, 1.7);
+float Hot = pow(Face, 7.0);
+float Dist = length(CamPos - WorldPos);
+// Never a fogged-up screen when the eye is inside, never a hard wall at the camera.
+float Near = smoothstep(40.0, 260.0, Dist);
+float Along = T * Length;
+float Drift = 0.82 + 0.18 * sin(Along * 0.011 - Clock * 0.35 + 1.3 * sin(Along * 0.0043 + Clock * 0.11)) + 0.06 * sin(Along * 0.05 - Clock * 0.7);
+float3 Gold = float3(1.0, 0.70, 0.30);
+float3 Core = float3(1.0, 0.90, 0.66);
+return Strength * Ends * Near * Drift * (Gold * Soft * 0.55 + Core * Hot * 0.9);
+"""
+
 HOLLOW_FOLDER = "/Game/Materials/Hollow"
 
 # Every build step runs through attempt(): one failure is logged here and in the build report, and the rest of the build carries on.
@@ -1174,6 +1194,19 @@ return lerp(Milk, Warm, saturate(Glow)) * (0.12 + Glow * 3.2 + Rim * 0.25);
         emit(custom(material, name, hlsl, pins), material)
         finish(material)
 
+    def build_tube():
+        tube = open_material("M_DNI_BeamTube")
+        additive(tube, instanced=False)
+        pins = [("WorldPos", kit["near_position"](tube, unreal.MaterialExpressionWorldPosition, -700), ""),
+                ("CamPos", kit["near_position"](tube, unreal.MaterialExpressionCameraPositionWS, -550), ""),
+                ("Normal", node(tube, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
+                ("Clock", node(tube, unreal.MaterialExpressionTime, -900, -300), ""),
+                ("Start", vector(tube, "Start", (0, 0, 0, 0), 0), ""), ("Dir", vector(tube, "Dir", (1, 0, 0, 0), 120), ""),
+                ("Length", scalar(tube, "Length", 1000.0, 240), ""), ("Strength", scalar(tube, "Strength", 1.0, 330), "")]
+        emit(custom(tube, "DNI beam tube", BEAM_TUBE_HLSL, pins), tube)
+        finish(tube)
+
+    kit["attempt"]("beam tube", build_tube)
     kit["attempt"]("optic glass", build_glass)
     kit["attempt"]("optic frost", build_frost)
     kit["attempt"]("optic diffuse glow", build_sprite, "M_DNI_DiffuseGlow", DIFFUSE_GLOW_HLSL, lambda m: [("Cells", scalar(m, "Cells", 2.0, 400), "")])
