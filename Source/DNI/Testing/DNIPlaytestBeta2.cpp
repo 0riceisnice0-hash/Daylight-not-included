@@ -14,6 +14,7 @@
 #include "EngineUtils.h"
 #include "Factory/DNIPlacementComponent.h"
 #include "Factory/DNIProduceLift.h"
+#include "Kismet/GameplayStatics.h"
 #include "Optics/DNIMirror.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNICharacter.h"
@@ -644,13 +645,30 @@ void FDNIPlaytestRunner::B2StepPlaceMirror()
 			AbortStep(TEXT("nothing to aim"));
 			return;
 		}
+	});
+	// Placing ends the build choice; Esc then would open the pause menu and freeze the world (seen 23:4x). Leave build mode only if still in it.
+	Once(TEXT("leave build mode"), [this]()
+	{
+		const UDNIPlacementComponent* Placement = Body->FindComponentByClass<UDNIPlacementComponent>();
+		if (Placement && Placement->IsPlacing())
+		{
+			PressKey(EKeys::Escape);
+		}
+	});
+	Wait(2.0);	// let the solver see the new mirror
+	Once(TEXT("how much light"), [this]()
+	{
+		ADNIMirror* Mirror = B2Mirror();
 		FVector In;
 		float Power = 0.f;
-		Optics()->GetIncoming(Mirror, nullptr, In, Power);
+		if (Mirror)
+		{
+			Optics()->GetIncoming(Mirror, nullptr, In, Power);
+			Report.Value(TEXT("auto_aim_direction"), Mirror->GetBeamDirection(0));
+		}
 		Report.Check(TEXT("beam_hits_the_glass"), Power > 0.5f, FString::Printf(TEXT("%.2f of the beam"), Power));
-		Report.Value(TEXT("auto_aim_direction"), Mirror->GetBeamDirection(0));
+		Report.Check(TEXT("not_paused"), !UGameplayStatics::IsGamePaused(World.Get()), TEXT("the game is running after placing"));
 	});
-	PressKey(EKeys::Escape);
 	Shot(TEXT("mirror_placed"));
 	Once(TEXT("tutorial moves on"), [this]()
 	{
