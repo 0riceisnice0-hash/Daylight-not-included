@@ -486,19 +486,32 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 			Art = DNIArt::Mesh(TEXT("SM_Tomato_Fruit"));
 		}
 		PalmMesh->SetStaticMesh(Art ? Art : DNIArt::Shape(bSeed ? TEXT("Cube") : TEXT("Sphere")));
+		// A packet's tinted material must not carry over onto the next item held in the same hand.
+		PalmMesh->EmptyOverrideMaterials();
 		PalmMesh->SetRelativeScale3D(Art ? FVector::OneVector : bSeed ? FVector(0.01, 0.07, 0.10) : FVector(0.08));
 		if (Art && !bSeed)
 		{
-			if (!PalmMesh->GetMaterial(0))
+			// Same skin handling as the plant's own fruit: the M_Crop (or M_Tomato) slot becomes a ripe, dynamic material.
+			// Any slot with nothing bound would draw as the rainbow checker, so it borrows the tomato material.
+			UMaterialInterface* Fallback = DNIArt::Material(TEXT("M_Tomato"));
+			for (int32 Slot = 0; Slot < PalmMesh->GetNumMaterials(); ++Slot)
 			{
-				// A fruit mesh with no material bound would draw as a rainbow checker: borrow the tomato's.
-				UE_LOG(LogDNI, Warning, TEXT("Held fruit %s has no material in slot 0"), *Art->GetName());
-				if (UMaterialInterface* Fallback = DNIArt::Material(TEXT("M_Tomato")))
+				UMaterialInterface* Bound = PalmMesh->GetMaterial(Slot);
+				if ((!Bound || Bound->GetName().Contains(TEXT("WorldGrid")) || Bound->GetName().Contains(TEXT("Default"))) && Fallback)
 				{
-					PalmMesh->SetMaterial(0, Fallback);
+					UE_LOG(LogDNI, Warning, TEXT("Held fruit %s has no usable material in slot %d"), *Art->GetName(), Slot);
+					PalmMesh->SetMaterial(Slot, Fallback);
 				}
 			}
-			PalmMesh->SetScalarParameterValueOnMaterials(TEXT("Ripeness"), 1.f);
+			int32 Skin = PalmMesh->GetMaterialIndex(TEXT("M_Crop"));
+			if (Skin == INDEX_NONE)
+			{
+				Skin = PalmMesh->GetMaterialIndex(TEXT("M_Tomato"));
+			}
+			if (UMaterialInstanceDynamic* Ripe = PalmMesh->CreateDynamicMaterialInstance(FMath::Max(0, Skin)))
+			{
+				Ripe->SetScalarParameterValue(TEXT("Ripeness"), 1.f);
+			}
 		}
 		if (bSeed)
 		{
