@@ -521,7 +521,7 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 			PalmMesh->AttachToComponent(Palm, FAttachmentTransformRules::KeepRelativeTransform);
 		}
 		// Fruit meshes hang from the stem tip: hold them by their middle.
-		PalmMesh->SetRelativeLocation(bSeed ? FVector::ZeroVector : FVector(0.0, 0.0, 9.0) - (Art ? Art->GetBounds().Origin : FVector::ZeroVector));
+		PalmMesh->SetRelativeLocation(bSeed ? FVector::ZeroVector : FVector(0.0, 0.0, 3.0) - (Art ? Art->GetBounds().Origin : FVector::ZeroVector));
 	}
 
 	switch (Tool)
