@@ -87,37 +87,49 @@ bool UDNIAimModeComponent::Begin(AActor* InOptic, int32 InHead)
 void UDNIAimModeComponent::End(bool bConfirm)
 {
 	AActor* Was = Optic.Get();
-	if (!Was)
+	const bool bWasAiming = Was || Optic.IsStale() || bHudShown;
+	Optic.Reset();
+	if (Was)
 	{
-		Optic.Reset();
-		return;
-	}
-	if (!bConfirm)
-	{
-		if (IDNIAimable* Aimable = Cast<IDNIAimable>(Was))
+		if (!bConfirm)
 		{
-			Aimable->AimBeam(Head, StartDirection);
+			if (IDNIAimable* Aimable = Cast<IDNIAimable>(Was))
+			{
+				Aimable->AimBeam(Head, StartDirection);
+			}
+		}
+		else if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+		{
+			Farm->Reach(DNIMilestones::FirstAim);
+		}
+		if (UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
+		{
+			Optics->SetAiming(Was, false);
+		}
+		UDNIAudioSubsystem::Sfx2D(this, TEXT("Mirror.Set"));
+	}
+	if (bWasAiming)
+	{
+		// Also when the optic vanished mid-aim (picked up, demolished, cleared): the camera comes home and the panel goes.
+		APlayerController* PC = GetController();
+		if (PC && (Was || PC->GetViewTarget() != GetOwner()))
+		{
+			PC->SetViewTargetWithBlend(GetOwner(), FlyTime, VTBlend_EaseInOut, 2.f);
+		}
+		if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
+		{
+			Audio->SetLoop2D(TEXT("Mirror.Creak"), false);
 		}
 	}
-	else if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
-	{
-		Farm->Reach(DNIMilestones::FirstAim);
-	}
-	Optic.Reset();
-	if (APlayerController* PC = GetController())
-	{
-		PC->SetViewTargetWithBlend(GetOwner(), FlyTime, VTBlend_EaseInOut, 2.f);
-	}
-	if (UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
-	{
-		Optics->SetAiming(Was, false);
-	}
-	UDNIAudioSubsystem::Sfx2D(this, TEXT("Mirror.Set"));
-	if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
-	{
-		Audio->SetLoop2D(TEXT("Mirror.Creak"), false);
-	}
+	ClearHud();
+	SetComponentTickEnabled(false);
+}
+
+void UDNIAimModeComponent::ClearHud()
+{
+	// Every way out of aim mode lands here, so the panel can never stick.
 	Hud = FDNIAimHud();
+	bHudShown = false;
 	if (APlayerController* PC = GetController())
 	{
 		if (ADNIHUD* HUD = Cast<ADNIHUD>(PC->GetHUD()))
@@ -125,7 +137,6 @@ void UDNIAimModeComponent::End(bool bConfirm)
 			HUD->SetAimHud(Hud);
 		}
 	}
-	SetComponentTickEnabled(false);
 }
 
 void UDNIAimModeComponent::AddLook(FVector2D MouseDelta, bool bInPrecision)
@@ -301,11 +312,8 @@ void UDNIAimModeComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	if (!IsActive())
 	{
-		if (Optic.IsStale())
-		{
-			End(true);
-		}
-		SetComponentTickEnabled(false);
+		// Interrupted without End (the optic was destroyed): tidy up and push an inactive panel this frame.
+		End(true);
 		return;
 	}
 	Steer();
@@ -329,12 +337,17 @@ void UDNIAimModeComponent::TickComponent(float DeltaTime, ELevelTick TickType, F
 		if (ADNIHUD* HUD = Cast<ADNIHUD>(PC->GetHUD()))
 		{
 			HUD->SetAimHud(Hud);
+			bHudShown = Hud.bActive;
 		}
 	}
 }
 
 void UDNIAimModeComponent::EndPlay(const EEndPlayReason::Type Reason)
 {
+	if (IsActive() || bHudShown)
+	{
+		End(false);
+	}
 	if (Camera)
 	{
 		Camera->Destroy();

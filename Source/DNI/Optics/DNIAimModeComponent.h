@@ -57,7 +57,11 @@ private:
 	/** Trace the crosshair; send the beam there. */
 	void Steer();
 	void UpdateHud();
+	/** Push an inactive aim panel to the HUD. Every way out of aim mode calls it. */
+	void ClearHud();
 	void DrawPatch() const;
+	/** The last panel pushed to the HUD was active. */
+	bool bHudShown = false;
 
 	TWeakObjectPtr<AActor> Optic;
 	int32 Head = 0;
