@@ -61,14 +61,14 @@ for nm, cl, sd in (("A", [(0, 0, 90, 20), (26, 12, 55, 13), (-18, 20, 40, 10)], 
 def f(m):
     n = 18; g = np.random.default_rng(5); V = [[0, 0, .6]]
     for j in range(n): a = 2 * math.pi * j / n; r = 1 + .22 * math.sin(2 * a + 1) + .1 * math.sin(5 * a); V.append([80 * r * math.cos(a), 55 * r * math.sin(a), .6])
-    m.add(V, [[0, 1 + j, 1 + (j + 1) % n] for j in range(n)][::-1] if False else [[0, 1 + (j + 1) % n, 1 + j] for j in range(n)], HALF, None, False)
+    m.add(V, [[0, 1 + j, 1 + (j + 1) % n] for j in range(n)][::-1] if False else [[0, 1 + (j + 1) % n, 1 + j] for j in range(n)], "M_Hollow_Puddle", None, False)
 
 
 @part("SM_Rock_Puddle_B", "rock", 0, coll="none", note="Shallow puddle B, a bean shape ~220 x 90, flat surface z 0.6, material stand-in M_Fac_GlassHalf (LOOK assigns the glossy water).", footprint="part")
 def f(m):
     n = 20; V = [[0, 0, .6]]
     for j in range(n): a = 2 * math.pi * j / n; r = 1 + .3 * math.cos(a) * 0 + .18 * math.sin(3 * a); x = 110 * math.cos(a) * r; y = 45 * math.sin(a) * r + 18 * math.cos(a) ** 2 - 6; V.append([x, y, .6])
-    m.add(V, [[0, 1 + (j + 1) % n, 1 + j] for j in range(n)], HALF, None, False)
+    m.add(V, [[0, 1 + (j + 1) % n, 1 + j] for j in range(n)], "M_Hollow_Puddle", None, False)
 
 
 @part("SM_Rock_MushroomCluster", "rock", .3, note="Small cave mushroom cluster decor, 5 caps up to 42 high; glowing underside/caps in SM_Rock_MushroomCluster_Glow (M_Fac_Lamp), same origin.", footprint="part")

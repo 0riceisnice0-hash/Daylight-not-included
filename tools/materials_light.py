@@ -26,6 +26,7 @@ ROCK_SLOTS = {
     "M_Hollow_Glowcap": "/Game/Materials/Hollow/M_Hollow_Glowcap",
     "M_Hollow_Lantern": "/Game/Materials/Hollow/M_Hollow_Lantern",
     "M_HomeSky": "/Game/Materials/Hollow/M_HomeSky",
+    "M_Hollow_Puddle": "/Game/Materials/Hollow/M_Hollow_Puddle",
 }
 
 # Both shaders share the solver's 64x64 section map: R = where light starts along the beam (cm),
@@ -533,6 +534,20 @@ float Drift = 0.82 + 0.18 * sin(Along * 0.011 - Clock * 0.35 + 1.3 * sin(Along *
 float3 Gold = float3(1.0, 0.70, 0.30);
 float3 Core = float3(1.0, 0.90, 0.66);
 return Strength * Ends * Near * Drift * (Gold * Soft * 0.55 + Core * Hot * 0.9);
+"""
+
+# A shallow puddle: dark, still, glossy, with a faint ripple that wakes up when you are close. Lumen shows the lanterns in it.
+PUDDLE_HLSL = r"""
+float2 P = WorldPos.xy;
+float Near = 1.0 - smoothstep(300.0, 1400.0, length(CamPos - WorldPos));
+float2 Slope = 0;
+float2 K = float2(0.19, 0.14);
+Slope += K * cos(dot(P, K) - Clock * 1.6) * 0.035 * Near;
+K = float2(-0.11, 0.23);
+Slope += K * cos(dot(P, K) - Clock * 2.1) * 0.03 * Near;
+Normal = normalize(float3(-Slope, 1.0));
+Roughness = 0.03;
+return lerp(float3(0.012, 0.020, 0.020), float3(0.030, 0.040, 0.034), saturate(0.5 + 0.5 * sin(P.x * 0.03 + P.y * 0.021)));
 """
 
 HOLLOW_FOLDER = "/Game/Materials/Hollow"
@@ -1231,6 +1246,21 @@ return lerp(Milk, Warm, saturate(Glow)) * (0.12 + Glow * 3.2 + Rim * 0.25);
         emit(custom(tube, "DNI beam tube", BEAM_TUBE_HLSL, pins), tube)
         finish(tube)
 
+    def build_puddle():
+        puddle = open_material("M_Hollow_Puddle", "/Game/Materials/Hollow")
+        puddle.set_editor_property("tangent_space_normal", False)
+        out = custom(puddle, "DNI puddle", PUDDLE_HLSL, [
+            ("WorldPos", kit["near_position"](puddle, unreal.MaterialExpressionWorldPosition, 0), ""),
+            ("CamPos", kit["near_position"](puddle, unreal.MaterialExpressionCameraPositionWS, 150), ""),
+            ("Clock", node(puddle, unreal.MaterialExpressionTime, -900, 300), "")],
+            [("Normal", unreal.CustomMaterialOutputType.CMOT_FLOAT3), ("Roughness", unreal.CustomMaterialOutputType.CMOT_FLOAT1)])
+        emit(out, puddle, P.MP_BASE_COLOR, "return")
+        emit(out, puddle, P.MP_NORMAL, "Normal")
+        emit(out, puddle, P.MP_ROUGHNESS, "Roughness")
+        emit(constant(puddle, 0.8, 400), puddle, P.MP_SPECULAR)
+        finish(puddle)
+
+    kit["attempt"]("puddle", build_puddle)
     kit["attempt"]("beam tube", build_tube)
     kit["attempt"]("optic glass", build_glass)
     kit["attempt"]("optic frost", build_frost)

@@ -12,6 +12,7 @@ sys.argv = _argv
 common.EXPORT = os.path.join(ART, "export", "factory3")
 common.FALLBACK.update({"M_Fac_Rubber": (.035, .035, .04), "M_Fac_Lamp": (.1, .9, .3), "M_Fac_Strip": (1., .55, .12), "M_Fac_Solar": (.03, .07, .22),
                         "M_Fac_Glass": (.75, .92, 1), "M_Fac_GlassHalf": (.8, .88, .95), "M_Fac_GlassFrost": (.95, .93, .85), "M_Fac_Soil": (.1, .055, .035), "M_Fac_Paint": (.9, .4, .08), "M_Fac_Steel": (.5, .52, .55)})
+common.FALLBACK.setdefault("M_Hollow_Puddle", (.02, .03, .04))
 RUB, LAMP, STRIP, SOLAR = "M_Fac_Rubber", "M_Fac_Lamp", "M_Fac_Strip", "M_Fac_Solar"
 GLASS, HALF, FROST = "M_Fac_Glass", "M_Fac_GlassHalf", "M_Fac_GlassFrost"
 ring, hexa, beltloop = F0.ring, F0.hexa, F0.beltloop

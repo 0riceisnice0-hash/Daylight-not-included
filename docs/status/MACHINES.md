@@ -1,6 +1,15 @@
-# MACHINES status (Beta 2, 15 Dec, 22:20)
+# MACHINES status (Beta 2, 15 Dec, 23:00)
 
 ## Done and verified
+- **New machines (PR #45 GREEN 22:26):** Grow Lamp (`ADNIGrowLamp`, 25 W, 0.5 beam per cell on the 3 x 3 through OPTICS'
+  `RegisterCellLight`), Composter (`ADNIComposter`, unpowered belt end, 4 produce -> 1 Fertiliser in 20 s, sacks out of its front or E),
+  Planter now holds fertiliser and feeds each bed it plants (CROPS' `FertiliseAuto`). PROGRESSION: GrowLamp 140 / Rep4, Composter 60 / Rep3.
+  FACTORYART exported SM_Mac_GrowLamp(+Glow), SM_Mac_Composter, SM_Mac_CompostFill, SM_Item_Fertiliser (not yet imported).
+- **22:56 headless self-test: 25 of 25 pass** (adds composter, grow lamp lit/dark and its cell light registered with OPTICS).
+  Not checked yet: that a plant under a grow lamp actually grows (needs a rendered or longer run).
+- Demo generator got 0 W in the 22:19 and 22:4x batches: OPTICS' debug view showed the beam passing just over its light box, which sat
+  partly in the ramp rock. PR #48 made the light box follow the actor; the `Demo beam` spot is now over the Sunspot (PR pending),
+  request re-filed as `06 beam power fixed`.
 - **PR #35 GREEN 22:17**: `dni.Machines.MotorDemo` (mirror on the Sunspot, motor beside it, beam turned onto a bed). Shot request
   `Saved/shot_requests/MACHINES.txt` -> `04 beam and motor` filed (demo by the beam + motor turning/locked). The 21:40 batch ran a DLL
   from before PR #16, so its demo landed in front of the player, not in the beam (03 has empty Sunspot views: not a Machines bug).

@@ -4612,7 +4612,7 @@
    "kind": "rock",
    "pivot": "see note",
    "materials": [
-    "M_Fac_GlassHalf"
+    "M_Hollow_Puddle"
    ],
    "collision": "none",
    "tris": 18,
@@ -4636,7 +4636,7 @@
    "kind": "rock",
    "pivot": "see note",
    "materials": [
-    "M_Fac_GlassHalf"
+    "M_Hollow_Puddle"
    ],
    "collision": "none",
    "tris": 20,
