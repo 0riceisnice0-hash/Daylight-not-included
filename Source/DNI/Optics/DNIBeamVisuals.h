@@ -63,7 +63,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Beam") FLinearColor SunColour = FLinearColor(1.f, 0.77f, 0.46f);
 
 	/** Brightness of a surface the full beam lands on. */
-	UPROPERTY(EditAnywhere, Category = "Beam", meta = (ClampMin = 0)) float SurfaceIntensity = 9.f;
+	UPROPERTY(EditAnywhere, Category = "Beam", meta = (ClampMin = 0)) float SurfaceIntensity = 18.f;
 
 	/** How much of the landing light Lumen carries on into the cave. Above 1 is a stylistic push. */
 	UPROPERTY(EditAnywhere, Category = "Beam", meta = (ClampMin = 0)) float BounceBoost = 5.f;
@@ -83,7 +83,7 @@ public:
 
 	/** Edge definition of the sun shaft, of reflected beams, and of the one being aimed. 0 = melts into the air, 1 = clean cut. */
 	UPROPERTY(EditAnywhere, Category = "Beam|Dust", meta = (ClampMin = 0, ClampMax = 1)) float SunSharpness = 0.f;
-	UPROPERTY(EditAnywhere, Category = "Beam|Dust", meta = (ClampMin = 0, ClampMax = 1)) float ReflectedSharpness = 0.7f;
+	UPROPERTY(EditAnywhere, Category = "Beam|Dust", meta = (ClampMin = 0, ClampMax = 1)) float ReflectedSharpness = 0.9f;
 	UPROPERTY(EditAnywhere, Category = "Beam|Dust", meta = (ClampMin = 0, ClampMax = 1)) float AimedSharpness = 1.f;
 
 	/** Patch brightness of the beam being aimed, over a normal one. */
@@ -102,11 +102,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Beam|Dust", meta = (ClampMin = 200)) float MoteRange = 1000.f;
 
 	/** Unshadowed warm light just off each landing point. */
-	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillIntensity = 2.2f;
+	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillIntensity = 4.f;
 	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillBoostWithoutLumen = 2.f;
 	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 1)) float FillRadius = 800.f;
 	UPROPERTY(EditAnywhere, Category = "Beam|Landing") FLinearColor FillColour = FLinearColor(1.f, 0.66f, 0.34f);
-	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float GlowBrightness = 0.22f;
+	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float GlowBrightness = 0.45f;
 
 protected:
 	virtual void BeginPlay() override;
