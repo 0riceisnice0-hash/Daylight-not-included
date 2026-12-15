@@ -112,8 +112,13 @@ void ADNISolarGenerator::BeginPlay()
 		if (VolumeHandle != INDEX_NONE)
 		{
 			// The volume is the truth: the meshes must not stop the ray before it.
-			Panel->SetCollisionResponseToChannel(DNI_LightBeam, ECR_Ignore);
-			PanelFrame->SetCollisionResponseToChannel(DNI_LightBeam, ECR_Ignore);
+			// Every part ignores the light channel: the cabinet and base used to catch the beam before the panel box (0.26 of it).
+			TArray<UPrimitiveComponent*> Parts;
+			GetComponents<UPrimitiveComponent>(Parts);
+			for (UPrimitiveComponent* Part : Parts)
+			{
+				Part->SetCollisionResponseToChannel(DNI_LightBeam, ECR_Ignore);
+			}
 		}
 	}
 }

@@ -106,6 +106,10 @@ void ADNIComposter::PopSource()
 void ADNIComposter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (!IsGhost() && !IsActorTickEnabled())
+	{
+		SetActorTickEnabled(true); // BUILDER's base turns ticking off after the landing bounce
+	}
 	if (IsGhost())
 	{
 		return;

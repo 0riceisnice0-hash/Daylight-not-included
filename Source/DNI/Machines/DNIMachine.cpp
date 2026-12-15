@@ -31,6 +31,8 @@ namespace DNIMachineArt
 ADNIMachine::ADNIMachine()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	// BUILDER's base starts buildables without ticking and switches ticking off once its landing bounce is over; machines run always.
+	PrimaryActorTick.bStartWithTickEnabled = true;
 	PrimaryActorTick.TickInterval = 0.f;
 
 	Power = CreateDefaultSubobject<UDNIPowerComponent>(TEXT("Power"));
@@ -114,6 +116,7 @@ void ADNIMachine::BeginPlay()
 		Preview = nullptr;
 	}
 	Super::BeginPlay();
+	SetActorTickEnabled(true);
 
 	// Log once per class which art path was taken: FACTORYART meshes or engine-shape stand-ins.
 	if (!IsGhost())
@@ -199,6 +202,10 @@ void ADNIMachine::SetLamp(float State, float Blink)
 void ADNIMachine::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
+	if (!IsActorTickEnabled())
+	{
+		SetActorTickEnabled(true); // the base turned it off after the landing bounce
+	}
 	MachineClock += DeltaTime;
 	if (IsGhost())
 	{
