@@ -433,7 +433,7 @@ namespace
 		TSharedRef<FState> State = MakeShared<FState>();
 		State->Start = World->GetTimeSeconds();
 		TWeakObjectPtr<UWorld> WeakWorld(World);
-		UE_LOG(LogDNI, Display, TEXT("dni.Machines.LampTest: lamp at cell (%d, %d); half a beam should ripen a tomato in %.1f s at growth speed %.0f"), L.X, L.Y, Expected, Speed);
+		UE_LOG(LogDNI, Display, TEXT("dni.Machines.LampTest: lamp at cell (%d, %d); the lamp should ripen a tomato in %.1f s at growth speed %.0f"), L.X, L.Y, Expected, Speed);
 		World->GetTimerManager().SetTimer(State->Handle, FTimerDelegate::CreateLambda([WeakWorld, State, L, Expected, Limit, GrowthSpeed, OldSpeed]()
 		{
 			UWorld* W = WeakWorld.Get();
@@ -461,7 +461,7 @@ namespace
 			FReport R;
 			R.Check(Lit != nullptr && Dark != nullptr, TEXT("both test beds exist"));
 			R.Check(State->Ripe > 0.f && State->Ripe <= Limit,
-				FString::Printf(TEXT("tomato under the powered grow lamp (no beam) ripened in %.1f s (rules say %.1f s for half a beam; limit %.1f s)"),
+				FString::Printf(TEXT("tomato under the powered grow lamp (no beam) ripened in %.1f s (rules say %.1f s for the lamp's light; limit %.1f s)"),
 					State->Ripe, Expected, Limit));
 			const float DarkGrowth = DNIMachineLinks::GetGrowth(Dark);
 			R.Check(DarkGrowth >= 0.f && DarkGrowth < 0.02f, FString::Printf(TEXT("control tomato with no lamp did not grow (growth %.3f after %.1f s)"), DarkGrowth, Elapsed));

@@ -1,4 +1,4 @@
-// 1 x 1 grow lamp, 25 W: a hooded lamp on a post that gives the beds in the 3 x 3 around it about half a beam of light each, straight
+// 1 x 1 grow lamp, 25 W: a hooded lamp on a post that gives the beds in the 3 x 3 around it a soft light (tomatoes grow at about half their sunlit speed), straight
 // down, through OPTICS' cell light (RegisterCellLight). Weaker than the sun, but it runs anywhere there is power: off-beam farming
 // on stored solar power, and a gentle light for mushrooms. No power: the light goes out (and plants see it go).
 #pragma once
@@ -15,8 +15,9 @@ class DNI_API ADNIGrowLamp : public ADNIMachine
 
 public:
 	static constexpr float LampWatts = 25.f;
-	/** Light per cell, beam units (1 = the whole Perfect Mirror beam). */
-	static constexpr float LightPerCell = 0.5f;
+	/** Light per cell, beam units (1 = the whole Perfect Mirror beam). 0.028 grows tomatoes at about half their sunlit speed
+	 *  (CROPS' curve: rate = ((I - 0.012) / 0.058) ^ 0.5 = 0.53); mushrooms and strawberries near full speed; chili and sunflower not at all. */
+	static constexpr float LightPerCell = 0.028f;
 	static constexpr int32 RangeCells = 1;
 
 	ADNIGrowLamp();

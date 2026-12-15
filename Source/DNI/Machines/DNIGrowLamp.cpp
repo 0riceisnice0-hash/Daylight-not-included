@@ -149,7 +149,7 @@ FText ADNIGrowLamp::DescribeState() const
 	{
 		return LOCTEXT("NoApi", "Grow lamp: lit (plants cannot use lamp light in this build yet)");
 	}
-	return FText::Format(LOCTEXT("Lit", "Grow lamp: half a beam on {0} {0}|plural(one=bed,other=beds) around it"), BedsLit);
+	return FText::Format(LOCTEXT("Lit", "Grow lamp: lighting {0} {0}|plural(one=bed,other=beds) around it (about half the sun's growth)"), BedsLit);
 }
 
 #undef LOCTEXT_NAMESPACE
