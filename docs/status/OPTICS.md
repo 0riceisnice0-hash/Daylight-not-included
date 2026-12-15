@@ -56,3 +56,9 @@
   - source rays now pass through the Perfect Mirror's housing (recovers 39% of the beam);
   - brighter beams: spot 18, landing fill 4, halo 0.45, reflected beams sharpness 0.9, and weak beams' brightness now follows the square root of their power.
 - The run4 picture request is filed to check brightness and the full-beam numbers.
+
+## 22:40: run4 reviewed (Screenshots/_agents/OPTICS/run4, batch run_2219)
+- **Stale DLL:** the batch started at 22:19 on the published DLL 01527fb (22:10), before PR #29 and PR #41. That is why the Perfect Mirror panel still takes 0.391. run4 tells us nothing about the housing fix or the brighter beams.
+- **Same as run3:** mirror to beds lands at (1157,1572) with 0.42 arriving, and ShowRays is still 0 of 509 ray ends outside the drawn beam. Splitter 0.25 + 0.25, prism 4 x 0.12, lens 0.49, and the diffuser on the scaffold catches 0.43.
+- **MACHINES' generator question:** the solver does credit the panel volume. In my section the generator's volume stopped 0.203 and its base 0.144. Their 0-light case at 22:22 is most likely their volume not following the actor after a move, since it is only updated on rotation. I sent them details and a suggested fix, plus `dni.Optics.Report` / `dni.Beam.Debug 2` for their next request.
+- **run5 filed:** the same 26-shot set goes to Screenshots/_agents/OPTICS/run5, to run on DLL 7c086f6 or later. Expected: the source gives about 0.93 at the Sunspot with no Panel entry, and the beams are brighter.
