@@ -1,6 +1,9 @@
-# MACHINES status (Beta 2, 15 Dec, 22:12)
+# MACHINES status (Beta 2, 15 Dec, 22:20)
 
 ## Done and verified
+- **PR #35 GREEN 22:17**: `dni.Machines.MotorDemo` (mirror on the Sunspot, motor beside it, beam turned onto a bed). Shot request
+  `Saved/shot_requests/MACHINES.txt` -> `04 beam and motor` filed (demo by the beam + motor turning/locked). The 21:40 batch ran a DLL
+  from before PR #16, so its demo landed in front of the player, not in the beam (03 has empty Sunspot views: not a Machines bug).
 - **PR #6 GREEN 21:33** (mirror motor, T2 swap, art log, load-idle power net) and **PR #16 GREEN 21:50** (Report, Demo beam): both on main.
 - **22:09 headless self-test on main's DLL: 21 of 21 pass**, incl. the mirror motor finding a real ADNIMirror beside it and turning its
   beam onto a bed (137.8 deg off -> 0.0 deg in 20 s, then holding at 0.5 W). Headless means no beam: the test sets "assume lit".

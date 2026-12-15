@@ -50,3 +50,9 @@
 - **Diffuser on the scaffold:** catches 0.43. It shares the beam with the scaffold frame (0.15).
 - **Generator panel:** stops 0.35 (opaque volume).
 - **Problem:** beams are too dim to read in the dark Hollow. I've asked LOOK to raise the shaft and landing material presence.
+
+## 22:18
+- PR #29 is GREEN and merged (22:11 and 22:17). It contains:
+  - source rays now pass through the Perfect Mirror's housing (recovers 39% of the beam);
+  - brighter beams: spot 18, landing fill 4, halo 0.45, reflected beams sharpness 0.9, and weak beams' brightness now follows the square root of their power.
+- The run4 picture request is filed to check brightness and the full-beam numbers.

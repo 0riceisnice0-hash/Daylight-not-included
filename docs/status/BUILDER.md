@@ -25,3 +25,11 @@ Area: `Source/DNI/Factory/**`. Worktree `D:/DNI_wt/BUILDER` (branch builder); sh
 ## Open
 - Bed not placed in INTEGRATOR's playthrough: PLAYER's PressUse only places when the hotbar holds a buildable; fix sent to PLAYER.
 - Not seen in game yet: wave 2/4/5 decor, sorter, T2 belt. Unwired art: SM_Crate_Fill, Scaffold_Ladder, Platform_Deck, fence corners/posts.
+
+## 22:30: wave from the coordinator (PR in the train)
+- Crate: SM_Crate_Fill heap, scaled in Z by count/50; the fruit pile is now only the fallback.
+- Scaffold: SM_Scaffold_Ladder on its +X face (turn the scaffold to move it). Platform above level 0 uses SM_Platform_Deck (no legs).
+- Fence: picks straight, corner (turned to its two neighbours) or a crossing (two straights) from the fences beside it, through OnNeighbourChanged.
+- Town decor in the cave: TownBench (1x2), TownPlanter, TownLampPost (lit, 3 levels), PicketFence (drag). Classes are DNIDecor<Id>. The items still need DNIItems defs from PROGRESSION (asked).
+- Blueprints: BeginCopy (C) and BeginPaste (V) on the placement component. API in docs/design/BUILDER.md. PLAYER binds the keys (asked).
+- Not yet seen in game: all of the above.
