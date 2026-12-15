@@ -62,6 +62,12 @@ void ADNIOpticStand::MakeVisible(UStaticMeshComponent* Mesh)
 	Mesh->SetCanEverAffectNavigation(false);
 }
 
+bool ADNIOpticStand::CanDress() const
+{
+	const UWorld* World = GetWorld();
+	return !HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject) && World && World->IsGameWorld();
+}
+
 void ADNIOpticStand::RequestSolve() const
 {
 	if (UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))

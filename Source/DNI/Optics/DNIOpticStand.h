@@ -59,6 +59,10 @@ protected:
 	virtual void ApplyAim() {}
 	void RequestSolve() const;
 
+	/** Meshes and materials are only loaded for actors in a game world: never for class defaults or in the editor's level build,
+	 * where a loaded material would be held and the material script could no longer rebuild it. */
+	bool CanDress() const;
+
 	/** Degrees the head is still swinging after being placed, and how far it still has to rise. Both end at exactly 0. */
 	float GetSwing() const { return Swing; }
 	float GetDrop() const { return Drop; }

@@ -148,8 +148,8 @@ void ADNISellChute::Tick(float DeltaTime)
 			Flying.RemoveAtSwap(i);
 			continue;
 		}
-		const FQuat Turn(FVector(1.0, 0.3, 0.0).GetSafeNormal(), Coin.Age * Coin.Spin);
-		Shown.Add(FTransform(Turn, Coin.At, FVector(0.07, 0.07, 0.012)));
+		const FQuat Spin(FVector(1.0, 0.3, 0.0).GetSafeNormal(), Coin.Age * Coin.Spin);
+		Shown.Add(FTransform(Spin, Coin.At, FVector(0.07, 0.07, 0.012)));
 	}
 	Coins->ClearInstances();
 	if (!Shown.IsEmpty())
@@ -205,23 +205,23 @@ int32 ADNISellChute::SellAll(APawn* Player)
 			Kinds.FindOrAdd(Slot.Item) += Slot.Count;
 		}
 	}
-	int32 Coins = 0;
+	int32 Total = 0;
 	for (const TPair<FName, int32>& Kind : Kinds)
 	{
 		if (Bag->Remove(Kind.Key, Kind.Value))
 		{
 			Sell(Kind.Key, Kind.Value, false, Player->GetActorLocation());
-			Coins += DNIItems::Find(Kind.Key)->SellPrice * Kind.Value;
+			Total += DNIItems::Find(Kind.Key)->SellPrice * Kind.Value;
 		}
 	}
-	if (Coins > 0)
+	if (Total > 0)
 	{
 		if (ADNIHUD* HUD = ADNIHUD::Get(this))
 		{
-			HUD->Notify(FText::Format(LOCTEXT("Sold", "Sold for {0} coins"), Coins));
+			HUD->Notify(FText::Format(LOCTEXT("Sold", "Sold for {0} coins"), Total));
 		}
 	}
-	return Coins;
+	return Total;
 }
 
 #undef LOCTEXT_NAMESPACE

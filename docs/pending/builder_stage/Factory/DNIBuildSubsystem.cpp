@@ -159,9 +159,9 @@ bool UDNIBuildSubsystem::IsSomeoneThere(const TArray<FIntVector>& Cells, FText& 
 		const double Radius = Capsule->GetScaledCapsuleRadius() - 4.0;
 		const double Half = Capsule->GetScaledCapsuleHalfHeight();
 		const FVector At = It->GetActorLocation();
-		for (const FIntVector& Cell : Cells)
+		for (const FIntVector& Spot : Cells)
 		{
-			const FVector Low = DNIGrid::Floor(Cell) - FVector(DNIGrid::Cell * 0.5, DNIGrid::Cell * 0.5, 0.0);
+			const FVector Low = DNIGrid::Floor(Spot) - FVector(DNIGrid::Cell * 0.5, DNIGrid::Cell * 0.5, 0.0);
 			const bool bX = At.X + Radius > Low.X && At.X - Radius < Low.X + DNIGrid::Cell;
 			const bool bY = At.Y + Radius > Low.Y && At.Y - Radius < Low.Y + DNIGrid::Cell;
 			const bool bZ = At.Z + Half > Low.Z + 2.0 && At.Z - Half < Low.Z + DNIGrid::Level - 2.0;
@@ -179,9 +179,9 @@ bool UDNIBuildSubsystem::IsRockThere(const TArray<FIntVector>& Cells) const
 {
 	// The mask is the truth; this only catches rock or fixtures that poke into the buildable floor.
 	FBox Space(ForceInit);
-	for (const FIntVector& Cell : Cells)
+	for (const FIntVector& At : Cells)
 	{
-		const FVector Floor = DNIGrid::Floor(Cell);
+		const FVector Floor = DNIGrid::Floor(At);
 		Space += Floor + FVector(-DNIGrid::Cell * 0.5 + 6.0, -DNIGrid::Cell * 0.5 + 6.0, 8.0);
 		Space += Floor + FVector(DNIGrid::Cell * 0.5 - 6.0, DNIGrid::Cell * 0.5 - 6.0, DNIGrid::Level - 4.0);
 	}
@@ -393,20 +393,20 @@ FDNIBuildPlan UDNIBuildSubsystem::PlanBelt(const FIntVector& Start, const FIntPo
 		{
 			continue;
 		}
-		const FIntPoint& Cell = Cells[i];
+		const FIntPoint& At = Cells[i];
 		if (Kind[i] == 1)
 		{
-			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIBeltRamp::StaticClass(), FIntVector(Cell.X, Cell.Y, Level), Dirs[i], Player));
+			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIBeltRamp::StaticClass(), FIntVector(At.X, At.Y, Level), Dirs[i], Player));
 			++Level;
 		}
 		else if (Kind[i] == -1)
 		{
 			--Level;
-			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIBeltRampDown::StaticClass(), FIntVector(Cell.X, Cell.Y, Level), Dirs[i], Player));
+			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIBeltRampDown::StaticClass(), FIntVector(At.X, At.Y, Level), Dirs[i], Player));
 		}
 		else
 		{
-			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIConveyor::StaticClass(), FIntVector(Cell.X, Cell.Y, Level), Dirs[i], Player));
+			Plan.Pieces.Add(Evaluate(DNIItems::Conveyor, ADNIConveyor::StaticClass(), FIntVector(At.X, At.Y, Level), Dirs[i], Player));
 		}
 	}
 	Price(Plan, Player);

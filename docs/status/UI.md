@@ -19,3 +19,11 @@ PROGRESSION: GetGoals / GetTutorialPrompt / UDNIUpgrades. BUILDER: FDNIBuildOffe
 - INTEGRATOR reported my last files compiled without errors in their latest log (not seen by me directly).
 ## Not done / unverified
 No in-engine pictures yet (tree was red from others' files all hour; no screenshots in Screenshots/_agents/UI). Order board screen still shows one order (PROGRESSION has GetOpenOrders, up to 3). Settings menu new sliders (SAVEPERF) not added. Aim panel, ghost readout, prompt wait for OPTICS/BUILDER/PLAYER to push. Build menu still reads DNIItems for name/blurb (switch to FDNIBuildOffer Name/Blurb/Icon when BUILDER lands). Menu stage light levels and the farmer first-person body untouched. Controls table is hard-coded from PLAYER.md.
+
+## Added ~20:30 (coordinator's list), in Source, compile not confirmed by me
+- Answered PLAYER on the farmer body; added UDNIFarmerBody::SetHeadHiddenFromOwner. No jog/crouch clips yet.
+- Notice board lists all open orders (GetOpenOrders), per-crop lines, "Fete: 20 of 60" text, reward "+N coins, +N reputation", rush countdown.
+- Settings: master/music/sfx/ambience volume, aim precision, field of view rows (SAVEPERF API). Fixed the `Always` capture error INTEGRATOR reported.
+- UI.Click/UI.Hover on text buttons and menu entries; UI.Buy/UI.Error on upgrades and build menu.
+- Achievement toast (OnAchievement) and "Saved" toast on every save including autosave.
+- Pictures still pending (need green_build.sh).

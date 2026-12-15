@@ -752,7 +752,7 @@ void ADNICropPlant::UpdateMotion(float DeltaSeconds)
 	const float Tall = FMath::Lerp(0.80f, 1.f, Firmness) * FMath::Lerp(0.93f, 1.04f, Wake) + Breath + Pop;
 	const float Wide = (1.f + 0.06f * (1.f - Firmness)) * FMath::Lerp(0.80f, 1.06f, Wake) - 0.4f * (Breath + Pop);
 	// Quarter turns only keep the art's fruit on the side the player works from; small variety on top.
-	const float Yaw = 18.f * FMath::Sin(Variant * 6.28f);
+	const float Yaw = 35.f * FMath::Sin(Variant * 6.28f);
 
 	const FVector2D FlopSide(FMath::Cos(Variant * 6.28), FMath::Sin(Variant * 6.28));
 	const FVector2D Tip = Lean + FlopSide * static_cast<double>(Flop) + FVector2D(SwayA, SwayB);

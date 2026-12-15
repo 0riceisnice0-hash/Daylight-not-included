@@ -42,6 +42,10 @@ void ADNIPrism::BeginPlay()
 
 void ADNIPrism::ApplyMeshes()
 {
+	if (!CanDress())
+	{
+		return;
+	}
 	const double PostHeight = PivotHeight - Radius;
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Prism_Base"));
 	Base->SetStaticMesh(BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));

@@ -459,6 +459,23 @@ return float3(0.45, 0.28, 0.10);
 
 HOLLOW_FOLDER = "/Game/Materials/Hollow"
 
+# Every build step runs through attempt(): one failure is logged here and in the build report, and the rest of the build carries on.
+FAILURES = []
+
+
+def attempt(label, fn, *args):
+    import traceback
+    import unreal
+
+    try:
+        fn(*args)
+        return True
+    except Exception as error:  # noqa: BLE001 - nothing may take the level build down
+        FAILURES.append(f"{label}: {error}")
+        unreal.log_error(f"materials_light: FAILED {label}: {error}\n{traceback.format_exc()}")
+        return False
+
+
 BEAM_VECTORS = ("BeamOrigin", "BeamAxis", "BeamU", "BeamV")
 BEAM_SCALARS = {"BeamHalfWidth": 40.0, "BeamLength": 500.0, "BeamSpread": 0.0}
 
@@ -486,6 +503,18 @@ def main():
     def open_material(name, folder=FOLDER):
         path = f"{folder}/{name}"
         if assets.does_asset_exist(path):
+            # Something in C++ (a class default) may already hold this material. Wiping a held one crashes the whole editor
+            # ("!IsRooted()"), so a held material is left as it is and this build goes into a scratch asset that finish() deletes.
+            held = unreal.find_object(None, f"{path}.{name}") is not None
+            if held and name not in built:
+                unreal.log_warning(f"materials_light: {path} is already loaded by the game's code, so it is NOT rebuilt this run.")
+                scratch = f"Z_Skip_{name}"
+                if assets.does_asset_exist(f"{folder}/{scratch}"):
+                    assets.delete_asset(f"{folder}/{scratch}")
+                material = tools.create_asset(scratch, folder, unreal.Material, unreal.MaterialFactoryNew())
+                if material is None:
+                    raise RuntimeError(f"could not create scratch for {path}")
+                return material
             material = assets.load_asset(path)
             edit.delete_all_material_expressions(material)
         else:
@@ -494,8 +523,15 @@ def main():
             raise RuntimeError(f"could not create {path}")
         return material
 
+    built = set()
+
     def finish(material):
         edit.recompile_material(material)
+        name = material.get_name()
+        if name.startswith("Z_Skip_"):
+            assets.delete_loaded_asset(material)
+            return
+        built.add(name)
         assets.save_loaded_asset(material, False)
         unreal.log(f"materials_light: built {material.get_path_name()}")
 
@@ -647,7 +683,7 @@ def main():
         ]), sprite)
         finish(sprite)
 
-    cave_materials(locals())
+    attempt("cave materials", cave_materials, locals())
 
     # The sun's disc, seen up the shaft.
     sun = open_material("M_DNI_Sun")
@@ -708,7 +744,9 @@ return min(lerp(Memory * Painted, Seen, Blend) * float3(0.92, 0.95, 0.97), 400.0
     emit(node(mirror, unreal.MaterialExpressionConstant, -400, 300, r=0.03), mirror, unreal.MaterialProperty.MP_ROUGHNESS)
     finish(mirror)
 
-    hollow_materials(locals())
+    attempt("hollow materials", hollow_materials, locals())
+    if FAILURES:
+        unreal.log_error("materials_light: " + str(len(FAILURES)) + " step(s) failed: " + "; ".join(FAILURES))
 
 
 def cave_texture(name, kind):
@@ -907,109 +945,121 @@ def hollow_materials(kit):
     def collection(material, name, y, vector=False):
         return node(material, unreal.MaterialExpressionCollectionParameter, -800, y, collection=shared, parameter_name=name)
 
-    # Rock
-    rock = kit["open_material"]("M_Hollow_Rock", HOLLOW_FOLDER)
-    rock.set_editor_property("tangent_space_normal", False)
-    kit["edit"].set_base_material_usage(rock, unreal.MaterialUsage.MATUSAGE_NANITE)
-    pins = tri_planar(rock, near(rock, unreal.MaterialExpressionWorldPosition, -700), base, bump, dirt, HOLLOW_ROCK_HLSL, "DNI hollow rock")
-    skin = custom(rock, "DNI hollow rock", HOLLOW_ROCK_HLSL, pins, [("Roughness", F1), ("Occlusion", F1), ("WorldNormal", F3)])
-    emit(skin, rock, P.MP_BASE_COLOR, "return")
-    emit(skin, rock, P.MP_ROUGHNESS, "Roughness")
-    emit(skin, rock, P.MP_AMBIENT_OCCLUSION, "Occlusion")
-    emit(skin, rock, P.MP_NORMAL, "WorldNormal")
-    finish(rock)
+    def _rock():
+        # Rock
+        rock = kit["open_material"]("M_Hollow_Rock", HOLLOW_FOLDER)
+        rock.set_editor_property("tangent_space_normal", False)
+        kit["edit"].set_base_material_usage(rock, unreal.MaterialUsage.MATUSAGE_NANITE)
+        pins = tri_planar(rock, near(rock, unreal.MaterialExpressionWorldPosition, -700), base, bump, dirt, HOLLOW_ROCK_HLSL, "DNI hollow rock")
+        skin = custom(rock, "DNI hollow rock", HOLLOW_ROCK_HLSL, pins, [("Roughness", F1), ("Occlusion", F1), ("WorldNormal", F3)])
+        emit(skin, rock, P.MP_BASE_COLOR, "return")
+        emit(skin, rock, P.MP_ROUGHNESS, "Roughness")
+        emit(skin, rock, P.MP_AMBIENT_OCCLUSION, "Occlusion")
+        emit(skin, rock, P.MP_NORMAL, "WorldNormal")
+        finish(rock)
 
-    # Floor: needs only the earth grain, the MPC anchors and the vertex colour is not used.
-    floor = kit["open_material"]("M_Hollow_Floor", HOLLOW_FOLDER)
-    floor.set_editor_property("tangent_space_normal", False)
-    where = near(floor, unreal.MaterialExpressionWorldPosition, -700)
-    mask = node(floor, unreal.MaterialExpressionComponentMask, -1700, 700, r=True, g=True, b=False, a=False)
-    scale = node(floor, unreal.MaterialExpressionMultiply, -1550, 700, const_b=1.0 / 560.0)
-    link(where, "", mask, "")
-    link(mask, "", scale, "A")
-    grain = node(floor, unreal.MaterialExpressionTextureSample, -1300, 700, texture=dirt, sampler_type=kinds.SAMPLERTYPE_COLOR,
-                 sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
-    link(scale, "", grain, "")
-    pins = [("WorldPos", where, ""), ("Normal", node(floor, unreal.MaterialExpressionVertexNormalWS, -900, -500), ""),
-            ("DirtZ", grain, "RGB")]
-    y = 0
-    for name in ("GridOn", "GridRadius"):
-        pins.append((name, collection(floor, name, y), ""))
-        y += 120
-    for name in ("GridCentre", "HomeMin", "HomeMax", "SunspotCentre", "SunspotRadii"):
-        pins.append((name, collection(floor, name, y), ""))
-        y += 120
-    skin = custom(floor, "DNI hollow floor", HOLLOW_FLOOR_HLSL, pins,
-                  [("Roughness", F1), ("Occlusion", F1), ("Emissive", F3), ("WorldNormal", F3)])
-    emit(skin, floor, P.MP_BASE_COLOR, "return")
-    emit(skin, floor, P.MP_ROUGHNESS, "Roughness")
-    emit(skin, floor, P.MP_AMBIENT_OCCLUSION, "Occlusion")
-    emit(skin, floor, P.MP_EMISSIVE_COLOR, "Emissive")
-    emit(skin, floor, P.MP_NORMAL, "WorldNormal")
-    finish(floor)
+    attempt("rock", _rock)
 
-    # Crystal, glowcap, lantern: surface materials with emissive from HLSL.
-    def glow_surface(name, hlsl, extra_pins, extra_outputs=()):
-        material = kit["open_material"](name, HOLLOW_FOLDER)
-        material.set_editor_property("tangent_space_normal", False)
-        pins = [("WorldPos", near(material, unreal.MaterialExpressionWorldPosition, -700), ""),
-                ("CamPos", near(material, unreal.MaterialExpressionCameraPositionWS, -550), ""),
-                ("Normal", node(material, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
-                ("Clock", node(material, unreal.MaterialExpressionTime, -900, -300), "")]
-        pins += extra_pins(material)
-        skin = custom(material, name, hlsl, pins, [("Roughness", F1), ("Emissive", F3)])
-        emit(skin, material, P.MP_BASE_COLOR, "return")
-        emit(skin, material, P.MP_ROUGHNESS, "Roughness")
-        emit(skin, material, P.MP_EMISSIVE_COLOR, "Emissive")
-        finish(material)
+    def _floor():
+        # Floor: needs only the earth grain, the MPC anchors and the vertex colour is not used.
+        floor = kit["open_material"]("M_Hollow_Floor", HOLLOW_FOLDER)
+        floor.set_editor_property("tangent_space_normal", False)
+        where = near(floor, unreal.MaterialExpressionWorldPosition, -700)
+        mask = node(floor, unreal.MaterialExpressionComponentMask, -1700, 700, r=True, g=True, b=False, a=False)
+        scale = node(floor, unreal.MaterialExpressionMultiply, -1550, 700, const_b=1.0 / 560.0)
+        link(where, "", mask, "")
+        link(mask, "", scale, "A")
+        grain = node(floor, unreal.MaterialExpressionTextureSample, -1300, 700, texture=dirt, sampler_type=kinds.SAMPLERTYPE_COLOR,
+                     sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+        link(scale, "", grain, "")
+        pins = [("WorldPos", where, ""), ("Normal", node(floor, unreal.MaterialExpressionVertexNormalWS, -900, -500), ""),
+                ("DirtZ", grain, "RGB")]
+        y = 0
+        for name in ("GridOn", "GridRadius"):
+            pins.append((name, collection(floor, name, y), ""))
+            y += 120
+        for name in ("GridCentre", "HomeMin", "HomeMax", "SunspotCentre", "SunspotRadii"):
+            pins.append((name, collection(floor, name, y), ""))
+            y += 120
+        skin = custom(floor, "DNI hollow floor", HOLLOW_FLOOR_HLSL, pins,
+                      [("Roughness", F1), ("Occlusion", F1), ("Emissive", F3), ("WorldNormal", F3)])
+        emit(skin, floor, P.MP_BASE_COLOR, "return")
+        emit(skin, floor, P.MP_ROUGHNESS, "Roughness")
+        emit(skin, floor, P.MP_AMBIENT_OCCLUSION, "Occlusion")
+        emit(skin, floor, P.MP_EMISSIVE_COLOR, "Emissive")
+        emit(skin, floor, P.MP_NORMAL, "WorldNormal")
+        finish(floor)
 
-    # The tutorial's green placement box (PROGRESSION's ADNIGuideBox): translucent, unlit, a soft pulse, visible on dark stone from 10 m.
-    guide = kit["open_material"]("M_GuideBox", "/Game/Materials")
-    guide.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
-    guide.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    guide.set_editor_property("two_sided", True)
-    colour = node(guide, unreal.MaterialExpressionVectorParameter, -800, 0, parameter_name="Color", default_value=unreal.LinearColor(0.25, 1.0, 0.35, 1.0))
-    boost = node(guide, unreal.MaterialExpressionMultiply, -500, 0, const_b=2.2)
-    link(colour, "", boost, "A")
-    emit(boost, guide)
-    clock = node(guide, unreal.MaterialExpressionTime, -800, 200)
-    wave = node(guide, unreal.MaterialExpressionSine, -600, 200)
-    link(clock, "", wave, "")
-    soft = node(guide, unreal.MaterialExpressionMultiply, -400, 200, const_b=0.06)
-    link(wave, "", soft, "A")
-    alpha = node(guide, unreal.MaterialExpressionAdd, -200, 200, const_b=0.42)
-    link(soft, "", alpha, "A")
-    emit(alpha, guide, unreal.MaterialProperty.MP_OPACITY)
-    finish(guide)
+        # Crystal, glowcap, lantern: surface materials with emissive from HLSL.
+        def glow_surface(name, hlsl, extra_pins, extra_outputs=()):
+            material = kit["open_material"](name, HOLLOW_FOLDER)
+            material.set_editor_property("tangent_space_normal", False)
+            pins = [("WorldPos", near(material, unreal.MaterialExpressionWorldPosition, -700), ""),
+                    ("CamPos", near(material, unreal.MaterialExpressionCameraPositionWS, -550), ""),
+                    ("Normal", node(material, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""),
+                    ("Clock", node(material, unreal.MaterialExpressionTime, -900, -300), "")]
+            pins += extra_pins(material)
+            skin = custom(material, name, hlsl, pins, [("Roughness", F1), ("Emissive", F3)])
+            emit(skin, material, P.MP_BASE_COLOR, "return")
+            emit(skin, material, P.MP_ROUGHNESS, "Roughness")
+            emit(skin, material, P.MP_EMISSIVE_COLOR, "Emissive")
+            finish(material)
 
-    # The sky beyond the portal: an unlit picture (HOME's T_HomeSky_BC, set on the material by name) times a brightness, so it blazes against the dim cave.
-    sky = kit["open_material"]("M_HomeSky", HOLLOW_FOLDER)
-    sky.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
-    sky.set_editor_property("two_sided", True)
-    picture = node(sky, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0, parameter_name="Sky")
-    path = "/Game/Textures/T_HomeSky_BC"
-    if not unreal.EditorAssetLibrary.does_asset_exist(path):
-        # build_level imports textures after this script, so bring HOME's picture in here if it is on disk.
-        source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "export", "home", "textures", "T_HomeSky_BC.png")
-        if os.path.exists(source):
-            task = unreal.AssetImportTask()
-            for key, value in (("filename", source), ("destination_path", "/Game/Textures"), ("destination_name", "T_HomeSky_BC"),
-                               ("automated", True), ("replace_existing", True), ("save", True)):
-                task.set_editor_property(key, value)
-            unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
-    if unreal.EditorAssetLibrary.does_asset_exist(path):
-        picture.set_editor_property("texture", unreal.EditorAssetLibrary.load_asset(path))
-    lift = node(sky, unreal.MaterialExpressionMultiply, -400, 0)
-    link(picture, "RGB", lift, "A")
-    link(scalar_node(sky, "Brightness", 6.0, 200), "", lift, "B")
-    emit(lift, sky)
-    finish(sky)
+    attempt("floor", _floor)
 
-    glow_surface("M_Hollow_Crystal", CRYSTAL_HLSL, lambda m: [
-        ("BeamPoint", collection(m, "BeamPoint", 0), ""), ("BeamDir", collection(m, "BeamDir", 120), "")])
-    glow_surface("M_Hollow_Glowcap", GLOWCAP_HLSL, lambda m: [("Strength", scalar_node(m, "Strength", 2.2, 0), "")])
-    glow_surface("M_Hollow_Lantern", LANTERN_HLSL, lambda m: [
-        ("Strength", scalar_node(m, "Strength", 6.0, 0), ""), ("Phase", scalar_node(m, "Phase", 0.0, 100), "")])
+    def _guide_box():
+        # The tutorial's green placement box (PROGRESSION's ADNIGuideBox): translucent, unlit, a soft pulse, visible on dark stone from 10 m.
+        guide = kit["open_material"]("M_GuideBox", "/Game/Materials")
+        guide.set_editor_property("blend_mode", unreal.BlendMode.BLEND_TRANSLUCENT)
+        guide.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        guide.set_editor_property("two_sided", True)
+        colour = node(guide, unreal.MaterialExpressionVectorParameter, -800, 0, parameter_name="Color", default_value=unreal.LinearColor(0.25, 1.0, 0.35, 1.0))
+        boost = node(guide, unreal.MaterialExpressionMultiply, -500, 0, const_b=2.2)
+        link(colour, "", boost, "A")
+        emit(boost, guide)
+        clock = node(guide, unreal.MaterialExpressionTime, -800, 200)
+        wave = node(guide, unreal.MaterialExpressionSine, -600, 200)
+        link(clock, "", wave, "")
+        soft = node(guide, unreal.MaterialExpressionMultiply, -400, 200, const_b=0.06)
+        link(wave, "", soft, "A")
+        alpha = node(guide, unreal.MaterialExpressionAdd, -200, 200, const_b=0.42)
+        link(soft, "", alpha, "A")
+        emit(alpha, guide, unreal.MaterialProperty.MP_OPACITY)
+        finish(guide)
+
+    attempt("guide box", _guide_box)
+
+    def _sky():
+        # The sky beyond the portal: an unlit picture (HOME's T_HomeSky_BC, set on the material by name) times a brightness, so it blazes against the dim cave.
+        sky = kit["open_material"]("M_HomeSky", HOLLOW_FOLDER)
+        sky.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        sky.set_editor_property("two_sided", True)
+        picture = node(sky, unreal.MaterialExpressionTextureSampleParameter2D, -700, 0, parameter_name="Sky")
+        path = "/Game/Textures/T_HomeSky_BC"
+        if not unreal.EditorAssetLibrary.does_asset_exist(path):
+            # build_level imports textures after this script, so bring HOME's picture in here if it is on disk.
+            source = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Art", "export", "home", "textures", "T_HomeSky_BC.png")
+            if os.path.exists(source):
+                task = unreal.AssetImportTask()
+                for key, value in (("filename", source), ("destination_path", "/Game/Textures"), ("destination_name", "T_HomeSky_BC"),
+                                   ("automated", True), ("replace_existing", True), ("save", True)):
+                    task.set_editor_property(key, value)
+                unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        if unreal.EditorAssetLibrary.does_asset_exist(path):
+            picture.set_editor_property("texture", unreal.EditorAssetLibrary.load_asset(path))
+        lift = node(sky, unreal.MaterialExpressionMultiply, -400, 0)
+        link(picture, "RGB", lift, "A")
+        link(scalar_node(sky, "Brightness", 6.0, 200), "", lift, "B")
+        emit(lift, sky)
+        finish(sky)
+
+    attempt("sky", _sky)
+
+    attempt("glow surface", lambda: glow_surface("M_Hollow_Crystal", CRYSTAL_HLSL, lambda m: [
+        ("BeamPoint", collection(m, "BeamPoint", 0), ""), ("BeamDir", collection(m, "BeamDir", 120), "")]))
+    attempt("glow surface", lambda: glow_surface("M_Hollow_Glowcap", GLOWCAP_HLSL, lambda m: [("Strength", scalar_node(m, "Strength", 2.2, 0), "")]))
+    attempt("glow surface", lambda: glow_surface("M_Hollow_Lantern", LANTERN_HLSL, lambda m: [
+        ("Strength", scalar_node(m, "Strength", 6.0, 0), ""), ("Phase", scalar_node(m, "Phase", 0.0, 100), "")]))
 
 
 if __name__ == "__main__":

@@ -16,6 +16,12 @@
 - econ_sim handles multi-crop orders and rush bonuses; pacing still OK with the 44 orders.
 - The last compile was queued behind another agent's lock and had not finished when I wrote this: the new code (rush, achievements, charity, board sheets) is NOT compile-checked yet.
 
+## After the second "next" list
+- Planter row checked: MACHINES' class is `ADNIPlanter`, so `/Script/DNI.DNIPlanter` is right. Lantern class is now `/Script/DNI.DNIDecorLantern` (BUILDER).
+- INTEGRATOR has the exact step and counter list (also in `docs/design/PROGRESSION.md` section 3).
+- **Goal chain for about an hour after the tutorial:** 12 early goals plus 41 `h_*` goals gated by reputation level (beds, belts, crates, sprinklers, splitters, harvesters, lenses, prisms, batteries, planters, all upgrade ladders, decor, new crops, coins sold, orders). Up to 3 show at once; each pays 1 to 6 reputation once. `econ_sim.py --check` and the pacing run still pass.
+- **Console aids** (compiled, build green at 19:37): `dni.Story Status | Count <name> [n] | Reach <name> | Money <n> | Rep <n> | Skip`. Picture script: `tools/shots_progression.txt` (`sh tools/shots.sh tools/shots_progression.txt`), pictures go to `Saved/Shots`; copy the good ones to `Screenshots/_agents/PROGRESSION/`. It was queued behind other agents' lock when this was written, so no pictures exist yet.
+
 ## In source but unverified in game
 Everything above that is code: no one has run it. Needs the tree to build, then INTEGRATOR's scripted playthrough: check `GetTutorialStepId()` goes t01..t12, the box appears at cells (11,14..16), orders fill, rep toasts fire.
 

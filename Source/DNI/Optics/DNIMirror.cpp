@@ -53,6 +53,10 @@ void ADNIMirror::BeginPlay()
 
 void ADNIMirror::ApplyMeshes()
 {
+	if (!CanDress())
+	{
+		return;
+	}
 	const auto Fit = [](UStaticMeshComponent* Component, std::initializer_list<const TCHAR*> Names, const TCHAR* Shape, const FVector& Location, const FVector& SizeCm)
 	{
 		UStaticMesh* Mesh = nullptr;

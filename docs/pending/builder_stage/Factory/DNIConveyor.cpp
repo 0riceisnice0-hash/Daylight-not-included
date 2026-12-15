@@ -353,13 +353,13 @@ ADNIBeltRampDown::ADNIBeltRampDown()
 void ADNIBeltRamp::BeginPlay()
 {
 	// Down is the same ramp turned round, with the items running the other way.
-	const double Turn = IsDown() ? 180.0 : 0.0;
+	const double Yaw180 = IsDown() ? 180.0 : 0.0;
 	Frame->SetRelativeTransform(FTransform::Identity);
 	Rubber->SetRelativeTransform(FTransform::Identity);
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Ramp")))
 	{
 		Frame->SetStaticMesh(Art);
-		Frame->SetRelativeRotation(FRotator(0.0, Turn, 0.0));
+		Frame->SetRelativeRotation(FRotator(0.0, Yaw180, 0.0));
 		Rubber->SetVisibility(false);
 		ShowTread(Frame);
 	}
@@ -368,7 +368,7 @@ void ADNIBeltRamp::BeginPlay()
 		// Old belt art stretched along the slope, its surface line from (-100, 30) to (100, 130).
 		const double Degrees = FMath::RadiansToDegrees(RampPitch);
 		const double Rubber34 = DNIFactoryArt::Mesh(TEXT("SM_Fac_BeltFrame")) ? 34.0 : 30.0;
-		const FQuat Tilt = FQuat(FRotator(0.0, Turn, 0.0)) * FQuat(FRotator(Degrees, 0.0, 0.0));
+		const FQuat Tilt = FQuat(FRotator(0.0, Yaw180, 0.0)) * FQuat(FRotator(Degrees, 0.0, 0.0));
 		const FVector Mid(0.0, 0.0, 80.0);
 		const FVector Origin = Mid - Tilt.RotateVector(FVector(0.0, 0.0, Rubber34));
 		DNIFactoryArt::DressAny(Frame, { TEXT("SM_Fac_BeltFrame") }, FVector(98.0, 72.0, 24.0), FVector(0.0, 0.0, 12.0));

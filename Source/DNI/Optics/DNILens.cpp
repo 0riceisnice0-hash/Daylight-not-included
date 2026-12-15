@@ -44,6 +44,10 @@ void ADNILens::BeginPlay()
 
 void ADNILens::ApplyMeshes()
 {
+	if (!CanDress())
+	{
+		return;
+	}
 	const double PostHeight = PivotHeight - Radius;
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Lens_Base"));
 	Base->SetStaticMesh(BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));

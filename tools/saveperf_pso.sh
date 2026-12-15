@@ -5,5 +5,5 @@ cd "$(dirname "$0")/.." || exit 1
 . tools/lock.sh
 take_lock saveperf_pso
 EXE=""; [ -n "$1" ] && EXE="-Exe $1"
-powershell -File tools/run_game.ps1 -Minutes 20 $EXE -GameArgs "-DNIPerf -DNIPerfSeconds=4 -logPSO -DNITestSaves" -Width 1920 -Height 1080
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -Minutes 20 $EXE -GameArgs "-DNIPerf -DNIPerfSeconds=4 -logPSO -DNITestSaves" -Width 1920 -Height 1080
 echo "record files: Saved/CollectedPSOs/*.rec.upipelinecache  ->  ShaderPipelineCacheTools expand into Build/Windows/PipelineCaches (see docs/PERFORMANCE.md)"

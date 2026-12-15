@@ -606,8 +606,8 @@ def build_map(entries, meshes):
 
 # ---------------------------------------------------------------- others' scripts
 
-def run_script(path):
-    """Imports a role's own editor script and calls main(). Returns the module, or None."""
+def run_script(path, call_main=True):
+    """Imports a role's own editor script and calls main() (unless call_main is False). Returns the module, or None."""
     if not os.path.isfile(path):
         return None
     name = os.path.splitext(os.path.basename(path))[0]
@@ -617,7 +617,8 @@ def run_script(path):
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         spec.loader.exec_module(module)
-        module.main()
+        if call_main:
+            module.main()
         return module
     except Exception:
         problem(f"{path} failed:\n{traceback.format_exc()}")
@@ -629,7 +630,11 @@ def main():
         if not assets.does_directory_exist(folder):
             assets.make_directory(folder)
 
-    light = run_script(os.path.join(ROOT, "tools", "materials_light.py"))
+    # DNI_SKIP_LIGHT=1: keep the light materials already in Content (LOOK's script is loaded for its slot table only).
+    skip_light = os.environ.get("DNI_SKIP_LIGHT") == "1"
+    if skip_light:
+        note("materials_light.py main() skipped (DNI_SKIP_LIGHT=1): existing light materials kept")
+    light = run_script(os.path.join(ROOT, "tools", "materials_light.py"), call_main=not skip_light)
     given = {"M_Glass_Mirror": "/Game/Materials/Light/M_DNI_Mirror"}
     given.update(getattr(light, "ROCK_SLOTS", {}))
     for script in (("character", "ue_character.py"), ("tools", "materials_tools.py"), ("factory", "import_factory.py")):

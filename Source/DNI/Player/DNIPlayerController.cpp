@@ -495,6 +495,23 @@ void ADNIPlayerController::HandleUse()
 		}
 		return;
 	}
+	if (Farmer->GetHeldTool() == EDNIHeldTool::Seed)
+	{
+		// A seed packet: LMB on a bed (or its plant) plants it, even when the bed is not the focused interactable.
+		FVector Eye;
+		FRotator View;
+		GetPlayerViewPoint(Eye, View);
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIPlantSeed), false, Farmer);
+		if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + View.Vector() * Reach, ECC_Visibility, Params))
+		{
+			if (IDNIInteractable* Spot = Cast<IDNIInteractable>(Hit.GetActor()); Spot && Cast<ADNICropBed>(Hit.GetActor()))
+			{
+				Spot->Interact(Farmer, Hit.GetComponent());
+				return;
+			}
+		}
+	}
 	const ADNICropPlant* Plant = GetFocusedPlant();
 	if (Farmer->GetHeldTool() == EDNIHeldTool::Seed && Plant && !Plant->IsPlanted())
 	{

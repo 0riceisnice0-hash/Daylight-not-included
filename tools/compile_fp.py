@@ -1,6 +1,7 @@
 """Coalesces compiles (INTEGRATOR). A fingerprint of everything a compile reads: Source/** (incl. Build.cs/Target.cs) and the .uproject,
 by path, size and modified time. Used by tools/compile.bat:
   compile_fp.py check        exit 10: same as the last finished compile that succeeded; 11: same as the last one that failed; 0: changed
+  compile_fp.py same         read only: exit 10 if the tree is unchanged since the last finished compile and it succeeded, else 1
   compile_fp.py save <code>  records the fingerprint taken at 'check' with the compile's exit code"""
 import hashlib, json, os, sys
 
@@ -41,6 +42,8 @@ def main():
         if fp == state.get("fp") and os.path.isfile(os.path.join(ROOT, "Saved", "compile_last.log")):
             return 10 if state.get("code") == 0 else 11
         return 0
+    if sys.argv[1] == "same":
+        return 10 if fingerprint() == state.get("fp") and state.get("code") == 0 else 1
     if sys.argv[1] == "save":
         state.update(fp=state.get("pending"), code=int(sys.argv[2]))
         with open(STATE, "w") as f:

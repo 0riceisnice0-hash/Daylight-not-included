@@ -78,6 +78,10 @@ void ADNIDiffuser::BeginPlay()
 
 void ADNIDiffuser::ApplyMeshes()
 {
+	if (!CanDress())
+	{
+		return;
+	}
 	PivotHeight = DomeHeight;
 	const double PostHeight = DomeHeight - DomeRadius * 0.6;
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Diffuser_Base"));

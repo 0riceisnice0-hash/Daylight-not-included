@@ -52,6 +52,10 @@ void ADNIBeamSplitter::BeginPlay()
 
 void ADNIBeamSplitter::ApplyMeshes()
 {
+	if (!CanDress())
+	{
+		return;
+	}
 	const double PostHeight = PivotHeight - CubeHalf;
 	const auto Fit = [](UStaticMeshComponent* Component, const TCHAR* Art, const TCHAR* Shape, const FVector& Location, const FVector& SizeCm, const FRotator& Turn)
 	{
