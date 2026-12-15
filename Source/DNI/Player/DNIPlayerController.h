@@ -91,6 +91,8 @@ private:
 	void HandleUseUp();
 	void HandleFineOn();
 	void HandleFineOff() { bFineMouse = false; }
+	void HandleCopy();
+	void HandlePaste();
 	void HandleJournal();
 	void HandlePhoto();
 	void EndPhoto();
