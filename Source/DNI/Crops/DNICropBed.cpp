@@ -235,6 +235,15 @@ bool ADNICropBed::Fertilise(APawn* Player)
 	{
 		return false;
 	}
+	return FertiliseAuto();
+}
+
+bool ADNICropBed::FertiliseAuto()
+{
+	if (IsFertilised())
+	{
+		return false;
+	}
 	FertiliserLeft = DNICrops::FertiliserHarvests;
 	UDNIAudioSubsystem::Sfx(this, TEXT("Place.Soil"), GetActorLocation());
 	if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())

@@ -64,6 +64,8 @@ public:
 	bool IsFertilised() const { return FertiliserLeft > 0; }
 	int32 GetFertiliserLeft() const { return FertiliserLeft; }
 	bool Fertilise(APawn* Player);
+	/** No pawn, no item taken: for machines. False if already fertilised. Same sound and counter. */
+	bool FertiliseAuto();
 	void ConsumeFertiliser();
 
 	/** Chooses wall and post pieces by what stands next door. Called by UDNICropSubsystem. */
