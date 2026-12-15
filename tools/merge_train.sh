@@ -12,7 +12,7 @@
 #      DNI DLL into it under the shared lock (a few seconds). Then INTEGRATOR plays and takes pictures on it.
 # Results per PR: Saved/train/pr/<branch>.txt (read by tools/pr.sh --wait). Summary: Saved/train/status.txt, history.txt.
 MAIN="/c/Users/zacpl/Desktop/Daylight Not Included"
-INT="/d/DNI_int"
+INT="D:/DNI_int"
 BUILD="/d/DNI_train"
 GH="/c/Program Files/GitHub CLI/gh.exe"
 cd "$MAIN" || exit 1

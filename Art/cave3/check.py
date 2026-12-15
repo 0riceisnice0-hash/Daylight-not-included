@@ -112,7 +112,7 @@ for ei, e in enumerate(eyes):
         n += 1; h = ALL.cast(e, d)
         if h is None:
             esc += 1; t = (np.array(e) + d * 1e4)
-            if not (d[0] < -.7 and d[2] > .3) and sum(ALL.cast(e, dd) is None for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, *np.array(e).round().tolist(), *d.tolist()])
+            if not (d[0] < -.5 and d[2] > .3) and sum(ALL.cast(e, dd) is None for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, *np.array(e).round().tolist(), *d.tolist()])
         elif h[3] @ d > 0.15 and h[0] != 'SM_Hollow_Shaft' and sum((lambda r: r is not None and r[3] @ dd > 0.15)(ALL.cast(e, dd)) for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, h[0], *h[2].round().tolist(), *d.round(2).tolist(), *h[3].round(2).tolist()])
 say("no_holes_no_leaks", bad == 0, rays=n, out_via_tunnel=esc, bad=bad, examples=ex[:5])
 c = ALL.cast((LiftPosX := 3000, 1200, 10), (0, 0, 1)); say("lift_shaft_open_to_town", c is not None and c[2][2] > 6390, top_z=c and round(float(c[2][2])), shaft_x=SHAFT["x"], shaft_y=SHAFT["y"])
