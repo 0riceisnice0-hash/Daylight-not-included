@@ -634,8 +634,34 @@ void ADNICharacter::UpdateHandMirror()
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIHandMirrorAim), true, this);
 	const double MaxRange = 13000.0;
 	const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Forward * MaxRange, DNI_LightBeam, Params);
+	double HitDistance = bHit ? static_cast<double>(Hit.Distance) : MaxRange;
+	FVector AimDirection = Forward;
+	// Plants ignore the light channel, so the trace would sail past them. Looking at a crop or its bed aims at that cell's soil.
+	if (const ADNIPlayerController* PC = Cast<ADNIPlayerController>(GetController()))
+	{
+		const AActor* Looked = PC->GetFocusActor();
+		const ADNICropBed* Bed = Cast<ADNICropBed>(Looked);
+		if (const ADNICropPlant* Plant = Cast<ADNICropPlant>(Looked))
+		{
+			Bed = Plant->GetBed();
+			if (!Bed)
+			{
+				Looked = Plant;
+			}
+		}
+		if (Bed || Cast<ADNICropPlant>(Looked))
+		{
+			const FVector Soil = Bed ? Bed->GetActorLocation() + FVector(0.0, 0.0, ADNICropBed::SoilTop) : Looked->GetActorLocation();
+			const FVector ToSoil = Soil - Eye;
+			if (ToSoil.Size() > 100.0 && FVector::DotProduct(ToSoil.GetSafeNormal(), Forward) > 0.9)
+			{
+				AimDirection = ToSoil.GetSafeNormal();
+				HitDistance = ToSoil.Size();
+			}
+		}
+	}
 	// Never nearer than arm's length plus a bit, or the wrist would have to fold back on itself.
-	const double Distance = FMath::Max(bHit ? static_cast<double>(Hit.Distance) : MaxRange, 160.0);
+	const double Distance = FMath::Max(HitDistance, 160.0);
 	// Only the depth is eased, so crossing an edge slides the light instead of jerking it; direction is never delayed.
 	TargetDistance = FMath::Exp(FMath::Lerp(FMath::Loge(TargetDistance), FMath::Loge(Distance), 1.0 - FMath::Exp(-GetWorld()->GetDeltaSeconds() / 0.05)));
 
@@ -657,7 +683,7 @@ void ADNICharacter::UpdateHandMirror()
 	const FVector Location = Eye + View.RotateVector(At);
 	if (HandMirror->IsRaised())
 	{
-		HandMirror->Hold(Location, Eye + Forward * TargetDistance, View.GetUpVector());
+		HandMirror->Hold(Location, Eye + AimDirection * TargetDistance, View.GetUpVector());
 	}
 	else
 	{
