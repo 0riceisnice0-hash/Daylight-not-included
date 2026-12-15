@@ -149,6 +149,7 @@ void UDNIOpticsSubsystem::Deinitialize()
 	Segments.Reset();
 	Volumes.Reset();
 	CellAreas.Reset();
+	CellLights.Reset();
 	Visuals = nullptr;
 	Super::Deinitialize();
 }
@@ -246,8 +247,72 @@ void UDNIOpticsSubsystem::UnregisterCells(int32 Handle)
 	}
 }
 
+int32 UDNIOpticsSubsystem::RegisterCellLight(UObject* Owner, FIntPoint FirstCell, FIntPoint Size, int32 Level, float PowerPerCell)
+{
+	if (!Owner)
+	{
+		return INDEX_NONE;
+	}
+	const int32 Handle = FreeCellLights.Num() ? FreeCellLights.Pop(EAllowShrinking::No) : CellLights.AddDefaulted();
+	FCellLight& Light = CellLights[Handle];
+	Light.Owner = Owner;
+	Light.First = FirstCell;
+	Light.Size = Size.ComponentMax(FIntPoint(1, 1));
+	Light.Level = Level;
+	Light.Power = FMath::Max(PowerPerCell, 0.f);
+	Light.bLive = true;
+	RequestSolve();
+	return Handle;
+}
+
+void UDNIOpticsSubsystem::UpdateCellLight(int32 Handle, float PowerPerCell)
+{
+	if (CellLights.IsValidIndex(Handle) && CellLights[Handle].bLive && !FMath::IsNearlyEqual(CellLights[Handle].Power, PowerPerCell, 1.e-4f))
+	{
+		CellLights[Handle].Power = FMath::Max(PowerPerCell, 0.f);
+		RequestSolve();
+	}
+}
+
+void UDNIOpticsSubsystem::UnregisterCellLight(int32 Handle)
+{
+	if (CellLights.IsValidIndex(Handle) && CellLights[Handle].bLive)
+	{
+		CellLights[Handle] = FCellLight();
+		FreeCellLights.Add(Handle);
+		RequestSolve();
+	}
+}
+
+void UDNIOpticsSubsystem::AddCellLights()
+{
+	for (const FCellLight& Light : CellLights)
+	{
+		if (!Light.bLive || Light.Power <= 0.f || !Light.Owner.IsValid())
+		{
+			continue;
+		}
+		for (int32 X = 0; X < Light.Size.X; ++X)
+		{
+			for (int32 Y = 0; Y < Light.Size.Y; ++Y)
+			{
+				const FIntVector Key(Light.First.X + X, Light.First.Y + Y, Light.Level);
+				CellPower.FindOrAdd(Key) += Light.Power;
+				CellDeposits.Emplace(Key, FCredit{ FObjectKey(), INDEX_NONE, Light.Power });
+			}
+		}
+	}
+}
+
 void UDNIOpticsSubsystem::UnregisterOwner(UObject* Owner)
 {
+	for (int32 Index = 0; Index < CellLights.Num(); ++Index)
+	{
+		if (CellLights[Index].bLive && CellLights[Index].Owner.Get() == Owner)
+		{
+			UnregisterCellLight(Index);
+		}
+	}
 	for (int32 Index = 0; Index < Volumes.Num(); ++Index)
 	{
 		if (Volumes[Index].bLive && Volumes[Index].Owner.Get() == Owner)
@@ -537,6 +602,7 @@ void UDNIOpticsSubsystem::SolveNow()
 
 	Trace();
 	SpreadGlow();
+	AddCellLights();
 	CreditCells();
 	if (Visuals)
 	{

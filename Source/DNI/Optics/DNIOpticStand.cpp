@@ -100,7 +100,7 @@ void ADNIOpticStand::SaveContents(FArchive& Ar)
 	Ar << Height;
 	if (Ar.IsLoading() && !Ar.IsError() && FMath::IsFinite(Height) && !FMath::IsNearlyEqual(Height, PivotHeight))
 	{
-		PivotHeight = FMath::Clamp(Height, MinPivot, MaxPivot);
+		PivotHeight = FMath::Clamp(Height, GetMinPivot(), MaxPivot);
 		ApplyMeshes();
 		ApplyAim();
 	}
@@ -114,7 +114,7 @@ bool ADNIOpticStand::FitHeightToLight()
 		return false;
 	}
 	FDNILightAtColumn Light;
-	if (!DNIOpticsPreview::FindLightAtColumn(UDNIOpticsSubsystem::Get(this), GetActorLocation(), MinPivot, MaxPivot, PivotHeight, this, Light)
+	if (!DNIOpticsPreview::FindLightAtColumn(UDNIOpticsSubsystem::Get(this), GetActorLocation(), GetMinPivot(), MaxPivot, PivotHeight, this, Light)
 		|| Light.Power < 0.01f)
 	{
 		return false;

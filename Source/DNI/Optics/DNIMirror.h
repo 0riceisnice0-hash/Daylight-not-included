@@ -65,6 +65,10 @@ protected:
 	virtual void BeginPlay() override;
 	virtual void ApplyAim() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+public:
+	/** The glass turns on its centre: it must clear the floor even when stood upright. */
+	virtual float GetMinPivot() const override { return static_cast<float>(GlassHalfSize.Y) + FrameWidth + 4.f; }
+protected:
 
 private:
 	virtual void ApplyMeshes() override;
