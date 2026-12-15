@@ -105,10 +105,9 @@ namespace
 	{
 		if (Args.Contains(TEXT("beam")))
 		{
-			// The generator's panel (70 cm up) where the beam axis comes down through 70 cm before the Sunspot, from WORLD's anchors.
-			const double PanelZ = 70.0;
-			const double X = DNIHollow::SunspotCentre.X - PanelZ / DNIHollow::SlopeTan;
-			const FVector Corner(FMath::RoundToDouble(X / 100.0) * 100.0, FMath::RoundToDouble(DNIHollow::SunspotCentre.Y / 100.0) * 100.0, 0.0);
+			// The generator's 2 x 2 over the Sunspot (WORLD's anchor), its centre half a cell short of it: the beam, 30 degrees down, then
+			// crosses the panel (hinge 70 cm up) near its middle. Further back the beam passes over the panel and the ramp rock is in the way.
+			const FVector Corner(FMath::RoundToDouble((DNIHollow::SunspotCentre.X - 50.0) / 100.0) * 100.0, FMath::RoundToDouble(DNIHollow::SunspotCentre.Y / 100.0) * 100.0, 0.0);
 			return FIntPoint(FMath::RoundToInt32(Corner.X / 100.0) - 1, FMath::RoundToInt32(Corner.Y / 100.0) - 1);
 		}
 		if (Args.Num() >= 2 && Args[0].IsNumeric() && Args[1].IsNumeric())
