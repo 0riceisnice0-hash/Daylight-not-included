@@ -67,6 +67,10 @@ namespace
 		{ TEXT("FestivalTable"), TEXT("Decor"), TEXT("Wood"), false, false },
 		{ TEXT("Scarecrow"), TEXT("Decor"), TEXT("Wood"), false, false },
 		{ TEXT("WindChimes"), TEXT("Decor"), TEXT("Metal"), false, false },
+		{ TEXT("TownBench"), TEXT("Decor"), TEXT("Wood"), false, false },
+		{ TEXT("TownPlanter"), TEXT("Decor"), TEXT("Wood"), true, false },
+		{ TEXT("TownLampPost"), TEXT("Decor"), TEXT("Metal"), false, false },
+		{ TEXT("PicketFence"), TEXT("Decor"), TEXT("Wood"), true, false },
 		{ TEXT("VillageMailbox"), TEXT("Decor"), TEXT("Metal"), false, false },
 		{ TEXT("Fence"), TEXT("Decor"), TEXT("Wood"), true, false },
 		{ TEXT("Lantern"), TEXT("Decor"), TEXT("Metal"), false, false },
@@ -439,6 +443,114 @@ FDNIBuildPlan UDNIBuildSubsystem::PlanBelt(const FIntVector& Start, const FIntPo
 	}
 	return Plan;
 }
+
+// ---------------------------------------------------------------- blueprints
+
+namespace
+{
+	/** The footprint as a whole box, so its first cell is the anchor Evaluate wants (a ramp's Only list starts elsewhere). */
+	FDNIFootprint WholeBox(FDNIFootprint Footprint)
+	{
+		Footprint.Only.Reset();
+		return Footprint;
+	}
+}
+
+FDNIBlueprint UDNIBuildSubsystem::CopyArea(const FIntPoint& A, const FIntPoint& B, TArray<AActor*>* OutActors) const
+{
+	FDNIBlueprint Blueprint;
+	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+	if (!Grid)
+	{
+		return Blueprint;
+	}
+	const FIntPoint Low(FMath::Min(A.X, B.X), FMath::Min(A.Y, B.Y));
+	const FIntPoint High(FMath::Min(FMath::Max(A.X, B.X), Low.X + MaxBlueprintSide - 1), FMath::Min(FMath::Max(A.Y, B.Y), Low.Y + MaxBlueprintSide - 1));
+	Blueprint.Size = FIntPoint(High.X - Low.X + 1, High.Y - Low.Y + 1);
+	const auto Inside = [&](const FIntVector& At) { return At.X >= Low.X && At.X <= High.X && At.Y >= Low.Y && At.Y <= High.Y; };
+
+	TSet<const AActor*> Seen;
+	TArray<const ADNIBuildable*> Found;
+	int32 BaseLevel = DNIGrid::MaxLevel;
+	for (int32 Z = 0; Z <= DNIGrid::MaxLevel; ++Z)
+	{
+		for (int32 X = Low.X; X <= High.X; ++X)
+		{
+			for (int32 Y = Low.Y; Y <= High.Y; ++Y)
+			{
+				const ADNIBuildable* Buildable = Cast<ADNIBuildable>(Grid->GetAt(FIntVector(X, Y, Z)));
+				if (!Buildable || Seen.Contains(Buildable))
+				{
+					continue;
+				}
+				Seen.Add(Buildable);
+				const FName Item = ItemFor(Buildable);
+				if (Buildable->IsGhost() || Item.IsNone() || !FindRule(Item))
+				{
+					continue;      // the sell chute, the lift, beds' own pieces: not the player's to copy
+				}
+				bool bWhole = true;
+				for (const FIntVector& At : Buildable->GetCells())
+				{
+					bWhole &= Inside(At);
+				}
+				if (bWhole && Found.Num() < MaxBlueprintPieces)
+				{
+					Found.Add(Buildable);
+					BaseLevel = FMath::Min(BaseLevel, Buildable->GetLevel());
+				}
+			}
+		}
+	}
+	// Pivot: the cell corner nearest the middle, on the lowest level used.
+	const FVector Pivot((Low.X + Blueprint.Size.X / 2) * DNIGrid::Cell, (Low.Y + Blueprint.Size.Y / 2) * DNIGrid::Cell, BaseLevel * DNIGrid::Level);
+	for (const ADNIBuildable* Buildable : Found)
+	{
+		FDNIBlueprintPiece& Piece = Blueprint.Pieces.AddDefaulted_GetRef();
+		Piece.Item = ItemFor(Buildable);
+		Piece.Class = Buildable->GetClass();
+		Piece.Offset = Buildable->GetActorLocation() - Pivot;
+		Piece.Rot = Buildable->GetRot();
+		if (OutActors)
+		{
+			OutActors->Add(const_cast<ADNIBuildable*>(Buildable));
+		}
+	}
+	// Lowest first, so decks go in before what stands on them.
+	Blueprint.Pieces.StableSort([](const FDNIBlueprintPiece& L, const FDNIBlueprintPiece& R) { return L.Offset.Z < R.Offset.Z; });
+	return Blueprint;
+}
+
+FDNIBuildPlan UDNIBuildSubsystem::PlanBlueprint(const FDNIBlueprint& Blueprint, const FIntVector& At, int32 Turn, const APawn* Player) const
+{
+	FDNIBuildPlan Plan;
+	Turn = ((Turn % 4) + 4) % 4;
+	const FVector Pivot(At.X * DNIGrid::Cell, At.Y * DNIGrid::Cell, At.Z * DNIGrid::Level);
+	for (const FDNIBlueprintPiece& Piece : Blueprint.Pieces)
+	{
+		// A quarter turn takes +X to +Y, like Rot.
+		FVector Offset = Piece.Offset;
+		for (int32 i = 0; i < Turn; ++i)
+		{
+			Offset = FVector(-Offset.Y, Offset.X, Offset.Z);
+		}
+		const int32 Rot = (Piece.Rot + Turn) % 4;
+		const FVector Origin = Pivot + Offset;
+		const TArray<FIntVector> Cells = UDNIGridSubsystem::CellsOf(WholeBox(FootprintOf(Piece.Class)), Origin, Rot);
+		if (Cells.IsEmpty())
+		{
+			continue;
+		}
+		Plan.Pieces.Add(Evaluate(Piece.Item, Piece.Class, Cells[0], Rot, Player));
+	}
+	Price(Plan, Player);
+	if (Plan.Note.IsEmpty() && Plan.NumAffordable < Plan.Pieces.Num())
+	{
+		Plan.Note = LOCTEXT("BlueprintPart", "Not all of it fits here");
+	}
+	return Plan;
+}
+
 
 // ---------------------------------------------------------------- what it costs
 

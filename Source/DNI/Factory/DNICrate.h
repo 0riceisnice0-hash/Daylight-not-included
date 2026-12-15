@@ -40,6 +40,8 @@ private:
 
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Box;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UInstancedStaticMeshComponent> Pile;
+	/** FACTORYART's heap (SM_Crate_Fill), scaled in Z by how full the crate is; the fruit pile is the stand-in. */
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Heap;
 	/** Oldest first: that one leaves first. */
 	TArray<FName> Stored;
 };

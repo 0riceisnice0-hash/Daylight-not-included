@@ -13,6 +13,9 @@ class UMaterialInterface;
  * Follows the held hotbar item by itself, or what the build menu chose: hold a buildable and the ghost appears.
  * LMB down/up -> PressPlace/ReleasePlace (held between = drag), R -> Rotate, Z -> Undo, RMB tap -> Cancel,
  * wheel while UsesHeight() -> AdjustHeight. All are safe to call at any time.
+ * Blueprints: C -> BeginCopy (then LMB drag over an area: what lies wholly inside is copied, and paste follows at once),
+ * V -> BeginPaste (the last copy as a ghost; R turns it, LMB builds all of it and pays for all of it, Z takes it all back).
+ * RMB -> Cancel leaves either.
  */
 UCLASS(ClassGroup = DNI)
 class DNI_API UDNIPlacementComponent : public UActorComponent
@@ -23,7 +26,7 @@ public:
 	UDNIPlacementComponent();
 
 	/** True while a buildable is in hand, so left mouse and R belong to placement. */
-	bool IsPlacing() const { return !Item.IsNone(); }
+	bool IsPlacing() const { return !Item.IsNone() || Mode != EMode::Build; }
 	FName GetItem() const { return Item; }
 	bool IsGhostVisible() const { return Placement.bVisible; }
 	bool IsGhostValid() const { return Placement.bVisible && Plan.CanBuildAny(); }
@@ -56,6 +59,17 @@ public:
 	int32 GetHeight() const { return HeightOffset; }
 	bool UsesHeight() const;
 
+	/** C: pick an area to copy with an LMB drag. False if not allowed now. */
+	bool BeginCopy();
+	/** V: paste the last copy. False (and a deny sound) if nothing was copied yet. */
+	bool BeginPaste();
+	bool IsCopying() const { return Mode == EMode::Copy; }
+	bool IsPasting() const { return Mode == EMode::Paste; }
+	bool HasBlueprint() const { return !Blueprint.IsEmpty(); }
+	const FDNIBlueprint& GetBlueprint() const { return Blueprint; }
+	/** Leaves copy or paste for plain building. */
+	void StopBlueprint();
+
 	/** Set false while a menu or a mirror has the mouse. */
 	void SetAllowed(bool bInAllowed) { bAllowed = bInAllowed; }
 
@@ -80,6 +94,11 @@ private:
 	AActor* MakeGhost(UClass* Class);
 	void ShowOverlay(bool bOn, const FVector& Centre);
 	void PushReadout() const;
+	void UpdateBlueprint();
+
+	enum class EMode : uint8 { Build, Copy, Paste };
+	EMode Mode = EMode::Build;
+	FDNIBlueprint Blueprint;
 
 	FName Item;
 	FName Chosen;

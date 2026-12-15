@@ -19,6 +19,8 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Frame;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Deck;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TArray<TObjectPtr<UStaticMeshComponent>> Posts;
+	/** On its forward (+X) face; turn the scaffold to put it on another side. */
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Ladder;
 };
 
 /** Two by two cells, one level up, its top a deck. */
@@ -67,6 +69,8 @@ protected:
 	virtual double HookHeight() const { return 0.0; }
 	/** Grey stand-in when the art is missing: one box of this size, standing at ArtOffset. Override BuildStandIn for more. */
 	virtual FVector StandInSize() const { return FVector(50.0, 50.0, 50.0); }
+	/** Turn of the art in the actor frame (meshes made along Y that should run along the actor's forward X). */
+	virtual float ArtYaw() const { return 0.f; }
 	virtual void BuildStandIn();
 	void AddPole(int32 Index, const FVector& Foot, double Height);
 	UStaticMeshComponent* Shape(int32 Index, const TCHAR* Engine, const FVector& Size, const FVector& Centre, const FLinearColor& Colour, bool bCollides = true);
@@ -151,9 +155,15 @@ UCLASS()
 class DNI_API ADNIFence : public ADNIDecor
 {
 	GENERATED_BODY()
+public:
+	ADNIFence();
+	virtual void BeginPlay() override;
+	/** Picks the straight, corner, post or crossing piece from the fences beside it. */
+	virtual void OnNeighbourChanged() override;
 protected:
 	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_FenceStraight"); }
 	virtual void BuildStandIn() override;
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Cross;
 };
 
 /** A flat stepping stone: drag to lay a path. */
@@ -463,4 +473,52 @@ public:
 protected:
 	virtual const TCHAR* ArtName() const override { return TEXT("SM_Decor_VillageMailbox"); }
 	virtual FVector StandInSize() const override { return FVector(40.0, 36.0, 124.0); }
+};
+
+// ---------------------------------------------------------------- the village's pieces, for the cave too
+
+/** Park bench from the village, two cells long; sits looking +X. */
+UCLASS()
+class DNI_API ADNIDecorTownBench : public ADNIDecor
+{
+	GENERATED_BODY()
+public:
+	ADNIDecorTownBench() { Footprint.Size = FIntVector(1, 2, 1); }
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Town_Bench"); }
+	virtual FVector StandInSize() const override { return FVector(45.0, 150.0, 85.0); }
+};
+
+/** Flower planter box on legs, faces +X. */
+UCLASS()
+class DNI_API ADNIDecorTownPlanter : public ADNIDecor
+{
+	GENERATED_BODY()
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Town_Planter"); }
+	virtual FVector StandInSize() const override { return FVector(30.0, 90.0, 67.0); }
+};
+
+/** Village lamp post, 2.2 m, warm light. */
+UCLASS()
+class DNI_API ADNIDecorTownLampPost : public ADNIDecorLight
+{
+	GENERATED_BODY()
+public:
+	ADNIDecorTownLampPost();
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Town_LampPost"); }
+	virtual const TCHAR* GlowArtName() const override { return TEXT("SM_Town_LampPost_Glow"); }
+	virtual FVector StandInSize() const override { return FVector(14.0, 14.0, 220.0); }
+};
+
+/** White picket fence, one cell; drag for a run. The art runs along Y, turned to follow the actor's forward. */
+UCLASS()
+class DNI_API ADNIDecorPicketFence : public ADNIDecor
+{
+	GENERATED_BODY()
+protected:
+	virtual const TCHAR* ArtName() const override { return TEXT("SM_Town_PicketFence"); }
+	virtual float ArtYaw() const override { return 90.f; }
+	virtual FVector StandInSize() const override { return FVector(100.0, 8.0, 70.0); }
 };
