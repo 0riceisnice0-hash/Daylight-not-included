@@ -116,6 +116,8 @@ public:
 	FDNIOnReputationGain OnReputationGain;
 	FDNIOnRushBonus OnRushBonus;
 	FDNIOnAchievement OnAchievement;
+	/** True once this achievement has been earned (and paid). For the journal's Achievements tab. */
+	bool IsAchieved(FName Id) const { return AchievementsPaid.Contains(Id); }
 	FDNIOnCharity OnCharity;
 	FDNIOnChanged OnChanged;
 	FDNIOnChanged OnAppearance;

@@ -16,11 +16,19 @@ namespace DNIItems
 	inline const FName ChiliSeed(TEXT("ChiliSeed"));
 	inline const FName PumpkinSeed(TEXT("PumpkinSeed"));
 	inline const FName GlowcapSeed(TEXT("GlowcapSeed"));
+	inline const FName MushroomSeed(TEXT("MushroomSeed"));
+	inline const FName PotatoSeed(TEXT("PotatoSeed"));
+	inline const FName GlowberrySeed(TEXT("GlowberrySeed"));
+	inline const FName SunflowerSeed(TEXT("SunflowerSeed"));
 	inline const FName Carrot(TEXT("Carrot"));
 	inline const FName Strawberry(TEXT("Strawberry"));
 	inline const FName Chili(TEXT("Chili"));
 	inline const FName Pumpkin(TEXT("Pumpkin"));
 	inline const FName Glowcap(TEXT("Glowcap"));
+	inline const FName Mushroom(TEXT("Mushroom"));
+	inline const FName Potato(TEXT("Potato"));
+	inline const FName Glowberry(TEXT("Glowberry"));
+	inline const FName Sunflower(TEXT("Sunflower"));
 	inline const FName Fertiliser(TEXT("Fertiliser"));
 
 	// Buildables. "MirrorMount" (declared in DNIGame.h) stays the id of the placeable Mirror, so old saves and goals keep working.

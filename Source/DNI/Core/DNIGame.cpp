@@ -31,6 +31,10 @@ namespace DNIItems
 			{ ChiliSeed, LOCTEXT("ChiliSeed", "Chili seeds"), LOCTEXT("ChiliSeedB", "Wants strong light. Pays well for it."), K::Seed, 14, 0, 50, DNIMilestones::Rep4 },
 			{ PumpkinSeed, LOCTEXT("PumpkinSeed", "Pumpkin seeds"), LOCTEXT("PumpkinSeedB", "Slow. One enormous fruit. Worth the wait."), K::Seed, 30, 0, 20, DNIMilestones::Rep5 },
 			{ GlowcapSeed, LOCTEXT("GlowcapSeed", "Glowcap spores"), LOCTEXT("GlowcapSeedB", "Grows in the dark and sulks in strong light. For the far end of the hall."), K::Seed, 22, 0, 20, DNIMilestones::Rep5 },
+			{ MushroomSeed, LOCTEXT("MushroomSeed", "Mushroom spores"), LOCTEXT("MushroomSeedB", "Cheap and slow. Happy in the gloom at the edge of the light."), K::Seed, 3, 0, 20, DNIMilestones::Rep2 },
+			{ PotatoSeed, LOCTEXT("PotatoSeed", "Seed potatoes"), LOCTEXT("PotatoSeedB", "Dull to look at, dependable to own. Dig them up."), K::Seed, 4, 0, 20, DNIMilestones::Rep3 },
+			{ GlowberrySeed, LOCTEXT("GlowberrySeed", "Glowberry cuttings"), LOCTEXT("GlowberrySeedB", "Berries that glow faintly. The cave approves."), K::Seed, 16, 0, 20, DNIMilestones::Rep4 },
+			{ SunflowerSeed, LOCTEXT("SunflowerSeed", "Sunflower seeds"), LOCTEXT("SunflowerSeedB", "Wants a lot of sunlight. A great deal. Plant it in the beam."), K::Seed, 25, 0, 20, DNIMilestones::Rep5 },
 			{ Fertiliser, LOCTEXT("Fertiliser", "Fertiliser"), LOCTEXT("FertiliserB", "Sprinkle on a bed: 25% faster growth for its next 5 harvests."), K::Seed, 6, 0, 50, DNIMilestones::FertiliserUnlocked },
 			// ---- produce (sold at the chute)
 			{ Tomato, LOCTEXT("Tomato", "Tomato"), LOCTEXT("TomatoB", "Grown on second-hand sunshine."), K::Produce, 0, 6, 50 },
@@ -39,6 +43,10 @@ namespace DNIItems
 			{ Chili, LOCTEXT("Chili", "Chili"), LOCTEXT("ChiliB", "Mind the fingers."), K::Produce, 0, 12, 50 },
 			{ Pumpkin, LOCTEXT("Pumpkin", "Pumpkin"), LOCTEXT("PumpkinB", "You grew this in a cave. Be proud."), K::Produce, 0, 160, 10 },
 			{ Glowcap, LOCTEXT("Glowcap", "Glowcap"), LOCTEXT("GlowcapB", "A mushroom that lights its own way to the chute."), K::Produce, 0, 20, 50 },
+			{ Mushroom, LOCTEXT("Mushroom", "Mushroom"), LOCTEXT("MushroomB", "Brown, damp and honest."), K::Produce, 0, 4, 50 },
+			{ Potato, LOCTEXT("Potato", "Potato"), LOCTEXT("PotatoB", "Lumpy. Very good at being a potato."), K::Produce, 0, 28, 50 },
+			{ Glowberry, LOCTEXT("Glowberry", "Glowberry"), LOCTEXT("GlowberryB", "Sweet, and bright enough to read by."), K::Produce, 0, 9, 50 },
+			{ Sunflower, LOCTEXT("Sunflower", "Sunflower"), LOCTEXT("SunflowerB", "Taller than you expect and prouder than it should be."), K::Produce, 0, 55, 50 },
 			// ---- beds and light
 			{ CropBed, LOCTEXT("CropBed", "Crop bed"), LOCTEXT("CropBedB", "One cell, one plant. Lay them side by side and they join up."), K::Buildable, 8, 0, 99, NAME_None, TEXT("/Script/DNI.DNICropBed") },
 			{ MirrorMount, LOCTEXT("MirrorMount", "Mirror"), LOCTEXT("MirrorMountB", "Stands in the Sunspot and holds the light where you aim it. Press E on it to aim."), K::Buildable, 70, 0, 10, DNIMilestones::FirstSale, TEXT("/Script/DNI.DNIMirror") },
