@@ -30,6 +30,7 @@ ADNICrate::ADNICrate()
 {
 	Footprint.bFloats = false;
 	Box = MakePart(TEXT("Box"));
+	Heap = MakePart(TEXT("Heap"), nullptr, false);
 	Pile = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Pile"));
 	Pile->SetupAttachment(LandingPivot);
 	Pile->SetMobility(EComponentMobility::Movable);
@@ -102,6 +103,17 @@ void ADNICrate::PopSource()
 
 void ADNICrate::ShowPile()
 {
+	if (UStaticMesh* Fill = DNIFactoryArt::Mesh(TEXT("SM_Crate_Fill")))
+	{
+		// Origin at the heap's bottom (z 10 in the crate); 50 items = full height.
+		Heap->SetStaticMesh(Fill);
+		Heap->SetVisibility(!Stored.IsEmpty());
+		Heap->SetRelativeLocation(FVector(0.0, 0.0, 10.0));
+		Heap->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Clamp(Stored.Num() / static_cast<double>(Capacity), 0.05, 1.0)));
+		Pile->ClearInstances();
+		return;
+	}
+	Heap->SetVisibility(false);
 	TArray<FTransform> Places;
 	for (int32 i = 0; i < Stored.Num(); ++i)
 	{

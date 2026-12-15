@@ -5,6 +5,7 @@
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Factory/DNIGrid.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Player/DNIArt.h"
 
@@ -49,10 +50,14 @@ ADNIScaffold::ADNIScaffold()
 	{
 		Posts.Add(MakePart(*FString::Printf(TEXT("Post%d"), i)));
 	}
+	Ladder = MakePart(TEXT("Ladder"), nullptr, false);
 }
 
 void ADNIScaffold::BeginPlay()
 {
+	UStaticMesh* Rungs = DNIFactoryArt::Mesh(TEXT("SM_Scaffold_Ladder"));
+	Ladder->SetStaticMesh(Rungs);
+	Ladder->SetVisibility(Rungs != nullptr);
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Scaffold")))
 	{
 		Frame->SetStaticMesh(Art);
@@ -93,7 +98,9 @@ ADNIPlatform::ADNIPlatform()
 
 void ADNIPlatform::BeginPlay()
 {
-	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Platform")))
+	// Standing on scaffolds (above level 0) it needs no legs: FACTORYART's deck-only piece.
+	UStaticMesh* DeckOnly = GetLevel() > 0 ? DNIFactoryArt::Mesh(TEXT("SM_Platform_Deck")) : nullptr;
+	if (UStaticMesh* Art = DeckOnly ? DeckOnly : DNIFactoryArt::Mesh(TEXT("SM_Platform")))
 	{
 		Frame->SetStaticMesh(Art);
 		Frame->SetCollisionProfileName(TEXT("BlockAllDynamic"));
@@ -187,8 +194,8 @@ void ADNIDecor::BeginPlay()
 {
 	UStaticMesh* Glowing = GlowArtName() ? DNIFactoryArt::Mesh(GlowArtName()) : nullptr;
 	const FVector Offset = HookHeight() > 0.0 ? FVector(0.0, 0.0, HookHeight()) + ArtOffset() : ArtOffset();
-	Art->SetRelativeLocation(Offset);
-	GlowArt->SetRelativeLocation(Offset);
+	Art->SetRelativeLocationAndRotation(Offset, FRotator(0.0, ArtYaw(), 0.0));
+	GlowArt->SetRelativeLocationAndRotation(Offset, FRotator(0.0, ArtYaw(), 0.0));
 	if (HookHeight() > 0.0)
 	{
 		// The pole stands at the back of the cell; the arm reaches over to the hook.
@@ -351,6 +358,71 @@ void ADNIBench::BuildStandIn()
 	Shape(1, TEXT("Cube"), FVector(8.0, 180.0, 40.0), FVector(-22.0, 0.0, 72.0), Plank);
 	Shape(2, TEXT("Cube"), FVector(40.0, 8.0, 40.0), FVector(0.0, -80.0, 20.0), Timber);
 	Shape(3, TEXT("Cube"), FVector(40.0, 8.0, 40.0), FVector(0.0, 80.0, 20.0), Timber);
+}
+
+ADNIFence::ADNIFence()
+{
+	Cross = MakePart(TEXT("Cross"));
+	Cross->SetVisibility(false);
+	Cross->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+}
+
+void ADNIFence::BeginPlay()
+{
+	Super::BeginPlay();
+	OnNeighbourChanged();
+}
+
+void ADNIFence::OnNeighbourChanged()
+{
+	UStaticMesh* Straight = DNIFactoryArt::Mesh(TEXT("SM_Decor_FenceStraight"));
+	UStaticMesh* Corner = DNIFactoryArt::Mesh(TEXT("SM_Decor_FenceCorner"));
+	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(this);
+	if (!Straight || !Grid || IsGhost())
+	{
+		return;
+	}
+	// Which world sides have a fence: +X, +Y, -X, -Y.
+	bool bSide[4] = { false, false, false, false };
+	int32 Count = 0;
+	for (int32 Rot = 0; Rot < 4; ++Rot)
+	{
+		const FIntPoint Step = DNIGrid::Step(Rot);
+		const ADNIFence* Next = Grid->FindAt<ADNIFence>(GetGrid() + FIntVector(Step.X, Step.Y, 0));
+		bSide[Rot] = Next && Next != this && !Next->IsGhost();
+		Count += bSide[Rot];
+	}
+	const auto Show = [](UStaticMeshComponent* Part, UStaticMesh* Mesh, double WorldYaw)
+	{
+		Part->SetStaticMesh(Mesh);
+		Part->SetVisibility(true);
+		Part->SetWorldRotation(FRotator(0.0, WorldYaw, 0.0));
+	};
+	Cross->SetVisibility(false);
+	Cross->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	const bool bX = bSide[0] || bSide[2];
+	const bool bY = bSide[1] || bSide[3];
+	if (Count == 2 && bX && bY && Corner)
+	{
+		// The corner's rails run to its +X and +Y; turn it so they meet the two neighbours.
+		const int32 First = bSide[0] && bSide[1] ? 0 : bSide[1] && bSide[2] ? 1 : bSide[2] && bSide[3] ? 2 : 3;
+		Show(Art, Corner, 90.0 * First);
+	}
+	else if (bX && bY)
+	{
+		// A T or a crossing: one run each way.
+		Show(Art, Straight, 0.0);
+		Show(Cross, Straight, 90.0);
+		Cross->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+	}
+	else if (bX || bY)
+	{
+		Show(Art, Straight, bX ? 0.0 : 90.0);
+	}
+	else
+	{
+		Show(Art, Straight, GetActorRotation().Yaw);
+	}
 }
 
 void ADNIFence::BuildStandIn()
@@ -602,6 +674,12 @@ void ADNIBunting::BuildStandIn()
 		const FLinearColor Colour = i % 3 == 0 ? FLinearColor(0.85f, 0.2f, 0.15f) : i % 3 == 1 ? FLinearColor(0.95f, 0.8f, 0.25f) : FLinearColor(0.25f, 0.55f, 0.85f);
 		Shape(i, TEXT("Cube"), FVector(2.0, 14.0, 16.0), FVector(0.0, Y, 165.0 - Sag), Colour, false);
 	}
+}
+
+ADNIDecorTownLampPost::ADNIDecorTownLampPost()
+{
+	Footprint.Size = FIntVector(1, 1, 3);
+	SetLight(FVector(0.0, 0.0, 202.0), 2200.f, 800.f);
 }
 
 #undef LOCTEXT_NAMESPACE

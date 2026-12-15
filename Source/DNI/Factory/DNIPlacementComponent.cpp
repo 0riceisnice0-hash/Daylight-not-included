@@ -113,6 +113,7 @@ bool UDNIPlacementComponent::Choose(FName InItem)
 	{
 		return false;
 	}
+	StopBlueprint();
 	bDragging = false;
 	Chosen = InItem;
 	return true;
@@ -475,12 +476,23 @@ void UDNIPlacementComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 	{
 		Held = Bag->GetHeld().Item;
 	}
-	SetItem(Held);
+	if (Mode != EMode::Build && !(bAllowed && bMine))
+	{
+		StopBlueprint();
+	}
+	SetItem(Mode != EMode::Build ? NAME_None : Held);
 	if (!IsPlacing())
 	{
 		return;
 	}
-	UpdatePlan();
+	if (Mode != EMode::Build)
+	{
+		UpdateBlueprint();
+	}
+	else
+	{
+		UpdatePlan();
+	}
 	ShowGhosts(DeltaTime);
 	ShowOverlay(bHasCursor, DNIGrid::Floor(Cursor));
 	PushReadout();
@@ -490,8 +502,27 @@ void UDNIPlacementComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 
 bool UDNIPlacementComponent::PressPlace()
 {
+	if (Mode == EMode::Copy && bHasCursor)
+	{
+		bDragging = true;
+		DragStart = Cursor;
+		DNIFactoryArt::Play(this, TEXT("Build.Tick"), DNIGrid::Floor(Cursor));
+		return true;
+	}
 	if (!IsPlacing() || !Placement.bVisible)
 	{
+		return false;
+	}
+	if (Mode == EMode::Paste)
+	{
+		// All of it or none of it: a half-pasted machine line is worse than none.
+		UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+		if (Build && Plan.Pieces.Num() > 0 && Plan.NumAffordable == Plan.Pieces.Num() && !Build->Build(Plan, GetPawn()).IsEmpty())
+		{
+			return true;
+		}
+		Pulse = 1.f;
+		DNIFactoryArt::Play(this, TEXT("Build.Deny"), Placement.Transform.GetLocation());
 		return false;
 	}
 	const FDNIBuildRule* Rule = UDNIBuildSubsystem::FindRule(Item);
@@ -524,6 +555,20 @@ void UDNIPlacementComponent::ReleasePlace()
 	}
 	bDragging = false;
 	UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+	if (Mode == EMode::Copy)
+	{
+		const FDNIBlueprint Copied = Build ? Build->CopyArea(DNIGrid::Flat(DragStart), DNIGrid::Flat(Cursor)) : FDNIBlueprint();
+		if (!Copied.IsEmpty())
+		{
+			Blueprint = Copied;
+			DNIFactoryArt::Play(this, TEXT("Build.Rotate"), DNIGrid::Floor(Cursor));
+			BeginPaste();
+			return;
+		}
+		Pulse = 1.f;
+		DNIFactoryArt::Play(this, TEXT("Build.Deny"), DNIGrid::Floor(Cursor));
+		return;
+	}
 	if (Build && Plan.CanBuildAny() && !Build->Build(Plan, GetPawn()).IsEmpty())
 	{
 		HeightOffset = 0;
@@ -538,6 +583,12 @@ bool UDNIPlacementComponent::Cancel()
 	if (bDragging)
 	{
 		bDragging = false;
+		DNIFactoryArt::Play(this, TEXT("UI.Close"), Placement.Transform.GetLocation());
+		return true;
+	}
+	if (Mode != EMode::Build)
+	{
+		StopBlueprint();
 		DNIFactoryArt::Play(this, TEXT("UI.Close"), Placement.Transform.GetLocation());
 		return true;
 	}
@@ -574,6 +625,91 @@ bool UDNIPlacementComponent::AdjustHeight(int32 Delta)
 	DNIFactoryArt::Play(this, TEXT("Build.Tick"), Placement.Transform.GetLocation(), 1.f, 1.f + 0.08f * HeightOffset);
 	return true;
 }
+
+// ---------------------------------------------------------------- blueprints
+
+bool UDNIPlacementComponent::BeginCopy()
+{
+	if (!bAllowed || !GetPawn())
+	{
+		return false;
+	}
+	ClearGhosts();
+	Mode = EMode::Copy;
+	bDragging = false;
+	Plan = FDNIBuildPlan();
+	Placement = FDNIPlacement();
+	return true;
+}
+
+bool UDNIPlacementComponent::BeginPaste()
+{
+	if (!bAllowed || Blueprint.IsEmpty())
+	{
+		DNIFactoryArt::Play(this, TEXT("Build.Deny"), GetPawn() ? GetPawn()->GetActorLocation() : FVector::ZeroVector);
+		return false;
+	}
+	ClearGhosts();
+	Mode = EMode::Paste;
+	bDragging = false;
+	Rot = 0;
+	return true;
+}
+
+void UDNIPlacementComponent::StopBlueprint()
+{
+	if (Mode == EMode::Build)
+	{
+		return;
+	}
+	Mode = EMode::Build;
+	bDragging = false;
+	ClearGhosts();
+	Plan = FDNIBuildPlan();
+	Placement = FDNIPlacement();
+	ShowOverlay(false, FVector::ZeroVector);
+	if (ADNIHUD* HUD = ADNIHUD::Get(this))
+	{
+		HUD->SetGhostReadout(FDNIGhostReadout());
+	}
+}
+
+void UDNIPlacementComponent::UpdateBlueprint()
+{
+	const UDNIBuildSubsystem* Build = UDNIBuildSubsystem::Get(this);
+	bHasCursor = Build && FindTarget(Cursor);
+	Plan = FDNIBuildPlan();
+	Placement = FDNIPlacement();
+	if (!bHasCursor)
+	{
+		return;
+	}
+	if (Mode == EMode::Copy)
+	{
+		// The selection: the things that would be copied, shown in place as green ghosts.
+		const FIntPoint From = bDragging ? DNIGrid::Flat(DragStart) : DNIGrid::Flat(Cursor);
+		TArray<AActor*> Picked;
+		const FDNIBlueprint Preview = Build->CopyArea(From, DNIGrid::Flat(Cursor), &Picked);
+		for (int32 i = 0; i < Picked.Num(); ++i)
+		{
+			FDNIPlacement& Piece = Plan.Pieces.AddDefaulted_GetRef();
+			Piece.Item = Preview.Pieces.IsValidIndex(i) ? Preview.Pieces[i].Item : NAME_None;
+			Piece.Class = Picked[i]->GetClass();
+			Piece.Transform = Picked[i]->GetActorTransform();
+			Piece.bVisible = Piece.bValid = Piece.bAffordable = true;
+		}
+		Plan.NumValid = Plan.NumAffordable = Plan.Pieces.Num();
+		Plan.Note = Plan.Pieces.IsEmpty() ? LOCTEXT("CopyHint", "Drag over belts and machines to copy them")
+			: FText::Format(LOCTEXT("CopyCount", "Copy {0} pieces"), Plan.Pieces.Num());
+		Placement.bVisible = true;
+		Placement.Transform = FTransform(DNIGrid::Floor(Cursor));
+		return;
+	}
+	Plan = Build->PlanBlueprint(Blueprint, Cursor, Rot, GetPawn());
+	Placement = Plan.Pieces.Num() > 0 ? Plan.Pieces[0] : FDNIPlacement();
+	Placement.bVisible = Plan.Pieces.Num() > 0;
+}
+
 
 bool UDNIPlacementComponent::Undo()
 {

@@ -49,6 +49,25 @@ struct FDNIBuildPlan
 	bool CanBuildAny() const { return NumAffordable > 0; }
 };
 
+/** One piece of a copied area, relative to the area's pivot (a cell corner near its middle, on its lowest level). */
+struct FDNIBlueprintPiece
+{
+	FName Item;
+	TSubclassOf<AActor> Class;
+	/** Bottom centre of the footprint from the pivot, in cm. */
+	FVector Offset = FVector::ZeroVector;
+	int32 Rot = 0;
+};
+
+/** What C copied: belts, machines and anything else from the build menu that lay wholly inside the area. */
+struct FDNIBlueprint
+{
+	TArray<FDNIBlueprintPiece> Pieces;
+	/** Cells, as copied (before any turn). */
+	FIntPoint Size = FIntPoint::ZeroValue;
+	bool IsEmpty() const { return Pieces.IsEmpty(); }
+};
+
 enum class EDNIOffer : uint8 { Ready, TooExpensive, Locked };
 
 /** One line of the build menu. */
@@ -119,6 +138,17 @@ public:
 	FDNIBuildPlan PlanBelt(const FIntVector& Start, const FIntPoint& End, int32 TargetLevel, int32 FirstAxis, int32 Rot, const APawn* Player) const;
 	/** Works out affordability across the plan (bag stock, then coins) and fills the totals. */
 	void Price(FDNIBuildPlan& Plan, const APawn* Player) const;
+
+	/** Blueprints, biggest area copied in one go: cells per side. */
+	static constexpr int32 MaxBlueprintSide = 32;
+	static constexpr int32 MaxBlueprintPieces = 400;
+	/**
+	 * Copies the buildables lying wholly inside the cells from A to B (both included, every level). OutActors (optional) gets
+	 * them, for highlighting the selection.
+	 */
+	FDNIBlueprint CopyArea(const FIntPoint& A, const FIntPoint& B, TArray<AActor*>* OutActors = nullptr) const;
+	/** The blueprint with its pivot at the corner of At (At.Z its lowest level), turned Turn quarter turns, priced as one plan. */
+	FDNIBuildPlan PlanBlueprint(const FDNIBlueprint& Blueprint, const FIntVector& At, int32 Turn, const APawn* Player) const;
 
 	/** Builds every valid, affordable piece of the plan, in order, as one undo step. Returns what was built. */
 	TArray<AActor*> Build(const FDNIBuildPlan& Plan, APawn* Player);
