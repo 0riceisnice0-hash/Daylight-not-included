@@ -61,6 +61,11 @@ namespace
 				{ LOCTEXT("Home2", "Rug and curtains"), LOCTEXT("Home2B", "A proper rug and checked curtains for the hut."), 120, 3, 2.f },              // tier
 				{ LOCTEXT("Home3", "Hearth glow"), LOCTEXT("Home3B", "The stove glows and the whole hut smells of toast."), 200, 4, 3.f } },            // tier
 			  0.f },
+			{ DNIUpgradeIds::BeltTier, TEXT("Conveyor"), {
+				{ LOCTEXT("Belt1", "Greased rollers"), LOCTEXT("Belt1B", "Belts carry 25% faster."), 130, 3, 1.25f },                                      // tier
+				{ LOCTEXT("Belt2", "Steel belts"), LOCTEXT("Belt2B", "Belts carry 50% faster and look the part."), 300, 4, 1.5f },                         // tier
+				{ LOCTEXT("Belt3", "Racing belts"), LOCTEXT("Belt3B", "Belts carry twice as fast. Mind your tomatoes."), 600, 5, 2.f } },                  // tier
+			  1.0f },
 		};
 		return L;
 	}
@@ -114,6 +119,7 @@ namespace
 
 float UDNIUpgrades::GetMirrorReflectivity() const { return ValueOf(*this, DNIUpgradeIds::MirrorTier); }
 float UDNIUpgrades::GetBeamClarity() const { return ValueOf(*this, DNIUpgradeIds::BeamClarity); }
+float UDNIUpgrades::GetBeltSpeed() const { return ValueOf(*this, DNIUpgradeIds::BeltTier); }
 int32 UDNIUpgrades::GetCanWaterings() const { return FMath::RoundToInt(ValueOf(*this, DNIUpgradeIds::CanSize)); }
 float UDNIUpgrades::GetHarvesterSpeed() const { return ValueOf(*this, DNIUpgradeIds::HarvesterSpeed); }
 float UDNIUpgrades::GetGeneratorEfficiency() const { return ValueOf(*this, DNIUpgradeIds::GeneratorEfficiency); }

@@ -32,6 +32,7 @@ namespace DNIUpgradeIds
 	inline const FName GeneratorEfficiency(TEXT("GeneratorEfficiency"));
 	inline const FName Fertiliser(TEXT("Fertiliser"));
 	inline const FName WarmHome(TEXT("WarmHome"));
+	inline const FName BeltTier(TEXT("BeltTier"));
 }
 
 UCLASS()
@@ -63,6 +64,8 @@ public:
 	float GetGeneratorEfficiency() const;
 	bool IsFertiliserUnlocked() const { return GetTier(DNIUpgradeIds::Fertiliser) > 0; }
 	/** HOME and LOOK: 0 none, 1 lantern set, 2 rug and curtains, 3 hearth glow. Purely cosmetic. */
+	/** Belt speed multiplier: 1, 1.25, 1.5, 2. The tier itself is the counter "Upgrade.BeltTier" (2 and up: steel look). */
+	float GetBeltSpeed() const;
 	int32 GetWarmHomeLevel() const { return GetTier(DNIUpgradeIds::WarmHome); }
 
 	/** Names of the upgrade tiers that open at a reputation level, for the level-up toast. */
