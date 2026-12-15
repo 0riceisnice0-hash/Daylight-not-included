@@ -79,7 +79,7 @@ def floor_sculpt(V, T, col, pinned):
 
 def margin_props():
     """Where FACTORYART's rocks, puddles and glowing clusters go: only in the rubble margin, never on the flat floor, the beam path, the ramp or the home zone. Heights come from the same floor function."""
-    rng = np.random.default_rng(7); xs, ys = np.meshgrid(np.arange(X0 + 100, X1, 160.), np.arange(Y0 + 100, Y1, 160.)); P = np.column_stack([xs.ravel() + rng.uniform(-40, 40, xs.size), ys.ravel() + rng.uniform(-40, 40, xs.size), np.zeros(xs.size)])
+    rng = np.random.default_rng(7); xs, ys = np.meshgrid(np.arange(X0 + 100, X1, 110.), np.arange(Y0 + 100, Y1, 110.)); P = np.column_stack([xs.ravel() + rng.uniform(-40, 40, xs.size), ys.ravel() + rng.uniform(-40, 40, xs.size), np.zeros(xs.size)])
     h, d, _ = margin_h(P); x, y = P[:, 0], P[:, 1]
     wd = np.minimum.reduce([x - X0, X1 - x, y - Y0, np.where(x < PORTALX, YW - y, 1e9)])
     ok = (d > 90) & (d < 520) & (wd > 170) & ~((x > -1400) & (y > 1450)) & ~(x > 2150) & ~((y > 1850) & (x > -1400))
@@ -88,7 +88,7 @@ def margin_props():
     out = []; used = []
     for i in np.flatnonzero(ok):
         px, py = P[i, 0], P[i, 1]
-        if any(np.hypot(px - a, py - b) < 260 for a, b in used) or rng.random() > .55: continue
+        if any(np.hypot(px - a, py - b) < 210 for a, b in used) or rng.random() > .85: continue
         r = rng.random(); far = px < -4200 or (px > 700 and py > 1200)                                                                             # the far end and the ramp foot get the glowing clusters
         rg, hmax = slope(px, py); yaw = float(rng.uniform(0, 360))
         if r < .16 and rg < 14: out.append(("SM_Rock_Puddle_" + "AB"[int(rng.integers(2))], px, py, hmax + .6, yaw, 1.0))

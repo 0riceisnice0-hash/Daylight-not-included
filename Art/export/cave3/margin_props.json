@@ -2,123 +2,427 @@
  "version": 1,
  "props": [
   {
-   "mesh": "SM_Rock_Boulder_B",
-   "x": -6367.9,
-   "y": -3153.1,
-   "z": 58.8,
-   "yaw": 105.8,
+   "mesh": "SM_Rock_Boulder_C",
+   "x": -6074.2,
+   "y": -3174.4,
+   "z": 23.1,
+   "yaw": 125.9,
    "scale": 1.0
   },
   {
-   "mesh": "SM_Rock_MushroomCluster",
-   "x": -6378.4,
-   "y": -2786.4,
-   "z": 72.6,
-   "yaw": 17.9,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_E",
-   "x": -6176.2,
-   "y": -2539.8,
-   "z": 34.1,
-   "yaw": 186.5,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_E",
-   "x": -6376.8,
-   "y": -2152.4,
-   "z": 100.9,
-   "yaw": 219.1,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_D",
-   "x": -6366.8,
-   "y": -1881.7,
-   "z": 99.8,
-   "yaw": 163.7,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_B",
-   "x": -6319.2,
-   "y": -1573.0,
-   "z": 105.1,
-   "yaw": 203.4,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_CrystalCluster",
-   "x": -6363.8,
-   "y": -1095.7,
-   "z": 109.6,
-   "yaw": 89.7,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_A",
-   "x": -6144.9,
-   "y": -918.0,
-   "z": 44.4,
-   "yaw": 24.6,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_A",
-   "x": -6303.0,
-   "y": -709.1,
-   "z": 63.8,
-   "yaw": 352.9,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_MushroomCluster",
-   "x": -6370.0,
-   "y": -248.5,
-   "z": 96.4,
-   "yaw": 256.6,
-   "scale": 1.0
-  },
-  {
-   "mesh": "SM_Rock_Boulder_D",
-   "x": -6339.3,
-   "y": 95.1,
-   "z": 111.0,
-   "yaw": 113.5,
+   "mesh": "SM_Rock_Stalagmites_A",
+   "x": -5657.6,
+   "y": -3208.2,
+   "z": 32.8,
+   "yaw": 352.8,
    "scale": 1.0
   },
   {
    "mesh": "SM_Rock_Boulder_C",
-   "x": -6339.4,
-   "y": 412.1,
-   "z": 97.6,
-   "yaw": 333.0,
+   "x": -5362.6,
+   "y": -3195.5,
+   "z": 18.2,
+   "yaw": 31.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_E",
+   "x": -4930.2,
+   "y": -3229.8,
+   "z": 28.7,
+   "yaw": 181.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_CrystalCluster",
+   "x": -4615.3,
+   "y": -3200.3,
+   "z": 22.5,
+   "yaw": 82.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_E",
+   "x": -4278.8,
+   "y": -3213.2,
+   "z": 19.5,
+   "yaw": 49.7,
    "scale": 1.0
   },
   {
    "mesh": "SM_Rock_Boulder_B",
-   "x": -6337.3,
-   "y": 736.3,
-   "z": 85.8,
-   "yaw": 198.7,
+   "x": -3935.3,
+   "y": -3199.8,
+   "z": 15.0,
+   "yaw": 268.3,
    "scale": 1.0
   },
   {
    "mesh": "SM_Rock_MushroomCluster",
-   "x": -6186.6,
-   "y": 1018.2,
-   "z": 59.0,
-   "yaw": 58.7,
+   "x": -3559.1,
+   "y": -3217.3,
+   "z": 28.3,
+   "yaw": 148.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_A",
+   "x": -3238.9,
+   "y": -3193.6,
+   "z": 15.1,
+   "yaw": 246.8,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_A",
+   "x": -2440.9,
+   "y": -3210.7,
+   "z": 24.5,
+   "yaw": 78.2,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_A",
+   "x": -2222.3,
+   "y": -3224.3,
+   "z": 35.2,
+   "yaw": 219.3,
    "scale": 1.0
   },
   {
    "mesh": "SM_Rock_MushroomCluster",
-   "x": -6172.6,
-   "y": 1316.1,
-   "z": 53.6,
-   "yaw": 85.8,
+   "x": -1984.1,
+   "y": -3204.2,
+   "z": 36.8,
+   "yaw": 137.3,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_MushroomCluster",
+   "x": -1623.8,
+   "y": -3201.7,
+   "z": 39.9,
+   "yaw": 34.2,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_MushroomCluster",
+   "x": -1328.8,
+   "y": -3202.7,
+   "z": 45.6,
+   "yaw": 30.7,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_MushroomCluster",
+   "x": -1078.3,
+   "y": -3220.0,
+   "z": 55.1,
+   "yaw": 80.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_MushroomCluster",
+   "x": -639.7,
+   "y": -3202.4,
+   "z": 40.7,
+   "yaw": 285.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_C",
+   "x": -374.5,
+   "y": -3219.4,
+   "z": 52.2,
+   "yaw": 304.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_MushroomCluster",
+   "x": 234.5,
+   "y": -3220.8,
+   "z": 59.1,
+   "yaw": 9.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_C",
+   "x": 746.6,
+   "y": -3225.2,
+   "z": 62.6,
+   "yaw": 137.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_B",
+   "x": 1748.3,
+   "y": -3205.4,
+   "z": 18.1,
+   "yaw": 59.4,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_A",
+   "x": 1982.7,
+   "y": -3216.6,
+   "z": 26.2,
+   "yaw": 68.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Puddle_A",
+   "x": -6365.8,
+   "y": -3048.3,
+   "z": 84.6,
+   "yaw": 311.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_B",
+   "x": -6168.7,
+   "y": -2876.4,
+   "z": 38.5,
+   "yaw": 3.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_MushroomCluster",
+   "x": -6377.5,
+   "y": -2651.2,
+   "z": 73.7,
+   "yaw": 150.4,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_D",
+   "x": -6188.1,
+   "y": -2516.4,
+   "z": 38.1,
+   "yaw": 262.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_C",
+   "x": -6400.2,
+   "y": -2300.0,
+   "z": 97.1,
+   "yaw": 12.7,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_D",
+   "x": -6177.5,
+   "y": -2283.6,
+   "z": 53.2,
+   "yaw": 81.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_C",
+   "x": -6422.2,
+   "y": -2069.9,
+   "z": 118.5,
+   "yaw": 357.8,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_D",
+   "x": -6161.6,
+   "y": -1983.2,
+   "z": 67.7,
+   "yaw": 116.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_B",
+   "x": -6367.1,
+   "y": -1852.3,
+   "z": 99.6,
+   "yaw": 168.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_D",
+   "x": -6153.4,
+   "y": -1754.3,
+   "z": 59.5,
+   "yaw": 263.8,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_A",
+   "x": -6240.9,
+   "y": -1524.2,
+   "z": 92.2,
+   "yaw": 263.0,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_B",
+   "x": -6362.1,
+   "y": -1307.2,
+   "z": 110.9,
+   "yaw": 313.9,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_C",
+   "x": -6173.0,
+   "y": -1197.7,
+   "z": 80.4,
+   "yaw": 216.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_C",
+   "x": -6385.6,
+   "y": -1062.3,
+   "z": 105.4,
+   "yaw": 96.2,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_E",
+   "x": -6138.2,
+   "y": -961.3,
+   "z": 43.5,
+   "yaw": 56.7,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_E",
+   "x": -6420.7,
+   "y": -798.9,
+   "z": 61.4,
+   "yaw": 112.4,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_C",
+   "x": -6174.1,
+   "y": -732.9,
+   "z": 48.3,
+   "yaw": 50.5,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_C",
+   "x": -6354.5,
+   "y": -588.0,
+   "z": 60.7,
+   "yaw": 258.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_D",
+   "x": -6138.4,
+   "y": -513.7,
+   "z": 43.4,
+   "yaw": 80.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_D",
+   "x": -6306.0,
+   "y": -350.3,
+   "z": 94.5,
+   "yaw": 182.9,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_E",
+   "x": -6392.8,
+   "y": -108.5,
+   "z": 102.2,
+   "yaw": 264.7,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_A",
+   "x": -6095.2,
+   "y": -85.4,
+   "z": 31.8,
+   "yaw": 57.3,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_CrystalCluster",
+   "x": -6411.7,
+   "y": 111.6,
+   "z": 106.4,
+   "yaw": 312.4,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_C",
+   "x": -6154.4,
+   "y": 234.9,
+   "z": 52.8,
+   "yaw": 39.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_B",
+   "x": -6358.6,
+   "y": 321.6,
+   "z": 99.1,
+   "yaw": 156.8,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Puddle_A",
+   "x": -6376.2,
+   "y": 539.0,
+   "z": 110.4,
+   "yaw": 206.8,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_A",
+   "x": -6140.4,
+   "y": 644.9,
+   "z": 30.1,
+   "yaw": 289.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_B",
+   "x": -6387.1,
+   "y": 903.7,
+   "z": 86.9,
+   "yaw": 81.1,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_C",
+   "x": -6145.4,
+   "y": 905.3,
+   "z": 34.1,
+   "yaw": 172.6,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_B",
+   "x": -6258.7,
+   "y": 1127.5,
+   "z": 93.5,
+   "yaw": 159.3,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Boulder_A",
+   "x": -6373.2,
+   "y": 1324.3,
+   "z": 105.9,
+   "yaw": 322.9,
+   "scale": 1.0
+  },
+  {
+   "mesh": "SM_Rock_Stalagmites_A",
+   "x": -6133.7,
+   "y": 1334.4,
+   "z": 36.1,
+   "yaw": 102.4,
    "scale": 1.0
   }
  ]

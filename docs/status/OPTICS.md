@@ -78,3 +78,7 @@
   - EndPlay.
 - The camera also returns to the player if the mirror disappears mid-aim.
 - This works alongside PLAYER's PR #58, which ends aim mode when a hotbar or build item is chosen.
+
+## 22:57: run6 was on a stale build again
+- run_2251 started at 22:51 on 97e5a41 (published 22:44), one train before PR #54. The Panel 0.391 there says nothing about the fix.
+- The published build 6ba1e1e (22:56) contains #54 and #59. **run7 is filed** (the same 3 shots, to OPTICS/run7).
