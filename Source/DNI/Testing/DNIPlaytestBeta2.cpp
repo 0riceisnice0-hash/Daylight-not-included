@@ -729,9 +729,13 @@ void FDNIPlaytestRunner::B2StepAim()
 	Wait(10.0);
 	Once(TEXT("grew by itself"), [this, Before]()
 	{
-		const float After = B2Plant(1) ? B2Plant(1)->GetGrowth() : 0.f;
-		Report.Check(TEXT("grows_with_nobody_holding_anything"), After > *Before || (B2Plant(1) && B2Plant(1)->HasRipeFruit()),
-			FString::Printf(TEXT("growth %.2f -> %.2f in 10 s"), *Before, After));
+		// A grown tomato keeps its growth at 1.00 and grows new fruit instead (seen 23:5x): then a positive rate from the Mirror's light is the proof.
+		const ADNICropPlant* P = B2Plant(1);
+		const float After = P ? P->GetGrowth() : 0.f;
+		const float Rate = P ? P->GetGrowthRate() : 0.f;
+		Report.Check(TEXT("grows_with_nobody_holding_anything"), After > *Before || (P && P->HasRipeFruit()) || (After >= 0.999f && Rate > 0.f),
+			FString::Printf(TEXT("growth %.2f -> %.2f in 10 s, rate %.4f, light %.2f, fruit %d (%d ripe)"), *Before, After, Rate,
+				P ? P->GetReceivedIntensity() : 0.f, P ? P->GetFruitCount() : 0, P ? P->GetRipeFruitCount() : 0));
 	});
 	Shot(TEXT("farm_grows_on_its_own"));
 }
