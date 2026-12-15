@@ -57,7 +57,7 @@ namespace
 	// -DNIStress swaps in views of the stress farm (built in Begin) instead of the old cave's.
 	TArray<FPerfView> StressViews;
 	bool bStress = false;
-	const FPerfView& ViewAt(int32 Index) { return bStress ? StressViews[Index] : ViewAt(Index); }
+	const FPerfView& ViewAt(int32 Index) { return bStress ? StressViews[Index] : Views[Index]; }
 	int32 ViewCountNow() { return bStress ? StressViews.Num() : DefaultViewCount; }
 	constexpr int32 PresetCount = 4;
 
