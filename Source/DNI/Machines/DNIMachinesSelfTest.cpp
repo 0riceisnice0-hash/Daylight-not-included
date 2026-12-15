@@ -479,7 +479,7 @@ namespace
 				FString Extra;
 				if (const ADNISolarGenerator* Gen = Cast<ADNISolarGenerator>(*It))
 				{
-					Extra = FString::Printf(TEXT(" [light %.2f, %.1f W]"), Gen->GetLight(), Gen->GetWatts());
+					Extra = FString::Printf(TEXT(" [light %.2f, %.1f W, light box at %s]"), Gen->GetLight(), Gen->GetWatts(), *Gen->GetPanelAt().ToCompactString());
 				}
 				UE_LOG(LogDNI, Display, TEXT("Machines report: %s at %s%s: %s"), *It->GetName(), *It->GetActorLocation().ToCompactString(), *Extra,
 					*It->GetInteractHint(nullptr, nullptr).ToString());
