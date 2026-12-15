@@ -441,7 +441,7 @@ void ADNILightingRig::ApplyRig()
 		Light->SetIntensity(Lantern.Intensity * LanternScale);
 		Light->SetLightColor(Lantern.Colour);
 		Light->SetCastShadows(Lantern.bShadow && CVarLanternShadows.GetValueOnGameThread() > 0);
-		Light->SetVolumetricScatteringIntensity(0.35f);
+		Light->SetVolumetricScatteringIntensity(0.2f);
 	}
 
 	ShapeAbove->SetIntensity(ShapeLight * Ambient);
