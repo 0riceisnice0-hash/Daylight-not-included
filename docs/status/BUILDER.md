@@ -1,24 +1,27 @@
-# BUILDER status (2026-12-15)
+# BUILDER status (2026-12-15, 22:05)
 
-Area: `Source/DNI/Factory/**`. API for other roles: `docs/design/BUILDER.md`.
+Area: `Source/DNI/Factory/**`. Worktree `D:/DNI_wt/BUILDER` (branch builder); ship with `bash tools/pr.sh "..." --wait`. API: `docs/design/BUILDER.md`.
 
-## Landed (compiled green)
-- Self-test crash fix (`DNIFactorySelfTest.cpp`: null saveable guard).
-- `DNIGrid.h/.cpp`: one occupancy grid (100 cm cells, 100 cm levels), footprints, quarter turns, buildable and no-build zones from `Core/DNILayout3.h`.
-- New `ADNIBuildable` base: footprint, deck, landing bounce, paid/bag refunds, pick-up rules, versioned save header, `SaveContents`.
+## In main (green)
+- Grid (`DNIGrid`): 100 cm cells and levels, footprints, quarter turns, zones from `Core/DNILayout3.h`. Save-load: no neighbour calls while
+  `DNISaveFormat::IsLoading()`, one pass in `OnAfterRead`.
+- `ADNIBuildable` base: footprint, deck, landing bounce, paid/bag refunds, F pick-up, `SaveContents`.
+- Belts, no power: straights, auto turns, ramps (1 level / 2 cells), raised belts and bridges, auto straddling supports, queued saved items,
+  merger, splitter, BeltSorter (E picks the kind; match straight on, rest right), crate, sell chute at the home edge. Speed 150 cm/s,
+  times 1/1.25/1.5/2 from PROGRESSION's `Upgrade.BeltTier`; tier 2+ shows `SM_Belt_Straight_T2`.
+- Build subsystem: rules and menu offers, drag lines, L-path belts with auto ramps, bag-then-coins pricing, undo and pick-up refunds.
+- Placement: real-class ghosts (tag DNIGhost) green/red/orange, drag, R/Z/F, wheel height, MPC grid overlay, HUD readout, tutorial bed snap.
+- Structures: scaffold, 2x2 platform, stairs. Decor (34): lantern, sign, flower pot, bench, fence, path tile, rug (1x1, drag), compost bin,
+  rain barrel, trellis, hanging lantern, belt lamp, signpost, farm sign (named; `ADNIFarmSign::OnNameRequested` for UI), cat bed
+  (`ADNICatBed::FindNearest` for HOME), seed rack, tool board, radio, kettle, armchair, wall clock, herb bundle, window box, bunting,
+  festival table, scarecrow, wind chimes, village mailbox.
+- Console: `dni.Factory.SelfTest`, `dni.Factory.Bench N [keep]`, `dni.Factory.Showcase`, `dni.Factory.Clear`, `dni.Factory.Hold/Aim/Money`,
+  `dni.Factory.Kit [group|clear]` (FACTORYART's whole mesh set in lit, labelled rows, row lines in the log).
 
-## Landed 20:00 (compiled green; not yet run in game)
-- Conveyors with no power, one speed (150 cm/s): straights, auto turns, ramps (1 level over 2 cells), raised belts, automatic supports
-  (every 3 cells, turns, ends, ramps; straddling), real queued items, saved; merger, splitter, crate; sell chute at the home edge.
-- Build subsystem: rules and menu data, drag lines, L-path belts with auto ramps, pricing (bag first, then coins), undo and pick-up refunds.
-- Placement: real-class ghosts (tagged DNIGhost), green/red/orange, drag, R/Z/F, height wheel for belts, MPC grid overlay, HUD readout,
-  tutorial bed snap, optics preview hook.
-- Structures: scaffold, 2x2 platform, stairs; decor: lantern, sign, flower pot, bench, fence, path tile, rug.
-- Tests: `dni.Factory.SelfTest` (rewritten), `dni.Factory.Bench N`, `dni.Factory.Showcase`, `dni.Factory.Clear`.
-- Removed: Foundation, SolarPanel, Hopper, Footbridge, Water.
+## Verified
+- Headless (-nullrhi -unattended) on c70e882: SelfTest PASSED 49/49; Bench 1200: 1201 pieces, 3600 items, 225 supports, step 0.69 ms avg
+  (8.7 worst), draw 1.98 ms, none lost. Pictures: Screenshots/_agents/BUILDER (20:10 batch: bridge, supports, splitter, ghosts, bed drag).
 
-- Lift fix: ProduceLift keeps the level's placement (DNIHollow::LiftPos) instead of snapping to the old DNICavern::Lift (landing 20:0x).
-
-## Not done or not verified
-- Nothing of the new system has run in game yet. Picture/self-test/bench request filed in Saved/shot_requests/BUILDER.txt (INTEGRATOR batches it).
-- Unwired art: SM_Crate_Fill, SM_Scaffold_Ladder, SM_Platform_Deck, fence corner and post.
+## Open
+- Bed not placed in INTEGRATOR's playthrough: PLAYER's PressUse only places when the hotbar holds a buildable; fix sent to PLAYER.
+- Not seen in game yet: wave 2/4/5 decor, sorter, T2 belt. Unwired art: SM_Crate_Fill, Scaffold_Ladder, Platform_Deck, fence corners/posts.
