@@ -122,6 +122,7 @@ void UDNIAudioSubsystem::BuildTable()
 	Add(TEXT("Power.Link"), TEXT("S_Power_Link_1,S_Power_Link_2"), 0.7f, 2, 0.08f);
 	Add(TEXT("Battery.Full"), TEXT("S_Battery_Full"), 0.7f, 1, 0.5f, 0.f);
 	Add(TEXT("Sprinkler.Spray"), TEXT("S_Sprinkler_Spray"), 0.55f, 3); Last().bLoop = true; Last().PitchLow = 0.95f; Last().PitchHigh = 1.05f;
+	Add(TEXT("MirrorMotor.Turn"), TEXT("S_MirrorMotor_Turn"), 0.5f, 2); Last().bLoop = true; Last().PitchLow = 0.9f; Last().PitchHigh = 1.15f; Last().Activity = 0.f;
 	Add(TEXT("Lift.Loop"), TEXT("S_Fac_LiftLoop"), 0.6f, 1); Last().bLoop = true;
 	Add(TEXT("Lift.Arrive"), TEXT("S_Fac_Clank"), 0.8f, 1, 0.3f);
 
@@ -190,6 +191,7 @@ void UDNIAudioSubsystem::BuildTable()
 	Alias(TEXT("Belt_Loop"), TEXT("Belt.Loop"));
 	Alias(TEXT("Planter_Plant"), TEXT("Plant.Seed"));
 	Alias(TEXT("Planter_Load"), TEXT("Harvester.Drop"));
+	Alias(TEXT("UI_Click"), TEXT("UI.Click"));
 	Alias(TEXT("Coin"), TEXT("Sell.Coin"));
 	Alias(TEXT("Place"), TEXT("Place.Machine"));
 	Alias(TEXT("PickUp"), TEXT("PickUp.Machine"));
