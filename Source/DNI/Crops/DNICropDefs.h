@@ -4,6 +4,8 @@
 #include "CoreMinimal.h"
 
 class UStaticMesh;
+class UMaterialInterface;
+class USoundBase;
 
 /** How a crop uses light. */
 enum class EDNILightNeed : uint8
