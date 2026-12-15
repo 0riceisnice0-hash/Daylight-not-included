@@ -130,6 +130,10 @@
    "drop_cells": 0,
    "examples": []
   },
+  "sunspot_visible_from_farm_side": {
+   "ok": true,
+   "blocked_from": []
+  },
   "sunspot_cell_and_neighbours_open": {
    "ok": true,
    "bad": []

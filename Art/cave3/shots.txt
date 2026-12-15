@@ -6,3 +6,6 @@ view w04_overview         -5200 -2500 600  2600 1500 250
 view w05_far_end          1000 -500 165     -6500 -1500 400
 view w06_tunnel_inside    -5200 2150 3200   -10300 2150 6842
 view w07_home_zone        1500 -600 165     2900 1700 150
+view w08_sunspot_from_farm   1550 1750 170   1550 2150 40
+view w09_farm_side_low_x     1000 1650 170   1550 2150 40
+view w10_on_sunspot_up       1550 2150 170   -3080 2150 2673

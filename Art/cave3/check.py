@@ -107,6 +107,14 @@ def sunspot_open():
             x, y = 1550 + dx * 100, 2150 + dy * 100; fl = ALL.cast((x, y, 200), (0, 0, -1)); up = ALL.cast((x, y, 10), (0, 0, 1)); near = np.hypot(P[:, 0] - x, P[:, 1] - y).min() < 60
             if not (fl is not None and abs(fl[2][2]) < 1 and (up is None or up[2][2] > 500) and near): bad.append((x, y, None if fl is None else round(float(fl[2][2]), 1), None if up is None else round(float(up[2][2])), bool(near)))
     return bad
+def visible_from(p, target):
+    """True when nothing solid lies between the eye p and the target point."""
+    p = np.array(p, float); t = np.array(target, float); v = t - p; L = float(np.linalg.norm(v)); h = ALL.cast(tuple(p), tuple(v / L), L - 20)
+    return h is None
+
+
+_blk = [(x, 1700) for x in (900, 1000, 1100, 1200, 1300, 1400) if not visible_from((x, 1700, 170), (1550, 2150, 40))]
+say("sunspot_visible_from_farm_side", not _blk, blocked_from=_blk)
 _so = sunspot_open(); say("sunspot_cell_and_neighbours_open", not _so, bad=_so[:4])
 res = [reach(n, np.array(p, float)) for n, p in KEY]; say("key_places_reachable", all(r[1] for r in res), missing=[r[0] for r in res if not r[1]])
 inside = lambda p: -6700 <= p[0] <= 3320 and -3400 <= p[1] <= 3350 and -5 <= p[2] <= 6410
