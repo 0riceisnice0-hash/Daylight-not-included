@@ -239,6 +239,8 @@ class Sim:
     def open_orders(self):
         out = []
         for o in self.story['orders']:
+            if o.get('daily'):
+                continue   # the rotating daily board is ignored: the sim only models the story orders (conservative)
             if len(out) >= 3:
                 break
             if o['id'] not in self.orders_done and self.cond(o.get('when', '')):
