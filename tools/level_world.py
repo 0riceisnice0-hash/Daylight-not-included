@@ -65,6 +65,7 @@ def place(ctx):
             ctx.spawn(getattr(u, cls), pos, ctx.turn(0), cls[3:])
     if ctx.meshes.get("SM_Home_SpringBasin"):
         ctx.place_mesh("SM_Home_SpringBasin", (2450, 2380 - 25, 0), ctx.turn(90), 1.0, "SpringBasin")
+        ctx.place_class("DNIDripPool", (2450, 2380, 0), ctx.turn(-90))            # the real spring, so the can can be refilled
     else:
         ctx.place_class("DNIDripPool", (2450, 2380, 0), ctx.turn(-90), stand_in=(120, 120, 40))
     if ctx.meshes.get("SM_Home_ChuteBin"):

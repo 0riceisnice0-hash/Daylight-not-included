@@ -55,7 +55,11 @@ Rules:
 | `ADNIHarvester` | `Harvester` | 1 x 1, 1 level (arm reaches 2) | 10 W working, 1 W idle | Picks ripe fruit in the 8 cells around it, drops onto the belt in the cell it faces, at belt height |
 | `ADNISprinkler` | `Sprinkler` | 1 x 1, 1 level | 5 W spraying, 0.5 W idle | Waters beds within 2 cells (5 x 5) |
 | `ADNIPlanter` | `Planter` | 1 x 1, 1 level | 6 W planting, 0.5 W idle | Replants empty beds in the 8 cells from its hopper (40 seeds, E with seeds in hand loads it) |
+| `ADNIGrowLamp` | `GrowLamp` | 1 x 1, 2 levels | 25 W | Half a beam (0.5 per cell, straight down) on the 3 x 3 through OPTICS' `RegisterCellLight` / `UpdateCellLight`; dark without power. Pink-violet glow panel + spot light |
+| `ADNIComposter` | `Composter` | 1 x 1, 1 level | none | A belt end (BUILDER's `ADNIBeltPiece`, like the crate): takes produce (`DNICrops::FromProduce`), 4 -> 1 `Fertiliser` in 20 s, holds 16 produce / 10 sacks; sacks leave by its front onto a belt, or E takes them |
 | `ADNIMirrorMotor` | `MirrorMotor` | 1 x 1, 1 level | 4 W turning, 0.5 W holding | Drives the nearest aimable optic within 160 cm (OPTICS' `IDNIAimable`: `GetBeamDirection` / `AimBeam`), 12 deg/s, to keep its beam on a target: generators nearest first, then beds, within 30 m. E steps to the next target, then off. Holds when the optic is dark or at its joint limit |
+
+Planter: also holds up to 10 Fertiliser (E with fertiliser in hand) and feeds each bed it plants (CROPS' `ADNICropBed::FertiliseAuto`, +25% growth for 5 harvests).
 
 Upgrade looks: at PROGRESSION tier 2+ (`Upgrade.HarvesterSpeed`, `Upgrade.GeneratorEfficiency`) the harvester base/housing and the
 generator base/panel swap to FACTORYART's `_T2` meshes (same pivots), checked about once a second (`ADNIMachine::UpdateTier`).
