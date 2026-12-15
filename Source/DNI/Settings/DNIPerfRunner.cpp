@@ -31,6 +31,9 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "Settings/DNIGameUserSettings.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Save/DNISaveTest.h"
 
 namespace
 {
@@ -50,7 +53,12 @@ namespace
 		{ TEXT("lookout_side"), FVector(1500.0, 1150.0, 485.0), FVector(4200.0, 3000.0, 900.0) },
 		{ TEXT("back_at_farm"), FVector(3400.0, 300.0, 225.0), FVector(200.0, -200.0, 400.0) },
 	};
-	constexpr int32 ViewCount = UE_ARRAY_COUNT(Views);
+	constexpr int32 DefaultViewCount = UE_ARRAY_COUNT(Views);
+	// -DNIStress swaps in views of the stress farm (built in Begin) instead of the old cave's.
+	TArray<FPerfView> StressViews;
+	bool bStress = false;
+	const FPerfView& ViewAt(int32 Index) { return bStress ? StressViewAt(Index) : ViewAt(Index); }
+	int32 ViewCountNow() { return bStress ? StressViews.Num() : DefaultViewCount; }
 	constexpr int32 PresetCount = 4;
 
 	constexpr double StartDelay = 3.0;
@@ -128,11 +136,32 @@ bool FDNIPerfRunner::Begin()
 	Camera = NewCamera;
 	Controller->SetViewTarget(NewCamera);
 
+	bStress = FParse::Param(FCommandLine::Get(), TEXT("DNIStress"));
+	if (bStress)
+	{
+		// The Hollow floor A is x -6000..1200, y -3100..1500: the farm is about 7000 x 4300 from this corner.
+		const FVector Corner(-5900.0, -3000.0, 0.0);
+		const DNISaveTest::FStressCounts Made = DNISaveTest::SpawnStressFarm(*Game->GetWorld(), Corner, 1.f);
+		for (AActor* Actor : Made.Made)
+		{
+			StressActors.Add(Actor);
+		}
+		StressSummary = FString::Printf(TEXT("%d belts (%d items), %d beds, %d harvesters, %d optics, %d other"), Made.Belts, Made.BeltItems, Made.Beds, Made.Harvesters, Made.Optics, Made.Other);
+		UE_LOG(LogDNI, Display, TEXT("[Perf] stress farm: %s"), *StressSummary);
+		StressViews.Reset();
+		StressViews.Add({ TEXT("stress_overview"), Corner + FVector(6800.0, -300.0, 650.0), Made.BedCentre });
+		StressViews.Add({ TEXT("stress_belts"), Corner + FVector(300.0, -250.0, 170.0), Made.BeltCentre });
+		StressViews.Add({ TEXT("stress_harvesters"), Made.HarvestCentre + FVector(-2200.0, -900.0, 260.0), Made.HarvestCentre });
+	}
+
 	// A mounted mirror in the shaft, shining on the bed: what a farm looks like most of the time. Gone when the run ends.
 	const FVector Down = DNICavern::SunDirection();
 	FVector Foot = DNICavern::LightPool - Down * (150.0 / -Down.Z);
 	Foot.Z = DNICavern::LightPool.Z;
-	Mount = Game->GetWorld()->SpawnActor<ADNIMirror>(Foot, FRotator::ZeroRotator, Spawn);
+	if (!bStress)
+	{
+		Mount = Game->GetWorld()->SpawnActor<ADNIMirror>(Foot, FRotator::ZeroRotator, Spawn);
+	}
 	bMountPlaced = Mount.IsValid();
 
 	OldLevels = Settings->GetLevels();
@@ -163,7 +192,7 @@ void FDNIPerfRunner::StartPreset()
 void FDNIPerfRunner::ShowView(int32 Index)
 {
 	View = Index;
-	const FPerfView& Target = Views[Index];
+	const FPerfView& Target = ViewAt(Index);
 	if (Mount.IsValid())
 	{
 		Mount->AimBeam(0, DNICavern::BedCentre + FVector(0.0, 0.0, 60.0) - Mount->GetPivotLocation());
@@ -211,7 +240,7 @@ bool FDNIPerfRunner::Tick(float)
 		{
 			return true;
 		}
-		if (View + 1 < ViewCount)
+		if (View + 1 < ViewCountNow())
 		{
 			ShowView(View + 1);
 			EnterPhase(EPhase::WarmUp);
@@ -245,7 +274,7 @@ bool FDNIPerfRunner::Tick(float)
 		if (FrameMs > 50.f && ++Hitches <= 200)
 		{
 			UE_LOG(LogDNI, Display, TEXT("[Perf] hitch %.0f ms: %s, %s, %.2f s into the view; game %.1f render %.1f rhi %.1f gpu %.1f ms"), FrameMs,
-				*UDNIGameUserSettings::QualityName(static_cast<EDNIQuality>(Preset)), Views[View].Name, InPhase, Sample.Game, Sample.Render, Sample.RHI, Sample.GPU);
+				*UDNIGameUserSettings::QualityName(static_cast<EDNIQuality>(Preset)), ViewAt(View).Name, InPhase, Sample.Game, Sample.Render, Sample.RHI, Sample.GPU);
 		}
 
 		if (InPhase >= MeasureSeconds)
@@ -259,11 +288,11 @@ bool FDNIPerfRunner::Tick(float)
 void FDNIPerfRunner::FinishView()
 {
 	const TSharedRef<FJsonObject> Result = Summarise(ViewSamples);
-	Result->SetStringField(TEXT("view"), Views[View].Name);
+	Result->SetStringField(TEXT("view"), ViewAt(View).Name);
 	ViewResults.Add(MakeShared<FJsonValueObject>(Result));
 	PresetSamples.Append(ViewSamples);
 
-	if (View + 1 < ViewCount)
+	if (View + 1 < ViewCountNow())
 	{
 		ShowView(View + 1);
 		EnterPhase(EPhase::Settle);
@@ -370,6 +399,14 @@ TSharedRef<FJsonObject> FDNIPerfRunner::Summarise(TConstArrayView<FSample> Sampl
 
 void FDNIPerfRunner::Restore()
 {
+	for (const TWeakObjectPtr<AActor>& Actor : StressActors)
+	{
+		if (Actor.IsValid())
+		{
+			Actor->Destroy();
+		}
+	}
+	StressActors.Reset();
 	if (bSettingsTouched && Settings.IsValid())
 	{
 		bSettingsTouched = false;
@@ -415,6 +452,7 @@ void FDNIPerfRunner::Finish(const TCHAR* Problem)
 	Report->SetStringField(TEXT("quality_in_use_before_the_run"), PickedQuality);
 	Report->SetNumberField(TEXT("resolution_scale_before_the_run"), PickedScale);
 	Report->SetBoolField(TEXT("mounted_mirror_lit"), bMountPlaced);
+	Report->SetStringField(TEXT("stress_farm"), StressSummary);
 	Report->SetArrayField(TEXT("presets"), PresetResults);
 
 	FString Text;

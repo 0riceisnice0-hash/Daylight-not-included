@@ -92,7 +92,8 @@ namespace
 DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVector& Corner, float Scale)
 {
 	FStressCounts Out;
-	const int32 BeltLines = FMath::Max(1, FMath::RoundToInt(42.f * Scale));      // 42 lines of 25 = 1050 belts
+	constexpr int32 BeltRun = 60;      // belts per line: lines of 60 so the farm fits the 72 m wide Hollow floor
+	const int32 BeltLines = FMath::Max(1, FMath::RoundToInt(18.f * Scale));      // 18 lines of 60 = 1080 belts
 	const int32 BedCount = FMath::RoundToInt(300.f * Scale);
 	const int32 HarvesterCount = FMath::RoundToInt(40.f * Scale);
 	const int32 OpticCount = FMath::RoundToInt(30.f * Scale);
@@ -100,7 +101,7 @@ DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVe
 	// Belts: straight lines along +X, two tomatoes on each belt. Every cell 100 cm, rotation 0.
 	for (int32 Line = 0; Line < BeltLines; ++Line)
 	{
-		for (int32 i = 0; i < 25; ++i)
+		for (int32 i = 0; i < BeltRun; ++i)
 		{
 			const FVector At = Corner + FVector(i * 100.0 + 50.0, Line * 100.0 + 50.0, 0.0);
 			if (ADNIConveyor* Belt = Cast<ADNIConveyor>(Put(World, ADNIConveyor::StaticClass(), At, 0.0)))
@@ -127,7 +128,7 @@ DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVe
 	const double BedY = (BeltLines + 2) * 100.0;
 	for (int32 i = 0; i < BedCount; ++i)
 	{
-		const FVector At = Corner + FVector((i % 30) * 100.0 + 50.0, BedY + (i / 30) * 100.0 + 50.0, 0.0);
+		const FVector At = Corner + FVector((i % 60) * 100.0 + 50.0, BedY + (i / 60) * 100.0 + 50.0, 0.0);
 		if (AActor* Bed = Put(World, BedClass ? BedClass : ADNICrate::StaticClass(), At, 0.0))
 		{
 			Out.Made.Add(Bed);
@@ -135,14 +136,14 @@ DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVe
 		}
 	}
 	// Harvesters as MACHINES describes: bottom centre of a cell, a belt in the cell it faces, beds in the other neighbours, power nearby.
-	const double HarvestY = BedY + (BedCount / 30 + 2) * 100.0;
+	const double HarvestY = BedY + (BedCount / 60 + 2) * 100.0;
 	UClass* GeneratorClass = FirstClass({ TEXT("DNISolarGenerator") });
 	UClass* PylonClass = FirstClass({ TEXT("DNIPowerPylon") });
 	for (int32 i = 0; i < HarvesterCount; ++i)
 	{
 		const int32 Quarter = i % 4;
 		const FIntPoint Face(Quarter == 0 ? 1 : Quarter == 2 ? -1 : 0, Quarter == 1 ? 1 : Quarter == 3 ? -1 : 0);
-		const FVector Centre = Corner + FVector((i % 10) * 500.0 + 250.0, HarvestY + (i / 10) * 500.0 + 250.0, 0.0);
+		const FVector Centre = Corner + FVector((i % 14) * 500.0 + 250.0, HarvestY + (i / 14) * 500.0 + 250.0, 0.0);
 		if (AActor* H = Put(World, HarvesterClass, Centre, Quarter * 90.0))
 		{
 			Out.Made.Add(H);
@@ -175,12 +176,16 @@ DNISaveTest::FStressCounts DNISaveTest::SpawnStressFarm(UWorld& World, const FVe
 			if (AActor* G = Put(World, GeneratorClass, Corner + FVector(g * 500.0 + 50.0, HarvestY - 300.0, 0.0), 0.0)) { Out.Made.Add(G); ++Out.Other; }
 		}
 	}
-	const double OpticY = HarvestY + (HarvesterCount / 10 + 1) * 500.0 + 200.0;
+	const double OpticY = HarvestY + (HarvesterCount / 14 + 1) * 500.0 + 200.0;
+	Out.BeltCentre = Corner + FVector(BeltRun * 50.0, BeltLines * 50.0, 0.0);
+	Out.BedCentre = Corner + FVector(3000.0, BedY + 250.0, 0.0);
+	Out.HarvestCentre = Corner + FVector(3500.0, HarvestY + 750.0, 0.0);
+	Out.OpticCentre = Corner + FVector(1500.0, OpticY + 200.0, 0.0);
 	UClass* Choices[] = { ADNIMirror::StaticClass(), SplitterClass, DiffuserClass, PrismClass };
 	for (int32 i = 0; i < OpticCount; ++i)
 	{
 		UClass* Class = Choices[i % 4] ? Choices[i % 4] : ADNIMirror::StaticClass();
-		const FVector At = Corner + FVector((i % 15) * 200.0 + 50.0, OpticY + (i / 15) * 200.0 + 50.0, 0.0);
+		const FVector At = Corner + FVector((i % 30) * 200.0 + 50.0, OpticY + (i / 30) * 200.0 + 50.0, 0.0);
 		if (AActor* Optic = Put(World, Class, At, (i % 4) * 90.0))
 		{
 			Out.Made.Add(Optic);
