@@ -10,6 +10,8 @@
 #include "EngineUtils.h"
 #include "Factory/DNIConveyor.h"
 #include "Factory/DNIFactorySubsystem.h"
+#include "Optics/DNIAimable.h"
+#include "Optics/DNIOpticStand.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNIArt.h"
 
@@ -525,5 +527,86 @@ namespace DNIMachineLinks
 		{
 			Farm->Count(Counter, Amount);
 		}
+	}
+
+	void FindAimables(UWorld* World, const FVector& Near, double Radius, TArray<AActor*>& Out)
+	{
+		Out.Reset();
+		if (!World)
+		{
+			return;
+		}
+		TArray<TPair<double, AActor*>> Found;
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* Actor = *It;
+			const IDNIAimable* Aimable = Cast<IDNIAimable>(Actor);
+			if (!Aimable || !Aimable->CanAim() || Actor->Tags.Contains(TEXT("DNIGhost")))
+			{
+				continue;
+			}
+			const double Dist = FVector::Dist2D(Aimable->GetHeadLocation(Aimable->GetAimHead()), Near);
+			if (Dist <= Radius)
+			{
+				Found.Emplace(Dist, Actor);
+			}
+		}
+		Found.Sort([](const TPair<double, AActor*>& A, const TPair<double, AActor*>& B) { return A.Key < B.Key; });
+		for (const TPair<double, AActor*>& Pair : Found)
+		{
+			Out.Add(Pair.Value);
+		}
+	}
+
+	bool GetOpticBeam(const AActor* Optic, FVector& OutHead, FVector& OutBeam)
+	{
+		const IDNIAimable* Aimable = Cast<IDNIAimable>(Optic);
+		if (!Aimable || !Aimable->CanAim())
+		{
+			return false;
+		}
+		const int32 Head = Aimable->GetAimHead();
+		OutHead = Aimable->GetHeadLocation(Head);
+		OutBeam = Aimable->GetBeamDirection(Head).GetSafeNormal();
+		return !OutBeam.IsZero();
+	}
+
+	void AimOptic(AActor* Optic, const FVector& Direction)
+	{
+		if (IDNIAimable* Aimable = Cast<IDNIAimable>(Optic))
+		{
+			Aimable->AimBeam(Aimable->GetAimHead(), Direction);
+		}
+	}
+
+	float OpticLight(const AActor* Optic)
+	{
+		float Power = 0.f;
+		if (const ADNIOpticStand* Stand = Cast<ADNIOpticStand>(Optic))
+		{
+			Stand->GetIncomingDirection(&Power);
+		}
+		return Power;
+	}
+
+	void FindBedsNear(UWorld* World, const FVector& Near, double Radius, TArray<AActor*>& Out)
+	{
+		Out.Reset();
+		if (!World)
+		{
+			return;
+		}
+		for (TActorIterator<ADNICropBed> It(World); It; ++It)
+		{
+			if (!It->Tags.Contains(TEXT("DNIGhost")) && FVector::Dist2D(It->GetActorLocation(), Near) <= Radius)
+			{
+				Out.Add(*It);
+			}
+		}
+	}
+
+	FVector BedAimPoint(const AActor* Bed)
+	{
+		return Bed ? Bed->GetActorLocation() + FVector(0.0, 0.0, ADNICropBed::SoilTop) : FVector::ZeroVector;
 	}
 }

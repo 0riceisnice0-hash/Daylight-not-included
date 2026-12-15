@@ -11,6 +11,7 @@
 #include "HAL/PlatformTime.h"
 #include "Machines/DNIHarvester.h"
 #include "Machines/DNIMachineLinks.h"
+#include "Machines/DNIMirrorMotor.h"
 #include "Machines/DNIPlanter.h"
 #include "Machines/DNIPowerPylon.h"
 #include "Machines/DNIPowerSubsystem.h"
@@ -247,7 +248,34 @@ namespace
 		Run(World, 3.f);
 		R.Check(Planter->GetSeedCount() == 2, FString::Printf(TEXT("planter planted the empty bed (%d seeds left of 3)"), Planter->GetSeedCount()));
 
-		// 10. Belt and crop links answer (the harvester's real cycle is shown by dni.Machines.Demo).
+		// 10. A mirror motor beside a mirror turns its beam onto a bed 4 cells away and holds it there.
+		{
+			UClass* MirrorClass = LoadObject<UClass>(nullptr, TEXT("/Script/DNI.DNIMirror"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+			FActorSpawnParameters Spawn;
+			Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			const FTransform MirrorAt(FRotator::ZeroRotator, CellAt(O + FIntPoint(4, 5)));
+			AActor* Mirror = MirrorClass ? World->SpawnActor(MirrorClass, &MirrorAt, Spawn) : nullptr;
+			if (Mirror)
+			{
+				Mirror->Tags.Add(TestTag);
+			}
+			ADNIMirrorMotor* Motor = SpawnAt<ADNIMirrorMotor>(World, CellAt(O + FIntPoint(5, 5)));
+			CropBed(World, O + FIntPoint(1, 8), TEXT("Empty"), 0.f);
+			AActor* Bed = DNIMachineLinks::FindBed(World, FIntVector(O.X + 1, O.Y + 8, 0));
+			Motor->SetAssumeLit(true);
+			Run(World, 2.5f); // finds its optic and the nearest target on its own
+			R.Check(Mirror && Motor->GetOptic() == Mirror, FString::Printf(TEXT("mirror motor found the mirror beside it (%s)"), Mirror ? TEXT("mirror spawned") : TEXT("no mirror class")));
+			Motor->SetLink(Mirror, Bed);
+			Motor->SetAssumeLit(true);
+			Run(World, 0.3f);
+			const float Start = Motor->GetError();
+			Run(World, 20.f);
+			R.Check(Bed && Start > 1.f && Motor->GetError() >= 0.f && Motor->GetError() < 1.f,
+				FString::Printf(TEXT("mirror motor turned the beam onto the bed: %.1f deg off at the start, %.2f deg after 20 s"), Start, Motor->GetError()));
+			R.Check(FMath::IsNearlyEqual(Motor->GetPower()->GetDemand(), ADNIMirrorMotor::IdleWatts), FString::Printf(TEXT("mirror motor holding asks %.1f W"), Motor->GetPower()->GetDemand()));
+		}
+
+		// 11. Belt and crop links answer (the harvester's real cycle is shown by dni.Machines.Demo).
 		const FIntPoint Ahead = Harv->GetForward();
 		R.Note(FString::Printf(TEXT("belt-taker in front of the harvester: %s; crop bed API: %s"),
 			DNIMachineLinks::HasItemTaker(World, FIntVector(Ahead.X, Ahead.Y, 0)) ? TEXT("yes") : TEXT("none"),
