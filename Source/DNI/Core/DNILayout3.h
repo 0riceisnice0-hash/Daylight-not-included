@@ -79,7 +79,8 @@ namespace DNIHollow
 	inline const FVector2D HutSize(600.f, 800.f);
 	inline const FVector LiftPos(3000.f, 1200.f, 0.f);         // lift car centre; shaft 400 x 400 carved straight up from here to ShaftTopZ
 	inline const FVector2D LiftShaftHalf(200.f, 200.f);        // shaft x 2800..3200, y 1000..1400
-	inline constexpr float ShaftTopZ = 6400.f;                 // lift reaches the surface (town) level
+	inline constexpr float ShaftTopZ = 2200.f;                 // the lift comes up into the lift yard (ground level 2200); HOME builds the lift-house there
+	inline constexpr FRect2 LiftYard{ 2450.f, 550.f, 3650.f, 1850.f };   // walled ground at the top of the shaft; the shaft hole is x 2800-3200, y 1000-1400
 	inline const FVector SellChutePos(2300.f, 1250.f, 0.f);    // hopper mouth on the zone's -X edge; belts arrive from -X along y 1200..1300
 	inline const FIntPoint SellChuteCell(22, 12);              // the last belt cell before the mouth (x 2200..2300, y 1200..1300)
 	inline const FIntPoint SellChuteDir(1, 0);                 // items travel +X into the chute
