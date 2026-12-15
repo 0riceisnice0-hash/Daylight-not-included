@@ -137,7 +137,7 @@ void DNIOpticsPreview::DrawGhost(UDNIOpticsSubsystem* Optics, AActor* Ghost)
 	const bool bFits = !Stand || Stand->FitsHeightToLight();
 	FDNILightAtColumn Light;
 	const bool bLit = DNIOpticsPreview::FindLightAtColumn(Optics, Ghost->GetActorLocation(),
-		bFits ? ADNIOpticStand::MinPivot : Preferred, bFits ? ADNIOpticStand::MaxPivot : Preferred, Preferred, Ghost, Light);
+		bFits ? Stand->GetMinPivot() : Preferred, bFits ? ADNIOpticStand::MaxPivot : Preferred, Preferred, Ghost, Light);
 	const FVector Head = Ghost->GetActorLocation() + FVector(0.0, 0.0, bLit ? Light.Height : Preferred);
 	const FLinearColor Dim(1.f, 0.85f, 0.4f, 0.6f);
 	if (!bLit || Light.Power < 0.01f)

@@ -106,6 +106,15 @@ public:
 	int32 RegisterCells(UObject* Owner, FIntPoint FirstCell, FIntPoint Size, int32 Level);
 	void UnregisterCells(int32 Handle);
 
+	/**
+	 * A light that is not a beam (MACHINES' Grow Lamp). Every solve, each of the Size cells from FirstCell at Level gets PowerPerCell
+	 * (1.0 = a whole Perfect Mirror beam), credited to that cell's owners exactly like beam light: GetCredit / GetReceivedLight /
+	 * IDNILightReceiver see it, with the direction straight down. Set the power to 0 while unpowered rather than unregistering.
+	 */
+	int32 RegisterCellLight(UObject* Owner, FIntPoint FirstCell, FIntPoint Size, int32 Level, float PowerPerCell);
+	void UpdateCellLight(int32 Handle, float PowerPerCell);
+	void UnregisterCellLight(int32 Handle);
+
 	/** Drops every volume and cell area of Owner, and its old-style registration. */
 	void UnregisterOwner(UObject* Owner);
 
@@ -226,6 +235,7 @@ private:
 
 	void Trace();
 	void SpreadGlow();
+	void AddCellLights();
 	void CreditCells();
 	void Dispatch();
 	void RebuildVolumeGrid();
@@ -254,6 +264,18 @@ private:
 	bool bVolumeGridDirty = true;
 
 	TArray<FCellEntry> CellAreas;
+
+	struct FCellLight
+	{
+		TWeakObjectPtr<UObject> Owner;
+		FIntPoint First = FIntPoint::ZeroValue;
+		FIntPoint Size = FIntPoint(1, 1);
+		int32 Level = 0;
+		float Power = 0.f;
+		bool bLive = false;
+	};
+	TArray<FCellLight> CellLights;
+	TArray<int32> FreeCellLights;
 	TArray<int32> FreeCellAreas;
 	/** Cell (x, y, level) -> deposits of (segment, power). */
 	TMap<FIntVector, float> CellPower;

@@ -52,6 +52,8 @@ public:
 	static constexpr float MinPivot = 45.f;
 	static constexpr float MaxPivot = 195.f;
 	virtual bool FitsHeightToLight() const { return true; }
+	/** Lowest head height for this optic: its glass must clear the floor. */
+	virtual float GetMinPivot() const { return MinPivot; }
 
 	/** Move the head to the height that catches the most light in the last solve. True if it found light. */
 	bool FitHeightToLight();
