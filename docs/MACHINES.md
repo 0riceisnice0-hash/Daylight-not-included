@@ -17,7 +17,7 @@ If the network makes less than its machines want, they all slow down by the same
 | Power pylon | 1 x 1, 3 levels tall | none | Reach 8 cells (800 cm, socket to socket, in 3D). Cable socket at 260 cm |
 | Battery | 1 x 1 | stores 6000 J, at most 40 W in or out | 6000 J = 10 min of a busy harvester. Built-in socket reaches 3 cells |
 | Harvester | 1 x 1 | 10 W while moving, 1 W waiting | Picks the 8 neighbours (not the cell it faces). Cycle about 2.4 s at full power (/ (1 + 0.25 n) with Harvester Speed level n) |
-| Grow lamp | 1 x 1, 2 levels tall | 25 W | Half a beam of light on each of the 9 cells around and under it, straight down. Off without power |
+| Grow lamp | 1 x 1, 2 levels tall | 25 W | 0.028 beam of light on each of the 9 cells around and under it, straight down: tomatoes grow at about half their sunlit speed, mushrooms and strawberries near full, chili and sunflower not at all. Off without power |
 | Composter | 1 x 1 | none | Belt end: 4 produce -> 1 fertiliser sack in 20 s (holds 16 produce, 10 sacks). Sacks go out of its front onto a belt, or E takes them |
 | Mirror motor | 1 x 1 | 4 W turning, 0.5 W holding | Beside or under a mirror (head within 160 cm). Turns its beam 12 deg/s onto the chosen generator or bed (within 30 m), stops within 0.3 deg, holds when the mirror is dark |
 | Sprinkler | 1 x 1 | 5 W spraying, 0.5 W waiting | Waters every bed within 2 cells (5 x 5): starts when one is below 50% moisture, stops when all are above 92% or after 10 s (at least 3 s). Gives 0.12 moisture per second |

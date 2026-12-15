@@ -10,8 +10,9 @@
 - `dni.Machines.LampTest` (PR #68): real-time test, grow lamp alone must ripen a tomato in the rules' time, an unlit control bed must
   not grow. **23:38 headless run on the fixed DLL: 3 of 3 pass**: tomato under the lamp, no beam, ripened in 8.0 s at growth speed 8
   (rules: 7.5 s, i.e. 60 s at normal speed); control bed growth 0.000. Same run: self-test 25 of 25.
-  **Balance note:** half a beam is already 100% of "enough" for tomatoes, so a grow lamp grows them as fast as the sun does. If the lamp
-  should be weaker than sun, lower `ADNIGrowLamp::LightPerCell` (e.g. 0.25) or let CROPS/PROGRESSION decide.
+  **Lead's decision, PR #86 (23:42):** the lamp grows tomatoes at about half their sunlit speed: `LightPerCell` 0.5 -> 0.028
+  (CROPS' curve: tomato 53%, carrot ~55%, mushroom and strawberry near full, pumpkin ~37%, potato ~28%, chili and sunflower 0;
+  Glowcap is a dark crop and sits just under its wilt start). LampTest now expects about 14 s at growth speed 8; rerun queued.
 - **New machines (PR #45 GREEN 22:26):** Grow Lamp (`ADNIGrowLamp`, 25 W, 0.5 beam per cell on the 3 x 3 through OPTICS'
   `RegisterCellLight`), Composter (`ADNIComposter`, unpowered belt end, 4 produce -> 1 Fertiliser in 20 s, sacks out of its front or E),
   Planter now holds fertiliser and feeds each bed it plants (CROPS' `FertiliseAuto`). PROGRESSION: GrowLamp 140 / Rep4, Composter 60 / Rep3.
