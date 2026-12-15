@@ -70,6 +70,8 @@ namespace DNIMachineLinks
 	bool GetOpticBeam(const AActor* Optic, FVector& OutHead, FVector& OutBeam);
 	/** Turns the optic's head so its beam leaves along Direction (OPTICS' AimBeam; re-solves the light). */
 	void AimOptic(AActor* Optic, const FVector& Direction);
+	/** The player is aiming this optic by hand right now (aim mode): machines keep their hands off. */
+	bool IsPlayerAiming(const AActor* Optic);
 	/** Light arriving at the optic in the last solve, 1 = whole beam; 0 when dark or unknown. */
 	float OpticLight(const AActor* Optic);
 	/** Crop beds within Radius of Near. */

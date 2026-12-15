@@ -579,6 +579,13 @@ namespace DNIMachineLinks
 		}
 	}
 
+	bool IsPlayerAiming(const AActor* Optic)
+	{
+		const UWorld* World = Optic ? Optic->GetWorld() : nullptr;
+		const UDNIOpticsSubsystem* Optics = World ? World->GetSubsystem<UDNIOpticsSubsystem>() : nullptr;
+		return Optics && Optics->GetAimedEmitter() == Optic;
+	}
+
 	float OpticLight(const AActor* Optic)
 	{
 		float Power = 0.f;

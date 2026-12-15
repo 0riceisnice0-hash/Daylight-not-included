@@ -140,6 +140,8 @@ void ADNISolarGenerator::Tick(float DeltaTime)
 		return;
 	}
 
+	UpdateTier(TEXT("GeneratorEfficiency"), DeltaTime, { {Base.Get(), TEXT("SM_Mac_GenBase")}, {Panel.Get(), TEXT("SM_Mac_GenPanel")} });
+
 	// Light, smoothed so a beam brushed aside for a moment makes the needle dip, not drop.
 	const float Light = TestLight >= 0.f ? TestLight : DNIMachineLinks::GetCredit(this);
 	Smoothed += (Light - Smoothed) * (1.f - FMath::Exp(-DeltaTime / 0.25f));

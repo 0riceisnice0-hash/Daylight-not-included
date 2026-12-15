@@ -14,6 +14,13 @@ namespace DNIMachineArt
 	DNI_API void Paint(UStaticMeshComponent* Part, const TCHAR* Material);
 }
 
+/** A part and the FACTORYART mesh it shows at tier 1; tier 2 shows <Name>_T2. */
+struct FDNITierPart
+{
+	UStaticMeshComponent* Mesh = nullptr;
+	const TCHAR* Name = nullptr;
+};
+
 UCLASS(Abstract)
 class DNI_API ADNIMachine : public ADNIBuildable
 {
@@ -56,6 +63,11 @@ protected:
 	/** Shows the icon when a consumer has too little power. Generators and pylons never show it. */
 	bool bShowsUnplugged = true;
 
+	/** Upgrade looks: about once a second reads PROGRESSION's tier for Upgrade; at tier 2 or more each part showing FACTORYART's
+	 *  mesh Name swaps to Name_T2 (same pivots and sockets), and back below 2. Parts on stand-ins are left alone. */
+	void UpdateTier(FName Upgrade, float DeltaTime, std::initializer_list<FDNITierPart> Parts);
+	int32 GetShownTier() const { return ShownTier; }
+
 	/** Sets the footprint on BUILDER's base, if it has one yet. */
 	template <class TSelf>
 	static void SetFootprintOf(TSelf* Self, const FIntVector& Size)
@@ -83,6 +95,8 @@ private:
 	void UpdateIcon(float DeltaTime);
 	void UpdatePreview();
 	float IconShown = 0.f;
+	float TierClock = 0.f;
+	int32 ShownTier = -1;
 	int32 LastPowered = -1;
 	float LampState = -1.f;
 	float LampBlink = -1.f;

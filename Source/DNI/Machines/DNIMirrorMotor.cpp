@@ -247,6 +247,13 @@ void ADNIMirrorMotor::Step(float DeltaTime)
 	const FVector Wanted = (AimPoint(TargetActor) - Head).GetSafeNormal();
 	Error = static_cast<float>(FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Beam, Wanted), -1.0, 1.0))));
 	bDark = !bAssumeLit && DNIMachineLinks::OpticLight(OpticActor) < 0.01f;
+	if (DNIMachineLinks::IsPlayerAiming(OpticActor))
+	{
+		// The player is aiming it by hand: let go; it turns back to the target once they are done.
+		LastError = Error;
+		Stuck = 0;
+		return;
+	}
 	if (!CanRun() || bDark || Error <= Deadband)
 	{
 		LastError = Error;
