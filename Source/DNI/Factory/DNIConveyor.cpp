@@ -2,6 +2,7 @@
 
 #include "Audio/DNIAudioSubsystem.h"
 #include "Components/StaticMeshComponent.h"
+#include "Core/DNIGame.h"
 #include "Engine/World.h"
 #include "Factory/DNIBuildSubsystem.h"
 #include "Factory/DNIFactorySubsystem.h"
@@ -270,7 +271,7 @@ void ADNIBeltPiece::ShowTread(UStaticMeshComponent* Rubber)
 	// The material moves the tread by itself: position = data 0 + data 1 * time (metres). One speed, so this is set once.
 	const FIntVector Cell = GetGrid();
 	Rubber->SetCustomPrimitiveDataFloat(0, (FMath::Abs(Cell.X * 37 + Cell.Y * 61 + Cell.Z * 13) % 100) / 100.f);
-	Rubber->SetCustomPrimitiveDataFloat(1, static_cast<float>(Speed / 100.0));
+	Rubber->SetCustomPrimitiveDataFloat(1, static_cast<float>(Speed * ADNIConveyor::SpeedFactor(ADNIConveyor::BeltTier(this)) / 100.0));
 }
 
 void ADNIBeltPiece::DressBelt(UStaticMeshComponent* Frame, UStaticMeshComponent* Rubber, bool bTurn, int8 Side)
@@ -331,7 +332,28 @@ void ADNIConveyor::SetFed(uint8 Fed)
 		return;
 	}
 	Shape = Wanted;
+	Redress();
+}
+
+void ADNIConveyor::Redress()
+{
 	DressBelt(Frame, Rubber, Shape != 0, Shape);
+	if (Shape == 0 && BeltTier(this) >= 2)
+	{
+		if (UStaticMesh* Better = DNIFactoryArt::Mesh(TEXT("SM_Belt_Straight_T2")))
+		{
+			Frame->SetStaticMesh(Better);
+			Rubber->SetVisibility(false);
+			ShowTread(Frame);
+		}
+	}
+}
+
+int32 ADNIConveyor::BeltTier(const UObject* WorldContext)
+{
+	const UWorld* World = WorldContext ? WorldContext->GetWorld() : nullptr;
+	const UDNIFarmState* Farm = World ? World->GetSubsystem<UDNIFarmState>() : nullptr;
+	return Farm ? Farm->GetCounter(TEXT("Upgrade.BeltTier")) : 0;
 }
 
 // ---------------------------------------------------------------- ramps
@@ -505,6 +527,106 @@ void ADNIBeltSplitter::GetOutputs(TArray<FDNIBeltPort>& Out) const
 	Out.Add({ Cell, FIntPoint(-Right.X, -Right.Y), 0 });
 	Out.Add({ Cell, GetFacing(), 0 });
 	Out.Add({ Cell, Right, 0 });
+}
+
+// ---------------------------------------------------------------- sorter
+
+ADNIBeltSorter::ADNIBeltSorter()
+{
+	Frame = MakePart(TEXT("Frame"));
+	Rubber = MakePart(TEXT("Rubber"), nullptr, false);
+	Sample = MakePart(TEXT("Sample"), nullptr, false);
+}
+
+void ADNIBeltSorter::BeginPlay()
+{
+	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Sorter")))
+	{
+		Frame->SetStaticMesh(Art);
+		Rubber->SetVisibility(false);
+		ShowTread(Frame);
+	}
+	else
+	{
+		DressBelt(Frame, Rubber, false, 0);
+	}
+	ShowFilter();
+	Super::BeginPlay();
+}
+
+void ADNIBeltSorter::GetInputs(TArray<FDNIBeltPort>& Out) const
+{
+	Out.Add({ GetGrid(), GetFacing(), 0 });
+}
+
+void ADNIBeltSorter::GetOutputs(TArray<FDNIBeltPort>& Out) const
+{
+	// Port 0 straight on (the chosen kind), port 1 to the right (everything else). FACTORYART: in -X, match +X, rest +Y.
+	Out.Add({ GetGrid(), GetFacing(), 0 });
+	Out.Add({ GetGrid(), DNIGrid::Step(GetRot() + 1), 0 });
+}
+
+void ADNIBeltSorter::SetFilter(FName Item)
+{
+	Filter = Item;
+	ShowFilter();
+}
+
+void ADNIBeltSorter::ShowFilter()
+{
+	// The chosen kind sits on top of the filter box, so the line reads at a glance.
+	bool bTomatoStyle = false;
+	UStaticMesh* Mesh = Filter.IsNone() ? nullptr : DNIFactoryArt::BeltMesh(Filter, bTomatoStyle);
+	Sample->SetStaticMesh(Mesh);
+	Sample->SetVisibility(Mesh != nullptr);
+	Sample->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Sample->SetRelativeTransform(FTransform(FQuat::Identity, FVector(0.0, 0.0, 96.0), FVector(DNIFactoryArt::FruitScale)));
+}
+
+FText ADNIBeltSorter::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
+{
+	const FDNIItemDef* Def = DNIItems::Find(Filter);
+	return Def ? FText::Format(LOCTEXT("SortHint", "Sorting {0} straight on (E: change)"), Def->Name)
+		: LOCTEXT("SortNone", "Choose what goes straight on (E)");
+}
+
+void ADNIBeltSorter::Interact(APawn* Player, UPrimitiveComponent* Part)
+{
+	// Holding produce picks that kind; otherwise E steps through every kind of produce, then "nothing".
+	const UDNIInventoryComponent* Bag = Player ? Player->FindComponentByClass<UDNIInventoryComponent>() : nullptr;
+	const FDNIItemDef* Held = Bag && !Bag->GetHeld().IsEmpty() ? DNIItems::Find(Bag->GetHeld().Item) : nullptr;
+	if (Held && Held->Kind == EDNIItemKind::Produce && Held->Id != Filter)
+	{
+		SetFilter(Held->Id);
+	}
+	else
+	{
+		TArray<FName> Kinds;
+		for (const FDNIItemDef& Def : DNIItems::All())
+		{
+			if (Def.Kind == EDNIItemKind::Produce)
+			{
+				Kinds.Add(Def.Id);
+			}
+		}
+		const int32 At = Kinds.IndexOfByKey(Filter);
+		SetFilter(At == INDEX_NONE ? (Kinds.IsEmpty() ? NAME_None : Kinds[0]) : Kinds.IsValidIndex(At + 1) ? Kinds[At + 1] : NAME_None);
+	}
+	DNIFactoryArt::Play(this, TEXT("Build.Rotate"), GetActorLocation());
+	if (ADNIHUD* HUD = ADNIHUD::Get(this))
+	{
+		HUD->Notify(GetInteractHint(Player, Part));
+	}
+}
+
+void ADNIBeltSorter::SaveContents(FArchive& Ar)
+{
+	Super::SaveContents(Ar);
+	Ar << Filter;
+	if (Ar.IsLoading())
+	{
+		ShowFilter();
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

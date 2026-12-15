@@ -95,6 +95,8 @@ public:
 
 	/** Called when the factory has worked out who feeds whom. Fed: bit 1 back, 2 left, 4 right. */
 	virtual void SetFed(uint8 Fed) {}
+	/** A sorter sends each item only out of the ways it allows. */
+	virtual bool CanLeaveBy(int32 Port, FName Item) const { return true; }
 	/** Cosmetic, near the eye only. */
 	virtual void Animate(float DeltaTime) {}
 
@@ -106,6 +108,8 @@ public:
 		int8 From = 0;
 		/** Distance from our exit to the other's input edge. */
 		double Overshoot = 0.0;
+		/** Which of our outputs (GetOutputs order) this link leaves by. */
+		int8 Port = 0;
 	};
 	TArray<FLink, TInlineAllocator<3>> Next;
 	int32 Turn = 0;
@@ -130,6 +134,12 @@ public:
 	int8 GetShape() const { return Shape; }
 	FIntPoint GetDirection() const { return GetFacing(); }
 	FIntPoint GetCell() const { return DNIGrid::Flat(GetGrid()); }
+	/** Puts the art on again, e.g. after the belt upgrade changes the straight belt's look. */
+	void Redress();
+	/** PROGRESSION's belt upgrade tier (counter "Upgrade.BeltTier"); 2 and up shows SM_Belt_Straight_T2 on straights. */
+	static int32 BeltTier(const UObject* WorldContext);
+	/** Belt speed multiplier from the tier: 1, 1.25, 1.5, 2 (PROGRESSION's BeltTier ladder). */
+	static double SpeedFactor(int32 Tier) { return Tier >= 3 ? 2.0 : Tier == 2 ? 1.5 : Tier == 1 ? 1.25 : 1.0; }
 
 protected:
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Frame;
@@ -210,4 +220,34 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Frame;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Rubber;
 	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Cap;
+};
+
+/** Sorts one kind of item: in from behind; the chosen kind goes straight on, everything else leaves to the right. E chooses the kind. */
+UCLASS()
+class DNI_API ADNIBeltSorter : public ADNIBeltPiece
+{
+	GENERATED_BODY()
+
+public:
+	ADNIBeltSorter();
+	virtual void BeginPlay() override;
+	virtual void GetInputs(TArray<FDNIBeltPort>& Out) const override;
+	virtual void GetOutputs(TArray<FDNIBeltPort>& Out) const override;
+	virtual double LengthFor(int8 From) const override { return 50.0; }
+	virtual double ExitInset() const override { return 50.0; }
+	virtual bool CanLeaveBy(int32 Port, FName Item) const override { return (Item == Filter) == (Port == 0); }
+	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
+	virtual void Interact(APawn* Player, UPrimitiveComponent* Part) override;
+	virtual void SaveContents(FArchive& Ar) override;
+
+	FName GetFilter() const { return Filter; }
+	/** None = nothing matches, so everything goes right. */
+	void SetFilter(FName Item);
+
+protected:
+	void ShowFilter();
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Frame;
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Rubber;
+	UPROPERTY(VisibleAnywhere, Category = "DNI") TObjectPtr<UStaticMeshComponent> Sample;
+	FName Filter;
 };
