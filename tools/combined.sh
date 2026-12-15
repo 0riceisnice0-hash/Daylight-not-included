@@ -17,4 +17,7 @@ if [ $play = 1 ]; then
   DNI_PLAYTEST=b2 bash tools/playtest.sh > Saved/b2_playtest_run.txt 2>&1; echo "==PLAY_DONE $?"
   cp Saved/Logs/DaylightNotIncluded.log Saved/b2_playtest_game.log 2>/dev/null
 fi
+# PROGRESSION's headless tutorial check rides along with every batch (it logs PASSED or FAILED).
+printf 'out Screenshots/_agents/INTEGRATOR/selftests\nexec dni.Story.TutorialSelfTest\nwait 3\n' > Saved/shot_requests/INTEGRATOR.txt
 bash tools/shot_batch.sh; echo '==SHOTS_DONE'
+d=$(ls -dt Saved/shot_requests/run_* | head -1); grep -hoE "TutorialSelfTest (PASSED|FAILED).*" "$d/game.log" | head -1
