@@ -51,6 +51,9 @@ void ADNILiftHeadframe::BeginPlay()
 	{
 		RoofZ = Hit.ImpactPoint.Z - GetActorLocation().Z;
 	}
+	// The shaft is open to the lift yard above now, so there is no ceiling hole to line: hide the collar (it showed as a big grey block).
+	Collar->SetVisibility(false);
+	Collar->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	const float K = ShaftWidth / 150.f;
 	Collar->SetRelativeLocation(FVector(0.f, 0.f, RoofZ));
 	Collar->SetRelativeScale3D(FVector(K, K, 1.3f));
