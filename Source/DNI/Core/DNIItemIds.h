@@ -46,6 +46,14 @@ namespace DNIItems
 	inline const FName Rug(TEXT("Rug"));
 	inline const FName Fence(TEXT("Fence"));
 	inline const FName PathTile(TEXT("PathTile"));
+	inline const FName SeedRack(TEXT("SeedRack"));
+	inline const FName ToolBoard(TEXT("ToolBoard"));
+	inline const FName Radio(TEXT("Radio"));
+	inline const FName Kettle(TEXT("Kettle"));
+	inline const FName Armchair(TEXT("Armchair"));
+	inline const FName WallClock(TEXT("WallClock"));
+	inline const FName HerbBundle(TEXT("HerbBundle"));
+	inline const FName WindowBox(TEXT("WindowBox"));
 	inline const FName CompostBin(TEXT("CompostBin"));
 	inline const FName RainBarrel(TEXT("RainBarrel"));
 	inline const FName Trellis(TEXT("Trellis"));
