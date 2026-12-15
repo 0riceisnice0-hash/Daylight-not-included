@@ -78,6 +78,8 @@ namespace DNIItems
 			{ FlowerPot, LOCTEXT("FlowerPot", "Flower pot"), LOCTEXT("FlowerPotB", "Pretty. Does not pay. That is rather the point."), K::Buildable, 10, 0, 20, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIFlowerPot") },
 			{ Bench, LOCTEXT("Bench", "Bench"), LOCTEXT("BenchB", "For admiring your farm."), K::Buildable, 35, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIBench") },
 			{ Rug, LOCTEXT("Rug", "Rug"), LOCTEXT("RugB", "Ties the room together."), K::Buildable, 25, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIRug") },
+			{ GrowLamp, LOCTEXT("GrowLamp", "Grow lamp"), LOCTEXT("GrowLampB", "Lights the 3x3 of beds around it, off the beam. Needs power (25 W)."), K::Buildable, 140, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIGrowLamp") },
+			{ Composter, LOCTEXT("Composter", "Composter"), LOCTEXT("ComposterB", "A belt end: 4 produce in, 1 fertiliser out. No power."), K::Buildable, 60, 0, 5, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIComposter") },
 			{ TownBench, LOCTEXT("TownBench", "Town bench"), LOCTEXT("TownBenchB", "A proper village bench, with a plaque nobody has read."), K::Buildable, 40, 0, 10, DNIMilestones::Rep2, TEXT("/Script/DNI.DNIDecorTownBench") },
 			{ TownPlanter, LOCTEXT("TownPlanter", "Town planter"), LOCTEXT("TownPlanterB", "A tub of flowers, the way the village does it."), K::Buildable, 25, 0, 20, DNIMilestones::Rep2, TEXT("/Script/DNI.DNIDecorTownPlanter") },
 			{ TownLampPost, LOCTEXT("TownLampPost", "Town lamp post"), LOCTEXT("TownLampPostB", "An iron lamp post. Not for growing anything; for looking like a street."), K::Buildable, 60, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIDecorTownLampPost") },
