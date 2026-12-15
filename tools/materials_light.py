@@ -83,7 +83,7 @@ for (int Index = 0; Index < Count; ++Index)
     // No fogged-up screen when you walk through the light.
     Lit *= smoothstep(5.0, max(NearFade, 10.0), T);
     // Thins with distance from the eye, so a long view up the slope fades instead of piling up.
-    Lit *= exp(-T / 7000.0);
+    Lit *= exp(-T / lerp(7000.0, 14000.0, Sharpness));
 
     // The sun shaft thins towards the rim and melts into the air. A reflected beam keeps its edge.
     Lit *= lerp(lerp(0.04, 1.0, Sharpness), 1.0, 1.0 - smoothstep(0.0, 0.85, length(UV * 2.0 - 1.0)));
@@ -110,8 +110,10 @@ float Phase = 0.72 + 0.22 * pow(saturate(-D.x), 3.0);
 Phase *= lerp(1.0, 0.45, smoothstep(0.45, 0.99, D.x));
 // Levels off, so looking straight up the beam is bright but never a white-out.
 // A soft shaft, never a solid tube: the haze saturates well below white however long the view along it is, and the hot core is a glow in it, not a bar.
-float Soft = 0.58 * (1.0 - exp(-Sum / (BeamHalfWidth * lerp(5.0, 3.2, Sharpness))));
-float Bright = 0.5 * (1.0 - exp(-Hot / (BeamHalfWidth * 0.8)));
+// The sun shaft (low Sharpness) stays soft. Reflected and aimed beams (high Sharpness) are full presence: they must read in a dark hall.
+float Cap = lerp(0.58, 1.0, Sharpness);
+float Soft = Cap * (1.0 - exp(-Sum / (BeamHalfWidth * lerp(4.4, 1.9, Sharpness))));
+float Bright = lerp(0.5, 0.95, Sharpness) * (1.0 - exp(-Hot / (BeamHalfWidth * lerp(0.8, 0.5, Sharpness))));
 return Brightness * Phase * (BeamColour.rgb * Soft + CoreColour.rgb * (Core * Bright * Bright));
 """
 

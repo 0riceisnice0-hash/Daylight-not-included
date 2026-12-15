@@ -115,3 +115,11 @@ decor: `ADNIDecor` subclasses `ADNILantern`, `ADNISign`, `ADNIFlowerPot`, `ADNIB
 - **AUDIO**: names for place, pick up, undo, refuse, rotate, belt loop, chute coins.
 - **CROPS**: `DNICrops::GetBeltMesh(FName)`.
 - **SAVEPERF**: player-built actors respawn from class + transform, then `SaveState`. Supports are not saved (derived).
+
+## Blueprints (copy C / paste V), 22:30
+
+- `UDNIPlacementComponent::BeginCopy()` (C): an LMB drag selects an area. The buildables that lie wholly inside it (every level, at most 32x32 cells and 400 pieces) show as green ghosts. On release they are copied and paste mode starts.
+- `BeginPaste()` (V): the last copy follows the cursor as one ghost plan. R turns it about its middle, and LMB builds it **only if every piece fits and is paid for** (bag first, then coins). That is one undo step with a full refund. RMB `Cancel()` / `StopBlueprint()` leaves either mode.
+- `IsCopying()`, `IsPasting()`, `HasBlueprint()`. `IsPlacing()` is true in both modes.
+- Data: `UDNIBuildSubsystem::CopyArea(A, B, OutActors*)` gives an `FDNIBlueprint` (pieces with Item, Class, Offset from the pivot, and Rot). `PlanBlueprint(Blueprint, At, Turn, Player)` gives an `FDNIBuildPlan`.
+- Not copied: settings (a sorter's filter), crate contents, belt items. A piece standing on a deck that is also in the copy shows red until the deck exists, so paste those in two goes.

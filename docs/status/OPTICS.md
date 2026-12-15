@@ -41,3 +41,12 @@
 - **Generator demo:** the opaque panel takes the source down to 0.72 arriving at the floor.
 - **Pictures:** all view pictures in run1 are one frozen frame, because the game had been left paused by another owner's request. INTEGRATOR now closes screens before each owner. The run2 request is queued.
 - **PRs:** #7 (mirror frame per upgrade tier, FACTORYART mirror stack) went GREEN and was merged at 21:33. PR 2 (fit, glass size, Report hits) is on the train.
+
+## 22:15: run3, the first real pictures (Screenshots/_agents/OPTICS/run3, DLL 44141bf)
+- **Unpause fixed the frozen pictures.** All views now render. dni.Optics.Unpause (PR #21) is merged, and the batch now unpauses before every owner.
+- **Big find:** the source rays end on DNIPerfectMirror_1.Panel 0.391, meaning HOME's mirror panel blocked 39% of the source beam at its start. Fix: source rays now pass through small actors near the source. This is PR 4, on the train.
+- **Mirror to tutorial beds:** the beam lands at (1157,1572), inside the guide box, with 0.42 arriving. ShowRays: 0 of 509 ray ends are outside the drawn beam.
+- **Aim mode works on screen (24_aim_turned):** title "Mirror - reflects 80%", patch outline, reticle, and the readout "Target 9,21 / Arrives 43% / 4.2 m / Feeds 0".
+- **Diffuser on the scaffold:** catches 0.43. It shares the beam with the scaffold frame (0.15).
+- **Generator panel:** stops 0.35 (opaque volume).
+- **Problem:** beams are too dim to read in the dark Hollow. I've asked LOOK to raise the shaft and landing material presence.

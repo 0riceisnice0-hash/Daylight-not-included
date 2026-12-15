@@ -1,6 +1,10 @@
-# MACHINES status (Beta 2, 15 Dec, 21:35)
+# MACHINES status (Beta 2, 15 Dec, 22:12)
 
 ## Done and verified
+- **PR #6 GREEN 21:33** (mirror motor, T2 swap, art log, load-idle power net) and **PR #16 GREEN 21:50** (Report, Demo beam): both on main.
+- **22:09 headless self-test on main's DLL: 21 of 21 pass**, incl. the mirror motor finding a real ADNIMirror beside it and turning its
+  beam onto a bed (137.8 deg off -> 0.0 deg in 20 s, then holding at 0.5 W). Headless means no beam: the test sets "assume lit".
+  Not yet seen rendered; SM_Mac_MirrorMotor and the _T2 meshes still need INTEGRATOR's import.
 - **21:29 headless self-test (`-nullrhi -DNIShots`): 18 of 18 pass** (`Saved/machines_selftest.txt`), incl. a real pick onto a belt and a
   planting. Bench 2000 nodes: rebuild 7.2 ms, step 0.48 ms. Game log proves the art path: generator, sprinkler, harvester, pylon, battery
   use only FACTORYART meshes; planter too (its seed fill and falling seed are plain shapes on purpose).
@@ -8,7 +12,7 @@
   pylon and machines. The demo generator's lamp was red there; `dni.Machines.Report` (new) will log its light and watts next batch.
 - Since 21:00 all C++ goes through my worktree `D:/DNI_wt/MACHINES` and PR #6 (branch `machines`) via `tools/pr.sh`.
 
-## In PR #6 (waiting for the merge train; not compiled yet)
+## Landed in PR #6 / #16 (compiled and self-tested; not yet seen in pictures)
 - `ADNIMirrorMotor` (item MirrorMotor, PROGRESSION: 150, rep 4): drives the nearest mirror/splitter/prism via OPTICS' IDNIAimable at
   12 deg/s onto a generator or bed; E cycles targets then off; lets go while the player aims it; holds when dark or at a joint limit.
   Self-test check added (beam onto a bed within 1 deg). Sound loop MirrorMotor.Turn (AUDIO). Stand-in box + gear until

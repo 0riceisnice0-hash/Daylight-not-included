@@ -549,7 +549,7 @@
    "name": "SM_Home_LiftHouse",
    "file": "SM_Home_LiftHouse.fbx",
    "kind": "home",
-   "pivot": "floor centre of the shaft at town level; 4 posts at +-230, stone curb round the 400 x 400 opening (open on -X), gable canvas roof, axle at z 235 along Y",
+   "pivot": "floor centre of the shaft at town level; 4 posts at +-232 (outside the 400 x 400 hole), stone curb outside the hole edge (open on -X), gable canvas roof 2.8 m, axle at z 185 along Y",
    "materials": [
     "M_Wood",
     "M_Rock",
@@ -567,10 +567,10 @@
    ],
    "bounds_max": [
     273.0,
-    270.8,
-    403.0
+    270.6,
+    293.0
    ],
-   "note": "Small timber lift-house over the shaft in the village; the winch wheel is SM_Home_Pulley turned by code"
+   "note": "Small timber lift-house over the shaft in the lift yard; the winch wheel is SM_Home_Pulley turned by code. Hole stays clear"
   },
   {
    "name": "SM_Home_Mailbox",

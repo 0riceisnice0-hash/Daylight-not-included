@@ -367,30 +367,27 @@ def f(m):
     pt(m, [(0, 0, 4), (0, 0, -10)], 2, CARD, 6)
 
 
-@asset("SM_Home_LiftHouse", "floor centre of the shaft at town level; 4 posts at +-230, stone curb round the 400 x 400 opening (open on -X), gable canvas roof, axle at z 235 along Y", bevel=.6,
-       note="Small timber lift-house over the shaft in the village; the winch wheel is SM_Home_Pulley turned by code")
+@asset("SM_Home_LiftHouse", "floor centre of the shaft at town level; 4 posts at +-232 (outside the 400 x 400 hole), stone curb outside the hole edge (open on -X), gable canvas roof 2.8 m, axle at z 185 along Y", bevel=.6,
+       note="Small timber lift-house over the shaft in the lift yard; the winch wheel is SM_Home_Pulley turned by code. Hole stays clear")
 def f(m):
     for sx in (-1, 1):
         for sy in (-1, 1):
-            beam(m, (sx * 230, sy * 230, 0), (sx * 230, sy * 230, 300), 16, 16); bx(m, (sx * 230, sy * 230, 4), (34, 34, 8), ROCK)
+            beam(m, (sx * 232, sy * 232, 0), (sx * 232, sy * 232, 215), 16, 16); bx(m, (sx * 232, sy * 232, 4), (34, 34, 8), ROCK)
     for sy in (-1, 1):
-        wb(m, (0, sy * 230, 296), (480, 14, 16)); wb(m, (0, sy * 230, 150), (460, 8, 10))
-        for sx in (-1, 1): beam(m, (sx * 230, sy * 230, 200), (sx * 150, sy * 230, 296), 8, 8)
-    for sy in (-1, 1): wb(m, (230, sy * 0, 296), (16, 480, 16)) if sy == 1 else wb(m, (-230, 0, 296), (16, 480, 16))
-    wb(m, (230, 0, 150), (8, 460, 10))
-    # stone curb round the opening, open on the -X side for stepping out of the car
-    for sy in (-1, 1): bx(m, (0, sy * 210, 18), (440, 40, 36), ROCK)
-    bx(m, (210, 0, 18), (40, 380, 36), ROCK)
-    for sy in (-1, 1): bx(m, (-210, sy * 150, 18), (40, 120, 36), ROCK)
-    cyl(m, (0, -240, 235), (0, 240, 235), 4.5, M, 10)                                           # winch axle
-    for sy in (-1, 1): pb(m, (0, sy * 226, 235), (24, 4, 24), CHAR)
-    # gable roof: ridge along X at z 400
-    for s in (-1, 1):
-        sheet(m, (-270, s * 270, 300), (270, s * 270, 300), (270, 0, 400), (-270, 0, 400), 10, 6, CV, 4, 2.5)
-        for x in (-230, 0, 230): beam(m, (x, s * 230, 296), (x, 0, 396), 6, 6)
-    wb(m, (0, 0, 398), (546, 10, 10))
-    pb(m, (-232, 0, 330), (4, 60, 36), YELLOW)
-    lamp(m, (-232, 150, 270))
+        wb(m, (0, sy * 232, 211), (480, 14, 16)); wb(m, (0, sy * 232, 110), (460, 8, 10))
+        for sx in (-1, 1): beam(m, (sx * 232, sy * 232, 140), (sx * 160, sy * 232, 211), 8, 8)
+    wb(m, (232, 0, 211), (16, 480, 16)); wb(m, (-232, 0, 211), (16, 480, 16)); wb(m, (232, 0, 110), (8, 460, 10))
+    for sy in (-1, 1): bx(m, (0, sy * 224, 16), (440, 40, 32), ROCK)
+    bx(m, (224, 0, 16), (40, 380, 32), ROCK)
+    for sy in (-1, 1): bx(m, (-224, sy * 150, 16), (40, 120, 32), ROCK)
+    cyl(m, (0, -240, 185), (0, 240, 185), 4.5, M, 10)
+    for sy in (-1, 1): pb(m, (0, sy * 226, 185), (24, 4, 24), CHAR)
+    for s_ in (-1, 1):
+        sheet(m, (-270, s_ * 270, 211), (270, s_ * 270, 211), (270, 0, 290), (-270, 0, 290), 10, 6, CV, 4, 2.5)
+        for x in (-232, 0, 232): beam(m, (x, s_ * 232, 208), (x, 0, 288), 6, 6)
+    wb(m, (0, 0, 288), (546, 10, 10))
+    pb(m, (-236, 0, 250), (4, 60, 36), YELLOW)
+    lamp(m, (-236, 150, 205))
 
 
 # ================================================================ SELL CHUTE
