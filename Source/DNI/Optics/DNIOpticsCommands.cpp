@@ -194,6 +194,39 @@ namespace
 				}
 			}
 			UE_LOG(LogDNI, Display, TEXT("[Optics] %d segments; source: %d rays, %.4f arrives at their ends"), Solver->GetLastSegments().Num(), Rays, SourceArrived);
+			// What the rays of a beam end on, by power: "Actor.Component 0.42, ..." (finds unexpected blockers).
+			const auto EndsOn = [Solver](const AActor* Emitter, int32 Head)
+			{
+				TMap<FString, float> On;
+				for (const FDNIBeamSegment& Segment : Solver->GetLastSegments())
+				{
+					if (Segment.Emitter.Get() == Emitter && Segment.Head == Head && (Emitter || Segment.Bounce == 0))
+					{
+						const FString Name = Segment.bHit ? FString::Printf(TEXT("%s.%s"), *GetNameSafe(Segment.HitActor.Get()), *GetNameSafe(Segment.HitComponent.Get())) : FString(TEXT("(nothing)"));
+						On.FindOrAdd(Name) += Segment.Power.GetLuminance();
+					}
+				}
+				On.ValueSort([](float A, float B) { return A > B; });
+				FString Out;
+				int32 Shown = 0;
+				for (const TPair<FString, float>& It : On)
+				{
+					Out += FString::Printf(TEXT("%s%s %.3f"), Shown ? TEXT(", ") : TEXT(""), *It.Key, It.Value);
+					if (++Shown == 4)
+					{
+						break;
+					}
+				}
+				return Out;
+			};
+			for (const FDNIBeamSegment& Segment : Solver->GetLastSegments())
+			{
+				if (Segment.Bounce == 0)
+				{
+					UE_LOG(LogDNI, Display, TEXT("[Optics] source rays end on: %s"), *EndsOn(Segment.Emitter.Get(), Segment.Head));
+					break;
+				}
+			}
 			for (ADNIOpticStand* Optic : Optics(World))
 			{
 				for (int32 Head = 0; Head < 4; ++Head)
@@ -206,6 +239,7 @@ namespace
 					UE_LOG(LogDNI, Display, TEXT("[Optics] #%d %s head %d: leaves %.4f from %s dir %s, lands %s (%.1f m), arrives %.4f, feeds %d"),
 						Index, *Optic->GetClass()->GetName(), Head, Beam.Leaving, *Beam.Origin.ToCompactString(), *Beam.Direction.ToCompactString(),
 						*Beam.Landing.ToCompactString(), FVector::Dist(Beam.Origin, Beam.Landing) / 100.0, Beam.Arriving, Beam.Fed.Num());
+					UE_LOG(LogDNI, Display, TEXT("[Optics] #%d head %d rays end on: %s"), Index, Head, *EndsOn(Optic, Head));
 				}
 				++Index;
 			}

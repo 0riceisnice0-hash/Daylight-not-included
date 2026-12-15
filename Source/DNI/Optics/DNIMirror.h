@@ -51,7 +51,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Mirror|Optics", meta = (ClampMax = 1)) float Reflectivity = -1.f;
 
 	/** Glass half size (width, height). Light landing on the frame outside it is lost. Fits in one cell. */
-	UPROPERTY(EditAnywhere, Category = "Mirror|Optics") FVector2D GlassHalfSize = FVector2D(42.0, 48.0);
+	UPROPERTY(EditAnywhere, Category = "Mirror|Optics") FVector2D GlassHalfSize = FVector2D(57.0, 57.0);
 	UPROPERTY(EditAnywhere, Category = "Mirror|Optics") float FrameWidth = 5.f;
 
 	/** How far the glass sits in front of the pivot. Match it to the panel art. */
@@ -77,8 +77,10 @@ private:
 	/** FACTORYART's glass quad (SM_Opt_MirrorGlass); empty with the older art. */
 	UPROPERTY(VisibleAnywhere, Category = "Mirror") TObjectPtr<UStaticMeshComponent> GlassMesh;
 
-	/** FACTORYART's mirror is 62 cm glass; scaled so the glass (87 cm) catches a whole 45 cm beam. */
-	static constexpr double ArtScale = 1.4;
+	/** FACTORYART's mirror is 62 cm glass; scaled to 115 cm so it catches a whole 45 cm-radius beam up to ~40 degrees incidence.
+	 * The fork only widens to hold it. */
+	static constexpr double ArtScale = 1.85;
+	static constexpr double ForkScale = 1.3;
 	/** The frame shows the mirror tier; swapped when an upgrade is bought. */
 	void OnUpgradesChanged();
 	int32 ShownTier = -1;

@@ -108,11 +108,12 @@ void ADNIMirror::ApplyMeshes()
 		Panel->SetRelativeLocation(FVector::ZeroVector);
 		Panel->SetRelativeScale3D(Frame ? Scale : FVector(0.05, 0.9, 0.9));
 
-		const double Trunnion = 24.0 * ArtScale;
+		const double Trunnion = 24.0 * ForkScale;
 		UStaticMesh* Fork = DNIArt::Mesh(TEXT("SM_Opt_YokeMirror"));
 		Yoke->SetStaticMesh(Fork ? Fork : DNIArt::Shape(TEXT("Cube")));
 		Yoke->SetRelativeLocation(FVector(0.0, 0.0, -Trunnion));
-		Yoke->SetRelativeScale3D(Fork ? Scale : FVector(0.1, 0.9, 0.06));
+		// Wide enough for the frame (72 x ArtScale), otherwise the fork's own size.
+		Yoke->SetRelativeScale3D(Fork ? FVector(ForkScale, 72.0 * ArtScale / 88.0, ForkScale) : FVector(0.1, 0.9, 0.06));
 
 		UStaticMesh* Stand = DNIArt::Mesh(TEXT("SM_Opt_Base"));
 		const double StandTop = FMath::Max(static_cast<double>(PivotHeight) - Trunnion, 4.0);
