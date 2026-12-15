@@ -43,7 +43,14 @@ public:
 	/** Total power over all rays. */
 	UPROPERTY(EditAnywhere, Category = "Sun") FLinearColor Power = FLinearColor::White;
 
+	/** Small actors around the source that its own rays pass through (the Perfect Mirror's panel and frame). */
+	const TArray<TWeakObjectPtr<AActor>>& GetHousing() const { return Housing; }
+
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+
+private:
+	void FindHousing();
+	TArray<TWeakObjectPtr<AActor>> Housing;
 };
