@@ -23,6 +23,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Factory/DNISellChute.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
@@ -374,6 +375,21 @@ namespace
 			Words3D->SetHorizontalAlignment(EHTA_Center);
 			Holder->Tags.Add(TEXT("DNIKit"));
 		};
+		const auto Light = [&](const FVector& At, float Intensity, float Radius)
+		{
+			AActor* Holder = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(At), Params);
+			UPointLightComponent* Lamp = NewObject<UPointLightComponent>(Holder);
+			Holder->SetRootComponent(Lamp);
+			Lamp->SetMobility(EComponentMobility::Movable);
+			Lamp->RegisterComponent();
+			Lamp->SetWorldLocation(At);
+			Lamp->SetIntensity(Intensity);
+			Lamp->SetAttenuationRadius(Radius);
+			Lamp->SetSourceRadius(60.f);
+			Lamp->SetLightColor(FLinearColor(1.f, 0.96f, 0.9f));
+			Lamp->SetCastShadows(false);
+			Holder->Tags.Add(TEXT("DNIKit"));
+		};
 		for (const FString& Kind : Kinds)
 		{
 			TArray<FString> Row;
@@ -418,6 +434,13 @@ namespace
 				Mesh ? ++Shown : ++Missing;
 				X += Width;
 			}
+			UE_LOG(LogDNI, Display, TEXT("dni.Factory.Kit: row %s %.0f %.0f %.0f %.0f"), *Kind, -5800.0, X, RowY, 0.0);
+			// Work lights: the hall is dark away from the sunspot. Every 4 m along the row, 4 m up, plus one wide fill per row.
+			for (double LightX = -5800.0; LightX <= X + 1.0; LightX += 400.0)
+			{
+				Light(FVector(LightX + 200.0, RowY - 150.0, 400.0), 3000.f, 900.f);
+			}
+			Light(FVector((-5800.0 + X) * 0.5, RowY - 400.0, 700.0), 8000.f, FMath::Max(1500.f, static_cast<float>(X + 5800.0)));
 			RowY += Deepest + 250.0;
 		}
 		UE_LOG(LogDNI, Display, TEXT("dni.Factory.Kit: %d meshes shown, %d not imported yet (red cubes)"), Shown, Missing);
