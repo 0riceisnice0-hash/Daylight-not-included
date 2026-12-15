@@ -111,10 +111,12 @@ Phase *= lerp(1.0, 0.45, smoothstep(0.45, 0.99, D.x));
 // Levels off, so looking straight up the beam is bright but never a white-out.
 // A soft shaft, never a solid tube: the haze saturates well below white however long the view along it is, and the hot core is a glow in it, not a bar.
 // The sun shaft (low Sharpness) stays soft. Reflected and aimed beams (high Sharpness) are full presence: they must read in a dark hall.
-float Cap = lerp(0.58, 1.0, Sharpness);
+float Cap = lerp(0.82, 1.0, Sharpness);
 float Soft = Cap * (1.0 - exp(-Sum / (BeamHalfWidth * lerp(4.4, 1.9, Sharpness))));
 float Bright = lerp(0.5, 0.95, Sharpness) * (1.0 - exp(-Hot / (BeamHalfWidth * lerp(0.8, 0.5, Sharpness))));
-return Brightness * Phase * (BeamColour.rgb * Soft + CoreColour.rgb * (Core * Bright * Bright));
+// Gain: the hall is dim, so a golden shaft must be the brightest thing in it. Saturate the gold, then let the core run hot.
+float3 Gold = BeamColour.rgb * float3(1.0, 0.82, 0.55);
+return 3.2 * Brightness * Phase * (Gold * Soft + CoreColour.rgb * (Core * Bright * Bright));
 """
 
 LIGHT_HLSL = r"""
