@@ -1,19 +1,21 @@
-# PROGRESSION pictures: the green guide box and the tutorial steps advancing (Beta 2 map). Run: sh tools/shots.sh tools/shots_progression.txt
+# PROGRESSION pictures: the green guide box and the tutorial steps advancing (Beta 2 map; mirror at -3080 2150 2673, Sunspot cell 15,21, beds cells 11,14..16).
 exec dni.Story Status
-wait 1
 view 1_Start_step_t01_look 1700 1950 165 -3080 2150 2673
+wait 2
 shot t01_look
-exec dni.Story Skip
-wait 1.5
+wait 7
 exec dni.Story Status
-view 2_Guide_box_on_the_bed_cells 1500 1100 260 1150 1550 0
+view 2_Guide_box_on_the_bed_cells 1700 1100 330 1150 1550 0
 wait 1
 shot t02_bed_guide_box
 view 3_Guide_box_from_the_Sunspot 1550 2150 170 1150 1550 0
+wait 1
 shot t02_bed_guide_box_from_sunspot
-exec dni.Story Skip
-exec dni.Story Skip
-exec dni.Story Skip
+exec dni.Story Count BedPlaced 6
+wait 1.5
+exec dni.Story Count Planted.Tomato 3
+wait 1
+exec dni.Story Count Watered 3
 wait 1.5
 exec dni.Story Status
 view 4_Sunspot_guide_box 1000 1450 380 1550 2150 0
