@@ -53,6 +53,12 @@ public:
 	static void GetBedCells(TArray<FIntPoint>& Out);
 	/** The Sunspot cell (where the first Mirror goes). */
 	static FIntPoint GetSunspotCell();
+	/**
+	 * Placement check (dni.Tutorial.PlacementCheck, also run by dni.Story.TutorialSelfTest): every cell the tutorial asks the player to build on
+	 * (the three beds, the Sunspot cell for the Mirror, the sell chute's last belt cell) must pass the BUILDER grid's real buildable-ground test,
+	 * be free of no-build zones, and the beds must be within hand-mirror reach of the Sunspot. Returns the number of failures; logs each cell.
+	 */
+	static int32 CheckTargetCells(const UWorld* World);
 	/** True when there is no guide, or the cell is inside it. BUILDER shows an amber "not recommended" ghost and GetNotRecommendedText() otherwise. */
 	bool IsRecommendedCell(const FIntPoint& Cell) const;
 	FText GetNotRecommendedText() const;

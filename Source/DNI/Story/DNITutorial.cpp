@@ -1,6 +1,9 @@
 #include "Story/DNITutorial.h"
 
+#include "Core/DNILayout3.h"
 #include "Crops/DNICropPlant.h"
+#include "Factory/DNIGrid.h"
+#include "HAL/IConsoleManager.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -138,6 +141,41 @@ void UDNITutorial::GetBedCells(TArray<FIntPoint>& Out)
 }
 
 FIntPoint UDNITutorial::GetSunspotCell() { return FIntPoint(SunspotX, SunspotY); }
+
+int32 UDNITutorial::CheckTargetCells(const UWorld* World)
+{
+	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(World);
+	int32 Failures = 0;
+	const FVector2D Sun(DNIHollow::SunspotCentre.X, DNIHollow::SunspotCentre.Y);
+	auto Check = [&](const TCHAR* What, const FIntPoint& Cell, bool bNeedsReach)
+	{
+		const FVector2D Centre((Cell.X + 0.5) * 100.0, (Cell.Y + 0.5) * 100.0);
+		const bool bGround = Grid ? Grid->IsBuildableGround(Cell) : DNIHollow::IsBuildableXY(Centre.X, Centre.Y);
+		const bool bNoBuild = Grid && Grid->IsNoBuild(Cell);
+		const float Reach = FVector2D::Distance(Sun, Centre);
+		const bool bReach = !bNeedsReach || Reach <= 900.f;  // a hand mirror held in the Sunspot lights beds within about 9 m
+		const bool bOk = bGround && !bNoBuild && bReach;
+		UE_LOG(LogTemp, Display, TEXT("TutorialPlacementCheck %s %s cell (%d,%d): ground=%d nobuild=%d reach=%.0f cm%s"), bOk ? TEXT("ok  ") : TEXT("FAIL"), What, Cell.X, Cell.Y,
+			bGround ? 1 : 0, bNoBuild ? 1 : 0, Reach, bReach ? TEXT("") : TEXT(" TOO FAR"));
+		Failures += bOk ? 0 : 1;
+	};
+	TArray<FIntPoint> Beds;
+	GetBedCells(Beds);
+	for (const FIntPoint& Cell : Beds)
+	{
+		Check(TEXT("bed"), Cell, true);
+	}
+	Check(TEXT("sunspot(mirror)"), GetSunspotCell(), false);
+	Check(TEXT("sell chute belt end"), DNIHollow::SellChuteCell, false);
+	UE_LOG(LogTemp, Display, TEXT("TutorialPlacementCheck %s: %d failures"), Failures ? TEXT("FAILED") : TEXT("PASSED"), Failures);
+	return Failures;
+}
+
+namespace
+{
+	FAutoConsoleCommandWithWorld GDNITutorialPlacement(TEXT("dni.Tutorial.PlacementCheck"), TEXT("Check every tutorial target cell passes the builder's placement test."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World) { UDNITutorial::CheckTargetCells(World); }));
+}
 
 bool UDNITutorial::GetGuideCells(TArray<FIntPoint>& Out) const
 {
