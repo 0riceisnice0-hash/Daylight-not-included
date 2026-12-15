@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIBuildSubsystem.h"
+#include "Factory/DNIBuildable.h"
 #include "Factory/DNIConveyor.h"
 #include "Factory/DNICrate.h"
 #include "Factory/DNIFactorySubsystem.h"
@@ -21,7 +22,16 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Factory/DNISellChute.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/TextRenderComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "HAL/IConsoleManager.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Player/DNIArt.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "HAL/PlatformTime.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -289,6 +299,132 @@ namespace
 			}
 		}
 	}
+
+	/**
+	 * dni.Factory.Kit [group|clear]: every mesh in FACTORYART's Art/export/factory3/manifest.json as a plain static mesh, in labelled rows
+	 * on the far west of the farm floor (x from -6000, y from -3000), one row per kind. Group = belt, machine, optic, structure, decor,
+	 * biome, or tier (names with _T2/_T3). Meshes not imported yet show as a small red cube with their name, so gaps are visible.
+	 */
+	void Kit(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			if (It->ActorHasTag(TEXT("DNIKit")))
+			{
+				It->Destroy();
+			}
+		}
+		const FString Group = Args.Num() > 0 ? Args[0].ToLower() : FString();
+		if (Group == TEXT("clear"))
+		{
+			return;
+		}
+		FString Text;
+		const FString Path = FPaths::ProjectDir() / TEXT("Art/export/factory3/manifest.json");
+		TSharedPtr<FJsonObject> Root;
+		if (!FFileHelper::LoadFileToString(Text, *Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text), Root) || !Root.IsValid())
+		{
+			UE_LOG(LogDNI, Warning, TEXT("dni.Factory.Kit: cannot read %s"), *Path);
+			return;
+		}
+		// assets is a list of objects with name and kind (or a map of name -> object).
+		TArray<TPair<FString, FString>> Assets;
+		const TArray<TSharedPtr<FJsonValue>>* List = nullptr;
+		const TSharedPtr<FJsonObject>* Map = nullptr;
+		if (Root->TryGetArrayField(TEXT("assets"), List))
+		{
+			for (const TSharedPtr<FJsonValue>& Value : *List)
+			{
+				const TSharedPtr<FJsonObject> Entry = Value->AsObject();
+				if (Entry.IsValid())
+				{
+					Assets.Emplace(Entry->GetStringField(TEXT("name")), Entry->GetStringField(TEXT("kind")));
+				}
+			}
+		}
+		else if (Root->TryGetObjectField(TEXT("assets"), Map))
+		{
+			for (const TPair<FString, TSharedPtr<FJsonValue>>& Pair : (*Map)->Values)
+			{
+				const TSharedPtr<FJsonObject> Entry = Pair.Value->AsObject();
+				Assets.Emplace(Pair.Key, Entry.IsValid() ? Entry->GetStringField(TEXT("kind")) : FString());
+			}
+		}
+		const auto IsTier = [](const FString& Name) { return Name.Contains(TEXT("_T2")) || Name.Contains(TEXT("_T3")); };
+		const TArray<FString> Kinds = { TEXT("belt"), TEXT("structure"), TEXT("machine"), TEXT("optic"), TEXT("decor"), TEXT("biome") };
+		double RowY = -3000.0;
+		int32 Shown = 0;
+		int32 Missing = 0;
+		FActorSpawnParameters Params;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const auto Label = [&](const FString& Words, const FVector& At, float Size, const FColor& Colour)
+		{
+			AActor* Holder = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(At), Params);
+			UTextRenderComponent* Words3D = NewObject<UTextRenderComponent>(Holder);
+			Holder->SetRootComponent(Words3D);
+			Words3D->RegisterComponent();
+			Words3D->SetWorldLocationAndRotation(At, FRotator(0.0, -90.0, 0.0));
+			Words3D->SetText(FText::FromString(Words));
+			Words3D->SetWorldSize(Size);
+			Words3D->SetTextRenderColor(Colour);
+			Words3D->SetHorizontalAlignment(EHTA_Center);
+			Holder->Tags.Add(TEXT("DNIKit"));
+		};
+		for (const FString& Kind : Kinds)
+		{
+			TArray<FString> Row;
+			for (const TPair<FString, FString>& Asset : Assets)
+			{
+				const bool bWanted = Group.IsEmpty() || Group == Asset.Value.ToLower() || (Group == TEXT("tier") && IsTier(Asset.Key));
+				if (Asset.Value.ToLower() == Kind && bWanted)
+				{
+					Row.Add(Asset.Key);
+				}
+			}
+			if (Row.IsEmpty())
+			{
+				continue;
+			}
+			Row.Sort();
+			Label(Kind.ToUpper(), FVector(-6250.0, RowY, 60.0), 40.f, FColor(255, 220, 120));
+			double X = -6000.0;
+			double Deepest = 100.0;
+			for (const FString& Name : Row)
+			{
+				UStaticMesh* Mesh = DNIFactoryArt::Mesh(*Name);
+				const FBox Bounds = Mesh ? Mesh->GetBoundingBox() : FBox(FVector(-10.0), FVector(10.0));
+				const double Width = FMath::Max(60.0, Bounds.GetSize().X) + 60.0;
+				Deepest = FMath::Max(Deepest, Bounds.GetSize().Y);
+				const FVector At(X + Width * 0.5 - Bounds.GetCenter().X, RowY, FMath::Max(0.0, -Bounds.Min.Z));
+				AStaticMeshActor* Shown3D = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), FTransform(At), Params);
+				if (Shown3D)
+				{
+					Shown3D->SetMobility(EComponentMobility::Movable);
+					Shown3D->GetStaticMeshComponent()->SetStaticMesh(Mesh ? Mesh : DNIArt::Shape(TEXT("Cube")));
+					if (!Mesh)
+					{
+						Shown3D->SetActorScale3D(FVector(0.2));
+						if (UMaterialInstanceDynamic* Red = Shown3D->GetStaticMeshComponent()->CreateDynamicMaterialInstance(0)) { Red->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.f, 0.05f, 0.03f)); }
+					}
+					Shown3D->GetStaticMeshComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+					Shown3D->Tags.Add(TEXT("DNIKit"));
+				}
+				Label(Name.RightChop(3), FVector(X + Width * 0.5, RowY - FMath::Max(60.0, Bounds.GetSize().Y * 0.5 + 30.0), 8.0), 10.f,
+					Mesh ? FColor::White : FColor(255, 80, 60));
+				Mesh ? ++Shown : ++Missing;
+				X += Width;
+			}
+			RowY += Deepest + 250.0;
+		}
+		UE_LOG(LogDNI, Display, TEXT("dni.Factory.Kit: %d meshes shown, %d not imported yet (red cubes)"), Shown, Missing);
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs KitCommand(TEXT("dni.Factory.Kit"), TEXT("dni.Factory.Kit [belt|machine|optic|structure|decor|biome|tier|clear]"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Kit), ECVF_Cheat);
 
 	FAutoConsoleCommandWithWorldAndArgs HoldCommand(TEXT("dni.Factory.Hold"), TEXT("dni.Factory.Hold <Item>|none"),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Hold), ECVF_Cheat);

@@ -80,5 +80,7 @@ private:
 	bool bDirty = true;
 	int32 SupportCount = 0;
 	double LastStepMs = 0.0;
+	float TierCheck = 0.f;
+	int32 LastBeltTier = 0;
 	double LastDrawMs = 0.0;
 };
