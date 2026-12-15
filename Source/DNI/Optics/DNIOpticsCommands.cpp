@@ -5,6 +5,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Kismet/GameplayStatics.h"
 #include "Factory/DNIStructures.h"
 #include "Optics/DNIAimModeComponent.h"
 #include "Optics/DNIAimable.h"
@@ -104,6 +105,17 @@ namespace
 		}));
 
 	/** dni.Optics.Clear: remove every placed optic. */
+	/** Pictures only: un-pause the game (a menu left open by an earlier picture request freezes the camera). */
+	FAutoConsoleCommandWithWorldAndArgs Unpause(TEXT("dni.Optics.Unpause"), TEXT("Pictures: un-pause the game so view cameras move."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (World && UGameplayStatics::IsGamePaused(World))
+			{
+				UGameplayStatics::SetGamePaused(World, false);
+				UE_LOG(LogDNI, Display, TEXT("dni.Optics.Unpause: the game was paused; un-paused"));
+			}
+		}));
+
 	FAutoConsoleCommandWithWorldAndArgs Clear(TEXT("dni.Optics.Clear"), TEXT("Remove every placed optic."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{
