@@ -2,6 +2,8 @@
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Optics/DNIOpticsSubsystem.h"
 #include "Engine/StaticMesh.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -32,6 +34,8 @@ static TAutoConsoleVariable<float> CVarSunGlare(
 
 static TAutoConsoleVariable<float> CVarLookEV(
 	TEXT("dni.Look.EV"), -99.f, TEXT("Fixed exposure in EV100 (higher = darker). -99 = the rig's own FixedExposureEV."));
+static TAutoConsoleVariable<float> CVarBeamTube(
+	TEXT("dni.Look.BeamTube"), 1.f, TEXT("Brightness of the plain golden sun shaft the rig draws along the solver's segments. 0 = off."));
 static TAutoConsoleVariable<int32> CVarFireflies(
 	TEXT("dni.Fireflies"), 24, TEXT("Most fireflies drifting round home. 0 = none."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarLanternShadows(
@@ -209,6 +213,18 @@ ADNILightingRig::ADNILightingRig()
 	Fireflies->bAffectDistanceFieldLighting = false;
 	Fireflies->bVisibleInRayTracing = false;
 	Fireflies->SetVisibility(false);
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	BeamTube = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BeamTube"));
+	BeamTube->SetupAttachment(RootComponent);
+	BeamTube->SetStaticMesh(Cylinder.Object);
+	BeamTube->SetMobility(EComponentMobility::Movable);
+	BeamTube->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	BeamTube->SetCastShadow(false);
+	BeamTube->bAffectDynamicIndirectLighting = false;
+	BeamTube->bAffectDistanceFieldLighting = false;
+	BeamTube->bVisibleInRayTracing = false;
+	BeamTube->SetVisibility(false);
 	for (int32 Index = 0; Index < Pools.Num(); ++Index)
 	{
 		UPointLightComponent* Light = CreateDefaultSubobject<UPointLightComponent>(*FString::Printf(TEXT("Pool%d"), Index));
@@ -267,6 +283,11 @@ void ADNILightingRig::BeginPlay()
 		Fireflies->SetMaterial(0, FireflyMaterial);
 		Fireflies->SetVisibility(true);
 	}
+	if (UMaterialInterface* Tube = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Materials/Light/M_DNI_BeamTube.M_DNI_BeamTube"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		BeamTubeMaterial = UMaterialInstanceDynamic::Create(Tube, this);
+		BeamTube->SetMaterial(0, BeamTubeMaterial);
+	}
 	WriteLightCollection();
 	ApplyRig();
 	CVarHandle = IConsoleManager::Get().RegisterConsoleVariableSink_Handle(FConsoleCommandDelegate::CreateUObject(this, &ADNILightingRig::ApplyRig));
@@ -285,6 +306,54 @@ void ADNILightingRig::Tick(float DeltaTime)
 	UpdateGlare(FMath::Min(DeltaTime, 0.1f));
 	UpdateLanterns();
 	UpdateFireflies(FMath::Min(DeltaTime, 0.1f));
+	UpdateBeamTube();
+}
+
+void ADNILightingRig::UpdateBeamTube()
+{
+	const float Wanted = CVarBeamTube.GetValueOnGameThread();
+	const UDNIOpticsSubsystem* Optics = GetWorld() ? UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld()) : nullptr;
+	bool bShow = BeamTubeMaterial && Optics && Wanted > 0.f;
+	FVector Start = FVector::ZeroVector, End = FVector::ZeroVector;
+	float Radius = 0.f;
+	if (bShow)
+	{
+		// The sun's bundle is parallel: its mean start and end give the axis, and the longest radius gives the width.
+		int32 Count = 0;
+		for (const FDNIBeamSegment& Segment : Optics->GetLastSegments())
+		{
+			if (Segment.Bounce != 0)
+			{
+				continue;
+			}
+			Start += Segment.Start;
+			End += Segment.End;
+			Radius = FMath::Max(Radius, FMath::Max(Segment.StartRadius, Segment.EndRadius));
+			++Count;
+		}
+		bShow = Count > 0;
+		if (bShow)
+		{
+			Start /= Count;
+			End /= Count;
+		}
+	}
+	const FVector Along = End - Start;
+	const double Length = Along.Size();
+	bShow = bShow && Length > 100.0;
+	BeamTube->SetVisibility(bShow);
+	if (!bShow)
+	{
+		return;
+	}
+	const FVector Axis = Along / Length;
+	// Slightly wider than the solver's bundle, so the haze wraps the beam without spilling far outside it.
+	const double Width = FMath::Max(Radius, 30.f) * 1.25;
+	BeamTube->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(Axis).ToQuat(), (Start + End) * 0.5, FVector(Width / 50.0, Width / 50.0, Length / 100.0)));
+	BeamTubeMaterial->SetVectorParameterValue(TEXT("Start"), FLinearColor(Start));
+	BeamTubeMaterial->SetVectorParameterValue(TEXT("Dir"), FLinearColor(Axis));
+	BeamTubeMaterial->SetScalarParameterValue(TEXT("Length"), static_cast<float>(Length));
+	BeamTubeMaterial->SetScalarParameterValue(TEXT("Strength"), Wanted);
 }
 
 void ADNILightingRig::UpdateLanterns()

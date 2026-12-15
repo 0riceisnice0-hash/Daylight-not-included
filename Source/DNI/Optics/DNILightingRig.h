@@ -9,6 +9,7 @@
 
 class ADNIBeamVisuals;
 class UInstancedStaticMeshComponent;
+class UStaticMeshComponent;
 class UStaticMesh;
 class UDirectionalLightComponent;
 class UMaterialInstanceDynamic;
@@ -140,6 +141,7 @@ private:
 	void UpdateLanterns();
 	void PlaceHollowLights();
 	void WriteLightCollection();
+	void UpdateBeamTube();
 
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<USpotLightComponent> RimSun;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlareMaterial;
@@ -161,6 +163,9 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TArray<TObjectPtr<UPointLightComponent>> LanternLights;
 	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UInstancedStaticMeshComponent> Fireflies;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> FireflyMaterial;
+	/** A plain golden shaft along the sun's real solver segments, independent of the beam map. dni.Look.BeamTube scales it (0 = off). */
+	UPROPERTY(VisibleAnywhere, Category = "Rig") TObjectPtr<UStaticMeshComponent> BeamTube;
+	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> BeamTubeMaterial;
 	float Clock = 0.f;
 	int32 FirefliesPlaced = 0;
 
