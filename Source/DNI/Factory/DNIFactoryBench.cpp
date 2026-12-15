@@ -118,9 +118,9 @@ namespace
 		TArray<AActor*> Built;
 		int32 Row = 0;
 		const double BuildStart = FPlatformTime::Seconds();
-		while (Built.Num() < Wanted && Row < 60)
+		while (Built.Num() < Wanted && Row < 44)
 		{
-			const FIntVector Start(-64, -32 + Row, 0);
+			const FIntVector Start(-59, -30 + Row, 0);      // inside WORLD's FarmFloorA (x -6000..1200, y -3100..1500)
 			Run(World, Start, 0, FMath::Min(40, Wanted - Built.Num()), Row % 2, &Built);
 			++Row;
 		}
@@ -302,7 +302,7 @@ namespace
 
 	/**
 	 * dni.Factory.Kit [group|clear]: every mesh in FACTORYART's Art/export/factory3/manifest.json as a plain static mesh, in labelled rows
-	 * on the far west of the farm floor (x from -6000, y from -3000), one row per kind. Group = belt, machine, optic, structure, decor,
+	 * on the far west of the farm floor (x from -5800, y from -2900), one row per kind. Group = belt, machine, optic, structure, decor,
 	 * biome, or tier (names with _T2/_T3). Meshes not imported yet show as a small red cube with their name, so gaps are visible.
 	 */
 	void Kit(const TArray<FString>& Args, UWorld* World)
@@ -356,7 +356,7 @@ namespace
 		}
 		const auto IsTier = [](const FString& Name) { return Name.Contains(TEXT("_T2")) || Name.Contains(TEXT("_T3")); };
 		const TArray<FString> Kinds = { TEXT("belt"), TEXT("structure"), TEXT("machine"), TEXT("optic"), TEXT("decor"), TEXT("biome") };
-		double RowY = -3000.0;
+		double RowY = -2900.0;
 		int32 Shown = 0;
 		int32 Missing = 0;
 		FActorSpawnParameters Params;
@@ -390,8 +390,8 @@ namespace
 				continue;
 			}
 			Row.Sort();
-			Label(Kind.ToUpper(), FVector(-6250.0, RowY, 60.0), 40.f, FColor(255, 220, 120));
-			double X = -6000.0;
+			Label(Kind.ToUpper(), FVector(-5900.0, RowY, 60.0), 40.f, FColor(255, 220, 120));
+			double X = -5800.0;
 			double Deepest = 100.0;
 			for (const FString& Name : Row)
 			{
