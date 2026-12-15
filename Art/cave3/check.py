@@ -99,6 +99,15 @@ say("walk_no_ledges", drops == 0, drop_cells=drops, examples=dropat[:6])
 def reach(name, p, tol=120): d = np.hypot(P[:, 0] - p[0], P[:, 1] - p[1]); return (name, bool(d.min() < tol and abs(P[d.argmin(), 2] - p[2]) < 80))
 KEY = [("start", START), ("sunspot", SUNSPOT), ("ramp_foot", (FOOTX + 100, 2150, 0)), ("ramp_mid", (-900, 2150, zf(-900))), ("tunnel_top", (MOUTHX + 300, 2150, zf(MOUTHX + 300))), ("plaza_mirror_foot", (-3080, 2150, SURF)),
        ("hut_front", (2550, 1950, 0)), ("lift", (2650, 1200, 0)), ("chute", (2250, 1250, 0)), ("spring", (2450, 2300, 0)), ("far_west", (-5950, 1400, 0)), ("far_sw", (-5950, -3050, 0)), ("far_se", (3150, -3050, 0)), ("north_east", (2400, 2350, 0))]
+def sunspot_open():
+    """The Sunspot cell (15, 21) and its 8 neighbours: floor at z 0, at least 5 m of clear air above, and walkable (a walk cell within 60 cm)."""
+    bad = []
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            x, y = 1550 + dx * 100, 2150 + dy * 100; fl = ALL.cast((x, y, 200), (0, 0, -1)); up = ALL.cast((x, y, 10), (0, 0, 1)); near = np.hypot(P[:, 0] - x, P[:, 1] - y).min() < 60
+            if not (fl is not None and abs(fl[2][2]) < 1 and (up is None or up[2][2] > 500) and near): bad.append((x, y, None if fl is None else round(float(fl[2][2]), 1), None if up is None else round(float(up[2][2])), bool(near)))
+    return bad
+_so = sunspot_open(); say("sunspot_cell_and_neighbours_open", not _so, bad=_so[:4])
 res = [reach(n, np.array(p, float)) for n, p in KEY]; say("key_places_reachable", all(r[1] for r in res), missing=[r[0] for r in res if not r[1]])
 inside = lambda p: -6700 <= p[0] <= 3320 and -3400 <= p[1] <= 3350 and -5 <= p[2] <= 6410
 say("walkers_stay_in_bounds", all(inside(p) for p in P), outside=[p.round().tolist() for p in P if not inside(p)][:4], plaza_walls_closed=P[:, 1].max() <= 3350)

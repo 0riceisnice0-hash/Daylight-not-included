@@ -130,6 +130,10 @@
    "drop_cells": 0,
    "examples": []
   },
+  "sunspot_cell_and_neighbours_open": {
+   "ok": true,
+   "bad": []
+  },
   "key_places_reachable": {
    "ok": true,
    "missing": []

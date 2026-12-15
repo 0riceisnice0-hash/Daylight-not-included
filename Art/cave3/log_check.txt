@@ -19,6 +19,7 @@ RAMPDBG (-5142.7, 3257.3, 2200.0)
 CHECK walk_area {'cells': 23907, 'x': [-6593, 3257], 'y': [-3394, 3306], 'z': [0, 2200]}
 CHECK walk_headroom_190 {'bad': 0, 'examples': []}
 CHECK walk_no_ledges {'drop_cells': 0, 'examples': []}
+CHECK sunspot_cell_and_neighbours_open {'bad': []}
 CHECK key_places_reachable {'missing': []}
 CHECK walkers_stay_in_bounds {'outside': [], 'plaza_walls_closed': True}
 OPENDBG 536
