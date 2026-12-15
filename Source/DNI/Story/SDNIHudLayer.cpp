@@ -579,7 +579,7 @@ TSharedRef<SWidget> SDNIHudLayer::BuildHotbarSlot(int32 Index)
 			+ SOverlay::Slot()
 			[
 				SNew(SImage).Image(Slot())
-				.ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? FLinearColor(0.30f, 0.27f, 0.20f) : FLinearColor(0.075f, 0.088f, 0.092f)); })
+				.ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? FLinearColor(0.34f, 0.22f, 0.10f) : FLinearColor(0.10f, 0.062f, 0.036f)); })
 			]
 			+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
 			[

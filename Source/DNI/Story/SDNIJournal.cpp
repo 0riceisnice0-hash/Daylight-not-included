@@ -42,7 +42,7 @@ void SDNIJournal::Construct(const FArguments& InArgs)
 		Panel(LOCTEXT("Title", "Journal"), LOCTEXT("Keys", "Left and right change page.   J or Esc closes."), 1000.f,
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 18.f)[Tabs]
-			+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Body, SBox).MinDesiredHeight(480.f).MaxDesiredHeight(480.f)])
+			+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Page, SBox).MinDesiredHeight(480.f).MaxDesiredHeight(480.f)])
 	];
 	SetTab(0);
 }
@@ -50,7 +50,7 @@ void SDNIJournal::Construct(const FArguments& InArgs)
 void SDNIJournal::SetTab(int32 NewTab)
 {
 	Tab = (NewTab + 3) % 3;
-	Body->SetContent(Tab == 0 ? MakeStats() : Tab == 1 ? MakeAchievements() : MakeLetters());
+	Page->SetContent(Tab == 0 ? MakeStats() : Tab == 1 ? MakeAchievements() : MakeLetters());
 }
 
 bool SDNIJournal::HandleKey(const FKeyEvent& Event)
@@ -85,7 +85,7 @@ TSharedRef<SWidget> SDNIJournal::MakeStats() const
 	{
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)
 		[
-			SNew(SBorder).BorderImage(Slot()).BorderBackgroundColor(FLinearColor(0.085f, 0.052f, 0.030f)).Padding(FMargin(22.f, 10.f, 26.f, 11.f))
+			SNew(SBorder).BorderImage(DNIUI::Slot()).BorderBackgroundColor(FLinearColor(0.085f, 0.052f, 0.030f)).Padding(FMargin(22.f, 10.f, 26.f, 11.f))
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().FillWidth(1.f).VAlign(VAlign_Center)[SNew(STextBlock).Text(Row.Name).Font(Body(24.f)).ColorAndOpacity(Fade(Cream, 0.9f))]
@@ -107,7 +107,7 @@ TSharedRef<SWidget> SDNIJournal::MakeAchievements() const
 		Done += bDone ? 1 : 0;
 		List->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 7.f)
 		[
-			SNew(SBorder).BorderImage(Slot()).BorderBackgroundColor(bDone ? FLinearColor(0.11f, 0.075f, 0.035f) : FLinearColor(0.05f, 0.032f, 0.02f)).Padding(FMargin(20.f, 9.f, 20.f, 10.f))
+			SNew(SBorder).BorderImage(DNIUI::Slot()).BorderBackgroundColor(bDone ? FLinearColor(0.11f, 0.075f, 0.035f) : FLinearColor(0.05f, 0.032f, 0.02f)).Padding(FMargin(20.f, 9.f, 20.f, 10.f))
 			[
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
@@ -151,7 +151,7 @@ TSharedRef<SWidget> SDNIJournal::MakeLetters() const
 				SNew(SButton).ButtonStyle(&BareButton()).IsFocusable(false).ContentPadding(0.f)
 				.OnClicked_Lambda([Hud, Id] { if (Hud.IsValid()) { Hud->CloseScreen(); Hud->OpenNote(Id); } return FReply::Handled(); })
 				[
-					SNew(SBorder).BorderImage(Slot()).BorderBackgroundColor(FLinearColor(0.085f, 0.052f, 0.030f)).Padding(FMargin(20.f, 9.f, 20.f, 10.f))
+					SNew(SBorder).BorderImage(DNIUI::Slot()).BorderBackgroundColor(FLinearColor(0.085f, 0.052f, 0.030f)).Padding(FMargin(20.f, 9.f, 20.f, 10.f))
 					[
 						SNew(SVerticalBox)
 						+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(Note->Title).Font(Bold(24.f)).ColorAndOpacity(Cream)]

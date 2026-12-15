@@ -303,5 +303,5 @@ private:
 	TSharedRef<SWidget> MakeLetters() const;
 
 	int32 Tab = 0;
-	TSharedPtr<SBox> Body;
+	TSharedPtr<SBox> Page;
 };
