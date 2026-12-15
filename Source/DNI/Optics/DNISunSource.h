@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "DNISunSource.generated.h"
 
+class UPrimitiveComponent;
+
 UCLASS()
 class ADNISunSource : public AActor
 {
@@ -43,14 +45,19 @@ public:
 	/** Total power over all rays. */
 	UPROPERTY(EditAnywhere, Category = "Sun") FLinearColor Power = FLinearColor::White;
 
-	/** Small actors around the source that its own rays pass through (the Perfect Mirror's panel and frame). */
-	const TArray<TWeakObjectPtr<AActor>>& GetHousing() const { return Housing; }
+	/**
+	 * Small parts around the source that its own rays pass through (the Perfect Mirror's panel and frame).
+	 * Per component, not per actor: HOME's Perfect Mirror actor also carries the big plateau and sky meshes.
+	 * Found again at most every 2 s, so a housing spawned after the source is still found.
+	 */
+	const TArray<TWeakObjectPtr<UPrimitiveComponent>>& GetHousing() const;
 
 protected:
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
-	void FindHousing();
-	TArray<TWeakObjectPtr<AActor>> Housing;
+	void FindHousing() const;
+	mutable TArray<TWeakObjectPtr<UPrimitiveComponent>> Housing;
+	mutable double HousingTime = -1.0;
 };
