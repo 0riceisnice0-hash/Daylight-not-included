@@ -6,7 +6,7 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 import f3lib
 from f3lib import *
 import f3_belts
-for mod in ("f3_machines", "f3_optics", "f3_structures", "f3_decor"):
+for mod in ("f3_machines", "f3_optics", "f3_structures", "f3_decor", "f3_wave2"):
     try: __import__(mod)
     except ModuleNotFoundError as e:
         if e.name != mod: raise

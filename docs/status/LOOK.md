@@ -12,6 +12,13 @@ Floor now natural earth: no tile seams, broad colour drift, worn paths, damp pat
 stronger shape light. `glow_surface` NameError fixed.
 Pictures requested: `Saved/shot_requests/LOOK.txt` -> `Screenshots/_agents/LOOK/after_tune`. Before pictures: `before_w04_overview.png`, `before_w07_home.png` there.
 
+## 20:50 update
+- New process (docs/PROCESS_V4.md): C++ edits go in `D:/DNI_wt/LOOK` (branch `look`), shipped by `bash tools/pr.sh "..." --wait`. My exposure edits (fixed EV 2.2, `dni.Look.EV`,
+  sky spill 0.5, rim sun 3, bloom 0.22, warm bounce pools) were committed to main at 20:44 and ride the first green train DLL. Not seen yet.
+- My headless materials run was stopped at 11 of ~20 materials (shader-compile queue); materials_light.py now runs in INTEGRATOR's combined build.
+  Floor/glass/frost/diffuse glow/ring/guide box have never been compile-checked.
+- Picture requests: `Saved/shot_requests/LOOK.txt` (plain 4 views) and the parked EV sweep `Saved/shot_requests_parked/LOOK_ev_sweep.txt`.
+
 ## Known / open
 - Held by C++ at level-build start so not rebuilt: M_DNI_Mirror, M_Hollow_Crystal/Glowcap/Lantern, M_HomeSky, MPC. Their content stays as last built.
 - Ramp pixel blocks (w01): probably shading resolution or greybox vertex colour; larger texture scale may help; WORLD is told.
