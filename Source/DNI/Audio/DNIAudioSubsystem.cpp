@@ -541,7 +541,7 @@ void UDNIAudioSubsystem::UpdateFactorySize(float Dt)
 {
 	// Counts working emitters. About 60 belts, a few harvesters and generators make a "full" factory.
 	const auto Count = [this](const TCHAR* N) { int32 K = 0; if (const FLoopState* L = Loops.Find(FName(N))) { for (const FLoopEmitter& E : L->Emitters) { K += (E.Actor.IsValid() && E.Intensity > 0.01f); } } return K; };
-	FactoryTarget = FMath::Clamp(Count("Belt.Loop") / 60.f + Count("Harvester.Whirr") * 0.12f + Count("Generator.Hum") * 0.10f + Count("Sprinkler.Spray") * 0.04f, 0.f, 1.f);
+	FactoryTarget = FMath::Clamp(Count(TEXT("Belt.Loop")) / 60.f + Count(TEXT("Harvester.Whirr")) * 0.12f + Count(TEXT("Generator.Hum")) * 0.10f + Count(TEXT("Sprinkler.Spray")) * 0.04f, 0.f, 1.f);
 	FactorySize = FMath::FInterpTo(FactorySize, FactoryTarget, Dt, 0.15f);	// takes several seconds to follow, so the music never lurches
 	if (!bGrowthTrackSwitched && FactorySize > 0.6f && CurrentTrack == TEXT("Music.Hearth")) { bGrowthTrackSwitched = true; PlayMusic(TEXT("Music.Lantern"), 8.f); }
 }
