@@ -411,7 +411,7 @@ void ADNILightingRig::ApplyRig()
 		Light->SetCastShadows(Pool.bShadow && CVarPoolShadows.GetValueOnGameThread() > 0);
 		// Far pools give the wet rock a glint and the haze a little body.
 		Light->SetSpecularScale(bFarm ? 0.f : 0.6f);
-		Light->SetVolumetricScatteringIntensity(bFarm ? 0.f : 0.5f);
+		Light->SetVolumetricScatteringIntensity(bFarm ? 0.f : 0.15f);
 	}
 
 	PlaceHollowLights();
