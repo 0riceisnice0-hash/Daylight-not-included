@@ -731,6 +731,15 @@ void UDNIOpticsSubsystem::Trace()
 		FHitResult Hit;
 		const FVector Far = Ray.Origin + Ray.Direction * MaxRayLength;
 		bool bHit = World->LineTraceSingleByChannel(Hit, Ray.Origin, Far, DNI_LightBeam, Params);
+		// A source ray stopped by a small part right at the source (the Perfect Mirror's own panel): that part is the housing.
+		if (const ADNISunSource* Sun = Cast<ADNISunSource>(Emitter))
+		{
+			for (int32 Retry = 0; Retry < 4 && bHit && Sun->AdoptHousing(Hit.GetComponent(), Hit.Distance); ++Retry)
+			{
+				Params.AddIgnoredComponent(Hit.GetComponent());
+				bHit = World->LineTraceSingleByChannel(Hit, Ray.Origin, Far, DNI_LightBeam, Params);
+			}
+		}
 		double Length = bHit ? Hit.Distance : MaxRayLength;
 
 		// Volumes along the way: walk the grid cells the ray crosses in plan.

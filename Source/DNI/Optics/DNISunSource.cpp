@@ -85,6 +85,17 @@ const TArray<TWeakObjectPtr<UPrimitiveComponent>>& ADNISunSource::GetHousing() c
 	return Housing;
 }
 
+bool ADNISunSource::AdoptHousing(UPrimitiveComponent* Part, double HitDistance) const
+{
+	if (!Part || HitDistance > BeamRadius + 100.0 || Part->Bounds.BoxExtent.Size() >= 1200.0 || Housing.Contains(Part))
+	{
+		return false;
+	}
+	Housing.Add(Part);
+	UE_LOG(LogDNI, Display, TEXT("DNISunSource %s: rays pass through %s.%s (hit %.0f cm from the source)"), *GetName(), *GetNameSafe(Part->GetOwner()), *Part->GetName(), HitDistance);
+	return true;
+}
+
 void ADNISunSource::FindHousing() const
 {
 	// The light leaves from the Perfect Mirror's face, so the mirror itself (any small part around the source) must not stop it.
@@ -95,7 +106,7 @@ void ADNISunSource::FindHousing() const
 	}
 	HousingTime = World->GetTimeSeconds();
 	const int32 Before = Housing.Num();
-	Housing.Reset();
+	Housing.RemoveAll([](const TWeakObjectPtr<UPrimitiveComponent>& Part) { return !Part.IsValid(); });
 	TArray<FOverlapResult> Overlaps;
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNISunHousing), false, this);
 	World->OverlapMultiByObjectType(Overlaps, GetActorLocation(), FQuat::Identity, FCollisionObjectQueryParams(FCollisionObjectQueryParams::AllObjects),
@@ -108,8 +119,8 @@ void ADNISunSource::FindHousing() const
 		{
 			continue;
 		}
-		// Only small parts: never the rock, the ground or a plateau mesh the source stands in.
-		if (Component->Bounds.BoxExtent.Size() < 450.0)
+		// Only parts up to the Perfect Mirror panel (800 x 560): never the rock, the ground or a plateau mesh the source stands in.
+		if (Component->Bounds.BoxExtent.Size() < 1200.0)
 		{
 			Housing.Add(Component);
 			Names += FString::Printf(TEXT(" %s.%s"), *GetNameSafe(Component->GetOwner()), *Component->GetName());
@@ -117,7 +128,7 @@ void ADNISunSource::FindHousing() const
 	}
 	if (Housing.Num() != Before)
 	{
-		UE_LOG(LogDNI, Log, TEXT("DNISunSource %s: rays pass through%s"), *GetName(), Names.IsEmpty() ? TEXT(" nothing") : *Names);
+		UE_LOG(LogDNI, Display, TEXT("DNISunSource %s: rays pass through%s"), *GetName(), Names.IsEmpty() ? TEXT(" nothing") : *Names);
 	}
 }
 

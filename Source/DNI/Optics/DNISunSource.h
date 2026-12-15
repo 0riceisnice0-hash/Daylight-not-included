@@ -51,6 +51,11 @@ public:
 	 * Found again at most every 2 s, so a housing spawned after the source is still found.
 	 */
 	const TArray<TWeakObjectPtr<UPrimitiveComponent>>& GetHousing() const;
+	/**
+	 * The solver found a source ray stopped by Part right at the source. If Part is small (a prop, not rock), it joins the housing
+	 * and true is returned: trace again. Needed because overlap queries miss meshes with complex-only collision.
+	 */
+	bool AdoptHousing(UPrimitiveComponent* Part, double HitDistance) const;
 
 protected:
 	virtual void BeginPlay() override;
