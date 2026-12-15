@@ -29,6 +29,9 @@ public:
 
 	void AddPet() { ++PetCount; }
 	int32 GetPetCount() const { return PetCount; }
+	void AddFed() { ++FedCount; }
+	/** True once the cat has been fed a tomato: it then follows you about. */
+	bool IsCatFriend() const { return FedCount > 0; }
 
 	FDNIOnRested OnRested;
 
@@ -38,6 +41,7 @@ public:
 private:
 	int32 RestCount = 0;
 	int32 PetCount = 0;
+	int32 FedCount = 0;
 	bool bHasRespawn = false;
 	FVector RespawnLocation = FVector::ZeroVector;
 	float RespawnYaw = 0.f;

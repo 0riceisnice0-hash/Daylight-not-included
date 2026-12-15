@@ -7,6 +7,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Home/DNIHomeSubsystem.h"
+#include "Player/DNICharacter.h"
+#include "Player/DNIHUD.h"
 #include "Kismet/GameplayStatics.h"
 #include "Player/DNIArt.h"
 #include "UObject/UObjectIterator.h"
@@ -76,6 +78,10 @@ void ADNICaveCat::BeginPlay()
 		Target = INDEX_NONE;
 	}
 	State = EState::Sleeping;
+	if (UDNIHomeSubsystem* Home = UDNIHomeSubsystem::Get(this))
+	{
+		bFriend = Home->IsCatFriend();
+	}
 	Eye = 0.f;
 	NextThink = FMath::FRandRange(40.f, 90.f);
 }
@@ -163,14 +169,47 @@ float ADNICaveCat::FloorAt(const FVector& P, float Fallback) const
 
 FText ADNICaveCat::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
 {
+	if (const ADNICharacter* C = Cast<ADNICharacter>(Player))
+	{
+		if (C->GetInventory() && C->GetInventory()->GetHeld().Item == DNIItems::Tomato)
+		{
+			return LOCTEXT("Feed", "Feed the cat a tomato");
+		}
+	}
 	return State == EState::Sleeping ? LOCTEXT("PetSleep", "Pet the sleepy cat") : LOCTEXT("Pet", "Pet the cat");
 }
 
 void ADNICaveCat::Interact(APawn* Player, UPrimitiveComponent* Part)
 {
+	bool bFeeding = false;
+	if (const ADNICharacter* C = Cast<ADNICharacter>(Player))
+	{
+		UDNIInventoryComponent* Inv = C->GetInventory();
+		if (Inv && Inv->GetHeld().Item == DNIItems::Tomato && Inv->Remove(DNIItems::Tomato, 1))
+		{
+			bFeeding = true;
+			bEating = true;
+			if (UDNIHomeSubsystem* Home = UDNIHomeSubsystem::Get(this))
+			{
+				Home->AddFed();
+			}
+			if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
+			{
+				Farm->Count(TEXT("Cat.Fed"));
+			}
+			if (!bFriend)
+			{
+				bFriend = true;
+				if (ADNIHUD* Hud = ADNIHUD::Get(this))
+				{
+					Hud->Notify(LOCTEXT("Friend", "The cat loves tomatoes. It will follow you now."), NAME_None);
+				}
+			}
+		}
+	}
 	if (State != EState::Petted)
 	{
-		AfterPet = State == EState::Walking || State == EState::Waking ? EState::Settling : EState::Sleeping;
+		AfterPet = State == EState::Following ? EState::Following : (State == EState::Walking || State == EState::Waking ? EState::Settling : EState::Sleeping);
 		if (State == EState::Walking || State == EState::Waking)
 		{
 			Path.Reset();
@@ -178,7 +217,7 @@ void ADNICaveCat::Interact(APawn* Player, UPrimitiveComponent* Part)
 		}
 	}
 	State = EState::Petted;
-	PetLeft = 6.f;
+	PetLeft = bFeeding ? 5.f : 6.f;
 	Watcher = Player;
 	if (UDNIHomeSubsystem* Home = UDNIHomeSubsystem::Get(this))
 	{
@@ -219,6 +258,14 @@ void ADNICaveCat::Tick(float Dt)
 			{
 				GoTo(Target);
 			}
+		}
+		if (bFriend && PlayerDist > 450.f && PlayerDist < 2600.f)
+		{
+			State = EState::Following;
+			StateTime = 0.f;
+			IdleNear = 0.f;
+			Path.Reset();
+			break;
 		}
 		if (NearTime > 4.f && MeowCooldown <= 0.f)
 		{
@@ -261,6 +308,37 @@ void ADNICaveCat::Tick(float Dt)
 			WalkPhase += Dt * 11.f;
 		}
 		break;
+	case EState::Following:
+	{
+		if (!Player || PlayerDist > 2800.f)
+		{
+			State = EState::Settling;
+			StateTime = 0.f;
+			Current = INDEX_NONE;
+			break;
+		}
+		FVector Flat = Player->GetActorLocation() - Me;
+		Flat.Z = 0.f;
+		const float Left = Flat.Size();
+		IdleNear = Left < 260.f ? IdleNear + Dt : 0.f;
+		if (IdleNear > 14.f)
+		{
+			State = EState::Settling;
+			StateTime = 0.f;
+			Current = INDEX_NONE;
+			break;
+		}
+		if (Left > 170.f)
+		{
+			const float Speed = FMath::Clamp(WalkSpeed * (0.8f + Left / 500.f), WalkSpeed, WalkSpeed * 2.6f);
+			FVector Next = Me + Flat / Left * FMath::Min(Speed * Dt, Left - 150.f);
+			Next.Z = FMath::FInterpTo(Me.Z, FloorAt(Next, Me.Z), Dt, 10.f);
+			const float Heading = FMath::RadiansToDegrees(FMath::Atan2(Flat.Y, Flat.X));
+			SetActorLocationAndRotation(Next, FRotator(0.f, FMath::FixedTurn(GetActorRotation().Yaw, Heading, 300.f * Dt), 0.f));
+			WalkPhase += Dt * 11.f * Speed / WalkSpeed;
+		}
+		break;
+	}
 	case EState::Settling:
 		if (StateTime > 2.2f)
 		{
@@ -279,6 +357,8 @@ void ADNICaveCat::Tick(float Dt)
 		{
 			State = AfterPet;
 			StateTime = 0.f;
+			bEating = false;
+			IdleNear = 0.f;
 			if (bPurring)
 			{
 				if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
@@ -324,6 +404,7 @@ void ADNICaveCat::Pose(float Dt)
 		TailYaw = 145.f * (1.f - A);
 		break;
 	}
+	case EState::Following:
 	case EState::Walking:
 		BodyLow = 0.f;
 		HeadPitch = 6.f;
@@ -342,9 +423,9 @@ void ADNICaveCat::Pose(float Dt)
 	}
 	case EState::Petted:
 	{
-		EyeTarget = 0.06f;
+		EyeTarget = bEating ? 0.5f : 0.06f;
 		BodyLow = 0.6f;
-		HeadPitch = -14.f;                                  // chin up, into the hand
+		HeadPitch = bEating ? 30.f + 8.f * FMath::Sin(T * 9.f) : -14.f;                                  // chin up, into the hand
 		HeadRoll = 7.f * FMath::Sin(T * 1.3f);
 		HeadOffset = FVector(3, 0, 2);
 		TailYaw = 40.f + 30.f * FMath::Sin(T * 1.7f);
@@ -354,7 +435,7 @@ void ADNICaveCat::Pose(float Dt)
 	}
 	}
 	// Watch the player while awake and walking or waiting about.
-	if ((State == EState::Walking || State == EState::Waking) && Watcher.IsValid())
+	if ((State == EState::Walking || State == EState::Following || State == EState::Waking) && Watcher.IsValid())
 	{
 		FVector To = Watcher->GetActorLocation() - GetActorLocation();
 		if (To.Size2D() < 400.f)
@@ -367,23 +448,24 @@ void ADNICaveCat::Pose(float Dt)
 	HeadYaw = FMath::FInterpTo(HeadYaw, HeadYawTarget, Dt, 5.f);
 	// Occasional blink when awake.
 	float Blink = 1.f;
-	if (State == EState::Walking || State == EState::Waking)
+	if (State == EState::Walking || State == EState::Following || State == EState::Waking)
 	{
 		const float P = FMath::Fmod(T, 5.3f);
 		Blink = P < 0.14f ? 0.1f : 1.f;
 	}
 	Eyes->SetRelativeScale3D(FVector(1.f, 1.f, FMath::Max(0.06f, Eye * Blink)));
 
-	const float Bob = State == EState::Walking ? 1.1f * FMath::Abs(FMath::Sin(WalkPhase)) : 0.f;
+	const bool bGait = State == EState::Walking || State == EState::Following;
+	const float Bob = bGait ? 1.1f * FMath::Abs(FMath::Sin(WalkPhase)) : 0.f;
 	const float Squash = 1.f - 0.2f * BodyLow;
 	Body->SetRelativeScale3D(FVector(1.f + Stretch + 0.04f * BodyLow, 1.f + 0.06f * BodyLow, Squash + Breath + Shake));
 	Body->SetRelativeLocation(FVector(Stretch * -6.f, 0.f, Bob));
-	Body->SetRelativeRotation(FRotator(State == EState::Walking ? 2.f * FMath::Sin(WalkPhase) : 0.f, 0.f, State == EState::Walking ? 3.f * FMath::Sin(WalkPhase) : 0.f));
+	Body->SetRelativeRotation(FRotator(bGait ? 2.f * FMath::Sin(WalkPhase) : 0.f, 0.f, bGait ? 3.f * FMath::Sin(WalkPhase) : 0.f));
 
 	const FVector HeadPos = HeadHomeOffset(BodyLow, Stretch) + HeadOffset + FVector(0, 0, Bob * 0.6f);
 	Head->SetRelativeLocation(HeadPos);
 	Head->SetRelativeRotation(FRotator(HeadPitch, HeadYaw, HeadRoll));
 	Tail->SetRelativeLocation(TailHome + FVector(0, 0, -4.f * BodyLow));
-	const float Sway = State == EState::Walking ? 16.f * FMath::Sin(WalkPhase * 0.5f) : (State == EState::Sleeping ? 2.5f * FMath::Sin(T * 0.7f) : 0.f);
-	Tail->SetRelativeRotation(FRotator(State == EState::Walking ? 18.f : 0.f, TailYaw + Sway, 0.f));
+	const float Sway = bGait ? 16.f * FMath::Sin(WalkPhase * 0.5f) : (State == EState::Sleeping ? 2.5f * FMath::Sin(T * 0.7f) : 0.f);
+	Tail->SetRelativeRotation(FRotator(bGait ? 18.f : 0.f, TailYaw + Sway, 0.f));
 }

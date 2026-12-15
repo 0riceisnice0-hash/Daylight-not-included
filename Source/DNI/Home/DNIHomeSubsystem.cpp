@@ -85,8 +85,12 @@ bool UDNIHomeSubsystem::GetRespawn(FVector& OutLocation, float& OutYaw) const
 
 void UDNIHomeSubsystem::SaveState(FArchive& Ar)
 {
-	int32 Version = 1;
+	int32 Version = 2;
 	Ar << Version << RestCount << PetCount << bHasRespawn << RespawnLocation << RespawnYaw;
+	if (Version >= 2)
+	{
+		Ar << FedCount;
+	}
 }
 
 #undef LOCTEXT_NAMESPACE
