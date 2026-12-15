@@ -23,7 +23,7 @@ namespace
 		return SNew(STextBlock).Text(Text).Font(Stencil(18.f)).ColorAndOpacity(Amber);
 	}
 
-	const FLinearColor RowTint(0.062f, 0.075f, 0.079f);
+	const FLinearColor RowTint(0.090f, 0.055f, 0.032f);
 }
 
 void SDNIShop::Construct(const FArguments& InArgs)
@@ -76,11 +76,14 @@ void SDNIShop::Construct(const FArguments& InArgs)
 					[
 						SNew(SBox).WidthOverride(390.f)
 						[
+							SNew(SScrollBox) + SScrollBox::Slot()
+							[
 							SNew(SVerticalBox)
 							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Heading(LOCTEXT("Up", "SEND UP"))]
 							+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Produce, SVerticalBox)]
 							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 22.f, 0.f, 8.f)[Heading(LOCTEXT("Order", "VILLAGE ORDER"))]
 							+ SVerticalBox::Slot().AutoHeight()[MakeOrder()]
+							]
 						]
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f)

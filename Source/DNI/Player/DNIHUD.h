@@ -60,7 +60,7 @@ struct FDNIGhostReadout
 	FText Note;
 };
 
-enum class EDNIScreen : uint8 { None, MainMenu, Customise, Bag, Shop, Board, Note, BuildMenu, Pause, Controls, Upgrades };
+enum class EDNIScreen : uint8 { None, MainMenu, Customise, Bag, Shop, Board, Note, BuildMenu, Pause, Controls, Upgrades, Journal };
 
 /**
  * Everything drawn over the game, all Slate. Also the door to every screen: the controller and the lift call the
@@ -90,6 +90,11 @@ public:
 	void OpenControls();
 	/** The Lift shop's Upgrades tab. */
 	void OpenUpgrades();
+	/** J: farm in numbers, achievements, letters. */
+	void OpenJournal();
+	/** F12: hides the HUD for pictures. */
+	void TogglePhotoMode();
+	bool IsPhotoMode() const { return bPhotoMode; }
 	void OpenNote(FName Note);
 	/** Slot is where the new farm will be saved. */
 	void OpenCustomise(int32 Slot);
@@ -138,6 +143,7 @@ public:
 	void LoadFarm(int32 Slot);
 	/** The settings panel over the main menu. During play, UDNISettingsSubsystem::ToggleMenu does this. */
 	void OpenSettings();
+	void CloseSettingsPublic() { CloseSettings(); }
 	bool IsSettingsOpen() const { return SettingsWidget.IsValid(); }
 	void PreviewLook(const FDNIAppearance& Look, EDNILook Changed, bool bReact);
 	void TurnPreview(float Degrees);
@@ -176,6 +182,7 @@ private:
 	FText PromptVerb;
 	FText PromptKey;
 	float HoldProgress = -1.f;
+	bool bPhotoMode = false;
 	TArray<FDNIHint> Hints;
 	bool bCrosshair = true;
 	bool bCrosshairHot = false;

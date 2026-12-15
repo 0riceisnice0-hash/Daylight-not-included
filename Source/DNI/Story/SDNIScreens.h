@@ -282,3 +282,26 @@ private:
 	TWeakObjectPtr<UDNIFarmState> WatchedFarm;
 	FDelegateHandle FarmHandle;
 };
+
+/** The journal: your farm in numbers, achievements, and the letters so far. */
+class SDNIJournal : public SDNIScreen
+{
+public:
+	SLATE_BEGIN_ARGS(SDNIJournal) {}
+		SLATE_ARGUMENT(TWeakObjectPtr<ADNIHUD>, HUD)
+	SLATE_END_ARGS()
+	void Construct(const FArguments& InArgs);
+
+protected:
+	virtual bool HandleKey(const FKeyEvent& Event) override;
+	virtual bool IsClosingKey(const FKey& Key) const override { return Key == EKeys::Escape || Key == EKeys::J; }
+
+private:
+	void SetTab(int32 NewTab);
+	TSharedRef<SWidget> MakeStats() const;
+	TSharedRef<SWidget> MakeAchievements() const;
+	TSharedRef<SWidget> MakeLetters() const;
+
+	int32 Tab = 0;
+	TSharedPtr<SBox> Page;
+};

@@ -41,6 +41,7 @@ void SDNIPause::Construct(const FArguments& InArgs)
 	Begin(InArgs._HUD);
 	const TWeakObjectPtr<ADNIHUD> Hud = InArgs._HUD;
 	Entries.Add({ LOCTEXT("Resume", "Resume"), FText::GetEmpty(), [Hud] { if (Hud.IsValid()) { Hud->CloseScreen(); } } });
+	Entries.Add({ LOCTEXT("Journal", "Journal"), FText::GetEmpty(), [Hud] { if (Hud.IsValid()) { Hud->CloseScreen(); Hud->OpenJournal(); } } });
 	Entries.Add({ LOCTEXT("Controls", "Controls"), FText::GetEmpty(), [Hud] { if (Hud.IsValid()) { Hud->OpenControls(); } } });
 	Entries.Add({ LOCTEXT("Settings", "Settings"), FText::GetEmpty(), [Hud]
 	{

@@ -681,7 +681,7 @@ namespace
 					[
 						SNew(SImage).Image(DNIUI::Slot()).ColorAndOpacity_Lambda([this]
 						{
-							return FSlateColor(bDropHere ? FLinearColor(0.42f, 0.30f, 0.12f) : IsHovered() ? FLinearColor(0.17f, 0.19f, 0.19f) : FLinearColor(0.082f, 0.096f, 0.10f));
+							return FSlateColor(bDropHere ? FLinearColor(0.42f, 0.30f, 0.12f) : IsHovered() ? FLinearColor(0.22f, 0.14f, 0.08f) : FLinearColor(0.095f, 0.058f, 0.034f));
 						})
 					]
 					+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Center)
@@ -969,7 +969,7 @@ void SDNILetters::Construct(const FArguments& InArgs)
 			.OnClicked_Lambda([this, i] { Select(i); return FReply::Handled(); })
 			[
 				SNew(SBorder).BorderImage(Round()).Padding(FMargin(12.f, 6.f, 10.f, 8.f))
-				.BorderBackgroundColor_Lambda([Chosen] { return FSlateColor(Chosen() ? Amber : FLinearColor(0.066f, 0.079f, 0.083f)); })
+				.BorderBackgroundColor_Lambda([Chosen] { return FSlateColor(Chosen() ? Amber : FLinearColor(0.11f, 0.068f, 0.04f)); })
 				[
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().FillWidth(1.f)
