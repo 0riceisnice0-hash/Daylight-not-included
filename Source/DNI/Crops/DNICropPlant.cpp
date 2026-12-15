@@ -207,9 +207,14 @@ void ADNICropPlant::RefreshAll()
 
 void ADNICropPlant::ApplyBaseArt()
 {
+	if (bBaseArtDone)
+	{
+		return;
+	}
+	bBaseArtDone = true;
 	const auto Dress = [this](UStaticMeshComponent* Component, const TCHAR* Name, double GreySize)
 	{
-		UStaticMesh* Mesh = DNIArt::Mesh(Name);
+		UStaticMesh* Mesh = DNICrops::CachedMesh(Name);
 		Component->SetStaticMesh(Mesh ? Mesh : GreyboxFruit.Get());
 		Component->SetRelativeScale3D(FVector(Mesh ? 1.0 : GreySize / 100.0));
 	};
@@ -223,7 +228,7 @@ void ADNICropPlant::ApplyBaseArt()
 	{
 		if (!Sound)
 		{
-			Sound = DNIArt::Sound(Name);
+			Sound = DNICrops::CachedSound(Name);
 		}
 	};
 	Find(LightOnSound, TEXT("S_Plant_Wake"));
@@ -232,7 +237,7 @@ void ADNICropPlant::ApplyBaseArt()
 	Find(PickSound, TEXT("S_Plant_Pick"));
 	Find(PlantSound, TEXT("S_Plant_Seed"));
 	Sparkles->SetStaticMesh(GreyboxFruit);
-	if (UMaterialInterface* Glint = DNIArt::Material(TEXT("M_DNI_Glint"), TEXT("Tools/")))
+	if (UMaterialInterface* Glint = DNICrops::CachedMaterial(TEXT("M_DNI_Glint"), TEXT("Tools/")))
 	{
 		Sparkles->SetMaterial(0, Glint);
 	}
@@ -249,7 +254,7 @@ void ADNICropPlant::ApplyDef()
 	const FDNICropDef* Use = Def;
 	for (int32 i = 0; i < StageCount; ++i)
 	{
-		UStaticMesh* Mesh = Use ? DNIArt::Mesh(*FString::Printf(TEXT("SM_%s_S%d"), Use->Mesh, i)) : nullptr;
+		UStaticMesh* Mesh = Use ? DNICrops::CachedMesh(*FString::Printf(TEXT("SM_%s_S%d"), Use->Mesh, i)) : nullptr;
 		const float GreyHeight = (Use ? Use->Height : 60.f) * GreyHeightShare[i];
 		StageHeight[i] = GreyHeight;
 		StageHalfWidth[i] = (Use ? Use->HalfWidth : 20.f) * GreyWidthShare[i];
@@ -293,7 +298,7 @@ void ADNICropPlant::BeginPlay()
 	Super::BeginPlay();
 	ApplyBaseArt();
 	ApplyDef();
-	if (UMaterialInterface* Wet = DNIArt::Material(TEXT("M_DNI_WetSoil"), TEXT("Tools/")))
+	if (UMaterialInterface* Wet = DNICrops::CachedMaterial(TEXT("M_DNI_WetSoil"), TEXT("Tools/")))
 	{
 		WetMaterial = UMaterialInstanceDynamic::Create(Wet, this);
 		WetPatch->SetDecalMaterial(WetMaterial);

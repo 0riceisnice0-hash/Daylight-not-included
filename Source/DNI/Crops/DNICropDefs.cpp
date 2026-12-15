@@ -172,9 +172,66 @@ namespace DNICrops
 		return Defs().FindByPredicate([ProduceItem](const FDNICropDef& D) { return D.ProduceItem == ProduceItem; });
 	}
 
+	UStaticMesh* CachedMesh(const TCHAR* Name)
+	{
+		static TMap<FName, TWeakObjectPtr<UStaticMesh>> Cache;
+		const FName Key(Name);
+		if (const TWeakObjectPtr<UStaticMesh>* Hit = Cache.Find(Key))
+		{
+			if (UStaticMesh* Found = Hit->Get())
+			{
+				return Found;
+			}
+		}
+		UStaticMesh* Loaded = DNIArt::Mesh(Name);
+		if (Loaded)
+		{
+			Cache.Add(Key, Loaded);
+		}
+		return Loaded;
+	}
+
+	UMaterialInterface* CachedMaterial(const TCHAR* Name, const TCHAR* Folder)
+	{
+		static TMap<FName, TWeakObjectPtr<UMaterialInterface>> Cache;
+		const FName Key(*FString::Printf(TEXT("%s%s"), Folder, Name));
+		if (const TWeakObjectPtr<UMaterialInterface>* Hit = Cache.Find(Key))
+		{
+			if (UMaterialInterface* Found = Hit->Get())
+			{
+				return Found;
+			}
+		}
+		UMaterialInterface* Loaded = DNIArt::Material(Name, Folder);
+		if (Loaded)
+		{
+			Cache.Add(Key, Loaded);
+		}
+		return Loaded;
+	}
+
+	USoundBase* CachedSound(const TCHAR* Name)
+	{
+		static TMap<FName, TWeakObjectPtr<USoundBase>> Cache;
+		const FName Key(Name);
+		if (const TWeakObjectPtr<USoundBase>* Hit = Cache.Find(Key))
+		{
+			if (USoundBase* Found = Hit->Get())
+			{
+				return Found;
+			}
+		}
+		USoundBase* Loaded = DNIArt::Sound(Name);
+		if (Loaded)
+		{
+			Cache.Add(Key, Loaded);
+		}
+		return Loaded;
+	}
+
 	UStaticMesh* GetFruitMesh(const FDNICropDef& Def)
 	{
-		return DNIArt::Mesh(*FString::Printf(TEXT("SM_%s_Fruit"), Def.Mesh));
+		return CachedMesh(*FString::Printf(TEXT("SM_%s_Fruit"), Def.Mesh));
 	}
 
 	UStaticMesh* GetFruitMesh(FName ProduceItem)
@@ -186,6 +243,6 @@ namespace DNICrops
 	UStaticMesh* GetBeltMesh(FName ProduceItem)
 	{
 		const FDNICropDef* Def = FromProduce(ProduceItem);
-		return Def ? DNIArt::Mesh(*FString::Printf(TEXT("SM_%s_Belt"), Def->Mesh)) : nullptr;
+		return Def ? CachedMesh(*FString::Printf(TEXT("SM_%s_Belt"), Def->Mesh)) : nullptr;
 	}
 }

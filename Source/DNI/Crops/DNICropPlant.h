@@ -181,6 +181,7 @@ private:
 	const FDNICropDef* LoadedDef = nullptr;
 	TArray<FFruit> Fruits;
 	bool bPlanted = false;
+	bool bBaseArtDone = false;
 	float Moisture = 0.f;
 	float Growth = 0.f;
 	/** Growth as drawn: follows Growth smoothly, so nothing steps. */
