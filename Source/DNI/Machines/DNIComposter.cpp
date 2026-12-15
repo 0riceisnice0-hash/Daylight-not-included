@@ -24,8 +24,7 @@ namespace
 ADNIComposter::ADNIComposter()
 {
 	Footprint.bFloats = false;
-	PrimaryActorTick.bCanEverTick = true;
-	PrimaryActorTick.bStartWithTickEnabled = true;
+	bKeepsTicking = true; // a belt piece by default does not; the composter rots its heap over time
 	PrimaryActorTick.TickInterval = 0.25f;
 	Bin = MakePart(TEXT("Bin"));
 	Fill = MakePart(TEXT("Fill"), nullptr, false);
@@ -60,7 +59,6 @@ void ADNIComposter::BeginPlay()
 	SackPile->SetStaticMesh(Sack);
 	Show();
 	Super::BeginPlay();
-	SetActorTickEnabled(!IsGhost());
 }
 
 FVector ADNIComposter::LocalPoint(int8 From, double Left, double& OutYaw, double& OutPitch) const
@@ -106,10 +104,6 @@ void ADNIComposter::PopSource()
 void ADNIComposter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	if (!IsGhost() && !IsActorTickEnabled())
-	{
-		SetActorTickEnabled(true); // BUILDER's base turns ticking off after the landing bounce
-	}
 	if (IsGhost())
 	{
 		return;
