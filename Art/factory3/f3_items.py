@@ -119,3 +119,7 @@ for _c in ("Tomato", "Carrot", "Strawberry", "Chili", "Pumpkin", "Glowcap"):
 item("GrowLamp", [("SM_Mac_GrowLamp", (0, 0, 0)), ("SM_Mac_GrowLampGlow", (0, 0, 0))], "wave8", az=-40, zoom=.9)
 item("Composter", [("SM_Mac_Composter", (0, 0, 0)), ("SM_Mac_CompostFill", (0, 0, 52))], "wave8", az=-40)
 item("FertiliserSack", [("SM_Item_Fertiliser", (0, 0, 0))], "wave8", az=-40, zoom=.4)
+
+# ---- wave 9 (BUILDER brief)
+item("BeltCounter", [("SM_Belt_Counter", (0, 0, 0))], "wave9", az=-35, el=25)
+item("BeltTunnel", [("SM_Belt_Straight", (-100, 0, 0)), ("SM_Belt_TunnelIn", (0, 0, 0)), ("SM_Belt_TunnelOut", (100, 0, 0)), ("SM_Belt_Straight", (200, 0, 0))], "wave9", az=-35, zoom=.85)

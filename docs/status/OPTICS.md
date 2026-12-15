@@ -69,3 +69,12 @@
   - **Fix (PR #54):** skip individual small parts near the source (component bounds under 450), using AddIgnoredComponent. The list is found again every 2 s, and LogDNI says "DNISunSource ...: rays pass through ...".
 - **run5 brightness:** the Sunspot landing (03) and the mirror's reflected beam and patch (07) are clearly visible now.
 - **run6 filed:** a short check of 3 pictures plus 2 Reports, to Screenshots/_agents/OPTICS/run6. Expected: no DNIPerfectMirror entry in "source rays end on", about 0.93 at the ray ends, and the mirror to the beds gets about 0.69 arriving, up from 0.42.
+
+## 22:52: aim panel can't stick (PR #59, GREEN, merged as cf79755)
+- **The hole:** End() returned early when the mirror being aimed had already been destroyed, leaving FDNIAimHud.bActive true and the aim camera still in place. BUILDER saw the panel stay up while a build item was held.
+- **Fix:** every way out of aim mode now ends in ClearHud(), which pushes an inactive panel:
+  - End(), the normal exit;
+  - the tick that finds the mirror gone, which clears the panel on that frame;
+  - EndPlay.
+- The camera also returns to the player if the mirror disappears mid-aim.
+- This works alongside PLAYER's PR #58, which ends aim mode when a hotbar or build item is chosen.

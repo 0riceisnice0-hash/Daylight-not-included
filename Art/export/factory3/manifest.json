@@ -39,6 +39,50 @@
    "footprint": "1x1x1"
   },
   {
+   "name": "SM_Belt_Counter",
+   "file": "SM_Belt_Counter.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel",
+    "M_Fac_Rubber",
+    "M_Wood"
+   ],
+   "collision": "simple",
+   "tris": 2904,
+   "bounds_min": [
+    -50.0,
+    -46.8,
+    -0.2
+   ],
+   "bounds_max": [
+    50.0,
+    68.1,
+    121.6
+   ],
+   "note": "Belt counter: sign board on a post beside a straight belt. Whole cell (belt included, like SM_Belt_Straight); board at y +46, z 90..118, 38 wide on Y, faces +X and -X (readable from both ways along the belt). Display socket at (0,46,104).",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "out": [
+     50,
+     0,
+     30
+    ],
+    "display": [
+     0,
+     46,
+     104
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
    "name": "SM_Belt_Merger",
    "file": "SM_Belt_Merger.fbx",
    "kind": "belt",
@@ -392,6 +436,82 @@
     ]
    },
    "footprint": "1x1"
+  },
+  {
+   "name": "SM_Belt_TunnelIn",
+   "file": "SM_Belt_TunnelIn.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 2720,
+   "bounds_min": [
+    -50.0,
+    -49.3,
+    0.0
+   ],
+   "bounds_max": [
+    54.2,
+    49.3,
+    72.4
+   ],
+   "note": "Belt tunnel entry: the belt (z30) runs from -X into a dark stone hood over the +X half of the cell, 64 high, mouth at x 0. Includes the belt like SM_Belt_Straight.",
+   "nanite": false,
+   "sockets": {
+    "in": [
+     -50,
+     0,
+     30
+    ],
+    "mouth": [
+     0,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
+  },
+  {
+   "name": "SM_Belt_TunnelOut",
+   "file": "SM_Belt_TunnelOut.fbx",
+   "kind": "belt",
+   "pivot": "see note",
+   "materials": [
+    "M_Fac_Paint",
+    "M_Fac_Steel",
+    "M_Fac_Rubber"
+   ],
+   "collision": "simple",
+   "tris": 2720,
+   "bounds_min": [
+    -53.6,
+    -49.5,
+    0.0
+   ],
+   "bounds_max": [
+    50.0,
+    49.6,
+    72.0
+   ],
+   "note": "Belt tunnel exit: a dark stone hood over the -X half of the cell, 64 high, mouth at x 0 where the belt (z30) leaves towards +X.",
+   "nanite": false,
+   "sockets": {
+    "out": [
+     50,
+     0,
+     30
+    ],
+    "mouth": [
+     0,
+     0,
+     30
+    ]
+   },
+   "footprint": "1x1x1"
   },
   {
    "name": "SM_Belt_Turn",
