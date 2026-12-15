@@ -255,6 +255,10 @@ def plaza():
     P.add([(x1, y0, SURF), (x1, a, SURF), (x1, a, SURF + w), (x1, y0, SURF + w)], (-1, 0, 0), WALL); P.add([(x1, b, SURF), (x1, y1, SURF), (x1, y1, SURF + w), (x1, b, SURF + w)], (-1, 0, 0), WALL)
     # the ceiling's end face where the roof meets the plaza floor is a thin edge only: close it
     P.add([(CEILX, a, SURF), (CEILX, b, SURF), (CEILX, b, SURF + w), (CEILX, a, SURF + w)], (-1, 0, 0), WALL)
+    (ax0, ax1), (ay0, ay1), az, aw = YARD["x"], YARD["y"], YARD["z"], YARD["wall"]; sx, sy = SHAFT["x"], SHAFT["y"]       # the lift yard: the ground at the top of the lift shaft, where HOME builds the lift-house
+    for r in ((ax0, sx[0], ay0, ay1), (sx[1], ax1, ay0, ay1), (sx[0], sx[1], ay0, sy[0]), (sx[0], sx[1], sy[1], ay1)): rect_xy(P, *r, az)
+    for P_, n in (([(ax0, ay0, az), (ax1, ay0, az), (ax1, ay0, az + aw), (ax0, ay0, az + aw)], (0, 1, 0)), ([(ax0, ay1, az), (ax1, ay1, az), (ax1, ay1, az + aw), (ax0, ay1, az + aw)], (0, -1, 0)),
+                  ([(ax0, ay0, az), (ax0, ay1, az), (ax0, ay1, az + aw), (ax0, ay0, az + aw)], (1, 0, 0)), ([(ax1, ay0, az), (ax1, ay1, az), (ax1, ay1, az + aw), (ax1, ay0, az + aw)], (-1, 0, 0))): P.add(P_, n, WALL)
     return P
 
 
@@ -262,7 +266,6 @@ def shaft():
     P = Poly(); (x0, x1), (y0, y1), z0, z1 = SHAFT["x"], SHAFT["y"], SHAFT_Z0 - 2, SHAFT["top"]
     P.add([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, 1, 0), WALL); P.add([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, -1, 0), WALL)
     P.add([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], (1, 0, 0), WALL); P.add([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (-1, 0, 0), WALL)
-    rect_xy(P, x0, x1, y0, y1, z1, WALL, (0, 0, -1))
     for a_, b_, n_ in (((x0, y0, x1, y0), 0, (0, -1, 0)), ((x0, y1, x1, y1), 0, (0, 1, 0)), ((x0, y0, x0, y1), 0, (-1, 0, 0)), ((x1, y0, x1, y1), 0, (1, 0, 0))):      # outer skin of the collar: the room sees it where the shaft starts below the roof
         P.add([(a_[0], a_[1], z0), (a_[2], a_[3], z0), (a_[2], a_[3], z0 + 400), (a_[0], a_[1], z0 + 400)], n_, WALL)
     return P

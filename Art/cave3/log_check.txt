@@ -65,7 +65,7 @@ OPENDBG [3300.0, -3400.0, 0.0]
 OPENDBG [3300.0, -2100.0, 0.0]
 OPENDBG [3300.0, -800.0, 0.0]
 CHECK no_holes_no_leaks {'rays': 27000, 'out_via_tunnel': 93, 'bad': 0, 'examples': []}
-CHECK lift_shaft_open_to_town {'top_z': 6400, 'shaft_x': (2800.0, 3200.0), 'shaft_y': (1000.0, 1400.0)}
+CHECK lift_shaft_open_to_town {'top_z': None, 'shaft_x': (2800.0, 3200.0), 'shaft_y': (1000.0, 1400.0), 'open_top': True}
 CHECK slope_is_30 {'tunnel_height_cm': 550}
 CHECK slope_is_short {'slope_length_m': 44.0}
 CHECK failures []

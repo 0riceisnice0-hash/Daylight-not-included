@@ -546,6 +546,33 @@
    "note": "Timber headframe with a hand windlass. Pulley wheel is a separate mesh"
   },
   {
+   "name": "SM_Home_LiftHouse",
+   "file": "SM_Home_LiftHouse.fbx",
+   "kind": "home",
+   "pivot": "floor centre of the shaft at town level; 4 posts at +-230, stone curb round the 400 x 400 opening (open on -X), gable canvas roof, axle at z 235 along Y",
+   "materials": [
+    "M_Wood",
+    "M_Rock",
+    "M_Metal",
+    "M_MetalPainted",
+    "M_Canvas",
+    "M_Hollow_Lantern"
+   ],
+   "collision": "simple",
+   "tris": 3780,
+   "bounds_min": [
+    -273.0,
+    -269.9,
+    0.0
+   ],
+   "bounds_max": [
+    273.0,
+    270.8,
+    403.0
+   ],
+   "note": "Small timber lift-house over the shaft in the village; the winch wheel is SM_Home_Pulley turned by code"
+  },
+  {
    "name": "SM_Home_Mailbox",
    "file": "SM_Home_Mailbox.fbx",
    "kind": "home",

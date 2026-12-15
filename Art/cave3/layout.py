@@ -15,7 +15,8 @@ MOUTHX = FOOTX - SURF / T30                   # tunnel floor meets the plaza flo
 CEILX = FOOTX - (SURF - TUNV) / T30           # tunnel ceiling meets the plaza floor (-8781)
 PLAZA = dict(x=(-5200., CEILX), y=(950., 3350.), wall=900.)
 MIRROR = SUNSPOT - SUNDIR * (SUNSPOT[0] - (-3080.)) / C30
-SHAFT = dict(x=(2800., 3200.), y=(1000., 1400.), top=6400.)
+SHAFT = dict(x=(2800., 3200.), y=(1000., 1400.), top=2200.)
+YARD = dict(x=(2450., 3650.), y=(550., 1850.), z=2200., wall=700.)
 HOME = (2300., 900., 3300., 2400.)
 RECTS = [(-6000., -3100., 1200., 1500.), (1200., -3100., 2300., 2400.), (2300., -3100., 3200., 900.)]
 START = np.array((1700., 1950., 0.)); START_YAW, START_PITCH = 180., 22.

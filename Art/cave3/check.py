@@ -112,10 +112,10 @@ for ei, e in enumerate(eyes):
         n += 1; h = ALL.cast(e, d)
         if h is None:
             esc += 1; t = (np.array(e) + d * 1e4)
-            if not (d[0] < -.5 and d[2] > .3) and sum(ALL.cast(e, dd) is None for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, *np.array(e).round().tolist(), *d.tolist()])
+            if not (d[0] < -.5 and d[2] > .3) and not (d[2] > 0 and SHAFT['x'][0] <= e[0] + d[0] * (SHAFT['top'] - e[2]) / d[2] <= SHAFT['x'][1] and SHAFT['y'][0] <= e[1] + d[1] * (SHAFT['top'] - e[2]) / d[2] <= SHAFT['y'][1]) and sum(ALL.cast(e, dd) is None for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, *np.array(e).round().tolist(), *d.tolist()])
         elif h[3] @ d > 0.15 and h[0] != 'SM_Hollow_Shaft' and sum((lambda r: r is not None and r[3] @ dd > 0.15)(ALL.cast(e, dd)) for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, h[0], *h[2].round().tolist(), *d.round(2).tolist(), *h[3].round(2).tolist()])
 say("no_holes_no_leaks", bad == 0, rays=n, out_via_tunnel=esc, bad=bad, examples=ex[:5])
-c = ALL.cast((LiftPosX := 3000, 1200, 10), (0, 0, 1)); say("lift_shaft_open_to_town", c is not None and c[2][2] > 6390, top_z=c and round(float(c[2][2])), shaft_x=SHAFT["x"], shaft_y=SHAFT["y"])
+c = ALL.cast((LiftPosX := 3000, 1200, 10), (0, 0, 1)); say("lift_shaft_open_to_town", c is None or c[2][2] > SHAFT["top"] - 10, top_z=c and round(float(c[2][2])), shaft_x=SHAFT["x"], shaft_y=SHAFT["y"], open_top=c is None)
 say("slope_is_30", all(abs(math.degrees(math.atan(T30)) - 30) < 1e-6 for _ in [0]) and 0 <= ALL.cast((-1350, 2150, 9000), (0, 0, -1))[2][2] - (zf(-1350) + TUNV) < 130, tunnel_height_cm=round(TUNH))
 say("slope_is_short", 3000 < FOOTX - MOUTHX < 4200 and -5 < 0, slope_length_m=round(float((FOOTX - MOUTHX) / C30 / 100), 1))
 json.dump(dict(failed=BAD, results=REP), open(os.path.join(common.EXPORT, "check_report.json"), "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)); print("CHECK failures", BAD, flush=True); os._exit(0)
