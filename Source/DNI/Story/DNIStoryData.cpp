@@ -191,6 +191,7 @@ namespace
 			}
 			N.RushSeconds = static_cast<float>(Int(O, TEXT("rush")));
 			N.RushBonus = Int(O, TEXT("rushBonus"));
+			O->TryGetBoolField(TEXT("daily"), N.bDaily);
 			N.Money = Int(O, TEXT("money"));
 			N.GiftItem = Nam(O, TEXT("gift"));
 			N.GiftCount = Int(O, TEXT("giftCount"));

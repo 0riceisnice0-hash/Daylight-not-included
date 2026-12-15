@@ -107,6 +107,12 @@ void UDNIStorySubsystem::Tick(float DeltaTime)
 		return;
 	}
 	PlayTime += DeltaTime;
+	if (GetDay() != LastDay)
+	{
+		LastDay = GetDay();  // the daily orders turn over
+		bDirty = true;
+		OnChanged.Broadcast();
+	}
 	// The lift has its own charity check (ADNIProduceLift::CheckCharity), so this one stays off to avoid a double gift.
 	// CheckStuck(DeltaTime);
 	if (IsTutorialActive())
@@ -207,19 +213,41 @@ bool UDNIStorySubsystem::OrderOpen(const FDNIStoryOrder& Order) const
 	return !OrdersDoneIds.Contains(Order.Id) && Passes(Order.When);
 }
 
-void UDNIStorySubsystem::GetOpenOrders(TArray<const FDNIStoryOrder*>& Out) const
+void UDNIStorySubsystem::GetDailyOrders(TArray<const FDNIStoryOrder*>& Out) const
 {
+	TArray<const FDNIStoryOrder*> Eligible;
 	for (const FDNIStoryOrder& Order : FDNIStoryData::Get().Orders)
 	{
-		if (Out.Num() >= MaxOpenOrders)
+		if (Order.bDaily && OrderOpen(Order))
+		{
+			Eligible.Add(&Order);
+		}
+	}
+	// A new window of the pool every day; orders a player has partly filled keep their progress when they come round again.
+	const int32 Num = Eligible.Num();
+	const int32 Take = FMath::Min(DailySlots, Num);
+	for (int32 i = 0; i < Take; ++i)
+	{
+		Out.Add(Eligible[(GetDay() * DailySlots + i) % Num]);
+	}
+}
+
+void UDNIStorySubsystem::GetOpenOrders(TArray<const FDNIStoryOrder*>& Out) const
+{
+	int32 Story = 0;
+	for (const FDNIStoryOrder& Order : FDNIStoryData::Get().Orders)
+	{
+		if (Story >= MaxOpenOrders)
 		{
 			break;
 		}
-		if (OrderOpen(Order))
+		if (!Order.bDaily && OrderOpen(Order))
 		{
 			Out.Add(&Order);
+			++Story;
 		}
 	}
+	GetDailyOrders(Out);
 }
 
 const FDNIStoryOrder* UDNIStorySubsystem::GetOrder() const
