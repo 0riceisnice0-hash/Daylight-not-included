@@ -75,7 +75,12 @@ void SDNIHudLayer::Construct(const FArguments& InArgs)
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right).Padding(0.f, 18.f, 0.f, 0.f)[SAssignNew(Feed, SVerticalBox)]
 		]
-		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 84.f, 0.f, 0.f)
+		// The tutorial card sits at the top centre so it never covers the held tool at the bottom right.
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 30.f, 0.f, 0.f)
+		[
+			BuildTutorialCard()
+		]
+		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(0.f, 190.f, 0.f, 0.f)
 		[
 			BuildBigToast()
 		]
@@ -86,7 +91,6 @@ void SDNIHudLayer::Construct(const FArguments& InArgs)
 		+ SOverlay::Slot().HAlign(HAlign_Center).VAlign(VAlign_Bottom).Padding(0.f, 0.f, 0.f, 26.f)
 		[
 			SNew(SVerticalBox)
-			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 12.f)[BuildTutorialCard()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 12.f)[BuildHints()]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 0.f, 0.f, 8.f)[SNew(SBox).Visibility_Lambda(Calm)[BuildHeld()]]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).Visibility_Lambda(Calm)[BuildHotbar()]]
@@ -224,7 +228,7 @@ TSharedRef<SWidget> SDNIHudLayer::BuildTutorialCard()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).MaxDesiredWidth(820.f)
+				SNew(SBox).MaxDesiredWidth(640.f)
 				[
 					SNew(STextBlock).Font(Bold(26.f)).ColorAndOpacity(Cream).AutoWrapText(true).Text_Lambda(Prompt)
 				]
