@@ -10,7 +10,8 @@ ADNIDripPool::ADNIDripPool()
 	PrimaryActorTick.bCanEverTick = false;
 	Water = CreateDefaultSubobject<UBoxComponent>(TEXT("Water"));
 	RootComponent = Water;
-	Water->InitBoxExtent(FVector(95.0, 95.0, 30.0));
+	// Tall enough that a look at the rim or the water from standing height still hits it (it was 30 cm half height: too low).
+	Water->InitBoxExtent(FVector(95.0, 95.0, 70.0));
 	Water->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	Water->SetCollisionObjectType(ECC_WorldDynamic);
 	Water->SetCollisionResponseToAllChannels(ECR_Ignore);
