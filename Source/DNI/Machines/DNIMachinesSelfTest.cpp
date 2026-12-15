@@ -341,6 +341,35 @@ namespace
 		UE_LOG(LogDNI, Display, TEXT("dni.Machines.Demo: built at cell (%d, %d)%s"), O.X, O.Y, bFake ? TEXT(", generator on test light") : TEXT(""));
 	}
 
+	/** A mirror on the Sunspot (WORLD's anchor) with a mirror motor beside it, turning the beam onto a tomato bed 4 cells away. */
+	void MotorDemo(const TArray<FString>& Args, UWorld* World)
+	{
+		if (!World || !World->GetSubsystem<UDNIPowerSubsystem>())
+		{
+			return;
+		}
+		Clear(World);
+		const FIntPoint Spot(FMath::FloorToInt32(DNIHollow::SunspotCentre.X / 100.0), FMath::FloorToInt32(DNIHollow::SunspotCentre.Y / 100.0));
+		UClass* MirrorClass = LoadObject<UClass>(nullptr, TEXT("/Script/DNI.DNIMirror"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+		FActorSpawnParameters Spawn;
+		Spawn.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		const FTransform MirrorAt(FRotator::ZeroRotator, CellAt(Spot));
+		AActor* Mirror = MirrorClass ? World->SpawnActor(MirrorClass, &MirrorAt, Spawn) : nullptr;
+		if (Mirror)
+		{
+			Mirror->Tags.Add(TestTag);
+		}
+		// Power: a generator on test light (the mirror takes the real beam) with the motor in its 3-cell reach.
+		ADNISolarGenerator* Gen = SpawnAt<ADNISolarGenerator>(World, CornerAt(Spot + FIntPoint(-2, 3)));
+		Gen->SetTestLight(0.6f);
+		ADNIMirrorMotor* Motor = SpawnAt<ADNIMirrorMotor>(World, CellAt(Spot + FIntPoint(0, 1)));
+		const FIntPoint BedCell = Spot + FIntPoint(2, -4);
+		CropBed(World, BedCell, TEXT("Tomato"), 0.5f);
+		Motor->SetLink(Mirror, DNIMachineLinks::FindBed(World, FIntVector(BedCell.X, BedCell.Y, 0)));
+		UE_LOG(LogDNI, Display, TEXT("dni.Machines.MotorDemo: mirror at cell (%d, %d), motor beside it, bed at (%d, %d)%s"),
+			Spot.X, Spot.Y, BedCell.X, BedCell.Y, Mirror ? TEXT("") : TEXT(" (no mirror class!)"));
+	}
+
 	void Bench(const TArray<FString>& Args, UWorld* World)
 	{
 		UDNIPowerSubsystem* Power = World ? World->GetSubsystem<UDNIPowerSubsystem>() : nullptr;
@@ -426,6 +455,9 @@ namespace
 			}
 			UE_LOG(LogDNI, Display, TEXT("Machines report: %d machines"), Count);
 		}));
+	FAutoConsoleCommandWithWorldAndArgs MotorDemoCommand(TEXT("dni.Machines.MotorDemo"),
+		TEXT("dni.Machines.MotorDemo: a mirror on the Sunspot with a mirror motor turning its beam onto a bed."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { MotorDemo(Args, World); }));
 	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Machines.Clear"), TEXT("Removes what dni.Machines.SelfTest or Demo built."),
 		FConsoleCommandWithWorldDelegate::CreateStatic([](UWorld* World) { if (World) { Clear(World); } }));
 	FAutoConsoleCommandWithWorldAndArgs BenchCommand(TEXT("dni.Machines.Bench"),
