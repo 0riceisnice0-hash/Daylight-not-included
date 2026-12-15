@@ -634,7 +634,7 @@ void ADNIBeamVisuals::DrawLeg(int32 Index, TConstArrayView<FDNIBeamSegment> Segm
 	Slot.Light->SetInnerConeAngle(Cone * (bTrimmed ? 0.97f : 0.7f));
 	Slot.Light->SetAttenuationRadius((Leg.Length + 120.f) / FMath::Cos(FMath::DegreesToRadians(Cone)));
 	Slot.Light->SetLightColor(Colour, false);
-	Slot.Light->SetIntensity(SurfaceIntensity * (Leg.bAimed ? AimedBoost : 1.f) * (bTrimmed ? 2.f : FMath::Min(1.f, Luminance)));
+	Slot.Light->SetIntensity(SurfaceIntensity * (Leg.bAimed ? AimedBoost : 1.f) * (bTrimmed ? 2.f : FMath::Min(1.f, FMath::Sqrt(FMath::Max(Luminance, 0.f)))));
 	Slot.Light->SetIndirectLightingIntensity(BounceBoost);
 	// Fog ignores light functions, so a cone opened wide for a close obstacle would show as a wedge: fade it out.
 	const float FogFit = FMath::Clamp(0.15f / static_cast<float>(FMath::Max(Tangent, 0.01)), 0.f, 1.f);
