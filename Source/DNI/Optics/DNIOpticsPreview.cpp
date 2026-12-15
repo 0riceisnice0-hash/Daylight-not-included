@@ -53,40 +53,69 @@ bool DNIOpticsPreview::FindLightAtColumn(const UDNIOpticsSubsystem* Optics, cons
 	{
 		return false;
 	}
-	// Try heights every 5 cm; score = power of the rays passing within the aperture of a head there.
-	float BestPower = 0.f;
-	double BestHeight = Preferred;
-	FVector BestDir = FVector::ZeroVector;
-	for (double H = MinHeight; H <= MaxHeight + 0.1; H += 5.0)
+	// Power a head at height H would catch: rays passing within the aperture, after their loss so far.
+	// OutCentre: power-weighted height where those rays cross the column.
+	const auto Catch = [&Near, &Floor](double H, FVector& OutDir, double& OutCentre)
 	{
 		const FVector Head(Floor.X, Floor.Y, Floor.Z + H);
 		float P = 0.f;
-		FVector Dir = FVector::ZeroVector;
+		double ZSum = 0.0;
+		OutDir = FVector::ZeroVector;
 		for (const FNear& Ray : Near)
 		{
 			const FVector Closest = FMath::ClosestPointOnSegment(Head, Ray.Start, Ray.End);
 			if (FVector::DistSquared(Closest, Head) < Aperture * Aperture)
 			{
-				// Power where it passes the head, after loss so far along the ray.
 				const double Len = FVector::Dist(Ray.Start, Ray.End);
 				const float Along = Len > 1.0 ? static_cast<float>(FVector::Dist(Ray.Start, Closest) / Len) : 0.f;
 				const float Here = FMath::Lerp(Ray.Power, Ray.Arrived, Along);
 				P += Here;
-				Dir += Ray.Dir * Here;
+				OutDir += Ray.Dir * Here;
+				ZSum += (Closest.Z - Floor.Z) * Here;
 			}
 		}
-		const bool bBetter = P > BestPower * 1.02f
-			|| (P >= BestPower * 0.98f && P > 0.f && FMath::Abs(H - Preferred) < FMath::Abs(BestHeight - Preferred));
+		OutCentre = P > 0.f ? ZSum / P : H;
+		return P;
+	};
+	// Scan every 5 cm for the strongest band (ties within 0.5% go to the height nearest Preferred) ...
+	float BestPower = 0.f;
+	double BestHeight = Preferred;
+	double BestCentre = Preferred;
+	FVector BestDir = FVector::ZeroVector;
+	for (double H = MinHeight; H <= MaxHeight + 0.1; H += 5.0)
+	{
+		FVector Dir;
+		double Centre;
+		const float P = Catch(H, Dir, Centre);
+		const bool bBetter = P > BestPower * 1.005f
+			|| (P >= BestPower * 0.995f && P > 0.f && FMath::Abs(H - Preferred) < FMath::Abs(BestHeight - Preferred));
 		if (bBetter)
 		{
 			BestPower = FMath::Max(P, BestPower);
 			BestHeight = H;
+			BestCentre = Centre;
 			BestDir = Dir;
 		}
 	}
 	if (BestPower <= 0.f)
 	{
 		return false;
+	}
+	// ... then centre the head on that band's light (twice: the set of rays caught can change as it moves).
+	for (int32 Pass = 0; Pass < 2; ++Pass)
+	{
+		const double H = FMath::Clamp(BestCentre, static_cast<double>(MinHeight), static_cast<double>(MaxHeight));
+		FVector Dir;
+		double Centre;
+		const float P = Catch(H, Dir, Centre);
+		if (P < BestPower * 0.98f)
+		{
+			break;
+		}
+		BestPower = P;
+		BestHeight = H;
+		BestCentre = Centre;
+		BestDir = Dir;
 	}
 	Out.Height = static_cast<float>(BestHeight);
 	Out.Power = BestPower;
