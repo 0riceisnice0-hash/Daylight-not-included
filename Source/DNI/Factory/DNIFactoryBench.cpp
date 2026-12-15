@@ -22,6 +22,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Factory/DNISellChute.h"
+#include "Factory/DNIStructures.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -232,6 +233,45 @@ namespace
 			Factory->MarkDirty();
 			UE_LOG(LogDNI, Display, TEXT("FactoryShowcase: %d pieces, %d supports"), Factory->NumPieces(), Factory->NumSupports());
 		}
+	}
+
+	/** dni.Factory.Yard: structures and decor for pictures, south of the showcase: scaffolds under a platform, a ladder, a fence
+	 * with a corner and a T, the village's pieces and crates at two fill levels. */
+	void Yard(UWorld* World)
+	{
+		if (!World)
+		{
+			return;
+		}
+		const int32 X = DNIHollow::SellChuteCell.X - 10;
+		const int32 Y = DNIHollow::SellChuteCell.Y - 18;
+		for (int32 i = 0; i < 4; ++i)
+		{
+			Spawn<AActor>(World, ADNIScaffold::StaticClass(), FIntVector(X + i % 2, Y + i / 2, 0), 0);
+		}
+		Spawn<AActor>(World, ADNIPlatform::StaticClass(), FIntVector(X, Y, 1), 0);
+		Spawn<AActor>(World, ADNIScaffold::StaticClass(), FIntVector(X + 3, Y + 1, 0), 2);
+		// Fence: a run along +X with a corner at its start and a T in the middle.
+		for (const FIntPoint& At : { FIntPoint(5, 0), FIntPoint(6, 0), FIntPoint(7, 0), FIntPoint(8, 0), FIntPoint(5, 1), FIntPoint(5, 2), FIntPoint(7, 1) })
+		{
+			Spawn<AActor>(World, ADNIFence::StaticClass(), FIntVector(X + At.X, Y + At.Y, 0), 0);
+		}
+		Spawn<AActor>(World, ADNIDecorTownBench::StaticClass(), FIntVector(X + 7, Y + 3, 0), 2);
+		Spawn<AActor>(World, ADNIDecorTownPlanter::StaticClass(), FIntVector(X + 9, Y + 3, 0), 2);
+		Spawn<AActor>(World, ADNIDecorTownLampPost::StaticClass(), FIntVector(X + 9, Y + 1, 0), 0);
+		for (int32 i = 0; i < 3; ++i)
+		{
+			Spawn<AActor>(World, ADNIDecorPicketFence::StaticClass(), FIntVector(X + 6 + i, Y + 6, 0), 0);
+		}
+		if (ADNICrate* Full = Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(X + 2, Y + 4, 0), 0))
+		{
+			Full->Fill(DNIItems::Tomato, ADNICrate::Capacity);
+		}
+		if (ADNICrate* Half = Spawn<ADNICrate>(World, ADNICrate::StaticClass(), FIntVector(X + 3, Y + 4, 0), 0))
+		{
+			Half->Fill(DNIItems::Tomato, ADNICrate::Capacity / 3);
+		}
+		UE_LOG(LogDNI, Display, TEXT("FactoryYard: built at cells %d..%d, %d..%d (world %d %d)"), X, X + 9, Y, Y + 6, X * 100, Y * 100);
 	}
 
 	UDNIPlacementComponent* PlayerPlacement(UWorld* World)
@@ -460,6 +500,8 @@ namespace
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Bench), ECVF_Cheat);
 	FAutoConsoleCommandWithWorld ShowcaseCommand(TEXT("dni.Factory.Showcase"), TEXT("Builds a small working factory near the start, for pictures."),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&Showcase), ECVF_Cheat);
+	FAutoConsoleCommandWithWorld YardCommand(TEXT("dni.Factory.Yard"), TEXT("Builds structures and decor for pictures."),
+		FConsoleCommandWithWorldDelegate::CreateStatic(&Yard), ECVF_Cheat);
 	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Factory.Clear"), TEXT("Removes every player-built piece, without refunds."),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&Clear), ECVF_Cheat);
 }
