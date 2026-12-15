@@ -72,6 +72,47 @@ namespace
 			D.Unripe = FLinearColor(0.10f, 0.20f, 0.22f, 1.f);
 			D.FruitPoints = { FVector(-9.f, -4.f, 1.f), FVector(10.f, 6.f, 1.f) };
 		}
+		{
+			// Beta 2 extras. Mesh names: SM_<Mesh>_S0..S3, SM_<Mesh>_Fruit, SM_<Mesh>_Belt (FACTORYART).
+			FDNICropDef& D = Add();
+			D.Id = TEXT("Mushroom"); D.Name = TEXT("Mushroom"); D.SeedItem = TEXT("MushroomSeed"); D.ProduceItem = TEXT("Mushroom"); D.Mesh = TEXT("Mushroom");
+			D.SecondsToRipen = 45.f; D.SecondsToRegrow = 25.f; D.bRegrows = true; D.FruitCount = 2;
+			D.MinLight = 0.003f; D.FullLight = 0.015f; D.Exponent = 0.6f;
+			D.HarvestDry = 0.15f; D.SecondsToDry = 450.f;
+			D.Height = 26.f; D.HalfWidth = 18.f;
+			D.Unripe = FLinearColor(0.45f, 0.40f, 0.30f, 1.f);
+			D.FruitPoints = { FVector(-8.f, -4.f, 2.f), FVector(9.f, 6.f, 2.f) };
+		}
+		{
+			FDNICropDef& D = Add();
+			D.Id = TEXT("Glowberry"); D.Name = TEXT("Glowberry"); D.SeedItem = TEXT("GlowberrySeed"); D.ProduceItem = TEXT("Glowberry"); D.Mesh = TEXT("Glowberry");
+			D.SecondsToRipen = 65.f; D.SecondsToRegrow = 30.f; D.bRegrows = true; D.FruitCount = 3;
+			D.MinLight = 0.015f; D.FullLight = 0.05f; D.Exponent = 0.5f;
+			D.HarvestDry = 0.25f; D.SecondsToDry = 360.f;
+			D.Height = 36.f; D.HalfWidth = 20.f; D.Glow = 2.f;
+			D.Unripe = FLinearColor(0.20f, 0.30f, 0.20f, 1.f);
+			D.FruitPoints = { FVector(8.f, -6.f, 24.f), FVector(-9.f, 5.f, 20.f), FVector(2.f, 11.f, 28.f) };
+		}
+		{
+			FDNICropDef& D = Add();
+			D.Id = TEXT("Potato"); D.Name = TEXT("Potato"); D.SeedItem = TEXT("PotatoSeed"); D.ProduceItem = TEXT("Potato"); D.Mesh = TEXT("Potato");
+			D.SecondsToRipen = 90.f; D.bRegrows = false; D.FruitCount = 1; D.SeedBackPercent = 30;
+			D.MinLight = 0.02f; D.FullLight = 0.07f; D.Exponent = 0.7f;
+			D.HarvestDry = 0.30f; D.SecondsToDry = 400.f;
+			D.Height = 34.f; D.HalfWidth = 20.f;
+			D.Unripe = FLinearColor(0.20f, 0.40f, 0.10f, 1.f);
+			D.FruitPoints = { FVector(0.f, 0.f, 6.f) };
+		}
+		{
+			FDNICropDef& D = Add();
+			D.Id = TEXT("Sunflower"); D.Name = TEXT("Sunflower"); D.SeedItem = TEXT("SunflowerSeed"); D.ProduceItem = TEXT("Sunflower"); D.Mesh = TEXT("Sunflower");
+			D.SecondsToRipen = 120.f; D.SecondsToRegrow = 60.f; D.bRegrows = true; D.FruitCount = 1;
+			D.MinLight = 0.06f; D.FullLight = 0.12f; D.Exponent = 1.0f;
+			D.HarvestDry = 0.40f; D.SecondsToDry = 360.f;
+			D.Height = 120.f; D.HalfWidth = 30.f;
+			D.Unripe = FLinearColor(0.20f, 0.40f, 0.08f, 1.f);
+			D.FruitPoints = { FVector(12.f, 0.f, 104.f) };
+		}
 		return Out;
 	}
 
