@@ -521,6 +521,12 @@ void ADNIPlayerController::HandleUse()
 	{
 		return;
 	}
+	if (Farmer->GetPlacement()->IsPlacing())
+	{
+		// Placement wins over whatever the hotbar holds (build-menu choice, or a held buildable).
+		Farmer->PressUse();
+		return;
+	}
 	if (Farmer->GetInventory()->GetHeld().Item == DNIItems::Fertiliser)
 	{
 		// Fertiliser: LMB on the bed in front of you (or one of its plants) spends one from the bag.
