@@ -18,3 +18,10 @@
 ## Update (round trip)
 - RUN: `dni.Save.RoundTrip` on the 1420-building stress farm: PASS, 0 differences; write 17.6 ms, read 4847 ms (see docs/PERFORMANCE.md).
 - Still not done: stress-farm frame rates (camera must look at the farm), PSO cache, cold/warm load, presets check, old-farm UI check.
+
+## Stopped at midnight (16 Dec 00:00)
+- All source is merged to main through PRs (#37, #78); worktree D:/DNI_wt/SAVEPERF clean. No run of mine is active; no ticket in the lock queue.
+- Verified by running: save v3 round trip PASS with 0 differences on 1794 buildings (planted beds included); load 1.59 s; coverage list in Saved/save_coverage.txt.
+- Verified numbers are in docs/PERFORMANCE.md (round trip, per-class load, stress fps 22.6).
+- Unverified: ablation views, realistic/empty perf modes (compiled and merged, never run); volume/FOV/aim sliders (settings API exists; UI wiring not confirmed); Rest() hook (HOME says wired).
+- Next: run the three perf modes; send owners their ablation numbers; CROPS beds still ~1.6 ms each; PSO; cold/warm load; presets.

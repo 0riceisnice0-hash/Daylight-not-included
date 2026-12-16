@@ -1,4 +1,4 @@
-# INTEGRATOR status (Beta 2, 15 Dec, 22:15)
+# INTEGRATOR status (Beta 2, 15 Dec, 23:59)
 
 ## Build health
 | Time | Compile | Snapshot | Note |
@@ -24,6 +24,14 @@
 | 2, 21:29 | c70e882 | ok | 11 of 11 failed: old "Sign the deed" label, start pose pitch -2 | 76 of 76; OPTICS frozen (game left paused) |
 | 3, 21:50 | d45e2c6 | ok | Step 2 (start pose, Perfect Mirror, beam on Sunspot) PASSED; window close + save works; quit to desktop PASSED. Step 3 bed click places nothing (PLAYER: PressUse ignored build-menu items; fix in PR) -> rest knock-on | PLAYER 8, PROGRESSION 9; TutorialSelfTest PASSED 12/12 |
 | 3b, 22:03 | 44141bf | - | - | LOOK EV sweep 8, OPTICS run3 26 (unfrozen) |
+| 4, 22:10 | 01527fb | ok | 1-2 pass; 1 bed only; E on ripe tomato did nothing (PLAYER fixed); spring had no DripPool (WORLD/CROPS fixed); close/continue/quit chain PASSED first time | 80; Factory SelfTest 49/49 |
+| 5, 22:31 | 7c086f6 | ok | pick + spring pass; chute had no E prompt (BUILDER aim box) | LOOK shaft (not visible yet) |
+| 6, 22:42 | 425e9fa | - | sell passes; bed 2 off buildable floor (PROGRESSION moved cells to x 12); lift unreachable (my grid saw the yard deck; fixed) | MACHINES 05 (0 W) |
+| 7, 22:57 | 6ba1e1e | ok | 1-5, 7, 8 pass; buy clicked first "Buy" (my bug; now #Buy.Mirror tag) | golden shaft visible (OPTICS run7), BUILDER Yard 15 |
+| 8, 23:12 | b86bf7e | ok | buy pays; E before cage back reopened shop (my bug; wait for "Take the delivery") | MACHINES 06: generator Base blocked beam |
+| 9, 23:27 | d1b8244 | ok | buy + delivery + place pass; glass 0.00 at (15,21); run stopped by a false "user playing" (headless agent test) -> filters now skip -unattended/-nullrhi | OPTICS #77: 100% of sun reaches floor/glass |
+| 10, 23:38 | 653b7e1 | ok | Esc after placing paused the game (my bug, fixed) | MACHINES 07: generator 88 W, harvester picked 8 |
+| 11, 23:50 | 3c79f0b | ok | ALL route steps reach t12_auto: Mirror at (14,21) gets 0.88, aimed Mirror lights bed 0.13, FirstAim. Left: hand mirror 0.05 (<0.06, OPTICS/PLAYER tuning); unattended-growth check fixed in my PR | TutorialSelfTest 12/12 every batch |
 - Batch now runs `DNI.Screen none` + `dni.Optics.Unpause` before every request; combined.sh adds `dni.Story.TutorialSelfTest` each batch.
 - Requests are consumed by each batch (moved to run_HHMM/): owners re-drop to re-run. `Saved/shot_requests/hold/` = parked until a DLL lands.
 - My PR "integrator" (22:00): Beta 2 start kit is 30 coins, no old-cave start check, Continue no longer waits for the old Bed.
@@ -55,5 +63,10 @@ Next steps to add as they land: splitter + more beds, belts to the chute (drag/L
 Old Beta 1 line test (-DNILineTest) retired with the old factory.
 
 ## Waiting on
-- Publish of PLAYER's click fix + my PR + LOOK's exposure PR -> cycle 4 (full: level build for LOOK's floor/shaft materials).
+- STOPPED at midnight (16 Dec 00:00) at a safe point: no INTEGRATOR run in progress, lock not mine, all my C++ pushed (branch integrator, 83d8b53; the unattended-growth fix awaits the train).
+- To resume: after each train PUBLISH (Saved/train/published_head.txt), `DNI_LOCK_PRIORITY=1 bash tools/combined.sh > Saved/combined_run.txt 2>&1` (level build + Beta 2 playthrough + all Saved/shot_requests, ONE lock hold). Held requests: Saved/shot_requests/hold/ (release when the owner's PR is live).
+- Beta 2 release steps still to do: frame rates (tools/bench.sh), close + quit tests (now green in playtest), `tools/beta.sh 2` packaging, then a packaged-build playthrough (`DNI_PLAYTEST=b2 sh tools/playtest.sh <exe>`), README docs/beta_readme/2.txt from PROGRESSION's 2_draft.txt (verify its 18 [check] marks). ASK THE LEAD before copying to Builds\Beta 2.
+- Next: extend the Beta 2 route past t12_auto: belts to the chute, generator + harvester from the B menu, splitter, upgrades.
+- Hand-mirror light 0.05 on the middle bed (OPTICS convex glass / PLAYER soil snap) - recheck.
+- Scripted route timings (cycle 11): beds 27 s, first lit 56 s, harvest 160 s, sale 165 s, Mirror aimed 196 s (game time).
 - Then: belts to the chute, generator + harvester steps; frame rates; tools/beta.sh 2; README from PROGRESSION's draft (18 [check] marks). Ask the lead before Builds\Beta 2.

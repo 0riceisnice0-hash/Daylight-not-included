@@ -104,3 +104,22 @@
   - Fix shipping: drop to the lowest head when the light is below range (about 0.3 caught).
   - Real fix, proposed to the lead: move the tutorial's mirror cell to (14,21) (SunspotX in Story/DNITutorial.cpp, owned by UI/Story). The beam axis there is at 58 cm, which should give about 95% catch.
 - PR #84 (low-head fallback) is GREEN and merged (ff0d2d6, 23:38). The lead approved the (14,21) tutorial cell change and routed it to PROGRESSION.
+
+## 00:00 MIDNIGHT STOP: state for tomorrow's fresh agent
+- **Worktree D:/DNI_wt/OPTICS (branch optics):** clean, with everything merged into main. Last OPTICS PR: #84 (ff0d2d6).
+- **Verified in game (run9, run_2335):**
+  - The source beam passes through the Perfect Mirror's panel (#77), with 0.88 at the Sunspot.
+  - The mirror at (13,21) aimed at the beds leaves 0.71 and arrives 0.69.
+  - ShowRays was 0 of 509 ray ends outside the drawn beam in run3/run4 (on the older numbers).
+- **Not verified in game:**
+  - #59: the aim panel is cleared on every exit from aim mode.
+  - #73: the hand mirror is now 80% and convex; the middle bed got 0.05 in cycle 9.
+  - #84: the low-head fallback.
+- **Open items:**
+  1. Tutorial mirror cell moving to (14,21): PROGRESSION has it (Story/DNITutorial.cpp SunspotX 15 -> 14). Then re-run INTEGRATOR's B2 playtest step 10; expect "beam_hits_the_glass" > 0.5.
+  2. Hand mirror on the beds: PLAYER should aim at a crop's cell soil centre when the crosshair is on a crop, and the playtest should aim at B2CellFloor at soil height. Expect about 0.08 per bed. If more is wanted, a bigger hand glass (art) or a design change.
+  3. Picture checks run on the last *published* build. Always confirm the run's start time is after the PUBLISHED line containing your PR (Saved/train/history.txt) before reading the numbers. Three batches today were stale.
+  4. MACHINES generator: PRs #48 and #66 should give power in the beam now that #77 is in. Check their `06 beam power fixed` pictures.
+- **Request files:**
+  - The last request copies are Screenshots/_agents/OPTICS/request_run3.txt (the full 26-shot proof set) and request_run6..9.txt (the 3-shot source check).
+  - Pictures are in Screenshots/_agents/OPTICS/run3..run9.

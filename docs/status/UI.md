@@ -27,3 +27,9 @@ No in-engine pictures yet (tree was red from others' files all hour; no screensh
 - UI.Click/UI.Hover on text buttons and menu entries; UI.Buy/UI.Error on upgrades and build menu.
 - Achievement toast (OnAchievement) and "Saved" toast on every save including autosave.
 - Pictures still pending (need green_build.sh).
+
+## STATE AT MIDNIGHT STOP (16 Dec, for a fresh agent)
+All my C++ is merged into main (last PR #71, green). Nothing uncommitted in D:/DNI_wt/UI.
+Built and merged, but never seen after the 21:09 picture batch: journal (Stats / Achievements via IsAchieved / Letters; J), photo mode (F12 hides HUD; PLAYER added free-cam), `DNI.Screen smoke|journal|photo|build|upgrades|pause|controls|...`, notice board with Today's board and countdown, tutorial card moved to top centre, warm settings panel, warm shop and board colours, menu stage lights dimmed and warmed, Jog/Crouch clips (baked in Content/Story/FarmerMotion.bin; DNIFarmerBody scales jog phase by speed; PLAYER calls SetIdle).
+Pictures seen (21:09): HUD, build menu, shop, upgrades, board, pause all read warm and clean. NOT yet seen after fixes: main menu, customise ("Your farmer"), journal, settings, controls, bag, aim panel, ghost readout, prompt.
+Next steps: 1) INTEGRATOR runs Saved/shot_requests/UI.txt; look at every picture critically and fix. 2) Check goal panel vs tutorial card overlap top-left at narrow widths. 3) Build menu: use FDNIBuildOffer Name/Blurb/Icon if BUILDER added them. 4) Confirm SetAimHud (OPTICS), SetGhostReadout (BUILDER), SetPrompt (PLAYER) actually feed the HUD in a picture. 5) Menu stage light tuning. 6) Crouch_Jog authored speed (190) is a guess. 7) Controls screen table is hard-coded from docs/design/PLAYER.md; switch to PLAYER's GetBindings.

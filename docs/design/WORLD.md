@@ -24,3 +24,6 @@ Numbers live in `Source/DNI/Core/DNILayout3.h` (namespace `DNIHollow`) and `Art/
 - Portal moved to x -1200 (SlopePortal (-1200,2150,1588), RampTop (-1200,2150,1388)); beam axis, Sunspot, start, home, floors unchanged. Tunnel is arched, 600 wide, 635 high. Timber frames: `DNIHollow::TunnelFrames`.
 - Hall roof is a vault: 4.5 m at the wall foot, rising to about 14 m (varies 11..17) over the farm, higher over the ramp. Home nook is about 6 m at the hut's back wall. Floor margin rocky skirting inside the 100 cm margin.
 - Ramp stairs are SM_Hollow_Ramp (flat shaded, 22 cm treads) so they do not shimmer; the tunnel floor beyond is SM_Hollow_Slope.
+
+## Midnight note
+See docs/status/WORLD.md for the current state. Header changes since the cosy pass: PerfectMirror (-3080,2150,2673.2), TunnelMouthX -2607, SurfaceZ 2200 (outside ground), ShaftTopZ 2200, LiftYard rect, buildable rects 72x46, PlayerStart yaw 177.6 pitch 27, one optional TunnelFrame at x -1400.

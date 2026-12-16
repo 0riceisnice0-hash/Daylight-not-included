@@ -45,3 +45,37 @@ Area: `Source/DNI/Factory/**`. Worktree `D:/DNI_wt/BUILDER` (branch builder); sh
 - Headless at 23:24: SelfTest PASSED 68/68 (merger 19/18, counter 283/min, tunnel 20 of 20, chute +6). Bench 1200: step 0.754 ms average, 12.8 ms worst (one spike; earlier runs were 4-9 ms); none lost.
 - The merger (3 inputs, taking turns) and belt-into-chute selling already existed, so they now have tests rather than new code.
 - Waiting on PROGRESSION for BeltCounter/BeltTunnelIn/BeltTunnelOut item defs (prices) and on INTEGRATOR's next batch for the Yard pictures.
+
+## MIDNIGHT STOP (00:00, 16 Dec): state for a fresh BUILDER tomorrow
+**Everything is merged into main; nothing is left unshipped.** Worktree D:/DNI_wt/BUILDER (branch builder) is clean.
+Merged today, in order:
+- #32: art wiring (crate fill, scaffold ladder, platform deck, fence corner/T), town decor (TownBench, TownPlanter, TownLampPost, PicketFence), and the blueprint copy/paste API.
+- #38: self-test checks for the blueprint.
+- #51: sell chute "Aim" box so E finds it.
+- #56: no supports under floor belts.
+- #57: dni.Factory.Yard.
+- #60: BeltCounter and BeltTunnelIn/Out, with tests.
+- #63: FACTORYART's counter and tunnel meshes wired.
+- #81: ADNIBuildable::bKeepsTicking.
+- #82: bGhostTicks.
+
+Last headless results:
+- 23:24: SelfTest PASSED 68/68.
+- The run on #81/#82 (with the new TestTicking check) was in progress at the stop; read Saved/factory_selftest.txt to see whether it finished.
+
+**Tick rule (important):** ADNIBuildable ticks for good by default (`bKeepsTicking = true`).
+- Belt pieces, crates, scaffold, platform, stairs and plain ADNIDecor opt out (tick only for the landing bounce).
+- Decor lights, the wall clock and the sell chute opt back in.
+- Ghosts tick only with `bGhostTicks`.
+- MACHINES were told to set bKeepsTicking in ADNIComposter (a belt piece) and bGhostTicks in ADNIMachine, and to drop their workarounds. Check that they did.
+
+Next steps:
+1. Run `bash tools/green_build.sh bash docs/pending/builder_stage/headless.sh` and confirm TestTicking lists every machine, optic and bed as ticking with none STOPPED.
+2. Review the Yard pictures and the four BUILDER yard views from the next INTEGRATOR batch (`Saved/shot_requests/BUILDER.txt` is filed). Expect the first in-game look at crate fill, ladder, platform deck, fence corners, town decor, counter and tunnel.
+3. Ask PROGRESSION for the item defs (prices) for BeltCounter, BeltTunnelIn and BeltTunnelOut, if they are not yet in DNIItems.
+4. INTEGRATOR cycle 5 follow-ups:
+   - chute E prompt (#51): confirm with their hit-actor log;
+   - bed 2 placement note (likely "You are standing there");
+   - lift standing points: HOME/WORLD, not the lift.
+5. Mirror-aim HUD shows while holding a buildable in scripted shots: PLAYER/HUD, reported.
+6. Blueprints don't copy settings (sorter filter, crate contents), and a piece standing on a deck that is in the same copy needs two pastes. Both could be improved.

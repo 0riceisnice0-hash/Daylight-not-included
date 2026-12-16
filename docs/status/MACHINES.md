@@ -1,4 +1,8 @@
-# MACHINES status (Beta 2, 15 Dec, 23:52)
+# MACHINES status (Beta 2, stopped at midnight 15/16 Dec)
+
+**Stopped cleanly at the midnight stop.** Worktree `D:/DNI_wt/MACHINES` (branch `machines`) is clean; last PR #86 (0a69e74) is green
+and on main. Nothing is half-done in Source. The LampTest rerun for the 0.028 grow lamp was queued behind the shared lock and was
+cancelled before it started, so **the 0.028 balance is compiled but not yet tested**.
 
 ## Done and verified
 - **Big fix, PR #80 (23:26) + #83 (23:35):** machines did NOT tick in a real game. BUILDER's base started buildables without ticking and
@@ -88,7 +92,14 @@
 - PROGRESSION: Planter item def (others done; upgrade counters `Upgrade.HarvesterSpeed`/`GeneratorEfficiency` confirmed).
 - BUILDER: spec/footprint landing so the machines can be placed from the build menu.
 
-## Next
-1. Compile clean, run `dni.Machines.SelfTest` headless, fix.
-2. Pictures: demo rig with a generator in the beam powering a harvester picking onto a belt.
-3. Planter (stretch), ghost cable preview for BUILDER, polish.
+## Next (for a fresh MACHINES agent)
+1. Run `sh Saved/Machines/run_selftest.sh` (headless, `-nullrhi -DNIShots`, takes the shared lock). Expect self-test 25/25 and
+   `Saved/machines_lamptest.txt` 3/3 with the lamp tomato ripening in about 14 s at growth speed 8 (expected = SecondsToRipen(Tomato,
+   0.028)/8, limit 1.5x + 6 s) and the control bed at 0.000. If the lamp is too slow or fast, only `LightPerCell` in DNIGrowLamp.h changes.
+2. Once INTEGRATOR imports FACTORYART's exports, check the art log line for each class: SM_Mac_MirrorMotor (replaces the stand-in box
+   and gear), SM_Mac_GrowLamp + SM_Mac_GrowLampGlow, SM_Mac_Composter + SM_Mac_CompostFill, SM_Item_Fertiliser, and the `_T2` meshes
+   (HarvBase/HarvHousing/GenBase/GenPanel). Code already loads them by name; there are stand-ins until then.
+3. File picture requests (via `Saved/shot_requests/MACHINES.txt` only) for: `dni.Machines.MotorDemo` (motor turning the beam onto a
+   bed), a grow lamp over a tomato bed in the dark, the composter on a belt end, and a tier-2 harvester.
+4. Not yet seen in game: mirror motor, grow lamp, composter, planter's fertiliser, T2 swap. Seen working in game: generator in the
+   beam (88 W), pylons and live cables, battery charging, harvester picking onto a belt, unplugged icon.

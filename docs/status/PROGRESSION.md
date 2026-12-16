@@ -44,3 +44,15 @@ Retune after real crop and light numbers; marble and old Beta 1 notes were dropp
 - `docs/design/FIRST_20_MIN.md` written: minute by minute table, gaps found and fixed. Sim: PACING OK (20 players).
 - Pictures: INTEGRATOR's 9 tutorial shots caught the pause menu, so they show nothing. Re-run requested. The game log did show steps t02 to t11 advancing with guide=beds/sunspot.
 - Open: sim timings for the four new crops are guesses until CROPS gives theirs; nothing here is seen in game by a person.
+
+## MIDNIGHT STOP, 15/16 Dec: state and next steps for a fresh agent
+State (all merged green in main by 23:39, nothing run by a person in game):
+- Tutorial: t01..t12, guide boxes; bed cells (12,14..16); Mirror cell (14,21) (`GetSunspotCell()`), placement check `dni.Tutorial.PlacementCheck` and `dni.Story.TutorialSelfTest` (headless, also runs the placement check).
+- Items: about 85 in `Core/DNIGame.cpp` (crops incl. Mushroom/Potato/Glowberry/Sunflower, wave 2/4/5 decor, town decor, GrowLamp, Composter, belt counter and tunnels). Ladders incl. BeltTier.
+- Story data (`Content/Story/story.json`): 86 orders (27 daily, rotating 3 per 480 s of play: `GetDailyOrders`, `GetDay`, `GetSecondsToNextDay`), 43 letters, 87 goals (incl. `c2_*` chapter 2), 36 achievements, people incl. Crumb, Quill, Wren; Harvest Festival at Rep3 (`festival_basket`, bunting gift).
+- Sim: `python tools/econ_sim.py --check` and `-q --runs 20` (add `--src <worktree>` to read a worktree). PACING OK. It ignores daily orders.
+Next steps:
+1. Check INTEGRATOR's pictures in `Screenshots/_agents/PROGRESSION/tutorial` (box at beds and Mirror cell) and the playthrough log for `TutorialPlacementCheck` and `TutorialSelfTest` PASSED/FAILED.
+2. UI adds a "Today's board" heading and countdown (waiting on my merged PR, now merged).
+3. First real playthrough: retune prices and pacing; the sim uses relative light and CROPS' real timings.
+4. Possible: the lift's charity check does not fire the `Charity` counter, so letter `dot_free` may never arrive (BUILDER).

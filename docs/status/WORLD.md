@@ -1,24 +1,25 @@
-# WORLD status (15 Dec 2026, evening)
-## Done and verified (Blender re-import of the exported FBX, `Art/cave3/check.py`: all checks pass)
-- DNILayout3.h published (anchors unchanged since v1) plus tunnel timber frame positions (`TunnelFrames`) for HOME.
-- Sculpt pass 2 (Art/cave3/build.py), seen only in Blender renders (Screenshots/_agents/WORLD/blender_*.png):
-  - hall walls and roof: strata, bays, buttresses, a vault leaning back with height, dome ceiling up to about 43 m, always pushed into the rock, never into the room;
-  - rocky skirting inside the 100 cm margin beside the floor; carved flutes on the ramp's retaining face;
-  - roof drops to about 13 m over the home zone (nook); lift shaft starts at that lower roof (z 1290);
-  - arched rough-hewn tunnel (600 wide, 635 high) with the arch-shaped mouth in the hall;
-  - ramp: 15 cm stone treads, low parapet with 12 rounded posts every 320 cm; worn ring and bleached stone at the Sunspot (floor vertex colours G and A).
-- check.py proves: floor dead flat (19,588 samples, 0.0 cm error, 4,897 m2, farm floor 77 x 50 m), beam clear to r 142 over 137 m and lands on the Sunspot on buildable floor,
-  mirror visible from start, flood-fill walk (26k cells, step 45, slope 45, head 190) reaches every key place with no ledges and stays in bounds, no holes in 30k random rays,
-  lift shaft open to z 6400, 128 m of 30 degree slope.
-- tools/level_world.py (no numpy: UE python has none; constants copied from the header): sun at the Perfect Mirror, PlayerStart, lift, board, DNIHome/DNIPerfectMirror/DNILiftHeadframe when they exist, spring/chute meshes.
-## Not done / unverified
-- Not yet seen in Unreal. A trial build (Hollow_Try) is queued behind others' compiles; the first attempt failed only because level_world imported numpy (fixed).
-- LIVE not created (lead calls it). No backing slab yet. Strata/moss colours are greybox values for LOOK's material.
-## Next
-Unreal pictures, then more rock character (bay shapes, overhangs above 4 m), far-end darkening check, WallSpots refresh.
+# WORLD status (stopped at midnight, 15-16 Dec)
 
-## 20:25 rock pass
-Alcoves up to 3.3 m deep into the walls (z 3-26 m), softer fine noise. Exported and check.py passes (failures []). Backing slab not done. Previous known-good build.py kept as Art/cave3/build_vault_ok.py.
+## State
+The Hollow is built and exported to Art/export/cave3 (SM_Hollow_Floor, _Hall, _Ramp, _Slope, _Plaza, _Shaft, margin_props.json). `sh bl.sh build.py` then `sh bl.sh check.py` (run from Art/cave3, Blender 4.1) pass: failures []. LIVE exists (the lead created it). Header Source/DNI/Core/DNILayout3.h is shipped through PRs (last: #30, lift yard). Nothing is pending in my worktree D:/DNI_wt/world.
 
-## 20:45 downhill entrance
-Stairs/parapet removed; natural lumpy slope (SM_Hollow_Ramp now the rough slope + rock lip). Slope foot to daylight mouth 38 m; mirror (-3080,2150,2673.2); SurfaceZ 2200 outside ground; one optional timber frame. check.py: failures []. Not yet seen in Unreal. Rollback files: Art/cave3/*_pre_downhill.*
+## What it is now
+- Short natural downhill entrance, no stairs: lumpy 30 degree slope from the hall floor (foot x 1203.6) to the daylight mouth (x -2607, ground z 2200), about 38 m. Mirror (-3080, 2150, 2673.2); beam 30 degrees, lands on the Sunspot (1550, 2150, 0).
+- A rock bank (2.5-4.5 m, tapering to a low lip near the foot) along the ramp's open edge (y 1850-1935).
+- Plaza outside the mouth (x -5200..-1507, y 950..3350, z 2200) with a village placed by tools/level_world.py; lift yard (x 2450-3650, y 550-1850, z 2200) at the top of the shaft; ShaftTopZ 2200.
+- Hall: vault roof 11-17 m, curved corners, overhangs, alcoves, wall-foot boulders. Buildable rects 72 x 46 m (FarmFloorA -6000,-3100,1200,1500 etc.), dead flat; margin outside them is rubble up to 1.6 m with stalagmites and rocks; margin props (53) in margin_props.json placed by level_world.py.
+- Player start yaw 177.6, pitch 27.
+- level_world.py reads PerfectMirror, SunspotCentre, PlayerStart, HutPos from DNILayout3.h; it also places DNIDripPool beside the spring basin, the village and margin props.
+
+## check.py proves
+Floor flat and area, farm size 72x46, beam clear (142 cm radius), beam lands on buildable Sunspot, mirror visible from start, walkable everywhere with 190 cm headroom, no ledges, key places reachable, nobody leaves the world, no holes or leaks (30k rays), shaft open, slope 30, slope short, Sunspot cell and neighbours open, Sunspot visible from the farm side.
+
+## Not seen yet in Unreal
+The newest pictures I read were hollow_rubble (dark, exposure). Not yet reviewed: Screenshots/_agents/WORLD/hollow_bank and hollow_sunspot (requests are in Saved/shot_requests/WORLD.txt), the tapered bank, the stalagmite margin, the props, the village, the lift yard.
+
+## Next steps for a fresh agent
+1. Read the new WORLD pictures once INTEGRATOR builds; fix what looks wrong (walls still smooth, strata, bank look).
+2. Terraces were proposed by the lead but deferred: they would touch every z = 0 assumption; ask BUILDER about per-cell levels first.
+3. Not done: backing slab (light blocker) behind the shell; real water puddles (needs LOOK's material); more puddle spots; WallSpots refresh for HOME after the sculpt.
+4. Rollback copies in Art/cave3: build_pre_*.py, layout_pre_*.py.
+5. Rules: edit Source/ only in the worktree and ship with tools/pr.sh; use `.f` or `%.1ff` for float literals and grep for digits followed by `.f`; never create LIVE yourself.

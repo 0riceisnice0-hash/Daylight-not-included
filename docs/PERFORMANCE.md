@@ -129,3 +129,9 @@ Farm: 1120 belts (2160 items), 580 beds, 40 harvesters, 30 optics, 24 other. Sav
 | harvesters | 22.7 | 5.7 | 43.1 | 27.0 | 12.4 |
 | all | 22.6 | 5.2 | 43.0 | 27.8 | 12.1 |
 **Fails the 60 fps goal by a wide margin. The GPU is fine (12 ms); the game thread (43 ms) and render thread (28 ms) are the problem**, so it is per-object CPU cost, not shading. Next: ablation views to name the owner.
+
+### Hand-over (SAVEPERF, stopped 16 Dec 00:00)
+- Load of the stress farm: 4.85 s -> 2.28 -> 1.64 -> 1.59 s (1794 buildings). Beds were the cost (plant components); target under 1 s not yet met. Re-measure with `sh tools/saveperf_roundtrip.sh` (per-class lines "Save: load took" are in the game log).
+- Frame rate on the full stress farm (High, 1920x1080): 22.6 fps, game thread 43 ms, render 28 ms, GPU 12 ms. CPU bound. Owners not yet told per-class numbers: ablation views exist (PR #78, merged 23:15) but have NOT been run.
+- To run: `sh tools/saveperf_stressperf.sh full|realistic|empty` (realistic = 10 beds, 3 mirrors, 20 belts, 1 harvester; empty = bare Hollow). Results in Saved/Perf/*.json (fields stress_mode, stress_farm; view names ablate_*, hollow_*). Full mode ablation order: beds+plants, belts, harvesters, optics (cumulative); the drop in game_thread_ms/render_thread_ms per step is each owner's cost. Then ask: tick only when needed, timers instead of Tick, instanced meshes.
+- Not done: PSO cache ini lines (r.PSOPrecaching is already 1 by default in 5.9; no -logPSO run made), cold/warm start times, preset check on the new cave, UI check of old-farm message and sliders.

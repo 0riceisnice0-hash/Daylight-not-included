@@ -36,3 +36,9 @@ Pictures requested: `Saved/shot_requests/LOOK.txt` -> `Screenshots/_agents/LOOK/
 
 ## Next
 Read the after_tune pictures and iterate; beam core/halo/patch edge with OPTICS; sky and Perfect Mirror blaze with HOME; crystals and fireflies pictures; `docs/LIGHTING.md` rewrite.
+
+## MIDNIGHT STOP (state for a fresh agent)
+Stopped at the lead's order. Nothing was running. Unverified in engine (needs next level build plus pictures):
+- tools/materials_light.py: sparser two-layer floor pebbles; new unlit M_DNI_PerfectMirror (/Game/Materials/Light, Strength 5). HOME's PR sets it on the glass slot (verdict was pending).
+- Saved/shot_requests/LOOK.txt is queued (out Screenshots/_agents/LOOK/shaft2): floor, hall shaft, Sunspot, home, tube off.
+Next steps: check the pictures; floor is still dark and uniform (more contrast, brightness, moss near walls); fix wall glare near the slope (lower bloom/rim sun, via PR from D:/DNI_wt/LOOK); re-sweep default exposure (0.7 is a guess, 0.4 looked best); check the BeamTube does not double with OPTICS' shaft; SAVEPERF cost at High 1920x1080; rewrite docs/LIGHTING.md; check my PR verdicts in Saved/train/pr/look.txt (trust the timestamp).

@@ -22,3 +22,14 @@ Not yet confirmed: aim mode (round-3 request waiting in Saved/shot_requests/PLAY
 ## Open
 - Wire BUILDER's real copy/paste when it lands (stand-ins pick it up automatically).
 - HUD goal-hint box overlaps the pouring hand (UI).
+
+## Midnight stop (16 Dec) - state for a fresh agent
+All work is merged to main; the PLAYER worktree (D:/DNI_wt/PLAYER, branch player) has nothing uncommitted. Merged since the list above: #43 real BeginCopy/BeginPaste, #46 E picks a ripe crop before hold-E dig (CanDigUp is true for any planted crop), #50 held fruit gets a clean ripe skin (rainbow fix), #58 aim mode ends on build/slot choice, #70 Crouch_Down/Crouch_Up one-shots, #75 hand mirror aims at the soil of the crop or bed under the crosshair. docs/design/PLAYER.md lists J, F12, X, V.
+Compiled only; none of these were seen in game except the E pick (INTEGRATOR step 7 passed) and the start pose.
+
+Next steps:
+1. Check INTEGRATOR's pictures/playthrough: held tomato colour (shot 15), middle bed lit by the mirror, aim mode (E enter, RMB precision, Q snap; round-3 request in Saved/shot_requests/PLAYER.txt), X/V copy-paste, photo mode (F12), Jog/Crouch clips and foot sliding (Jog is made for 290 cm/s, ours is 450; UI offered to drive the phase from distance).
+2. If the aim panel stays on after aim mode ends, OPTICS is not clearing FDNIAimHud::bActive (UI draws it from that).
+3. Unverified guess: the soil height for the mirror aim is bed position + 34 cm (ADNICropBed::SoilTop).
+4. Ideas not done: per-surface footsteps, third-person view (none exists).
+Process: all Source/Config edits in the worktree, ship with bash tools/pr.sh "..." --wait; never start the game without a -DNI flag.

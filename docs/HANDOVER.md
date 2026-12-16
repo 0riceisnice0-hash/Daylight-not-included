@@ -69,21 +69,25 @@ Day-2 addresses in `docs/TEAM.md` are dead after this chat. Honest agent feedbac
 - Audio: adaptive music, FirstLight chime, machine loops (not yet listened to by anyone).
 - Saves: round trip of a 1794-building farm with planted beds PASS (0 differences), load 1.59 s (was 4.85 s), write 17 ms.
 
-## Scripted playthrough (INTEGRATOR cycles, real input, no person) — best so far (cycle 7–8)
-New game → start pose → 3 beds placed in the green box (27 s) → plant → water + spring refill → ripe by hand mirror (99 s) → pick
-(186 s) → sell at chute (190 s, 79 coins) → buy Mirror at the lift (pays 70 correctly) → close/continue/quit all PASS.
-Not yet reached: taking the Mirror delivery, placing and aiming it (route fix in cycle 9).
+## Scripted playthrough (INTEGRATOR cycles, real input, no person) — cycle 11 (build 3c79f0b, ~23:55): WHOLE TUTORIAL RUNS
+New game → start pose → 3 beds in the green box (27 s) → plant → water + spring refill → first lit 56 s → pick 9 (160 s) → sell 9
+(165 s) → buy Mirror at the lift (paid, delivered, collected) → place it at the tutorial cell (14,21), 0.88 of the beam on the glass →
+E aim mode, aimed Mirror lights the middle bed (0.13), FirstAim fired, tutorial reached t12_auto (last step) at ~196 s.
+Close/continue/quit all PASS. A person will be slower than 3.3 min. Remaining: step 6 hand mirror gives the middle bed only 0.05
+(check wants >0.06; all ripen in 83 s) — tune hand-mirror strength/spread (OPTICS/PLAYER). INTEGRATOR's "grows unattended" check was
+fixed (PR). Next: extend the route with belts to the chute and the generator + harvester from the B menu.
+In a rendered session (console demo) the power chain worked for the first time: generator 88.4 W from 88% of a beam, harvester picked 8.
 
 ## Open problems at midnight (owner → what)
 1. **Beam doesn't read as a visible shaft** (LOOK, top visual priority): only pools of light + a faint line in pictures. LOOK's fallback:
    emissive additive beam mesh with a soft volume, bright core, dust motes; floor material using WORLD's vertex colours.
    Also: floating green orbs are too big/blurry (make small warm specks); grey stand-in boxes above the lift (HOME).
-2. **Perfect Mirror's own panel blocked 39% of the sun beam** (OPTICS): third fix PR #77 (29a432c) merged; unverified (run8 request filed).
-3. **Machines never ticked in a real game** (MACHINES found): ADNIBuildable turns Tick off after the landing bounce. MACHINES' fix
-   (#80) merged; BUILDER asked to add a clean "keeps ticking" flag, audit every ADNIBuildable subclass, and add a self-test that spawns
-   each through the real placement path. Also generator base was blocking its own light box (fixed in #80). Verify with MACHINES' 06 shots.
-4. **Hand mirror light on the middle tutorial bed** was 0.04 (needs ~0.07+): OPTICS made the hand mirror 80% + convex (#73), PLAYER
-   snaps the aim to the focused bed's soil (#75). Verify in the next playthrough.
+2. FIXED and seen: the Perfect Mirror's panel no longer blocks the sun beam (#77; 100% of rays reach floor/glass). Tutorial Mirror
+   cell moved to (14,21) (#85) because at the Sunspot the beam is half in the floor.
+3. FIXED: machines never ticked in a real game (ADNIBuildable turned Tick off). BUILDER added `bKeepsTicking`/`bGhostTicks` (#81, #82),
+   MACHINES uses them (#80, #83). Generator works in a rendered demo. Grow lamp proven by timed test; decided it should grow at ~half
+   sun speed (MACHINES to lower `ADNIGrowLamp::LightPerCell` to ~0.035–0.04 if not done).
+4. **Hand mirror light on the middle tutorial bed** still 0.05 (tomato full light 0.07). Tune further.
 5. **Performance on a huge stress farm**: 22.6 fps (game thread 43 ms, render thread 28 ms, GPU 12 ms). SAVEPERF is measuring per-system
    costs (docs/PERFORMANCE.md) and a realistic first-20-minutes farm. Owners must move to timers/batched instancing where it costs.
 6. **Sunspot view**: WORLD trimmed the ramp-side rock bank near the Sunspot; check WORLD's w08–w10 pictures (hollow_sunspot).
