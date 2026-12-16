@@ -61,7 +61,7 @@ Merged today, in order:
 
 Last headless results:
 - 23:24: SelfTest PASSED 68/68.
-- The run on #81/#82 (with the new TestTicking check) was in progress at the stop; read Saved/factory_selftest.txt to see whether it finished.
+- 00:00 on #81/#82: SelfTest PASSED 70/70. TestTicking: CropBed, MirrorMount, Splitter, Prism, Diffuser, Lens, PowerPylon, SolarGenerator, Harvester, Sprinkler, Planter, Battery, Lantern, TownLampPost, WallClock, HangingLantern and BeltLamp all keep ticking after landing; a belt stops. That run finished and released the lock at 00:01.
 
 **Tick rule (important):** ADNIBuildable ticks for good by default (`bKeepsTicking = true`).
 - Belt pieces, crates, scaffold, platform, stairs and plain ADNIDecor opt out (tick only for the landing bounce).
@@ -70,7 +70,7 @@ Last headless results:
 - MACHINES were told to set bKeepsTicking in ADNIComposter (a belt piece) and bGhostTicks in ADNIMachine, and to drop their workarounds. Check that they did.
 
 Next steps:
-1. Run `bash tools/green_build.sh bash docs/pending/builder_stage/headless.sh` and confirm TestTicking lists every machine, optic and bed as ticking with none STOPPED.
+1. (Done at 00:00: TestTicking passes.) Check that ADNIComposter got bKeepsTicking from MACHINES; it is a belt piece, so it is not in the list until they set it.
 2. Review the Yard pictures and the four BUILDER yard views from the next INTEGRATOR batch (`Saved/shot_requests/BUILDER.txt` is filed). Expect the first in-game look at crate fill, ladder, platform deck, fence corners, town decor, counter and tunnel.
 3. Ask PROGRESSION for the item defs (prices) for BeltCounter, BeltTunnelIn and BeltTunnelOut, if they are not yet in DNIItems.
 4. INTEGRATOR cycle 5 follow-ups:
