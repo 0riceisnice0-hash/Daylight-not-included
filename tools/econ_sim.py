@@ -63,7 +63,7 @@ def load_thresholds():
 
 # Crop timings, seconds at full light and water (CROPS, 15 Dec). need: how many "bed lights" one plant uses.
 CROPS = {
-    'Tomato':     dict(ripen=60,  regrow=30, fruits=3, single=False, need=1.0),
+    'Tomato':     dict(ripen=25,  regrow=20, fruits=3, single=False, need=1.0),   # Beta 3 (FLOW): ripe in ~25 s of good light
     'Carrot':     dict(ripen=35,  regrow=0,  fruits=1, single=True,  need=1.0, seedback=0.25),
     'Strawberry': dict(ripen=50,  regrow=20, fruits=5, single=False, need=0.35),
     'Chili':      dict(ripen=70,  regrow=35, fruits=3, single=False, need=1.3),

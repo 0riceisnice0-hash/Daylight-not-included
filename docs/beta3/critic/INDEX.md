@@ -1,1 +1,20 @@
 # CRITIC verdicts: NNN | OWNER | open/sick/fixed | title
+001 | BODY | open | Jump = glide: 46 s in the air on level ground, 5 s on the slope (user's own log)
+002 | FLOW | open | Tutorial says fill the can when it's already full
+003 | FLOW | open | F one-tap picks up a planted bed and bins the crop: the user lost all 3 beds this way, never sold
+004 | FLOW | open | Menu: murky background, no player, "Excellent natural light (one mirror)"
+005 | CAVE+FLOW (LEAD) | open | Really? You spawn at the BOTTOM of the slope, so nobody sees the entrance reveal
+006 | FLOW | open | Sell / Trade / Build / Board: four names, two shops for placeables, board "by the lift" is by the hut
+007 | BODY | open | Own eyes/lids/brows/mouth visible in first person: SetHeadHiddenFromOwner skips them (code)
+008 | BODY | open | B (build) gives you no hammer: none exists in the code
+009 | CRAFT | open | Hut = glowing yellow market stall: awning, no front wall, no door, one colour inside (High and Medium). Interior props are cosy: keep
+010 | CAVE+CRAFT | open | Perfect Mirror is a white billboard that fills the screen
+011 | CAVE | open | Town: toy houses in a walled pen, white sky, red squares floating on the wall
+012 | CAVE | open | Slope: flat slabs with black slashes, giant parapet, smeared brown floor. Lantern pools are nice
+013 | CAVE | open | Cave is an empty brown car park with random fences; grey block sticking out of the roof above the lift
+014 | CRAFT+CAVE | open | Spring is literally a brass tap on a concrete slab into a flat green disc
+015 | FLOW | open | Notice board shows its back to you as you walk up from the farm
+016 | CAVE | open | Floating moss blobs, sideways mushrooms, cat asleep on the Sunspot
+017 | CRAFT | sick | Beam + landing read on Medium as well as High; dust in the light kept. (Not sick: pole beam, floating glow ball)
+018 | BODY | open | Picture for 007: looking down = two giant eyeballs with lash fringes
+019 | FLOW | open | Really? Auto-aim at the row centre so one aim lights all three: kills the payoff they liked (pre-emptive)

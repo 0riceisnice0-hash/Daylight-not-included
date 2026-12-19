@@ -1,0 +1,49 @@
+# CAVE Beta 3 before/after views (eye height 165 above the floor). DNI_MAP=/Game/Maps/Hollow_Try sh tools/shots.sh Art/cave3/shots_cave_b3.txt
+wait 6
+view c01_town_to_mouth_high -4400 2150 2365 -2600 2150 2250
+view c02_town_back_high -2900 2700 2365 -4900 1900 2300
+view c03_mouth_down_high -2450 2200 2274 900 1700 300
+view c04_tunnel_mid_high -1750 2200 1870 1500 1300 0
+view c05_reveal_high -1000 2150 1437 -1500 -1200 600
+view c06_reveal_home_high -250 2200 1004 2900 1300 150
+view c07_ramp_foot_hut_high 1350 2050 165 2950 1950 150
+view c08_farm_from_hut_high 2250 1500 165 -3000 -600 300
+view c09_lift_yard_high 2550 650 2365 3400 1700 2300
+view c10_far_end_back_high -5400 -1200 165 2000 1500 500
+view c11_roof_high -1500 -800 165 -2500 0 3200
+view w00_walk_high -2550 2320 2332 -1050 2150 1316
+view w01_walk_high -2320 2320 2199 -820 2094 1183
+view w02_walk_high -2090 2320 2067 -590 2038 1051
+view w03_walk_high -1860 2320 1934 -360 1981 918
+view w04_walk_high -1630 2320 1801 -130 1925 785
+view w05_walk_high -1400 2320 1668 100 1869 652
+view w06_walk_high -1170 2320 1535 330 1812 519
+view w07_walk_high -940 2320 1403 560 1756 387
+view w08_walk_high -710 2320 1270 790 1700 254
+view w09_walk_high -480 2320 1137 1020 1644 121
+view w10_walk_high -250 2320 1004 1250 1588 -12
+view w11_walk_high -20 2320 871 1480 1531 -145
+view w12_walk_high 210 2320 739 1710 1475 -277
+view w13_walk_high 440 2320 606 1940 1419 -410
+view w14_walk_high 670 2320 473 2170 1362 -543
+view w15_walk_high 900 2320 340 2400 1306 -676
+view w16_walk_high 1130 2320 207 2630 1250 -809
+exec scalability 1
+wait 8
+view c01_town_to_mouth_medium -4400 2150 2365 -2600 2150 2250
+view c02_town_back_medium -2900 2700 2365 -4900 1900 2300
+view c03_mouth_down_medium -2450 2200 2274 900 1700 300
+view c04_tunnel_mid_medium -1750 2200 1870 1500 1300 0
+view c05_reveal_medium -1000 2150 1437 -1500 -1200 600
+view c06_reveal_home_medium -250 2200 1004 2900 1300 150
+view c07_ramp_foot_hut_medium 1350 2050 165 2950 1950 150
+view c08_farm_from_hut_medium 2250 1500 165 -3000 -600 300
+view c09_lift_yard_medium 2550 650 2365 3400 1700 2300
+view c10_far_end_back_medium -5400 -1200 165 2000 1500 500
+view c11_roof_medium -1500 -800 165 -2500 0 3200
+view w00_walk_medium -2550 2320 2332 -1050 2150 1316
+view w04_walk_medium -1630 2320 1801 -130 1925 785
+view w08_walk_medium -710 2320 1270 790 1700 254
+view w12_walk_medium 210 2320 739 1710 1475 -277
+view w16_walk_medium 1130 2320 207 2630 1250 -809
+exec scalability 2

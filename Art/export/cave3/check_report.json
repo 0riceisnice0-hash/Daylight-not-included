@@ -1,10 +1,12 @@
 {
- "failed": [],
+ "failed": [
+  "walk_no_ledges"
+ ],
  "results": {
   "bounds": {
    "ok": true,
-   "worst_cm": 0.03,
-   "assets": 6
+   "worst_cm": 0.05,
+   "assets": 9
   },
   "header_matches": {
    "ok": true,
@@ -106,7 +108,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23907,
+   "cells": 23712,
    "x": [
     -6593,
     3257
@@ -126,9 +128,15 @@
    "examples": []
   },
   "walk_no_ledges": {
-   "ok": true,
-   "drop_cells": 0,
-   "examples": []
+   "ok": false,
+   "drop_cells": 1,
+   "examples": [
+    [
+     -143,
+     2456,
+     835
+    ]
+   ]
   },
   "sunspot_visible_from_farm_side": {
    "ok": true,
@@ -150,7 +158,7 @@
   "no_holes_no_leaks": {
    "ok": true,
    "rays": 27000,
-   "out_via_tunnel": 93,
+   "out_via_tunnel": 91,
    "bad": 0,
    "examples": []
   },

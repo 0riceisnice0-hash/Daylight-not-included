@@ -1,6 +1,29 @@
 {
  "assets": [
   {
+   "name": "SM_Hollow_Columns",
+   "file": "SM_Hollow_Columns.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 6720,
+   "bounds_min": [
+    -6888.8,
+    -3674.2,
+    -40.0
+   ],
+   "bounds_max": [
+    1922.0,
+    1156.7,
+    1588.9
+   ],
+   "note": "Beta 3: rock columns, floor to roof, in the rubble margin.",
+   "nanite": false
+  },
+  {
    "name": "SM_Hollow_Floor",
    "file": "SM_Hollow_Floor.fbx",
    "kind": "room",
@@ -34,16 +57,39 @@
    "collision": "complex",
    "tris": 33374,
    "bounds_min": [
-    -6659.7,
-    -3466.8,
+    -6971.9,
+    -3636.0,
     0.0
    ],
    "bounds_max": [
-    3549.7,
-    2798.4,
-    2337.7
+    3589.8,
+    2798.9,
+    2904.0
    ],
    "note": "Hall walls, roof, portal face, ramp retaining face and parapet.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_LipRocks",
+   "file": "SM_Hollow_LipRocks.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 3780,
+   "bounds_min": [
+    -1214.2,
+    1832.6,
+    40.6
+   ],
+   "bounds_max": [
+    1112.3,
+    1942.0,
+    1464.7
+   ],
+   "note": "Beta 3: boulders along the ramp's open edge.",
    "nanite": false
   },
   {
@@ -78,7 +124,7 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 766,
+   "tris": 2390,
    "bounds_min": [
     -2606.9,
     1850.0,
@@ -101,15 +147,15 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 16,
+   "tris": 1123,
    "bounds_min": [
-    2800.0,
-    1000.0,
-    518.0
+    2307.4,
+    695.0,
+    898.5
    ],
    "bounds_max": [
-    3200.0,
-    1400.0,
+    3598.4,
+    1824.2,
     2200.0
    ],
    "note": "Carved lift shaft from the roof above the lift up to the town level.",
@@ -136,6 +182,29 @@
     2200.0
    ],
    "note": "Ramp and 30 degree tunnel, one floor plane up to the plaza.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Stalactites",
+   "file": "SM_Hollow_Stalactites.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "none",
+   "tris": 16352,
+   "bounds_min": [
+    -6424.2,
+    -3247.1,
+    891.9
+   ],
+   "bounds_max": [
+    3081.6,
+    1750.8,
+    2925.0
+   ],
+   "note": "Beta 3: stalactites from the high roof. No collision.",
    "nanite": false
   }
  ]

@@ -123,8 +123,8 @@ def lamp(m, c=(0, 0, 0), hang=True):
 
 
 # ================================================================ THE HUT
-@asset("SM_Home_Hut", "floor centre of the hut. Open front faces -X; back wall at x=+260. 520 deep (X), 640 wide (Y), ridge 335", bevel=.8,
-       note="Timber, canvas roof and awning. Stove pipe hole is not cut: the pipe in SM_Home_Stove passes through the canvas")
+@asset("SM_Home_Hut", "floor centre of the hut (floor top z=8). Front wall at x=-260 with the door (y -55..55) standing open outwards; back wall x=+260; sides y=+-320; ridge 372; porch to x=-418 on posts at (-396,+-312)", bevel=.8,
+       note="CRAFT Beta 3: built in Art/home/hut.py (framed timber, weatherboards, shingles). Vertex colour R damp, G wear, B stock, A end grain for M_HutWood. The old function below is unused")
 def f(m):
     for i in range(16):                                                                       # floor boards
         wb(m, (0, -320 + 20 + 40 * i, 4 + .4 * (i % 3 - 1)), (520, 38.4, 8))
@@ -810,6 +810,8 @@ def main():
     reset()
     for n, (fn, piv, colr, bev, seg, kind, note) in HREG.items():
         if A and not any(a.lower() in n.lower() for a in A): continue
+        if n == "SM_Home_Hut":                                                    # CRAFT: the timber hut has its own builder (hut.py)
+            sys.path.insert(0, HERE); import hut; export(hut.build(n), kind, piv, colr, note); continue
         m = MB(); fn(m); ob = m.build(n, weighted=False); import bmesh
         bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=.00005); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ob.data); bm.free()
         finish(ob, bev, seg)

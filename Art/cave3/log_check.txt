@@ -4,7 +4,10 @@ FBX version: 7400
 FBX version: 7400
 FBX version: 7400
 FBX version: 7400
-CHECK bounds {'worst_cm': 0.03, 'assets': 6}
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+CHECK bounds {'worst_cm': 0.05, 'assets': 9}
 CHECK header_matches {'sunspot': [1550.0, 2150.0, 0.0], 'mirror': [-3080.0, 2150.0, 2673.2], 'start': [1700.0, 1950.0, 0.0]}
 CHECK floor_flat {'samples': 17108, 'max_abs_z_cm': 0.002, 'clear_3m': 17108, 'area_m2': 4277.0}
 CHECK farm_floor_size {'size_m': [72.0, 46.0]}
@@ -16,9 +19,9 @@ CHECK sunspot_on_buildable_floor {'margin_to_ramp_foot_cm': 256}
 CHECK sun_ray_length {'distance_cm': 5346, 'mirror': [-3080.0, 2150.0, 2673.1]}
 CHECK mirror_visible_from_start {'blocked_by': None}
 RAMPDBG (-5142.7, 3257.3, 2200.0)
-CHECK walk_area {'cells': 23907, 'x': [-6593, 3257], 'y': [-3394, 3306], 'z': [0, 2200]}
+CHECK walk_area {'cells': 23712, 'x': [-6593, 3257], 'y': [-3394, 3306], 'z': [0, 2200]}
 CHECK walk_headroom_190 {'bad': 0, 'examples': []}
-CHECK walk_no_ledges {'drop_cells': 0, 'examples': []}
+FAIL  walk_no_ledges {'drop_cells': 1, 'examples': [(-143, 2456, 835)]}
 CHECK sunspot_visible_from_farm_side {'blocked_from': []}
 CHECK sunspot_cell_and_neighbours_open {'bad': []}
 CHECK key_places_reachable {'missing': []}
@@ -59,16 +62,16 @@ OPENDBG [1204.0, 1850.0, 7.0]
 OPENDBG [1204.0, 1850.0, 0.0]
 OPENDBG [1700.0, -3400.0, 0.0]
 OPENDBG [2400.0, 2450.0, 0.0]
-OPENDBG [2800.0, 1300.0, 815.0]
-OPENDBG [3100.0, 1400.0, 604.0]
+OPENDBG [2800.0, 1300.0, 1157.0]
+OPENDBG [3100.0, 1400.0, 1010.0]
 OPENDBG [3300.0, 200.0, 0.0]
 OPENDBG [3300.0, 1500.0, 0.0]
 OPENDBG [3300.0, -3400.0, 0.0]
 OPENDBG [3300.0, -2100.0, 0.0]
 OPENDBG [3300.0, -800.0, 0.0]
-CHECK no_holes_no_leaks {'rays': 27000, 'out_via_tunnel': 93, 'bad': 0, 'examples': []}
+CHECK no_holes_no_leaks {'rays': 27000, 'out_via_tunnel': 91, 'bad': 0, 'examples': []}
 CHECK lift_shaft_open_to_town {'top_z': None, 'shaft_x': (2800.0, 3200.0), 'shaft_y': (1000.0, 1400.0), 'open_top': True}
 CHECK slope_is_30 {'tunnel_height_cm': 550}
 CHECK slope_is_short {'slope_length_m': 44.0}
-CHECK failures []
+CHECK failures ['walk_no_ledges']
 Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)

@@ -1,0 +1,67 @@
+# CRITIC: jump-and-let-go repro (verdict 001). Real key input. Air time = Player.Jump -> Player.Land in the log (LogDNIAudio).
+wait 8
+# 1. level floor, standing still, jump, let go
+stand 1600 1500 0   1000 1500 100
+wait 2
+press SpaceBar
+release SpaceBar
+wait 4
+shot j1_flat_still_after_4s
+# 2. level floor, running forward, jump, let go of everything mid-air
+stand 1600 1500 0   1000 1500 100
+wait 2
+press W
+wait 0.6
+press SpaceBar
+release SpaceBar
+release W
+wait 4
+shot j2_flat_run_after_4s
+# 3. by the sell chute where the user glided 46 s (2144,1137): run at the chute, jump, let go
+stand 1950 1137 0   2400 1137 80
+wait 2
+press W
+wait 0.5
+press SpaceBar
+release SpaceBar
+wait 0.3
+release W
+wait 6
+shot j3_chute_after_6s
+# 4. middle of the ramp, facing down, jump, let go
+stand 0 2150 700   1500 2150 0
+wait 2
+press SpaceBar
+release SpaceBar
+wait 5
+shot j4_ramp_down_after_5s
+# 5. ramp, running down, jump, let go
+stand -600 2150 1050   1500 2150 0
+wait 2
+press W
+wait 0.6
+press SpaceBar
+release SpaceBar
+release W
+wait 6
+shot j5_ramp_run_after_6s
+# 6. the plateau by the mouth where the user's first jump slid for 5 s (-2311,1482,2202)
+stand -2311 1482 2202   -1200 2150 1500
+wait 2
+press W
+wait 0.5
+press SpaceBar
+release SpaceBar
+release W
+wait 7
+shot j6_plateau_after_7s
+# 7. onto the parapet edge of the ramp (y 1850-1892), let go
+stand 300 1960 530   300 1860 600
+wait 2
+press W
+press SpaceBar
+release SpaceBar
+wait 0.4
+release W
+wait 6
+shot j7_parapet_after_6s

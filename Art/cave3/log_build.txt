@@ -1,29 +1,44 @@
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Floor.fbx'
-export finished in 0.3438 sec.
+export finished in 0.1719 sec.
 EXPORT SM_Hollow_Floor: 45852 tris  [-6600.0, -3400.0, 0.0] .. [3300.0, 2450.0, 176.6]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Hall.fbx'
-export finished in 0.3750 sec.
-EXPORT SM_Hollow_Hall: 33374 tris  [-6659.7, -3466.8, 0.0] .. [3549.7, 2798.4, 2337.7]
+export finished in 0.3125 sec.
+EXPORT SM_Hollow_Hall: 33374 tris  [-6971.9, -3636.0, 0.0] .. [3589.8, 2798.9, 2904.0]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Ramp.fbx'
-export finished in 0.0156 sec.
-EXPORT SM_Hollow_Ramp: 766 tris  [-2606.9, 1850.0, -6.0] .. [1203.6, 2450.0, 2200.0]
+export finished in 0.1719 sec.
+EXPORT SM_Hollow_Ramp: 2390 tris  [-2606.9, 1850.0, -6.0] .. [1203.6, 2450.0, 2200.0]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Slope.fbx'
 export finished in 0.0156 sec.
 EXPORT SM_Hollow_Slope: 232 tris  [-2606.9, 1827.1, 1387.7] .. [-1200.0, 2539.4, 2200.0]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Plaza.fbx'
-export finished in 0.0156 sec.
+export finished in 0.0000 sec.
 EXPORT SM_Hollow_Plaza: 34 tris  [-5200.0, 550.0, 2200.0] .. [3650.0, 3350.0, 3100.0]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Shaft.fbx'
 export finished in 0.0156 sec.
-EXPORT SM_Hollow_Shaft: 16 tris  [2800.0, 1000.0, 518.0] .. [3200.0, 1400.0, 2200.0]
+EXPORT SM_Hollow_Shaft: 1123 tris  [2307.4, 695.0, 898.5] .. [3598.4, 1824.2, 2200.0]
+CHECK stalactites 169 clusters 22
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Stalactites.fbx'
+export finished in 0.2812 sec.
+EXPORT SM_Hollow_Stalactites: 16352 tris  [-6424.2, -3247.1, 891.9] .. [3081.6, 1750.8, 2925.0]
+CHECK lip rocks 30
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_LipRocks.fbx'
+export finished in 0.0625 sec.
+EXPORT SM_Hollow_LipRocks: 3780 tris  [-1214.2, 1832.6, 40.6] .. [1112.3, 1942.0, 1464.7]
+CHECK columns 6
+
+FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Columns.fbx'
+export finished in 0.0625 sec.
+EXPORT SM_Hollow_Columns: 6720 tris  [-6888.8, -3674.2, -40.0] .. [1922.0, 1156.7, 1588.9]
 CHECK props 53
-CHECK built ['SM_Hollow_Floor', 'SM_Hollow_Hall', 'SM_Hollow_Ramp', 'SM_Hollow_Slope', 'SM_Hollow_Plaza', 'SM_Hollow_Shaft']
+CHECK built ['SM_Hollow_Floor', 'SM_Hollow_Hall', 'SM_Hollow_Ramp', 'SM_Hollow_Slope', 'SM_Hollow_Plaza', 'SM_Hollow_Shaft', 'SM_Hollow_Stalactites', 'SM_Hollow_LipRocks', 'SM_Hollow_Columns']
 Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)
 
 Blender quit

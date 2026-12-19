@@ -1,0 +1,142 @@
+{
+ "assets": [
+  {
+   "name": "SM_Hollow_Floor",
+   "file": "SM_Hollow_Floor.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Floor"
+   ],
+   "collision": "complex",
+   "tris": 45852,
+   "bounds_min": [
+    -6600.0,
+    -3400.0,
+    0.0
+   ],
+   "bounds_max": [
+    3300.0,
+    2450.0,
+    176.6
+   ],
+   "note": "Dead flat z=0. The buildable floor.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Hall",
+   "file": "SM_Hollow_Hall.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 33374,
+   "bounds_min": [
+    -6659.7,
+    -3466.8,
+    0.0
+   ],
+   "bounds_max": [
+    3549.7,
+    2798.4,
+    2337.7
+   ],
+   "note": "Hall walls, roof, portal face, ramp retaining face and parapet.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Plaza",
+   "file": "SM_Hollow_Plaza.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 34,
+   "bounds_min": [
+    -5200.0,
+    550.0,
+    2200.0
+   ],
+   "bounds_max": [
+    3650.0,
+    3350.0,
+    3100.0
+   ],
+   "note": "Walled court outside the tunnel mouth, where the Perfect Mirror stands.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Ramp",
+   "file": "SM_Hollow_Ramp.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 766,
+   "bounds_min": [
+    -2606.9,
+    1850.0,
+    -6.0
+   ],
+   "bounds_max": [
+    1203.6,
+    2450.0,
+    2200.0
+   ],
+   "note": "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Shaft",
+   "file": "SM_Hollow_Shaft.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 16,
+   "bounds_min": [
+    2800.0,
+    1000.0,
+    518.0
+   ],
+   "bounds_max": [
+    3200.0,
+    1400.0,
+    2200.0
+   ],
+   "note": "Carved lift shaft from the roof above the lift up to the town level.",
+   "nanite": false
+  },
+  {
+   "name": "SM_Hollow_Slope",
+   "file": "SM_Hollow_Slope.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 232,
+   "bounds_min": [
+    -2606.9,
+    1827.1,
+    1387.7
+   ],
+   "bounds_max": [
+    -1200.0,
+    2539.4,
+    2200.0
+   ],
+   "note": "Ramp and 30 degree tunnel, one floor plane up to the plaza.",
+   "nanite": false
+  }
+ ]
+}

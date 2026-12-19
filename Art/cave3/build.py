@@ -164,16 +164,26 @@ def vertex_normals(V, T):
     return N / (np.linalg.norm(N, axis=1, keepdims=True) + 1e-9)
 
 
-HMID, HEDGE, HCOVE = 1400., 450., 2600.                                                                              # roof over the farm (14 m), at the wall foot (4.5 m), and how wide the cove is
+HMID, HEDGE, HCOVE = 1500., 600., 2100.                                                                              # roof over the farm (14 m), at the wall foot (4.5 m), and how wide the cove is
 
 
 def Hfield(x, y, V=None):
     """Roof height over (x, y): a vault that rises from the walls, higher over the ramp. Same function for every vertex, so shared vertices stay shared."""
     e = np.minimum.reduce([x - X0, X1 - x, y - Y0, np.where(x < PORTALX, YW - y, Y1 - y)]); e = np.clip(e, 0, None)
     P = np.column_stack([x, y, np.zeros_like(x)]); hm = HMID + 240 * vnoise(P, 3200, 12) + 90 * vnoise(P, 1100, 13)
-    u = np.clip(e / HCOVE, 0, 1); H = HEDGE + (hm - HEDGE) * (1 - (1 - u) ** 2)
+    u = np.clip(e / HCOVE, 0, 1); he = HEDGE + 520 * np.clip(vnoise(P, 2300, 24) + .35, 0, 1.3); H = he + (hm - he) * (1 - (1 - u) ** 2)       # Beta 3: real walls (6.5-12 m) before the vault turns over
     xc = np.clip(x, PORTALX, FOOTX); Hr = ((FOOTX - xc) * T30 + 950) * sstep(y, 600, 2000) * sstep(x, PORTALX - 2500, PORTALX)
-    return np.maximum(H, Hr) + 0 * V if V is not None else np.maximum(H, Hr)
+    # Beta 3 (CAVE): the middle of the hall lifts into a high dome, so the room feels massive when it opens up. Nothing near the walls,
+    # the plaza or the lift yard moves (those sit above the hall at z 2200).
+    dome = DOME_H * np.exp(-(((x - DOME_C[0]) / DOME_R[0]) ** 2 + ((y - DOME_C[1]) / DOME_R[1]) ** 2)) * sstep(e, 250, 2400) * (1 + .25 * vnoise(P, 1700, 19))
+    H = H + dome
+    out = np.maximum(H, Hr)
+    under_town = ((x < PORTALX - 100) & (y > 800)) | ((x > 2300) & (y > 400))
+    out = np.where(under_town, np.minimum(out, 1900.), out)
+    return out
+
+
+DOME_C, DOME_R, DOME_H = (-2300., -900.), (4600., 2700.), 950.
 
 
 def remap(V):
@@ -195,8 +205,14 @@ def sculpt(V, T, col, pinned):
     alcove = np.clip(vnoise(V, 1300, 31) - .2, 0, 1) ** 1.2 * sstep(z, 300, 900) * (1 - sstep(z, 2600, 3400)); boulder = np.clip(vnoise(V, 420, 32) - .25, 0, 1) * (1 - sstep(z, 0, 260)) * 160
     over = 330 * np.clip(vnoise(V, 1100, 41) - .1, 0, 1) * sstep(z, 450, 1300) * (1 - sstep(z, 3200, 4600)) * (1 - ((x > -1800) & (x < 1900) & (y > 1750))) * (1 - (x > 2200))
     dcc = np.minimum.reduce([np.hypot(x - X0, y - Y0), np.hypot(x - X0, y - YW), np.hypot(x - X1, y - Y0)]); cc = 360 * sstep(1300 - dcc, 0, 1100) * sstep(z, 500, 1600)      # the hall's corners curve in above head height
-    dw = 22 * ledge - over - cc + 70 * bay ** 1.4 + 20 * bump + 3 * fine + 330 * alcove + 260 * (1 - buttress) ** 1.5 * sstep(z, 200, 800)                # bays and buttresses
+    # Beta 3: rock shelves. Each stratum leans out as it rises, then the next one steps back: a ledge you can read from the farm.
+    # Where 'lean' is negative the stratum leans in instead (an overhang lip). Shelves stay calm over the ramp, the beam and the home nook.
+    lean = np.clip(vnoise(V, 1500, 33) * 1.8, -1, 1); keep2 = np.clip(vnoise(V, 1900, 34) * 1.5 + .45, 0, 1)
+    calm = 1 - .75 * ((x > -1800) & (x < 1900) & (y > 1750)) - .6 * ((x > 2200) & (y > 800))
+    shelf = 150 * keep2 * np.where(lean > 0, s, 1 - s) * np.abs(lean) ** .5 * sstep(z, 260, 600) * np.clip(calm, 0, 1)
+    dw = 22 * ledge - shelf + 75 * keep2 * sstep(z, 260, 600) - over - cc + 70 * bay ** 1.4 + 20 * bump + 3 * fine + 330 * alcove + 260 * (1 - buttress) ** 1.5 * sstep(z, 200, 800)                # bays and buttresses
     dr = 110 * np.clip(vnoise(V, 2400, 12), 0, 1) + 70 * np.clip(vnoise(V, 1100, 13), 0, 1) + 14 * np.abs(vnoise(V, 300, 14))
+    dr = dr - 520 * np.clip(vnoise(V, 950, 35) - .2, 0, 1) ** 1.3 * sstep(z, 1500, 2300) + 160 * np.clip(vnoise(V, 600, 36), 0, 1) * sstep(z, 1300, 2000)   # Beta 3: hanging rock masses and pockets in the high dome
     dw = dw * sstep(Hfield(x, y) - z, 0, 300)                                                                                  # walls fade out under the roof so wall and roof meet cleanly
     d = wallness * dw + roofness * dr; d *= sstep(z, 0, 240) ** 1.2                                                         # nothing at the floor line
     d *= 1 - .75 * ((x > 2250) & (y > 850) & (z < 700))                                                                       # calmer wall behind the hut
@@ -221,17 +237,17 @@ def sculpt(V, T, col, pinned):
 def ramp():
     """The natural way in: a lumpy earth-and-rock slope on the 30 degree plane from the hall floor to the daylight mouth, plus a rough rock lip along its open edge."""
     P = Poly(); G = (1, 1, 0, 0)
-    xs = np.unique(np.r_[np.arange(MOUTHX, FOOTX, 100.), MOUTHX, FOOTX, PORTALX, CEILX]); ys = [1850., 1935., 2015., 2075., 2175., 2275., 2375., 2450.]
+    xs = np.unique(np.r_[np.arange(MOUTHX, FOOTX, 50.), MOUTHX, FOOTX, PORTALX, CEILX]); ys = np.r_[1850., 1935., np.arange(1975., 2450., 40.), 2450.]      # Beta 3: finer, so rock ribs and the talus read
     for a, b in zip(xs[:-1], xs[1:]):
         for c, d in zip(ys[:-1], ys[1:]):
             if False: continue                                                                # the lip stands there, no floor under it
             P.add([(a, c, zf(a)), (b, c, zf(b)), (b, d, zf(b)), (a, d, zf(a))], (0, 0, 1), G, True)
     tk = ticks(XT, PORTALX, FOOTX)
     for a, b in zip(tk[:-1], tk[1:]):
-        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 70 + 170 * sstep(FOOTX - x, 0, 900)), (1890., zf(x) + 80 + 210 * sstep(FOOTX - x, 0, 900)), (1935., zf(x) + 60 + 170 * sstep(FOOTX - x, 0, 900)), (1935., zf(x) - 6)]       # the bank shrinks to a low lip near the foot so the Sunspot stays in view from the farm
+        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 62), (1890., zf(x) + 88), (1935., zf(x) + 70), (1935., zf(x) - 6)]       # Beta 3: a knee-to-waist rock lip, so the hall opens up beside you on the way down
         nrm = [(0, -1, 0), (0, -.3, 1), (0, .3, 1), (0, 1, 0)]
         for k in range(4): P.add([(a, *sec(a)[k]), (b, *sec(b)[k]), (b, *sec(b)[k + 1]), (a, *sec(a)[k + 1])], nrm[k], (.9, .5, 0, 0), True)
-    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 70 + 170 * sstep(FOOTX - x, 0, 900)), (1890., zf(x) + 80 + 210 * sstep(FOOTX - x, 0, 900)), (1935., zf(x) + 60 + 170 * sstep(FOOTX - x, 0, 900)), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
+    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 62), (1890., zf(x) + 88), (1935., zf(x) + 70), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
     return P
 
 
@@ -240,10 +256,14 @@ def ramp_sculpt(V, T, col, pinned):
     fade = sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * sstep(y, 1935, 2030) * sstep(2450 - y, 0, 100)
     side = sstep(np.abs(y - 2150), 150, 280)                                                                                   # stones only beside the beam's corridor
     n1, n2, n3 = vnoise(V, 700, 51), vnoise(V, 230, 52), vnoise(V, 330, 53)
-    dz = fade * (12 * n1 + 6 * n2 + 4 * np.abs(vnoise(V, 90, 54)) + 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3)
-    dl = np.where(lip, (.3 + .7 * sstep(FOOTX - x, 0, 900)) * np.maximum(0, -40 + 170 * np.clip(vnoise(V, 700, 55) + .3, 0, 1.4) + 45 * vnoise(V, 220, 56) + 25 * np.abs(vnoise(V, 70, 57))), 0)
+    stones = 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3
+    rib = 26 * np.clip(vnoise(V * [1, 2.2, 1], 260, 59) - .1, 0, 1) ** .8                                                      # rock ribs that cross the slope (natural, not treads)
+    talus = ((55 + 25 * n2) * sstep(y, 2290, 2390) + 35 * np.clip(vnoise(V, 160, 60), 0, 1) * sstep(y, 2280, 2380)) * (1 - sstep(y, 2400, 2450))    # broken rock heaped at the wall foot (meets the wall at the ramp line)
+    dz = fade * (12 * n1 + 6 * n2 + 4 * np.abs(vnoise(V, 90, 54)) + stones + rib) + sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * talus
+    rocky = np.clip(stones / 35 + rib / 18 + talus / 60, 0, 1)
+    dl = np.where(lip, (.45 + .55 * sstep(FOOTX - x, 0, 900)) * np.maximum(0, -15 + 45 * np.clip(vnoise(V, 700, 55) + .3, 0, 1.4) + 28 * vnoise(V, 220, 56) + 18 * np.abs(vnoise(V, 70, 57)) + 150 * np.clip(vnoise(V, 330, 58) - .3, 0, 1)), 0)
     D = V.copy(); D[:, 2] += dz + dl
-    c = np.column_stack([np.full(len(V), .8) * (.9 + .1 * n2), np.where(lip, .3, .85), np.where(lip, .3, .2 + .3 * np.clip(n3, 0, 1)), np.where(lip, .5, 0)]).astype(np.float32)
+    c = np.column_stack([np.full(len(V), .8) * (.9 + .1 * n2) * (1 - .25 * sstep(y, 2380, 2450)), np.where(lip, .3, .85 - .6 * rocky), np.where(lip, .3, .2 + .3 * np.clip(n3, 0, 1) + .25 * sstep(y, 2330, 2450)), np.where(lip, .5, .55 * rocky)]).astype(np.float32)
     return D, c, vertex_normals(D, T)
 
 
@@ -296,9 +316,142 @@ def shaft():
     P = Poly(); (x0, x1), (y0, y1), z0, z1 = SHAFT["x"], SHAFT["y"], SHAFT_Z0 - 2, SHAFT["top"]
     P.add([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, 1, 0), WALL); P.add([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, -1, 0), WALL)
     P.add([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], (1, 0, 0), WALL); P.add([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (-1, 0, 0), WALL)
-    for a_, b_, n_ in (((x0, y0, x1, y0), 0, (0, -1, 0)), ((x0, y1, x1, y1), 0, (0, 1, 0)), ((x0, y0, x0, y1), 0, (-1, 0, 0)), ((x1, y0, x1, y1), 0, (1, 0, 0))):      # outer skin of the collar: the room sees it where the shaft starts below the roof
-        P.add([(a_[0], a_[1], z0), (a_[2], a_[3], z0), (a_[2], a_[3], z0 + 400), (a_[0], a_[1], z0 + 400)], n_, WALL)
+    # Beta 3: the collar is a rough rock neck that widens up into the roof (it used to be a grey box hanging from the ceiling).
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; K = 6; NS = 20
+    def ring(k):
+        t = k / K; grow = 22 + 360 * t ** 1.7; z = z0 + 520 * t; out = []
+        for i in range(NS * 4):
+            side, f = divmod(i, NS); f /= NS
+            px, py = [(x0 + (x1 - x0) * f, y0), (x1, y0 + (y1 - y0) * f), (x1 - (x1 - x0) * f, y1), (x0, y1 - (y1 - y0) * f)][side]
+            dx, dy = px - cx, py - cy; L = max(abs(dx), abs(dy)) + 1e-6; g = grow * (1 + .35 * float(vnoise(np.array([[px, py, z]]), 140, 37)[0]))
+            out.append((px + dx / L * g, py + dy / L * g, z - 25 * t * (1 - t) * float(vnoise(np.array([[px, py, z]]), 90, 38)[0])))
+        return out
+    R = [ring(k) for k in range(K + 1)]; inner = ring(0)
+    inner = [(min(max(px, x0), x1), min(max(py, y0), y1), z0) for px, py, _ in inner]
+    n = len(R[0])
+    for k in range(K):
+        for i in range(n):
+            a, b, c, d = R[k][i], R[k][(i + 1) % n], R[k + 1][(i + 1) % n], R[k + 1][i]
+            mid = np.mean([a, b, c, d], 0); air = (mid[0] - cx, mid[1] - cy, -120.)
+            P.add([a, b, c], air, (.55, 0, .3, 0)); P.add([a, c, d], air, (.55, 0, .3, 0))
+    for i in range(n):                                                                                                       # the underside lip between the shaft wall and the neck
+        a, b, c, d = inner[i], inner[(i + 1) % n], R[0][(i + 1) % n], R[0][i]
+        P.add([a, b, c], (0, 0, -1), (.45, 0, .3, 0)); P.add([a, c, d], (0, 0, -1), (.45, 0, .3, 0))
     return P
+
+
+def make_mesh(name, V, T, col, material="M_Hollow_Rock"):
+    """A mesh straight from arrays (Unreal cm), smooth shaded, vertex colour Col, box UVs like Poly.build."""
+    V = np.asarray(V, float); T = np.asarray(T, np.int64); col = np.asarray(col, np.float32); NN = vertex_normals(V, T)
+    me = bpy.data.meshes.new(name); me.vertices.add(len(V)); me.vertices.foreach_set("co", (V * [.01, -.01, .01]).ravel()); F = T[:, ::-1]
+    me.loops.add(F.size); me.loops.foreach_set("vertex_index", F.ravel().astype(np.int32)); me.polygons.add(len(F)); me.polygons.foreach_set("loop_start", np.arange(len(F), dtype=np.int32) * 3); me.update()
+    ca = me.color_attributes.new(name="Col", type="BYTE_COLOR", domain="POINT"); ca.data.foreach_set("color", col.ravel())
+    FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); ax = np.abs(FN).argmax(1); P = V[T.ravel()] / 400; A = np.repeat(ax, 3); uv = me.uv_layers.new(name="UVMap")
+    uv.data.foreach_set("uv", np.column_stack([np.where(A == 0, P[:, 1], P[:, 0]), np.where(A == 2, P[:, 1], P[:, 2])]).ravel())
+    me.polygons.foreach_set("use_smooth", [True] * len(F)); me.normals_split_custom_set_from_vertices((NN * [1, -1, 1]).tolist())
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); me.materials.append(mat(material)); return ob
+
+
+def lathe(centre, z0, z1, radius, sides, rings, seed, bend=(0., 0.)):
+    """A rough rock spindle round a vertical axis: radius(t) for t 0 (z0) .. 1 (z1). Returns V, T and the t of each vertex. Caps both ends."""
+    V, T, TT = [], [], []
+    for k in range(rings + 1):
+        t = k / rings; z = z0 + (z1 - z0) * t; r = radius(t); bx, by = bend[0] * t * t, bend[1] * t * t
+        for i in range(sides):
+            a = 2 * math.pi * i / sides; px, py = centre[0] + math.cos(a) * r, centre[1] + math.sin(a) * r
+            j = 1 + .28 * float(vnoise(np.array([[px * 1.3, py * 1.3, z * .7]]), 70 + 0 * seed, 40 + seed % 7)[0]) + .12 * float(vnoise(np.array([[px, py, z]]), 25, 47)[0])
+            V.append((centre[0] + math.cos(a) * r * j + bx, centre[1] + math.sin(a) * r * j + by, z)); TT.append(t)
+    for k in range(rings):
+        for i in range(sides):
+            a, b = k * sides + i, k * sides + (i + 1) % sides; c, d = b + sides, a + sides; T += [(a, b, c), (a, c, d)]
+    for end, k in ((0, 0), (1, rings)):
+        c0 = len(V); V.append((centre[0] + bend[0] * end, centre[1] + bend[1] * end, z0 + (z1 - z0) * end)); TT.append(end)
+        for i in range(sides):
+            a, b = k * sides + i, k * sides + (i + 1) % sides; T.append((c0, b, a) if end == 0 else (c0, a, b))
+    V = np.array(V); T = np.array(T); ns = rings * sides * 2
+    FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); C = V[T].mean(1)
+    side_out = (FN[:2 * sides, :2] * (C[:2 * sides, :2] - V[:sides].mean(0)[:2])).sum() > 0                            # judge the winding on the first ring only (no bend there)
+    if not side_out: T[:ns] = T[:ns, ::-1]
+    mid = V.mean(0); FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+    cap = np.arange(len(T)) >= ns; bad = cap & ((FN * (C - mid)).sum(1) < 0); T[bad] = T[bad][:, ::-1]                    # caps face away from the middle
+    return V, T, np.array(TT)
+
+
+def bvh_of(obs):
+    from mathutils.bvhtree import BVHTree
+    V, T, o = [], [], 0
+    for ob in obs:
+        me = ob.data; v = np.empty(len(me.vertices) * 3); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3) * [100, -100, 100]
+        me.calc_loop_triangles(); t = np.empty(len(me.loop_triangles) * 3, np.int64); me.loop_triangles.foreach_get("vertices", t); V.append(v); T.append(t.reshape(-1, 3)[:, ::-1] + o); o += len(v)
+    return BVHTree.FromPolygons(np.concatenate(V).tolist(), np.concatenate(T).tolist())
+
+
+def keep_clear(x, y):
+    """Places nothing hangs or stands: the beam and ramp corridor, the home zone, the lift shaft, the portal."""
+    return (y > 1600 and x > PORTALX - 700) or (x > 2150 and y > 700) or (abs(x - 3000) < 450 and abs(y - 1200) < 450)
+
+
+def stalactites(roof):
+    """Beta 3: stalactites hang from the high roof in clusters (one big one with a few smaller around it) plus a few loners.
+    Embedded 60 cm into the rock; no collision (they are far overhead)."""
+    rng = np.random.default_rng(11); Vs, Ts, Cs = [], [], []; o = 0; n = 0
+    def one(x, y, L, fat):
+        nonlocal o, n
+        if keep_clear(x, y): return
+        h = roof.ray_cast(Vector((x, y, 400.)), Vector((0, 0, 1)), 5000)
+        if h[0] is None or h[1][2] > -.45 or h[0][2] < 950: return
+        top = h[0][2]; L = min(L, (top - 800) * .45); r0 = L * fat + 8
+        if L < 40: return
+        sides = 7 if L < 180 else 10; rings = 4 if L < 160 else 8; ph = rng.uniform(0, 6)
+        prof = lambda t: r0 * (1 - t) ** 1.6 * (1 + .12 * math.sin(t * 13 + ph)) + 3 + r0 * .9 * max(0., .18 - t) / .18
+        V, T, t = lathe((x, y), top + 60, top - L, prof, sides, rings, n, (rng.uniform(-.05, .05) * L, rng.uniform(-.05, .05) * L))
+        wet = np.clip(t * 1.4 - .3, 0, 1); C = np.c_[.8 - .35 * t, .05 + 0 * t, .2 + .6 * wet, .25 * (t > .55)]
+        Vs.append(V); Ts.append(T + o); Cs.append(C); o += len(V); n += 1
+    centres = []
+    for _ in range(4000):
+        if len(centres) >= 26: break
+        x, y = rng.uniform(X0 + 300, X1 - 300), rng.uniform(Y0 + 300, Y1 - 300)
+        if keep_clear(x, y) or any(math.hypot(x - a, y - b) < 1300 for a, b in centres): continue
+        centres.append((x, y))
+    for cx, cy in centres:
+        one(cx, cy, rng.uniform(260, 560), rng.uniform(.2, .3))
+        for _ in range(int(rng.integers(3, 9))):
+            a, r = rng.uniform(0, 2 * math.pi), rng.uniform(90, 320); one(cx + math.cos(a) * r, cy + math.sin(a) * r, rng.uniform(60, 240), rng.uniform(.14, .24))
+    for _ in range(60):
+        one(rng.uniform(X0 + 200, X1 - 200), rng.uniform(Y0 + 200, Y1 - 200), rng.uniform(50, 150), rng.uniform(.15, .25))
+    print("CHECK stalactites", n, "clusters", len(centres))
+    return np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
+
+
+def lip_rocks():
+    """Beta 3: the ramp's open edge is a broken line of boulders on the low lip: waist high at most, so the hall opens up beside you."""
+    rng = np.random.default_rng(23); Vs, Ts, Cs = [], [], []; o = 0; x = PORTALX + 40
+    while x < FOOTX - 80:
+        near_foot = sstep(x, 500, 1000); H = (rng.uniform(55, 120) + (rng.random() < .18) * rng.uniform(30, 80)) * (1 - .55 * near_foot); R = rng.uniform(34, 46) * (1 - .3 * near_foot)
+        y = 1886 + rng.uniform(-10, 10); z0 = zf(x) - 30; ph = rng.uniform(0, 6)
+        prof = lambda t, R=R, ph=ph: R * (math.sin(math.pi * (.12 + .86 * t)) ** .55) * (1 + .1 * math.sin(5 * t + ph))
+        V, T, t = lathe((x, y), z0, zf(x) + H, prof, 9, 6, int(x) % 97, (rng.uniform(-12, 12), rng.uniform(-6, 0)))
+        V[:, 0] = x + (V[:, 0] - x) * rng.uniform(1.0, 1.5)                                                                   # longer along the ramp
+        zt = (V[:, 2] - z0) / (H + 30); C = np.c_[.5 + .4 * zt, .15 + 0 * zt, .3 - .2 * zt, .35 * (zt > .7)]
+        Vs.append(V); Ts.append(T + o); Cs.append(C); o += len(V); x += rng.uniform(55, 100)
+    print("CHECK lip rocks", len(Vs))
+    return np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
+
+
+COLUMNS = [(-6330., -1500., 150.), (-6320., 600., 140.), (-6350., -2800., 125.), (-4400., -3340., 100.), (-1300., -3350., 95.), (1600., -3340., 100.)]
+
+
+def columns():
+    """Beta 3: rock columns where a stalactite met a stalagmite, floor to roof, half sunk into the walls. They stay in the rubble margin."""
+    Vs, Ts, Cs = [], [], []; o = 0
+    for k, (x, y, r) in enumerate(COLUMNS):
+        xi, yi = np.clip(x, X0 + 300, X1 - 300), np.clip(y, Y0 + 300, YW - 300); top = float(Hfield(np.array([xi]), np.array([yi]))[0]) + 450
+        prof = lambda t, r=r, top=top: r * (1 + .5 * math.exp(-t * top / 160.) + 2.2 * math.exp(-(1 - t) * top / 380.)) * (1 - .16 * math.sin(math.pi * t) + .08 * math.sin(7 * t + k))
+        V, T, t = lathe((x, y), -40., top, prof, 16, 34, 50 + k)
+        z = V[:, 2]; C = np.c_[np.clip(.45 + .45 * np.minimum(z / 300, 1), 0, 1), .25 * (z < 160), np.clip(.55 - z / 900, .1, .6), .15 + 0 * z]
+        Vs.append(V); Ts.append(T + o); Cs.append(C); o += len(V)
+    print("CHECK columns", len(COLUMNS))
+    return np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
 
 
 def main():
@@ -307,6 +460,10 @@ def main():
                            ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), ("SM_Hollow_Plaza", plaza, "Walled court outside the tunnel mouth, where the Perfect Mirror stands."),
                            ("SM_Hollow_Shaft", shaft, "Carved lift shaft from the roof above the lift up to the town level.")):
         ob = fn().build(name, "M_Hollow_Floor" if name.endswith("Floor") else "M_Hollow_Rock", sculpt if name.endswith("Hall") else floor_sculpt if name.endswith("Floor") else tunnel_sculpt if name.endswith("Slope") else ramp_sculpt if name.endswith("Ramp") else None); export(ob, "room", "world origin", "complex", note, nanite=False); done.append(name)
+    hall_ob = bpy.data.objects["SM_Hollow_Hall"]; roof = bvh_of([hall_ob])
+    ob = make_mesh("SM_Hollow_Stalactites", *stalactites(roof)); export(ob, "room", "world origin", "none", "Beta 3: stalactites from the high roof. No collision.", nanite=False); done.append(ob.name)
+    ob = make_mesh("SM_Hollow_LipRocks", *lip_rocks()); export(ob, "room", "world origin", "complex", "Beta 3: boulders along the ramp's open edge.", nanite=False); done.append(ob.name)
+    ob = make_mesh("SM_Hollow_Columns", *columns()); export(ob, "room", "world origin", "complex", "Beta 3: rock columns, floor to roof, in the rubble margin.", nanite=False); done.append(ob.name)
     margin_props()
     write_json(dict(version=1, tunnel_mouth_x=MOUTHX, ceiling_end_x=CEILX, foot_x=FOOTX, mirror=MIRROR.round(1).tolist()), "layout_notes.json"); print("CHECK built", done)
 
