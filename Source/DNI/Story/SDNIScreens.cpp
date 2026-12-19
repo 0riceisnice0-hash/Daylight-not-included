@@ -150,7 +150,8 @@ void SDNIMainMenu::Construct(const FArguments& InArgs)
 		// A warm dark wash over the whole picture, deeper on the left where the words are.
 		+ SOverlay::Slot()
 		[
-			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.012f, 0.006f, 0.002f, 0.55f))
+			// Beta 3: light, so the farmer and the cave show through ("boring as fuck and doesn't show the player").
+			SNew(SBorder).BorderImage(White()).BorderBackgroundColor(FLinearColor(0.012f, 0.006f, 0.002f, 0.12f))
 		]
 		+ SOverlay::Slot().HAlign(HAlign_Left).VAlign(VAlign_Fill)
 		[
@@ -243,6 +244,8 @@ void SDNIMainMenu::GoTo(EPage NewPage, int32 Slot)
 		{
 			Entries.Add({ LOCTEXT("Farms", "Farms"), FText::GetEmpty(), [this] { GoTo(EPage::Farms); } });
 		}
+		// Beta 3: a placeholder the user asked for, clearly not working yet.
+		Entries.Add({ LOCTEXT("Multiplayer", "Multiplayer"), LOCTEXT("MultiplayerLater", "Coming later"), [] {}, false, true });
 		Entries.Add({ LOCTEXT("Settings", "Settings"), FText::GetEmpty(), [Hud] { if (Hud.IsValid()) { Hud->OpenSettings(); } } });
 		Entries.Add({ LOCTEXT("Quit", "Quit"), FText::GetEmpty(), [Hud]
 		{
@@ -339,13 +342,14 @@ TSharedRef<SWidget> SDNIMainMenu::MakeEntry(int32 Index)
 {
 	const FDNIMenuEntry& Entry = Entries[Index];
 	const bool bDanger = Entry.bDanger;
+	const bool bDisabled = Entry.bDisabled;
 	const bool bHasDetail = !Entry.Detail.IsEmpty();
 	const auto Chosen = [this, Index] { return Selected == Index; };
 	return SNew(SBorder)
 		.BorderImage(Round())
-		.BorderBackgroundColor_Lambda([Chosen, bDanger] { return FSlateColor(Chosen() ? (bDanger ? Red : Amber) : Fade(SteelMid, 0.85f)); })
+		.BorderBackgroundColor_Lambda([Chosen, bDanger, bDisabled] { return FSlateColor(bDisabled ? Fade(SteelMid, 0.35f) : Chosen() ? (bDanger ? Red : Amber) : Fade(SteelMid, 0.85f)); })
 		.Padding(0.f)
-		.RenderTransform_Lambda([Chosen] { return FSlateRenderTransform(FVector2f(Chosen() ? 14.f : 0.f, 0.f)); })
+		.RenderTransform_Lambda([Chosen, bDisabled] { return FSlateRenderTransform(FVector2f(Chosen() && !bDisabled ? 14.f : 0.f, 0.f)); })
 		.OnMouseMove_Lambda([this, Index](const FGeometry&, const FPointerEvent& Event)
 		{
 			if (!Event.GetCursorDelta().IsZero())
@@ -374,14 +378,14 @@ TSharedRef<SWidget> SDNIMainMenu::MakeEntry(int32 Index)
 				SNew(SVerticalBox)
 				+ SVerticalBox::Slot().AutoHeight()
 				[
-					SNew(STextBlock).Text(Entry.Text).Font(Bold(bDanger ? 22.f : 32.f))
-					.ColorAndOpacity_Lambda([Chosen, bDanger] { return FSlateColor(Chosen() && !bDanger ? Ink : Cream); })
+					SNew(STextBlock).Text(Entry.Text).Font(Bold(bDanger || bDisabled ? 22.f : 32.f))
+					.ColorAndOpacity_Lambda([Chosen, bDanger, bDisabled] { return FSlateColor(bDisabled ? Fade(Cream, 0.4f) : Chosen() && !bDanger ? Ink : Cream); })
 				]
 				+ SVerticalBox::Slot().AutoHeight()
 				[
 					SNew(STextBlock).Text(Entry.Detail).Font(Body(18.f))
 					.Visibility(bHasDetail ? EVisibility::HitTestInvisible : EVisibility::Collapsed)
-					.ColorAndOpacity_Lambda([Chosen] { return FSlateColor(Chosen() ? Ink : Fade(Cream, 0.8f)); })
+					.ColorAndOpacity_Lambda([Chosen, bDisabled] { return FSlateColor(bDisabled ? Fade(Cream, 0.4f) : Chosen() ? Ink : Fade(Cream, 0.8f)); })
 				]
 			]
 		];
@@ -395,14 +399,18 @@ bool SDNIMainMenu::HandleKey(const FKeyEvent& Event)
 	{
 		return false;
 	}
-	if (Key == EKeys::Up || Key == EKeys::W)
+	if (Key == EKeys::Up || Key == EKeys::W || Key == EKeys::Down || Key == EKeys::S)
 	{
-		Selected = (Selected + Num - 1) % Num;
-		return true;
-	}
-	if (Key == EKeys::Down || Key == EKeys::S)
-	{
-		Selected = (Selected + 1) % Num;
+		const int32 Step = Key == EKeys::Up || Key == EKeys::W ? Num - 1 : 1;
+		// Greyed entries are skipped.
+		for (int32 Tries = 0; Tries < Num; ++Tries)
+		{
+			Selected = (Selected + Step) % Num;
+			if (!Entries[Selected].bDisabled)
+			{
+				break;
+			}
+		}
 		return true;
 	}
 	if ((Key == EKeys::Enter || Key == EKeys::SpaceBar) && !Event.IsRepeat())

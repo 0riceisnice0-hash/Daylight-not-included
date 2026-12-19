@@ -54,6 +54,8 @@ struct FDNIMenuEntry
 	FText Detail;
 	TFunction<void()> Do;
 	bool bDanger = false;
+	/** Shown greyed out and does nothing: "Multiplayer (coming later)". */
+	bool bDisabled = false;
 };
 
 class SDNIMainMenu : public SDNIScreen
