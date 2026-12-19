@@ -91,6 +91,10 @@ public:
 	UFUNCTION(BlueprintPure, Category = "DNI|Crop") float GetReceivedIntensity() const { return ReceivedIntensity; }
 	/** Light as the player reads it: 100% = enough for full growth speed (dark crops: 100% = where wilting starts). */
 	UFUNCTION(BlueprintPure, Category = "DNI|Crop") float GetLightPercent() const;
+	/** 0..1: how much banked sun is left. A plant keeps growing for up to SunMemory seconds after the light moves off it. */
+	float GetStoredSun() const { return SunStore / SunMemory; }
+	/** Seconds of growth a plant banks while lit (Beta 3: a wobbling hand must not stall it, and a sweep can feed three beds in turn). */
+	static constexpr float SunMemory = 8.f;
 	/** 0..1 multiplier on growth speed for the light now. */
 	UFUNCTION(BlueprintPure, Category = "DNI|Crop") float GetGrowthRate() const { return Def ? Def->RateForLight(ReceivedIntensity) : 0.f; }
 	UFUNCTION(BlueprintPure, Category = "DNI|Crop") bool IsBeingFed() const { return GetGrowthRate() > 0.f; }
@@ -214,6 +218,8 @@ private:
 	float Wake = 0.f;          // 0 leaves folded in the dark .. 1 open to the light
 	float WakeRest = 0.f;      // seconds until light may startle it again
 	float RateShown = 0.f;     // growth rate eased over ~0.4 s
+	float SunStore = 0.f;      // seconds of growth banked while lit, spent at StoredRate once the light moves off (FLOW, Beta 3)
+	float StoredRate = 0.f;
 	/** Water, sun, ripe, growing, shade: how far each marker is shown, and the seconds left of its goodbye when the need is met. */
 	float MarkerShown[MarkerCount] = {};
 	float MarkerCheer[MarkerCount] = {};

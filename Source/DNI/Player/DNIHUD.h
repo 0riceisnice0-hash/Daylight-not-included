@@ -157,6 +157,13 @@ protected:
 
 private:
 	void Show(EDNIScreen NewScreen, TSharedRef<SWidget> Widget);
+	/**
+	 * While the hand mirror is out or a mirror is being aimed: a ring over each nearby planted crop that fills with its light (green = full speed),
+	 * "N of M in full light", how much sun the hand glass catches, and a cheer the moment every nearby bed is in full light (Beta 3, FLOW).
+	 */
+	void DrawLightMeters();
+	double LastAllLitCheer = -1000.0;
+	double AllLitSince = -1.0;
 	void HideScreen();
 	/** Starts a new farm in that slot with whatever looks are set. */
 	void BeginFarm(int32 Slot);

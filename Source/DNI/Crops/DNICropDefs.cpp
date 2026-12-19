@@ -14,8 +14,11 @@ namespace
 		{
 			FDNICropDef& D = Add();
 			D.Id = TEXT("Tomato"); D.Name = TEXT("Tomato"); D.SeedItem = TEXT("TomatoSeed"); D.ProduceItem = TEXT("Tomato"); D.Mesh = TEXT("Tomato");
-			D.SecondsToRipen = 60.f; D.SecondsToRegrow = 30.f; D.bRegrows = true; D.FruitCount = 3;
-			D.MinLight = 0.012f; D.FullLight = 0.07f; D.Exponent = 0.5f;
+			// Beta 3 (FLOW): the user waited "five minutes, hands off the keyboard" for the first tomato. Ripe in ~25 s of good light now
+			// (was 60 s at 0.07, and the hand mirror gave the middle bed 0.05, so about 75 s and more while aiming). Full speed at 0.05, which
+			// the hand mirror reaches on all three tutorial beds.
+			D.SecondsToRipen = 25.f; D.SecondsToRegrow = 20.f; D.bRegrows = true; D.FruitCount = 3;
+			D.MinLight = 0.010f; D.FullLight = 0.05f; D.Exponent = 0.5f;
 			D.HarvestDry = 0.30f; D.SecondsToDry = 360.f;
 			D.Height = 86.f; D.HalfWidth = 22.f; D.FruitScale = 1.f;
 			D.Unripe = FLinearColor(0.16f, 0.36f, 0.04f, 1.f);

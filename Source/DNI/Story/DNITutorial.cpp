@@ -27,6 +27,9 @@ namespace
 	constexpr int32 SunspotX = 14;
 	constexpr int32 SunspotY = 21;
 	constexpr float BoxHeight = 60.f;
+	// The held hand mirror, from the feet: up, and ahead of the eyes towards what is looked at (INTEGRATOR's Beta 2 playtest found the glass here).
+	constexpr double HandHeight = 135.0;
+	constexpr double HandAhead = 45.0;
 
 	bool ClassNamed(const AActor* A, const TCHAR* Part) { return A && A->GetClass()->GetName().Contains(Part); }
 }
@@ -40,9 +43,9 @@ ADNIGuideBox::ADNIGuideBox()
 	SetRootComponent(Root);
 }
 
-void ADNIGuideBox::SetCells(const TArray<FIntPoint>& Cells, float FloorZ, const FLinearColor& Colour)
+void ADNIGuideBox::SetCells(const TArray<FIntPoint>& Cells, float FloorZ, const FLinearColor& Colour, const FVector2D& Offset)
 {
-	SetActorLocation(FVector(0.f, 0.f, FloorZ));
+	SetActorLocation(FVector(Offset.X, Offset.Y, FloorZ));
 	if (Cells == Current && Material)
 	{
 		return;
@@ -143,6 +146,31 @@ void UDNITutorial::GetBedCells(TArray<FIntPoint>& Out)
 
 FIntPoint UDNITutorial::GetSunspotCell() { return FIntPoint(SunspotX, SunspotY); }
 
+FVector UDNITutorial::GetHandSpot(const UWorld* World)
+{
+	TArray<FIntPoint> Beds;
+	GetBedCells(Beds);
+	const FVector BedsMid = DNIHollow::CellCentre(Beds.IsEmpty() ? FIntPoint(BedX, BedY0) : Beds[Beds.Num() / 2], 0.f);
+	double Ground = DNIHollow::SunspotCentre.Z;
+	FVector Spot = DNIHollow::SunspotCentre;
+	// The ground under the spot sets the hand's height, which moves the spot: settle it in a few rounds.
+	for (int32 Round = 0; Round < 3; ++Round)
+	{
+		const double Up = FMath::Max(20.0, HandHeight + Ground - DNIHollow::SunspotCentre.Z);
+		const FVector Axis = DNIHollow::SunspotCentre - DNIHollow::SunDirection * (Up / FMath::Max(0.05, -static_cast<double>(DNIHollow::SunDirection.Z)));
+		const FVector2D ToBeds = (FVector2D(BedsMid) - FVector2D(Axis)).GetSafeNormal();
+		Spot = FVector(FVector2D(Axis) - ToBeds * HandAhead, Ground);
+		FHitResult Hit;
+		FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIHandSpot), false);
+		if (World && World->LineTraceSingleByChannel(Hit, Spot + FVector(0.0, 0.0, 400.0), Spot - FVector(0.0, 0.0, 600.0), ECC_WorldStatic, Params))
+		{
+			Ground = Hit.ImpactPoint.Z;
+		}
+	}
+	Spot.Z = Ground;
+	return Spot;
+}
+
 int32 UDNITutorial::CheckTargetCells(const UWorld* World)
 {
 	const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(World);
@@ -187,6 +215,11 @@ bool UDNITutorial::GetGuideCells(TArray<FIntPoint>& Out) const
 	else if (Guide == TEXT("sunspot"))
 	{
 		Out.Add(GetSunspotCell());
+	}
+	else if (Guide == TEXT("handspot"))
+	{
+		const FVector Spot = GetHandSpot(GetWorld());
+		Out.Add(FIntPoint(FMath::FloorToInt(Spot.X / 100.0), FMath::FloorToInt(Spot.Y / 100.0)));
 	}
 	return !Out.IsEmpty();
 }
@@ -251,7 +284,17 @@ void UDNITutorial::SetGuide(FName NewGuide)
 	if (Box.IsValid())
 	{
 		Box->SetActorHiddenInGame(false);
-		Box->SetCells(Cells, 1.f, FLinearColor(0.15f, 1.f, 0.35f));
+		if (Guide == TEXT("handspot"))
+		{
+			// Not a build cell: a place to stand, centred where the glass meets the beam rather than snapped to the grid.
+			const FVector Spot = GetHandSpot(GetWorld());
+			const FVector2D Offset = FVector2D(Spot) - FVector2D(DNIHollow::CellCentre(Cells[0], 0.f));
+			Box->SetCells(Cells, static_cast<float>(Spot.Z) + 1.f, FLinearColor(0.15f, 1.f, 0.35f), Offset);
+		}
+		else
+		{
+			Box->SetCells(Cells, 1.f, FLinearColor(0.15f, 1.f, 0.35f));
+		}
 	}
 }
 

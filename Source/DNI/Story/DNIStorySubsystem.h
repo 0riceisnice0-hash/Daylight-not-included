@@ -144,6 +144,8 @@ private:
 	UDNIFarmState* Farm() const;
 	int32 TestValue(const FDNIStoryTest& Test) const;
 	const FDNIStoryGoal* CurrentTutorialGoal() const;
+	/** The first of the current tutorial step's alts whose condition holds now, or null. */
+	const FDNIStoryGoal::FAlt* CurrentAlt() const;
 	bool OrderOpen(const FDNIStoryOrder& Order) const;
 
 	TArray<FName> Arrived;

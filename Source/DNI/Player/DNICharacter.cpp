@@ -652,7 +652,8 @@ void ADNICharacter::UpdateHandMirror()
 		}
 		if (Bed || Cast<ADNICropPlant>(Looked))
 		{
-			const FVector Soil = Bed ? Bed->GetActorLocation() + FVector(0.0, 0.0, ADNICropBed::SoilTop) : Looked->GetActorLocation();
+			// FLOW (Beta 3): the middle of the bed's row of up to three, so one aim can light the whole tutorial row.
+			const FVector Soil = Bed ? ADNICropBed::GetRowLightTarget(Bed) : Looked->GetActorLocation();
 			const FVector ToSoil = Soil - Eye;
 			if (ToSoil.Size() > 100.0 && FVector::DotProduct(ToSoil.GetSafeNormal(), Forward) > 0.9)
 			{

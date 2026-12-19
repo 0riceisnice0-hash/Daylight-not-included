@@ -378,31 +378,11 @@ TSharedRef<SWidget> SDNIHudLayer::BuildAimPanel()
 			[
 				SNew(SBorder).BorderImage(Plate()).BorderBackgroundColor(Fade(SteelDark, 0.86f)).Padding(FMargin(34.f, 12.f, 34.f, 14.f))
 				[
-					SNew(SHorizontalBox)
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 44.f, 0.f)
-					[
-						Stat(LOCTEXT("Target", "Target cell"),
-							[Aim] { return Aim().bHasTarget ? FText::Format(LOCTEXT("Cell", "{0}, {1}"), Aim().TargetCell.X, Aim().TargetCell.Y) : LOCTEXT("NoCell", "none"); },
-							[Aim] { return FSlateColor(Aim().bHasTarget ? Cream : Fade(Cream, 0.5f)); })
-					]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 44.f, 0.f)
-					[
-						Stat(LOCTEXT("Arrives", "Arrives"),
-							[Aim] { return Aim().bHasTarget ? FText::Format(LOCTEXT("Pct", "{0}%"), FMath::RoundToInt32(Aim().ArrivesPct * 100.f)) : LOCTEXT("Dash", "-"); },
-							[Aim] { return FSlateColor(Aim().ArrivesPct > 0.6f ? FLinearColor(0.55f, 0.85f, 0.35f) : Aim().ArrivesPct > 0.3f ? Amber : FLinearColor(1.f, 0.45f, 0.2f)); })
-					]
-					+ SHorizontalBox::Slot().AutoWidth().Padding(0.f, 0.f, 44.f, 0.f)
-					[
-						Stat(LOCTEXT("Distance", "Distance"),
-							[Aim] { return FText::Format(LOCTEXT("Metres", "{0} m"), FText::AsNumber(FMath::RoundToFloat(Aim().DistanceM * 10.f) / 10.f)); },
-							[] { return FSlateColor(Cream); })
-					]
-					+ SHorizontalBox::Slot().AutoWidth()
-					[
-						Stat(LOCTEXT("Feeds", "Feeds"),
-							[Aim] { return FText::Format(LOCTEXT("FedCount", "{0}"), Aim().Fed.Num()); },
-							[Aim] { return FSlateColor(Aim().Fed.Num() > 0 ? Cream : Fade(Cream, 0.5f)); })
-					]
+					// Beta 3 (FLOW): one number the player can act on. Cell coordinates and a feed count meant nothing; the rings over the
+					// crops (ADNIHUD::DrawLightMeters) say how lit each one is.
+					Stat(LOCTEXT("Arrives", "Beam strength where it lands"),
+						[Aim] { return Aim().bHasTarget ? FText::Format(LOCTEXT("Pct", "{0}%"), FMath::RoundToInt32(Aim().ArrivesPct * 100.f)) : LOCTEXT("Dash", "-"); },
+						[Aim] { return FSlateColor(Aim().ArrivesPct > 0.6f ? FLinearColor(0.55f, 0.85f, 0.35f) : Aim().ArrivesPct > 0.3f ? Amber : FLinearColor(1.f, 0.45f, 0.2f)); })
 				]
 			]
 			+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)
@@ -412,7 +392,7 @@ TSharedRef<SWidget> SDNIHudLayer::BuildAimPanel()
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("E"), LOCTEXT("HConfirm", "Done"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Right mouse"), LOCTEXT("HPrecise", "Hold for precision"))]
-					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Q"), LOCTEXT("HSnap", "Snap to cell"))]
+					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Q"), LOCTEXT("HSnap", "Snap onto the bed row"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Arrows"), LOCTEXT("HNudge", "Nudge"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Wheel"), LOCTEXT("HZoom", "Zoom"))]
 				]

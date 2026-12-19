@@ -434,12 +434,9 @@ FText ADNIProduceLift::GetInteractHint(const APawn* Player, const UPrimitiveComp
 	{
 		return LOCTEXT("Collect", "Take the delivery");
 	}
-	const int32 Tomatoes = Bag ? Bag->CountOf(DNIItems::Tomato) : 0;
-	if (Part == Tray && Tomatoes > 0)
-	{
-		return FText::Format(LOCTEXT("SellAll", "Sell {0} {0}|plural(one=tomato,other=tomatoes)"), Tomatoes);
-	}
-	return LOCTEXT("Shop", "Trade with the village");
+	(void)Bag;
+	// Beta 3 (FLOW): one place to sell (the chute), one place to buy (here), one place to build (B).
+	return LOCTEXT("Shop", "Village Trade: buy seeds and upgrades");
 }
 
 void ADNIProduceLift::Interact(APawn* Player, UPrimitiveComponent* Part)
@@ -447,10 +444,6 @@ void ADNIProduceLift::Interact(APawn* Player, UPrimitiveComponent* Part)
 	if (Phase == EDNILiftPhase::Waiting && !InCage.IsEmpty() && Part != Bell)
 	{
 		Collect(Player);
-		return;
-	}
-	if (Part == Tray && SellAll(Player) > 0)
-	{
 		return;
 	}
 	BellSwing = 1.f;

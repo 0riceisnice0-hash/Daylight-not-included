@@ -2,7 +2,6 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/SpotLightComponent.h"
-#include "Core/DNILayout2.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -10,13 +9,17 @@
 
 namespace
 {
-	// From the back of the terrace, looking past the shaft into the cavern; the menu sits on the dark left of the frame.
-	const FVector CavernEye(-1020.f, 560.f, 235.f);
-	const FVector CavernLook(1500.f, -340.f, 420.f);
+	// Beta 3 (FLOW): the menu shows the farmer at home in the Hollow, in front of the warm hut, the cave behind. Before, it looked at an
+	// empty corner of the old cave ("boring as fuck and doesn't show the player"). Positions follow Core/DNILayout3.h: the hut's door faces
+	// -X at x 2650, so the farmer stands a few metres out from it and turns to the camera.
+	const FVector FarmerSpot(2470.f, 2110.f, 0.f);
+	constexpr float FarmerFacing = 202.f;
 
-	// The farmer stands on the terrace with the lit shaft behind.
-	const FVector FarmerSpot(-420.f, 330.f, 0.f);
-	constexpr float FarmerFacing = 168.f;
+	// The front menu: wide, the farmer right of centre (the menu panel is on the left), hut and cave behind.
+	constexpr float WideBack = 640.f;
+	constexpr float WideEye = 150.f;
+	constexpr float WideAcross = 150.f;
+	constexpr float WideFov = 48.f;
 }
 
 ADNIMenuStage::ADNIMenuStage()
@@ -82,13 +85,17 @@ void ADNIMenuStage::EndPlay(const EEndPlayReason::Type Reason)
 
 void ADNIMenuStage::ShowCavern(APlayerController* Player)
 {
+	// The front menu: the farmer stays in shot, wide, softly lit (the user found him over-exposed).
 	bOnFarmer = false;
-	Camera->SetFieldOfView(62.f);
-	Key->SetVisibility(false);
-	Rim->SetVisibility(false);
+	Turn = 0.f;
+	Camera->SetFieldOfView(WideFov);
+	Key->SetIntensity(110.f);
+	Rim->SetIntensity(90.f);
+	Key->SetVisibility(Farmer != nullptr);
+	Rim->SetVisibility(Farmer != nullptr);
 	if (Farmer)
 	{
-		Farmer->SetActorHiddenInGame(true);
+		Farmer->SetActorHiddenInGame(false);
 	}
 	Frame();
 	Player->SetViewTarget(this);
@@ -99,6 +106,8 @@ void ADNIMenuStage::ShowFarmer(APlayerController* Player)
 	bOnFarmer = true;
 	Turn = 0.f;
 	Camera->SetFieldOfView(30.f);
+	Key->SetIntensity(170.f);
+	Rim->SetIntensity(120.f);
 	Key->SetVisibility(true);
 	Rim->SetVisibility(true);
 	if (Farmer)
@@ -124,17 +133,29 @@ void ADNIMenuStage::Tick(float DeltaTime)
 
 void ADNIMenuStage::Frame()
 {
-	if (!bOnFarmer || !Farmer)
-	{
-		// A slow drift keeps the still view alive.
-		const FVector Eye = CavernEye + FVector(0.f, 22.f * FMath::Sin(Clock * 0.11f), 9.f * FMath::Sin(Clock * 0.17f));
-		SetActorLocationAndRotation(Eye, (CavernLook - Eye).Rotation());
-		return;
-	}
-	const FVector Feet = Farmer->GetActorLocation();
+	const FVector Feet = Farmer ? Farmer->GetActorLocation() : FarmerSpot;
 	const FRotationMatrix Front(FRotator(0.f, FarmerFacing, 0.f));
 	const FVector Forward = Front.GetUnitAxis(EAxis::X);
 	const FVector Across = Front.GetUnitAxis(EAxis::Y);
+	if (!bOnFarmer || !Farmer)
+	{
+		// The front menu: wide on the farmer and the hut, with a slow drift that keeps the still view alive.
+		const FVector Drift(0.f, 0.f, 6.f * FMath::Sin(Clock * 0.17f));
+		const FVector Eye = Feet + Forward * WideBack + Across * (25.f * FMath::Sin(Clock * 0.11f)) + FVector(0.f, 0.f, WideEye) + Drift;
+		const FVector Look = Feet + FVector(0.f, 0.f, 120.f) + Across * WideAcross;
+		SetActorLocationAndRotation(Eye, (Look - Eye).Rotation());
+		if (Farmer)
+		{
+			Farmer->SetActorRotation(FRotator(0.f, FarmerFacing, 0.f));
+			Farmer->SetLookTarget(Eye);
+		}
+		const FVector Middle = Feet + FVector(0.f, 0.f, 90.f);
+		const FVector KeyAt = Feet + Forward * 260.f + Across * 170.f + FVector(0.f, 0.f, 250.f);
+		const FVector RimAt = Feet - Forward * 200.f - Across * 120.f + FVector(0.f, 0.f, 240.f);
+		Key->SetWorldLocationAndRotation(KeyAt, (Middle - KeyAt).Rotation());
+		Rim->SetWorldLocationAndRotation(RimAt, (Middle - RimAt).Rotation());
+		return;
+	}
 	// The panel covers the left of the screen, so the farmer stands right of centre: aim past his own right hand.
 	// Astra's farmer is taller than the first one: hat to knees in frame.
 	const FVector Eye = Feet + Forward * 430.f + FVector(0.f, 0.f, 112.f);

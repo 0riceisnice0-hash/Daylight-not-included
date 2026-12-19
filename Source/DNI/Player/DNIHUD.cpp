@@ -4,6 +4,7 @@
 #include "Core/DNIGame.h"
 #include "Audio/DNIAudioSubsystem.h"
 #include "Core/DNITypes.h"
+#include "Crops/DNICropPlant.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
@@ -17,6 +18,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
+#include "Player/DNICharacter.h"
 #include "Save/DNISaveSubsystem.h"
 #include "Settings/DNIGameUserSettings.h"
 #include "Settings/DNISettingsSubsystem.h"
@@ -175,7 +177,8 @@ void ADNIHUD::BeginPlay()
 		NoteHandle = Story->OnNoteArrived.AddWeakLambda(this, [this](const FDNIStoryNote& Note)
 		{
 			const FDNIStoryPerson* Who = FDNIStoryData::Get().FindPerson(Note.From);
-			Notify(FText::Format(LOCTEXT("NoteCame", "A note from {0}, on the board by the lift"), Who ? Who->Name : FText::GetEmpty()), TEXT("Note"));
+			// Beta 3: the notice board is parked; letters live in the journal.
+			Notify(FText::Format(LOCTEXT("NoteCame", "A letter from {0}. Press J to read it."), Who ? Who->Name : FText::GetEmpty()), TEXT("Note"));
 		});
 		OrderHandle = Story->OnOrderDone.AddWeakLambda(this, [this](const FDNIStoryOrder& Order)
 		{
@@ -660,9 +663,140 @@ void ADNIHUD::NotifyProgress(const FText& Text)
 	}
 }
 
+void ADNIHUD::DrawLightMeters()
+{
+	APlayerController* PC = GetOwningPlayerController();
+	const ADNICharacter* Body = Cast<ADNICharacter>(GetOwningPawn());
+	const bool bHandMirror = Body && Body->GetHeldTool() == EDNIHeldTool::HandMirror;
+	if (!Canvas || !PC || !(Aim.bActive || bHandMirror) || !ShowsPlayLayer())
+	{
+		AllLitSince = -1.0;
+		return;
+	}
+	FVector Eye;
+	FRotator View;
+	PC->GetPlayerViewPoint(Eye, View);
+	const float Scale = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	const auto Line = [&](const FVector2D& A, const FVector2D& B, const FLinearColor& C, float W)
+	{
+		FCanvasLineItem Item(A, B);
+		Item.SetColor(C);
+		Item.LineThickness = W;
+		Canvas->DrawItem(Item);
+	};
+	const auto Arc = [&](const FVector2D& Centre, float Radius, float From, float To, const FLinearColor& C, float W)
+	{
+		// Clockwise from twelve o'clock; From and To are 0..1 of a full turn.
+		const int32 Segments = FMath::Max(2, FMath::CeilToInt((To - From) * 48.f));
+		for (int32 i = 0; i < Segments; ++i)
+		{
+			const float A0 = 2.f * PI * FMath::Lerp(From, To, static_cast<float>(i) / Segments) - 0.5f * PI;
+			const float A1 = 2.f * PI * FMath::Lerp(From, To, static_cast<float>(i + 1) / Segments) - 0.5f * PI;
+			Line(Centre + Radius * FVector2D(FMath::Cos(A0), FMath::Sin(A0)), Centre + Radius * FVector2D(FMath::Cos(A1), FMath::Sin(A1)), C, W);
+		}
+	};
+	const auto Text = [&](const FVector2D& At, const FText& Words, const FLinearColor& C, float Size, bool bCentre)
+	{
+		if (!Font)
+		{
+			return;
+		}
+		FCanvasTextItem Item(At, Words, Font, C);
+		Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+		Item.Scale = FVector2D(Scale * Size, Scale * Size);
+		Item.bCentreX = bCentre;
+		Canvas->DrawItem(Item);
+	};
+
+	// The crops near what the player is working on: near the eye, in front of it.
+	struct FMeter { const ADNICropPlant* Plant; double Dist; };
+	TArray<FMeter> Near;
+	for (TActorIterator<ADNICropPlant> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsPlanted())
+		{
+			continue;
+		}
+		const FVector At = It->GetActorLocation();
+		const double Dist = FVector::Dist(At, Eye);
+		if (Dist < 1500.0 && FVector::DotProduct((At - Eye).GetSafeNormal(), View.Vector()) > 0.2)
+		{
+			Near.Add({ *It, Dist });
+		}
+	}
+	Near.Sort([](const FMeter& A, const FMeter& B) { return A.Dist < B.Dist; });
+	Near.SetNum(FMath::Min(Near.Num(), 8));
+
+	const FLinearColor Full(0.45f, 1.f, 0.35f, 1.f);
+	const FLinearColor Part(1.f, 0.78f, 0.30f, 1.f);
+	const FLinearColor Dim(0.f, 0.f, 0.f, 0.45f);
+	int32 InFull = 0;
+	for (const FMeter& M : Near)
+	{
+		const float Light = FMath::Clamp(M.Plant->GetLightPercent() / 100.f, 0.f, 1.f);
+		const bool bFull = Light >= 0.99f;
+		InFull += bFull ? 1 : 0;
+		FVector2D Pos;
+		if (!PC->ProjectWorldLocationToScreen(M.Plant->GetActorLocation() + FVector(0.0, 0.0, 110.0), Pos, false))
+		{
+			continue;
+		}
+		// Nearer rings are bigger, so a row reads as a row.
+		const float R = Scale * FMath::Clamp(static_cast<float>(2600.0 / FMath::Max(M.Dist, 1.0)) * 9.f, 12.f, 30.f);
+		Arc(Pos, R, 0.f, 1.f, Dim, 5.f * Scale);
+		if (Light > 0.f)
+		{
+			Arc(Pos, R, 0.f, Light, bFull ? Full : Part, 4.f * Scale);
+		}
+		else if (M.Plant->GetStoredSun() > 0.f)
+		{
+			// Out of the light but still growing on stored sun: a thin arc that runs down.
+			Arc(Pos, R - 4.f * Scale, 0.f, M.Plant->GetStoredSun(), FLinearColor(1.f, 0.78f, 0.30f, 0.6f), 2.f * Scale);
+		}
+		if (bFull)
+		{
+			DrawDot(*Canvas, FMath::Max(3.f, 5.f * Scale), Full);
+		}
+		const FText Label = bFull ? LOCTEXT("MeterFull", "FULL") : Light > 0.f ? FText::AsPercent(Light) : FText::GetEmpty();
+		if (!Label.IsEmpty())
+		{
+			Text(Pos + FVector2D(0.f, R + 4.f * Scale), Label, bFull ? Full : Part, 0.9f, true);
+		}
+	}
+
+	// Lines under the screen centre: how much sun the glass holds, then how many beds are in full light.
+	FVector2D Under(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f + 70.f * Scale);
+	if (bHandMirror && !Aim.bActive)
+	{
+		const float Caught = Body->GetHandMirrorLight();
+		const bool bCaught = Caught > 0.2f;
+		Text(Under, bCaught ? FText::Format(LOCTEXT("GlassSun", "Sun on your mirror: {0}"), FText::AsPercent(FMath::Min(Caught / 0.8f, 1.f)))
+			: LOCTEXT("GlassNoSun", "No sun on your mirror: step into the light"), bCaught ? Full : Part, 1.1f, true);
+		Under.Y += 30.f * Scale;
+	}
+	if (Near.Num() > 0)
+	{
+		Text(Under, FText::Format(LOCTEXT("InFull", "{0} of {1} in full light"), InFull, Near.Num()), InFull == Near.Num() ? Full : FLinearColor(1.f, 0.93f, 0.8f, 0.95f), 1.1f, true);
+	}
+
+	// The moment every bed is lit at once is the best feeling of the first minutes: mark it, but not over and over.
+	const double Now = GetWorld()->GetTimeSeconds();
+	const bool bAllLit = Near.Num() >= 3 && InFull == Near.Num();
+	AllLitSince = bAllLit ? (AllLitSince < 0.0 ? Now : AllLitSince) : -1.0;
+	if (bAllLit && Now - AllLitSince > 0.4 && Now - LastAllLitCheer > 90.0)
+	{
+		LastAllLitCheer = Now;
+		NotifyBig(Near.Num() == 3 ? LOCTEXT("AllThree", "All three in full light!") : FText::Format(LOCTEXT("AllN", "All {0} in full light!"), Near.Num()),
+			LOCTEXT("AllLitSub", "Hold it there and watch them grow."), TEXT("Tomato"));
+		UDNIAudioSubsystem::Sfx2D(this, TEXT("Goal.Complete"));
+	}
+}
+
 void ADNIHUD::DrawHUD()
 {
 	Super::DrawHUD();
+	DrawLightMeters();
 	if (Canvas && Aim.bActive && ShowsPlayLayer())
 	{
 		// Aim reticle: a ring that tightens in precision mode, a dot in the middle, and a ring on everything the beam feeds.

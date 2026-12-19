@@ -63,9 +63,37 @@ void SDNIShop::Construct(const FArguments& InArgs)
 		return Lines.Num() > 0 ? FText::Format(LOCTEXT("OnWay", "On the way: {0}. Collect it from the cage."), FText::Join(INVTEXT(", "), Lines)) : FText::GetEmpty();
 	};
 
+	// Beta 3 (FLOW): one model. The chute is where you SELL, Village Trade is where you BUY (seeds, upgrades) and see what the village will
+	// UNLOCK next, and the Build menu (B) is where you PLACE things, paid when placed. The user: "'Bring produce here to sell it' and 'Trade
+	// with village' feel like two different systems... I can buy placeable stuff in Trade with Village when there's already a Build menu."
+	const auto Carrying = [this]
+	{
+		int32 Count = 0, Worth = 0;
+		if (const UDNIInventoryComponent* Bag = this->Bag())
+		{
+			for (const FDNIItemDef& Def : DNIItems::All())
+			{
+				const int32 Have = Def.SellPrice > 0 ? Bag->CountOf(Def.Id) : 0;
+				Count += Have;
+				Worth += Have * Def.SellPrice;
+			}
+		}
+		return Count > 0 ? FText::Format(LOCTEXT("Carrying", "You are carrying {0} to sell, worth {1} at the chute."), Count, Money(Worth))
+			: LOCTEXT("CarryingNone", "Pick ripe crops and drop them in the chute.");
+	};
+	const auto InfoCard = [](const FText& Words, TAttribute<FText> More) -> TSharedRef<SWidget>
+	{
+		return SNew(SBorder).BorderImage(Round()).BorderBackgroundColor(RowTint).Padding(FMargin(14.f, 10.f))
+			[
+				SNew(SVerticalBox)
+				+ SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(Words).Font(Bold(19.f)).ColorAndOpacity(Cream).AutoWrapText(true)]
+				+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 6.f, 0.f, 0.f)[SNew(STextBlock).Text(More).Font(Body(17.f)).ColorAndOpacity(Fade(Cream, 0.85f)).AutoWrapText(true)]
+			];
+	};
+
 	ChildSlot
 	[
-		Panel(LOCTEXT("Title", "The Lift"), LOCTEXT("Keys", "The village pays on sight. Goods come down in the cage.  Esc to close."), 1180.f,
+		Panel(LOCTEXT("Title", "Village Trade"), LOCTEXT("Keys", "Buy here. Sell at the chute. Build with B.  Esc to close."), 1180.f,
 			SNew(SVerticalBox)
 			+ SVerticalBox::Slot().AutoHeight()
 			[
@@ -79,17 +107,27 @@ void SDNIShop::Construct(const FArguments& InArgs)
 							SNew(SScrollBox) + SScrollBox::Slot()
 							[
 							SNew(SVerticalBox)
-							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Heading(LOCTEXT("Up", "SEND UP"))]
-							+ SVerticalBox::Slot().AutoHeight()[SAssignNew(Produce, SVerticalBox)]
-							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 22.f, 0.f, 8.f)[Heading(LOCTEXT("Order", "VILLAGE ORDER"))]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Heading(LOCTEXT("Order", "THE VILLAGE WANTS"))]
 							+ SVerticalBox::Slot().AutoHeight()[MakeOrder()]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 22.f, 0.f, 8.f)[Heading(LOCTEXT("SellHead", "SELL"))]
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								InfoCard(LOCTEXT("SellHow", "Drop produce in the Sell Chute by the hut. Paid on the spot, and it counts towards orders."),
+									TAttribute<FText>::CreateLambda(Carrying))
+							]
+							+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 22.f, 0.f, 8.f)[Heading(LOCTEXT("BuildHead", "BUILD"))]
+							+ SVerticalBox::Slot().AutoHeight()
+							[
+								InfoCard(LOCTEXT("BuildHow", "Mirrors, beds, belts and machines are in the Build menu: press B. You pay when you place them."),
+									TAttribute<FText>(LOCTEXT("BuildMore", "The village unlocks more to build as they get to know you (below, right).")))
+							]
 							]
 						]
 					]
 					+ SHorizontalBox::Slot().FillWidth(1.f)
 					[
 						SNew(SVerticalBox)
-						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Heading(LOCTEXT("Down", "SEND DOWN"))]
+						+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 8.f)[Heading(LOCTEXT("Down", "BUY (sent down in the cage)"))]
 						+ SVerticalBox::Slot().FillHeight(1.f)
 						[
 							SNew(SScrollBox) + SScrollBox::Slot()[SAssignNew(Goods, SVerticalBox)]
@@ -116,7 +154,7 @@ void SDNIShop::Construct(const FArguments& InArgs)
 			SNew(SHorizontalBox)
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 18.f, 0.f)
 			[
-				TextButton(LOCTEXT("UpgradesTab", "Upgrades"), FSimpleDelegate::CreateLambda([this] { if (HUD.IsValid()) { HUD->OpenUpgrades(); } }), true, 24.f, TEXT("Shop.Upgrades"))
+				TextButton(LOCTEXT("UpgradesTab", "Buy upgrades"), FSimpleDelegate::CreateLambda([this] { if (HUD.IsValid()) { HUD->OpenUpgrades(); } }), true, 24.f, TEXT("Shop.Upgrades"))
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)[Purse])
 	];
@@ -133,7 +171,6 @@ SDNIShop::~SDNIShop()
 
 void SDNIShop::Rebuild()
 {
-	Produce->ClearChildren();
 	Goods->ClearChildren();
 	const UDNIFarmState* State = Farm();
 	if (!State)
@@ -143,13 +180,13 @@ void SDNIShop::Rebuild()
 	TArray<const FDNIItemDef*> Locked;
 	for (const FDNIItemDef& Def : DNIItems::All())
 	{
-		if (Def.SellPrice > 0)
-		{
-			Produce->AddSlot().AutoHeight().Padding(0.f, 0.f, 0.f, 6.f)[MakeProduce(Def.Id)];
-		}
 		if (State->IsForSale(Def))
 		{
-			Goods->AddSlot().AutoHeight().Padding(0.f, 0.f, 10.f, 6.f)[MakeGoods(Def.Id)];
+			// Things you place are bought by placing them (B). Here: what goes in your hands.
+			if (Def.Kind != EDNIItemKind::Buildable)
+			{
+				Goods->AddSlot().AutoHeight().Padding(0.f, 0.f, 10.f, 6.f)[MakeGoods(Def.Id)];
+			}
 		}
 		else if (Def.Price > 0)
 		{
@@ -160,7 +197,7 @@ void SDNIShop::Rebuild()
 	{
 		return;
 	}
-	Goods->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 8.f)[Heading(LOCTEXT("Coming", "COMING NEXT"))];
+	Goods->AddSlot().AutoHeight().Padding(0.f, 14.f, 0.f, 8.f)[Heading(LOCTEXT("Coming", "THE VILLAGE WILL UNLOCK"))];
 	// Only the next step is named in full; further ones stay a promise.
 	const FName NextStep = Locked[0]->Requires;
 	for (const FDNIItemDef* Def : Locked)

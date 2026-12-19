@@ -189,7 +189,7 @@ int32 ADNISellChute::ValueOf(const APawn* Player) const
 FText ADNISellChute::GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const
 {
 	const int32 Value = ValueOf(Player);
-	return Value > 0 ? FText::Format(LOCTEXT("SellAll", "Sell your produce (+{0} coins)"), Value) : LOCTEXT("Nothing", "Bring produce here to sell it");
+	return Value > 0 ? FText::Format(LOCTEXT("SellAll", "Sell your produce (+{0} coins)"), Value) : LOCTEXT("Nothing", "Sell Chute: drop produce in here for coins");
 }
 
 void ADNISellChute::Interact(APawn* Player, UPrimitiveComponent* Part)
