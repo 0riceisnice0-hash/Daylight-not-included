@@ -31,7 +31,12 @@ compile_build() {  # mirror $INT into $BUILD and compile; log path in $LOG; retu
   cmd //c "tools\\train_sync.bat" > /dev/null 2>&1
   [ -f "$BUILD/Source/DaylightNotIncludedEditor.Target.cs" ] || { echo "sync failed" > Saved/train/last_compile.log; return 1; }
   LOG="Saved/train/logs/compile_$(date +%H%M%S).log"
-  env -u MSYS_NO_PATHCONV -u MSYS2_ARG_CONV_EXCL cmd //c "start /belownormal /b /wait cmd /c tools\\train_build.bat" > "$LOG" 2>&1
+  while true; do
+    env -u MSYS_NO_PATHCONV -u MSYS2_ARG_CONV_EXCL cmd //c "start /belownormal /b /wait cmd /c tools\\train_build.bat" > "$LOG" 2>&1
+    # (lead, 19 Dec) An open Unreal Editor with Live Coding blocks every compile on this engine. That is not a red PR: wait.
+    grep -q "Live Coding is active" "$LOG" || break
+    status "waiting: close the Unreal Editor (Live Coding blocks compiles)"; sleep 60
+  done
   cp -f "$LOG" Saved/train/last_compile.log
   grep -q "Result: Succeeded" "$LOG"
 }

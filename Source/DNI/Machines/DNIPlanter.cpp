@@ -60,8 +60,8 @@ void ADNIPlanter::BeginPlay()
 	DNIFactoryArt::Dress(Base, TEXT("SM_Mac_PlanterBase"), FVector(64.0, 64.0, 30.0), FVector(0.0, 0.0, 15.0));
 	DNIFactoryArt::Dress(Hopper, TEXT("SM_Mac_PlanterHopper"), FVector(44.0, 44.0, 40.0), FVector(0.0, 0.0, 30.0 + 20.0), TEXT("Cylinder"));
 	DNIFactoryArt::Dress(Chute, TEXT("SM_Mac_PlanterChute"), FVector(ChuteLength, 9.0, 6.0), FVector(ChuteLength * 0.5, 0.0, 0.0));
-	Fill->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
-	Falling->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
+	DNIArt::SetMesh(Fill, DNIArt::Shape(TEXT("Cylinder")));
+	DNIArt::SetMesh(Falling, DNIArt::Shape(TEXT("Sphere")));
 	Falling->SetWorldScale3D(FVector(0.035));
 	if (!DNIArt::Mesh(TEXT("SM_Mac_PlanterBase")))
 	{

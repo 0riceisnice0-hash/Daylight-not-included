@@ -43,11 +43,11 @@ void ADNIComposter::BeginPlay()
 	}
 	if (UStaticMesh* Heap = DNIArt::Mesh(TEXT("SM_Mac_CompostFill")))
 	{
-		Fill->SetStaticMesh(Heap);
+		DNIArt::SetMesh(Fill, Heap);
 	}
 	else
 	{
-		Fill->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
+		DNIArt::SetMesh(Fill, DNIArt::Shape(TEXT("Cube")));
 		DNIMachineArt::Paint(Fill, TEXT("M_Soil"));
 	}
 	UStaticMesh* Sack = DNIArt::Mesh(TEXT("SM_Item_Fertiliser"));
@@ -56,7 +56,7 @@ void ADNIComposter::BeginPlay()
 		bool bTomato = false;
 		Sack = DNIFactoryArt::BeltMesh(FertiliserItem, bTomato);
 	}
-	SackPile->SetStaticMesh(Sack);
+	DNIArt::SetMesh(SackPile, Sack);
 	Show();
 	Super::BeginPlay();
 }

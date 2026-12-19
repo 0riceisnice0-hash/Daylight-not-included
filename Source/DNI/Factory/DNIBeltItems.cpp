@@ -27,7 +27,7 @@ ADNIBeltItems::FKind& ADNIBeltItems::KindOf(FName Item)
 	Mesh->SetUsingAbsoluteLocation(true);
 	Mesh->SetUsingAbsoluteRotation(true);
 	Mesh->SetUsingAbsoluteScale(true);
-	Mesh->SetStaticMesh(DNIFactoryArt::BeltMesh(Item, Kind.bTomatoStyle));
+	DNIArt::SetMesh(Mesh, DNIFactoryArt::BeltMesh(Item, Kind.bTomatoStyle));
 	Mesh->RegisterComponent();
 	if (Kind.bTomatoStyle)
 	{
@@ -130,7 +130,7 @@ UInstancedStaticMeshComponent* ADNIBeltItems::PillarPart(int32 Index, UStaticMes
 	UInstancedStaticMeshComponent* Part = Pillars[Index];
 	if (Part->GetStaticMesh() != Mesh)
 	{
-		Part->SetStaticMesh(Mesh);
+		DNIArt::SetMesh(Part, Mesh);
 	}
 	return Part;
 }

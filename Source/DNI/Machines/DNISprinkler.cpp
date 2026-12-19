@@ -74,7 +74,7 @@ void ADNISprinkler::BeginPlay()
 		DNIMachineArt::Paint(NozzleA, TEXT("M_Metal"));
 		DNIMachineArt::Paint(NozzleB, TEXT("M_Metal"));
 	}
-	Drops->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
+	DNIArt::SetMesh(Drops, DNIArt::Shape(TEXT("Sphere")));
 	UMaterialInterface* Water = DNIArt::Material(TEXT("M_Mac_Droplet"));
 	if (!Water)
 	{

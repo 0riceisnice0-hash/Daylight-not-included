@@ -30,7 +30,7 @@ UInstancedStaticMeshComponent* ADNIWallDresser::Group(const TCHAR* Name, const T
 	C->SetupAttachment(RootComponent);
 	if (!HasAnyFlags(RF_ClassDefaultObject))
 	{
-		C->SetStaticMesh(DNIArt::Mesh(MeshName));
+		DNIArt::SetMesh(C, DNIArt::Mesh(MeshName));
 	}
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetCastShadow(false);

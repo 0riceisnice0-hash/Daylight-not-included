@@ -158,7 +158,7 @@ void ADNICharacter::BeginPlay()
 
 	if (UStaticMesh* Art = DNIArt::Mesh(TEXT("SM_Tool_HandMirror")))
 	{
-		MirrorMesh->SetStaticMesh(Art);
+		DNIArt::SetMesh(MirrorMesh, Art);
 		if (UMaterialInterface* Glass = DNIArt::Material(TEXT("M_DNI_Mirror"), TEXT("Light/")))
 		{
 			const int32 Slot = MirrorMesh->GetMaterialIndex(TEXT("M_Glass_Mirror"));
@@ -170,26 +170,26 @@ void ADNICharacter::BeginPlay()
 	}
 	else
 	{
-		MirrorMesh->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
+		DNIArt::SetMesh(MirrorMesh, DNIArt::Shape(TEXT("Cylinder")));
 		MirrorMesh->SetRelativeRotation(FRotator(90.0, 0.0, 0.0));
 		MirrorMesh->SetRelativeLocation(FVector(-1.5, 0.0, 0.0));
 		MirrorMesh->SetRelativeScale3D(FVector(HandMirror->GlassHalfSize.Y / 50.0, HandMirror->GlassHalfSize.X / 50.0, 0.02));
 	}
 	if (UStaticMesh* Art = DNIArt::Mesh(TEXT("SM_Tool_WateringCan")))
 	{
-		CanMesh->SetStaticMesh(Art);
+		DNIArt::SetMesh(CanMesh, Art);
 	}
 	else if (UStaticMesh* Old = DNIArt::Mesh(TEXT("SM_Prop_WateringCan")))
 	{
-		CanMesh->SetStaticMesh(Old);
+		DNIArt::SetMesh(CanMesh, Old);
 	}
 	else
 	{
-		CanMesh->SetStaticMesh(DNIArt::Shape(TEXT("Cone")));
+		DNIArt::SetMesh(CanMesh, DNIArt::Shape(TEXT("Cone")));
 		CanMesh->SetRelativeScale3D(FVector(0.24));
 		CanMesh->SetRelativeLocation(FVector(0.0, 0.0, -22.0));
 	}
-	CanWater->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
+	DNIArt::SetMesh(CanWater, DNIArt::Shape(TEXT("Cylinder")));
 	if (UMaterialInterface* WaterMat = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
 	{
 		CanWater->SetMaterial(0, WaterMat);
@@ -204,7 +204,7 @@ void ADNICharacter::BeginPlay()
 	}
 	Body->SetHeadHiddenFromOwner(true);
 	Body->SetVisibility(false, true);
-	Stream->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
+	DNIArt::SetMesh(Stream, DNIArt::Shape(TEXT("Sphere")));
 	if (UMaterialInterface* Drop = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
 	{
 		Stream->SetMaterial(0, Drop);
@@ -486,7 +486,7 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 		{
 			Art = DNIArt::Mesh(TEXT("SM_Tomato_Fruit"));
 		}
-		PalmMesh->SetStaticMesh(Art ? Art : DNIArt::Shape(bSeed ? TEXT("Cube") : TEXT("Sphere")));
+		DNIArt::SetMesh(PalmMesh, Art ? Art : DNIArt::Shape(bSeed ? TEXT("Cube") : TEXT("Sphere")));
 		// A packet's tinted material must not carry over onto the next item held in the same hand.
 		PalmMesh->EmptyOverrideMaterials();
 		PalmMesh->SetRelativeScale3D(Art ? FVector::OneVector : bSeed ? FVector(0.01, 0.07, 0.10) : FVector(0.08));

@@ -1,4 +1,5 @@
 #include "Factory/DNIConveyor.h"
+#include "Player/DNIArt.h"
 
 #include "Audio/DNIAudioSubsystem.h"
 #include "Components/StaticMeshComponent.h"
@@ -284,7 +285,7 @@ void ADNIBeltPiece::DressBelt(UStaticMeshComponent* Frame, UStaticMeshComponent*
 	const TCHAR* Whole = bTurn ? TEXT("SM_Belt_Turn") : TEXT("SM_Belt_Straight");
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(Whole))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Rubber->SetVisibility(false);
 		ShowTread(Frame);
 	}
@@ -344,7 +345,7 @@ void ADNIConveyor::Redress()
 	{
 		if (UStaticMesh* Better = DNIFactoryArt::Mesh(TEXT("SM_Belt_Straight_T2")))
 		{
-			Frame->SetStaticMesh(Better);
+			DNIArt::SetMesh(Frame, Better);
 			Rubber->SetVisibility(false);
 			ShowTread(Frame);
 		}
@@ -382,7 +383,7 @@ void ADNIBeltRamp::BeginPlay()
 	Rubber->SetRelativeTransform(FTransform::Identity);
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Ramp")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Frame->SetRelativeRotation(FRotator(0.0, Yaw180, 0.0));
 		Rubber->SetVisibility(false);
 		ShowTread(Frame);
@@ -460,7 +461,7 @@ void ADNIBeltMerger::BeginPlay()
 {
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Merger")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Rubber->SetVisibility(false);
 		Cap->SetVisibility(false);
 		ShowTread(Frame);
@@ -504,7 +505,7 @@ void ADNIBeltSplitter::BeginPlay()
 {
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Splitter")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Rubber->SetVisibility(false);
 		Cap->SetVisibility(false);
 		ShowTread(Frame);
@@ -544,7 +545,7 @@ void ADNIBeltSorter::BeginPlay()
 {
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Sorter")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Rubber->SetVisibility(false);
 		ShowTread(Frame);
 	}
@@ -579,7 +580,7 @@ void ADNIBeltSorter::ShowFilter()
 	// The chosen kind sits on top of the filter box, so the line reads at a glance.
 	bool bTomatoStyle = false;
 	UStaticMesh* Mesh = Filter.IsNone() ? nullptr : DNIFactoryArt::BeltMesh(Filter, bTomatoStyle);
-	Sample->SetStaticMesh(Mesh);
+	DNIArt::SetMesh(Sample, Mesh);
 	Sample->SetVisibility(Mesh != nullptr);
 	Sample->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Sample->SetRelativeTransform(FTransform(FQuat::Identity, FVector(0.0, 0.0, 96.0), FVector(DNIFactoryArt::FruitScale)));

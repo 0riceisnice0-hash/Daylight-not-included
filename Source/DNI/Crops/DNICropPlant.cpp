@@ -169,7 +169,7 @@ void ADNICropPlant::ApplyBaseArt()
 	const auto Dress = [this](UStaticMeshComponent* Component, const TCHAR* Name, double GreySize)
 	{
 		UStaticMesh* Mesh = DNICrops::CachedMesh(Name);
-		Component->SetStaticMesh(Mesh ? Mesh : GreyboxFruit.Get());
+		DNIArt::SetMesh(Component, Mesh ? Mesh : GreyboxFruit.Get());
 		Component->SetRelativeScale3D(FVector(Mesh ? 1.0 : GreySize / 100.0));
 	};
 	Dress(SeedHole, TEXT("SM_SeedHole"), 8.0);
@@ -208,7 +208,7 @@ void ADNICropPlant::EnsureVisuals()
 	const auto Dress = [this](UStaticMeshComponent* Component, const TCHAR* Name, double GreySize)
 	{
 		UStaticMesh* Mesh = DNICrops::CachedMesh(Name);
-		Component->SetStaticMesh(Mesh ? Mesh : GreyboxFruit.Get());
+		DNIArt::SetMesh(Component, Mesh ? Mesh : GreyboxFruit.Get());
 		Component->SetRelativeScale3D(FVector(Mesh ? 1.0 : GreySize / 100.0));
 	};
 	DropMarker = MakeMesh(TEXT("DropMarker"));
@@ -235,7 +235,7 @@ void ADNICropPlant::EnsureVisuals()
 	Sparkles->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Sparkles->SetCastShadow(false);
 	Sparkles->SetVisibility(false);
-	Sparkles->SetStaticMesh(GreyboxFruit);
+	DNIArt::SetMesh(Sparkles, GreyboxFruit);
 	if (UMaterialInterface* Glint = DNICrops::CachedMaterial(TEXT("M_DNI_Glint"), TEXT("Tools/")))
 	{
 		Sparkles->SetMaterial(0, Glint);
@@ -320,7 +320,7 @@ void ADNICropPlant::ApplyDef()
 				StageHalfWidth[i] = static_cast<float>(0.25 * (Bounds.GetSize().X + Bounds.GetSize().Y));
 			}
 		}
-		Stages[i]->SetStaticMesh(Mesh ? Mesh : GreyboxPlant.Get());
+		DNIArt::SetMesh(Stages[i], Mesh ? Mesh : GreyboxPlant.Get());
 	}
 
 	UStaticMesh* FruitMesh = Use ? DNICrops::GetFruitMesh(*Use) : nullptr;
@@ -329,7 +329,7 @@ void ADNICropPlant::ApplyDef()
 	FruitMaterials.SetNum(MaxFruit);
 	for (int32 i = 0; i < MaxFruit; ++i)
 	{
-		FruitMeshes[i]->SetStaticMesh(FruitMesh ? FruitMesh : GreyboxFruit.Get());
+		DNIArt::SetMesh(FruitMeshes[i], FruitMesh ? FruitMesh : GreyboxFruit.Get());
 		FruitMeshes[i]->SetVisibility(false);
 		FruitMaterials[i] = nullptr;
 		if (i < Count && FruitMesh)

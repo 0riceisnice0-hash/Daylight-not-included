@@ -77,17 +77,17 @@ void ADNIMachine::BeginPlay()
 	Icon->SetRelativeLocation(IconHeight);
 	if (UStaticMesh* Card = DNIArt::Mesh(TEXT("SM_Mac_Unplugged")))
 	{
-		IconBody->SetStaticMesh(Card);
-		IconProngA->SetStaticMesh(nullptr);
-		IconProngB->SetStaticMesh(nullptr);
+		DNIArt::SetMesh(IconBody, Card);
+		DNIArt::SetMesh(IconProngA, nullptr);
+		DNIArt::SetMesh(IconProngB, nullptr);
 	}
 	else
 	{
 		UStaticMesh* Cube = DNIArt::Shape(TEXT("Cube"));
-		IconBody->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
+		DNIArt::SetMesh(IconBody, DNIArt::Shape(TEXT("Sphere")));
 		IconBody->SetRelativeScale3D(FVector(0.16, 0.16, 0.2));
-		IconProngA->SetStaticMesh(Cube);
-		IconProngB->SetStaticMesh(Cube);
+		DNIArt::SetMesh(IconProngA, Cube);
+		DNIArt::SetMesh(IconProngB, Cube);
 		IconProngA->SetRelativeLocation(FVector(0.0, -4.0, 13.0));
 		IconProngB->SetRelativeLocation(FVector(0.0, 4.0, 13.0));
 		IconProngA->SetRelativeScale3D(FVector(0.025, 0.025, 0.09));
@@ -106,7 +106,7 @@ void ADNIMachine::BeginPlay()
 	Icon->SetRelativeScale3D(FVector(0.01));
 	if (IsGhost())
 	{
-		Preview->SetStaticMesh(DNIArt::Shape(TEXT("Sphere")));
+		DNIArt::SetMesh(Preview, DNIArt::Shape(TEXT("Sphere")));
 		DNIMachineArt::Paint(Preview, TEXT("M_Fac_Lamp"));
 		Preview->SetCustomPrimitiveDataFloat(0, 1.f);
 		Preview->SetCustomPrimitiveDataFloat(1, 1.f);
@@ -370,7 +370,7 @@ void ADNIMachine::UpdateTier(FName Upgrade, float DeltaTime, std::initializer_li
 		UStaticMesh* Want = bHigh ? High : Plain;
 		if (Now != Want)
 		{
-			Part.Mesh->SetStaticMesh(Want);
+			DNIArt::SetMesh(Part.Mesh, Want);
 			++Swapped;
 		}
 	}

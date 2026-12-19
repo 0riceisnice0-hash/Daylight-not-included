@@ -1,4 +1,5 @@
 #include "Optics/DNIBeamVisuals.h"
+#include "Player/DNIArt.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "DrawDebugHelpers.h"
@@ -117,13 +118,13 @@ ADNIBeamVisuals::ADNIBeamVisuals()
 	for (UInstancedStaticMeshComponent* Component : { Motes.Get(), Glows.Get() })
 	{
 		Component->SetupAttachment(RootComponent);
-		Component->SetStaticMesh(PlaneShape);
+		DNIArt::SetMesh(Component, PlaneShape);
 		Component->NumCustomDataFloats = 1;
 		MakeVisualOnly(Component);
 	}
 	SunDisc = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SunDisc"));
 	SunDisc->SetupAttachment(RootComponent);
-	SunDisc->SetStaticMesh(PlaneShape);
+	DNIArt::SetMesh(SunDisc, PlaneShape);
 	MakeVisualOnly(SunDisc);
 }
 
@@ -498,7 +499,7 @@ FDNIBeamLegSlot& ADNIBeamVisuals::GetSlot(int32 Index)
 
 		Slot.Shaft = NewObject<UStaticMeshComponent>(this);
 		Slot.Shaft->SetupAttachment(RootComponent);
-		Slot.Shaft->SetStaticMesh(CubeShape);
+		DNIArt::SetMesh(Slot.Shaft, CubeShape);
 		MakeVisualOnly(Slot.Shaft);
 		if (ShaftBase)
 		{

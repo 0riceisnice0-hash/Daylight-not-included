@@ -19,6 +19,7 @@ class DNI_API ADNIHome : public AActor, public IDNIInteractable
 public:
 	ADNIHome();
 
+	virtual void OnConstruction(const FTransform& Transform) override;
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
 
@@ -42,11 +43,13 @@ public:
 private:
 	UStaticMeshComponent* AddPart(const TCHAR* Name, const TCHAR* Mesh, FVector Loc, float Yaw = 0.f, bool bCollide = true);
 	UPointLightComponent* AddLight(const TCHAR* Name, FVector Loc, float Intensity, float Radius, FLinearColor Colour, bool bShadow);
+	void LoadMeshes();
 	void BuildFence();
 
 	UPROPERTY() TObjectPtr<USceneComponent> Root;
 	UPROPERTY() TObjectPtr<UBoxComponent> BedBox;
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Fence;
+	TArray<TPair<UStaticMeshComponent*, const TCHAR*>> MeshParts;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Lights;
 	TArray<float> LightBase;
 	TArray<float> LightSeed;

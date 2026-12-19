@@ -48,7 +48,7 @@ void ADNIGrowLamp::BeginPlay()
 	DNIFactoryArt::Dress(Body, TEXT("SM_Mac_GrowLamp"), FVector(10.0, 10.0, 150.0), FVector(0.0, 0.0, 75.0), TEXT("Cylinder"));
 	if (bArt)
 	{
-		Hood->SetStaticMesh(nullptr);
+		DNIArt::SetMesh(Hood, nullptr);
 	}
 	else
 	{
@@ -58,7 +58,7 @@ void ADNIGrowLamp::BeginPlay()
 	}
 	if (UStaticMesh* Glow = DNIArt::Mesh(TEXT("SM_Mac_GrowLampGlow")))
 	{
-		Panel->SetStaticMesh(Glow);
+		DNIArt::SetMesh(Panel, Glow);
 	}
 	else
 	{

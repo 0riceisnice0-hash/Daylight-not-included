@@ -97,27 +97,27 @@ void ADNIMirror::ApplyMeshes()
 		FrameWidth = static_cast<float>(5.0 * ArtScale);
 		GlassOffset = 0.f;
 
-		GlassMesh->SetStaticMesh(GlassArt);
+		DNIArt::SetMesh(GlassMesh, GlassArt);
 		GlassMesh->SetRelativeLocation(FVector::ZeroVector);
 		GlassMesh->SetRelativeScale3D(Scale);
 		if (UMaterialInterface* Material = DNIArt::Material(TEXT("M_DNI_Mirror"), TEXT("Light/")))
 		{
 			GlassMesh->SetMaterial(0, Material);
 		}
-		Panel->SetStaticMesh(Frame ? Frame : DNIArt::Shape(TEXT("Cube")));
+		DNIArt::SetMesh(Panel, Frame ? Frame : DNIArt::Shape(TEXT("Cube")));
 		Panel->SetRelativeLocation(FVector::ZeroVector);
 		Panel->SetRelativeScale3D(Frame ? Scale : FVector(0.05, 0.9, 0.9));
 
 		const double Trunnion = 24.0 * ForkScale;
 		UStaticMesh* Fork = DNIArt::Mesh(TEXT("SM_Opt_YokeMirror"));
-		Yoke->SetStaticMesh(Fork ? Fork : DNIArt::Shape(TEXT("Cube")));
+		DNIArt::SetMesh(Yoke, Fork ? Fork : DNIArt::Shape(TEXT("Cube")));
 		Yoke->SetRelativeLocation(FVector(0.0, 0.0, -Trunnion));
 		// Wide enough for the frame (72 x ArtScale), otherwise the fork's own size.
 		Yoke->SetRelativeScale3D(Fork ? FVector(ForkScale, 72.0 * ArtScale / 88.0, ForkScale) : FVector(0.1, 0.9, 0.06));
 
 		UStaticMesh* Stand = DNIArt::Mesh(TEXT("SM_Opt_Base"));
 		const double StandTop = FMath::Max(static_cast<double>(PivotHeight) - Trunnion, 4.0);
-		Base->SetStaticMesh(Stand ? Stand : DNIArt::Shape(TEXT("Cylinder")));
+		DNIArt::SetMesh(Base, Stand ? Stand : DNIArt::Shape(TEXT("Cylinder")));
 		Base->SetRelativeLocation(Stand ? FVector::ZeroVector : FVector(0.0, 0.0, StandTop * 0.5));
 		Base->SetRelativeScale3D(Stand ? FVector(1.0, 1.0, StandTop / 40.0) : FVector(FootRadius, FootRadius, StandTop) / 100.0);
 
@@ -125,7 +125,7 @@ void ADNIMirror::ApplyMeshes()
 		Glass->SetRelativeLocation(FVector(GlassOffset - 1.9, 0.0, 0.0));
 		return;
 	}
-	GlassMesh->SetStaticMesh(nullptr);
+	DNIArt::SetMesh(GlassMesh, nullptr);
 	const auto Fit = [](UStaticMeshComponent* Component, std::initializer_list<const TCHAR*> Names, const TCHAR* Shape, const FVector& Location, const FVector& SizeCm)
 	{
 		UStaticMesh* Mesh = nullptr;
@@ -136,7 +136,7 @@ void ADNIMirror::ApplyMeshes()
 				break;
 			}
 		}
-		Component->SetStaticMesh(Mesh ? Mesh : DNIArt::Shape(Shape));
+		DNIArt::SetMesh(Component, Mesh ? Mesh : DNIArt::Shape(Shape));
 		Component->SetRelativeLocation(Mesh ? FVector::ZeroVector : Location);
 		Component->SetRelativeScale3D(Mesh ? FVector::OneVector : SizeCm / 100.0);
 	};

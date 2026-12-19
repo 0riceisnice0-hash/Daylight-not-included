@@ -1,4 +1,5 @@
 #include "Story/DNIMarble.h"
+#include "Player/DNIArt.h"
 
 #include "Components/SphereComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -25,7 +26,7 @@ ADNIMarble::ADNIMarble()
 void ADNIMarble::BeginPlay()
 {
 	Super::BeginPlay();
-	Ball->SetStaticMesh(DNIPuppet::Mesh(TEXT("Marble")));
+	DNIArt::SetMesh(Ball, DNIPuppet::Mesh(TEXT("Marble")));
 }
 
 FText ADNIMarble::GetInteractHint(const APawn*, const UPrimitiveComponent*) const

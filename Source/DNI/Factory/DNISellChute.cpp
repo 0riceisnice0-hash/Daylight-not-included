@@ -63,7 +63,7 @@ void ADNISellChute::BeginPlay()
 	{
 		Lip->SetVisibility(false);
 	}
-	Coins->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
+	DNIArt::SetMesh(Coins, DNIArt::Shape(TEXT("Cylinder")));
 	if (UMaterialInterface* Plain = LoadObject<UMaterialInterface>(nullptr, TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial")))
 	{
 		Gold = UMaterialInstanceDynamic::Create(Plain, this);

@@ -14,7 +14,7 @@ namespace
 		C->SetupAttachment(Parent);
 		if (!Owner->HasAnyFlags(RF_ClassDefaultObject))
 	{
-		C->SetStaticMesh(DNIArt::Mesh(Mesh));
+		DNIArt::SetMesh(C, DNIArt::Mesh(Mesh));
 	}
 		C->SetMobility(EComponentMobility::Movable);
 		if (!bCollide)

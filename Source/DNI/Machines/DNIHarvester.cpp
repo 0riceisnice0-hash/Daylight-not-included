@@ -246,7 +246,7 @@ void ADNIHarvester::ShowHeld(float Scale)
 		UStaticMesh* Mesh = HeldItem.IsNone() ? nullptr : DNIMachineLinks::FruitMesh(HeldItem);
 		for (UStaticMeshComponent* Fruit : Held)
 		{
-			Fruit->SetStaticMesh(Mesh);
+			DNIArt::SetMesh(Fruit, Mesh);
 			if (Mesh && Mesh->GetPathName().StartsWith(TEXT("/Engine/")))
 			{
 				// Stand-in ball: tomato red.

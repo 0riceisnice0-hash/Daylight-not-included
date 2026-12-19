@@ -50,11 +50,11 @@ void ADNILens::ApplyMeshes()
 	}
 	const double PostHeight = FMath::Max(PivotHeight - Radius, 4.0);
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Lens_Base"));
-	Base->SetStaticMesh(BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
+	DNIArt::SetMesh(Base, BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
 	Base->SetRelativeLocation(BaseArt ? FVector::ZeroVector : FVector(0.0, 0.0, PostHeight * 0.5));
 	Base->SetRelativeScale3D(BaseArt ? FVector::OneVector : FVector(FootRadius, FootRadius, PostHeight) / 100.0);
 	UStaticMesh* GlassArt = DNIArt::Mesh(TEXT("SM_Optic_Lens_Glass"));
-	Glass->SetStaticMesh(GlassArt ? GlassArt : DNIArt::Shape(TEXT("Sphere")));
+	DNIArt::SetMesh(Glass, GlassArt ? GlassArt : DNIArt::Shape(TEXT("Sphere")));
 	// Stand-in: a flattened sphere reads as a lens.
 	Glass->SetRelativeScale3D(GlassArt ? FVector::OneVector : FVector(0.22, Radius * 2.0 / 100.0, Radius * 2.0 / 100.0));
 	if (UMaterialInterface* Material = DNIArt::Material(TEXT("M_DNI_Glass"), TEXT("Light/")))

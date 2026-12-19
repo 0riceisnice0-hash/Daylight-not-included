@@ -11,7 +11,7 @@ ADNIHomeCritters::ADNIHomeCritters()
 	RootComponent = Mesh;
 	if (!HasAnyFlags(RF_ClassDefaultObject))
 	{
-		Mesh->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_Moth")));
+		DNIArt::SetMesh(Mesh, DNIArt::Mesh(TEXT("SM_Home_Moth")));
 	}
 	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Mesh->SetCastShadow(false);

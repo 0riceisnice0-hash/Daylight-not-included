@@ -31,7 +31,7 @@ namespace
 	/** Grey stand-in box: size and centre in cm. */
 	void Box(UStaticMeshComponent* Part, const FVector& Size, const FVector& Centre, const FLinearColor& Colour)
 	{
-		Part->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
+		DNIArt::SetMesh(Part, DNIArt::Shape(TEXT("Cube")));
 		Part->SetRelativeLocation(Centre);
 		Part->SetRelativeScale3D(Size / 100.0);
 		Tint(Part, Colour);
@@ -58,11 +58,11 @@ ADNIScaffold::ADNIScaffold()
 void ADNIScaffold::BeginPlay()
 {
 	UStaticMesh* Rungs = DNIFactoryArt::Mesh(TEXT("SM_Scaffold_Ladder"));
-	Ladder->SetStaticMesh(Rungs);
+	DNIArt::SetMesh(Ladder, Rungs);
 	Ladder->SetVisibility(Rungs != nullptr);
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Scaffold")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Frame->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 		Deck->SetVisibility(false);
 		Deck->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -106,7 +106,7 @@ void ADNIPlatform::BeginPlay()
 	UStaticMesh* DeckOnly = GetLevel() > 0 ? DNIFactoryArt::Mesh(TEXT("SM_Platform_Deck")) : nullptr;
 	if (UStaticMesh* Art = DeckOnly ? DeckOnly : DNIFactoryArt::Mesh(TEXT("SM_Platform")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Frame->SetCollisionProfileName(TEXT("BlockAllDynamic"));
 		Deck->SetVisibility(false);
 		Deck->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -146,7 +146,7 @@ void ADNIStairs::BeginPlay()
 {
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Stairs")))
 	{
-		Whole->SetStaticMesh(Art);
+		DNIArt::SetMesh(Whole, Art);
 		for (UStaticMeshComponent* Step : Steps)
 		{
 			Step->SetVisibility(false);
@@ -191,7 +191,7 @@ UStaticMeshComponent* ADNIDecor::Shape(int32 Index, const TCHAR* Engine, const F
 	}
 	UStaticMeshComponent* Part = Bits[Index];
 	Part->SetCollisionProfileName(bCollides ? TEXT("BlockAllDynamic") : TEXT("NoCollision"));
-	Part->SetStaticMesh(DNIArt::Shape(Engine));
+	DNIArt::SetMesh(Part, DNIArt::Shape(Engine));
 	Part->SetRelativeLocation(Centre);
 	Part->SetRelativeScale3D(Size / 100.0);
 	Tint(Part, Colour);
@@ -212,8 +212,8 @@ void ADNIDecor::BeginPlay()
 	}
 	if (UStaticMesh* Mesh = DNIFactoryArt::Mesh(ArtName()))
 	{
-		Art->SetStaticMesh(Mesh);
-		GlowArt->SetStaticMesh(Glowing);
+		DNIArt::SetMesh(Art, Mesh);
+		DNIArt::SetMesh(GlowArt, Glowing);
 		GlowArt->SetVisibility(Glowing != nullptr);
 	}
 	else
@@ -404,7 +404,7 @@ void ADNIFence::OnNeighbourChanged()
 	}
 	const auto Show = [](UStaticMeshComponent* Part, UStaticMesh* Mesh, double WorldYaw)
 	{
-		Part->SetStaticMesh(Mesh);
+		DNIArt::SetMesh(Part, Mesh);
 		Part->SetVisibility(true);
 		Part->SetWorldRotation(FRotator(0.0, WorldYaw, 0.0));
 	};
@@ -654,7 +654,7 @@ void ADNIWallClock::BeginPlay()
 {
 	Super::BeginPlay();
 	// One thin hand from the face's centre (FACTORYART: hands pivot 4 cm in front of the origin).
-	Hand->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
+	DNIArt::SetMesh(Hand, DNIArt::Shape(TEXT("Cube")));
 	Hand->SetRelativeScale3D(FVector(0.01, 0.015, 0.1));
 	Tint(Hand, FLinearColor(0.08f, 0.06f, 0.05f));
 }

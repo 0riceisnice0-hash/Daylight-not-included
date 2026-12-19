@@ -5,8 +5,13 @@
 #include "Materials/MaterialInterface.h"
 #include "Sound/SoundBase.h"
 
+class UStaticMeshComponent;
+
 namespace DNIArt
 {
+	/** Use instead of SetStaticMesh: safe in constructors of actors placed in a map (loading thread, mesh not ready yet). */
+	DNI_API void SetMesh(UStaticMeshComponent* Component, UStaticMesh* NewMesh);
+
 	inline UStaticMesh* Mesh(const TCHAR* Name)
 	{
 		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Meshes/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);

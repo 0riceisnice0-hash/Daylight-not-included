@@ -32,7 +32,7 @@ UStaticMeshComponent* ADNIMineCorner::Put(const TCHAR* Mesh, const FVector& Wher
 		return nullptr;
 	}
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
-	C->SetStaticMesh(M);
+	DNIArt::SetMesh(C, M);
 	C->SetMobility(EComponentMobility::Static);
 	C->SetupAttachment(RootComponent);
 	C->RegisterComponent();

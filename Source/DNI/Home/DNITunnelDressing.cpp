@@ -14,7 +14,7 @@ ADNITunnelDressing::ADNITunnelDressing()
 	Frames->SetupAttachment(RootComponent);
 	if (!HasAnyFlags(RF_ClassDefaultObject))
 	{
-		Frames->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_TunnelFrame")));
+		DNIArt::SetMesh(Frames, DNIArt::Mesh(TEXT("SM_Home_TunnelFrame")));
 	}
 	Frames->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Frames->SetCastShadow(false);
@@ -22,7 +22,7 @@ ADNITunnelDressing::ADNITunnelDressing()
 	Lamps->SetupAttachment(RootComponent);
 	if (!HasAnyFlags(RF_ClassDefaultObject))
 	{
-		Lamps->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_ParapetLamp")));
+		DNIArt::SetMesh(Lamps, DNIArt::Mesh(TEXT("SM_Home_ParapetLamp")));
 	}
 	Lamps->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Lamps->SetCastShadow(false);

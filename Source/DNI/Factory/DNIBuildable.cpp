@@ -35,7 +35,7 @@ namespace DNIFactoryArt
 	void DressFruit(UInstancedStaticMeshComponent* Component)
 	{
 		UStaticMesh* Art = Mesh(TEXT("SM_Tomato_Fruit"));
-		Component->SetStaticMesh(Art ? Art : DNIArt::Shape(TEXT("Sphere")));
+		DNIArt::SetMesh(Component, Art ? Art : DNIArt::Shape(TEXT("Sphere")));
 		for (int32 Slot = 0; Slot < Component->GetNumMaterials(); ++Slot)
 		{
 			if (UMaterialInstanceDynamic* Ripe = Component->CreateDynamicMaterialInstance(Slot))
@@ -52,11 +52,11 @@ namespace DNIFactoryArt
 		{
 			if (UStaticMesh* Art = Mesh(Name))
 			{
-				Component->SetStaticMesh(Art);
+				DNIArt::SetMesh(Component, Art);
 				return Name;
 			}
 		}
-		Component->SetStaticMesh(DNIArt::Shape(GreyShape));
+		DNIArt::SetMesh(Component, DNIArt::Shape(GreyShape));
 		Component->SetRelativeLocation(Component->GetRelativeLocation() + GreyCentre);
 		Component->SetRelativeScale3D(GreySize / 100.0);
 		return nullptr;

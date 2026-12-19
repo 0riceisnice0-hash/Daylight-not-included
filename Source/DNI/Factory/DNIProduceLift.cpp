@@ -1,4 +1,5 @@
 #include "Factory/DNIProduceLift.h"
+#include "Player/DNIArt.h"
 
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
@@ -191,7 +192,7 @@ void ADNIProduceLift::BeginPlay()
 	}
 	if (UStaticMesh* Rail = DNIFactoryArt::Mesh(TEXT("SM_Fac_LiftRail")))
 	{
-		Rails->SetStaticMesh(Rail);
+		DNIArt::SetMesh(Rails, Rail);
 		for (double Z = FrameHeight; Z < TopZ + 50.0; Z += RailLength)
 		{
 			Rails->AddInstance(FTransform(FVector(0.0, 0.0, Z)));

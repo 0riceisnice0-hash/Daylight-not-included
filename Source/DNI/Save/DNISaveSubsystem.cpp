@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "GameMapsSettings.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformFileManager.h"
 #include "HAL/PlatformTime.h"
@@ -29,7 +30,6 @@ namespace
 	constexpr int32 FileVersion = 2;      // 1 = Beta 1; the farm inside has its own version (DNISaveFormat::CurrentVersion)
 	constexpr double AutosaveEvery = 120.0;
 	constexpr double AutosaveDelay = 2.0;      // lets the thing that caused it finish first
-	const TCHAR* const DefaultLevelName = TEXT("/Game/Maps/Cavern");
 
 	struct FFileContent
 	{
@@ -103,7 +103,7 @@ void UDNISaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	const TCHAR* CommandLine = FCommandLine::Get();
 	// -DNIMap=/Game/Maps/Name picks the level New game and Continue open (trial caves); otherwise the shipped one.
 	FString Map;
-	LevelName = FParse::Value(CommandLine, TEXT("DNIMap="), Map) && !Map.IsEmpty() ? Map : FString(DefaultLevelName);
+	LevelName = FParse::Value(CommandLine, TEXT("DNIMap="), Map) && !Map.IsEmpty() ? Map : UGameMapsSettings::GetGameDefaultMap();
 	Folder = FPaths::ProjectSavedDir() / TEXT("SaveGames");
 	if (FParse::Param(CommandLine, TEXT("DNIPlaytest")) || FParse::Param(CommandLine, TEXT("DNIPerf")) || FParse::Param(CommandLine, TEXT("DNITestSaves")))
 	{

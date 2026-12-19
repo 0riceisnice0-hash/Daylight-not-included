@@ -460,7 +460,7 @@ namespace
 				if (Shown3D)
 				{
 					Shown3D->SetMobility(EComponentMobility::Movable);
-					Shown3D->GetStaticMeshComponent()->SetStaticMesh(Mesh ? Mesh : DNIArt::Shape(TEXT("Cube")));
+					DNIArt::SetMesh(Shown3D->GetStaticMeshComponent(), Mesh ? Mesh : DNIArt::Shape(TEXT("Cube")));
 					if (!Mesh)
 					{
 						Shown3D->SetActorScale3D(FVector(0.2));

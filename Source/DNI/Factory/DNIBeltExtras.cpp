@@ -1,4 +1,5 @@
 #include "Factory/DNIBeltExtras.h"
+#include "Player/DNIArt.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -50,7 +51,7 @@ void ADNIBeltCounter::DressSign()
 	// FACTORYART's piece is the whole thing: belt, post and board (cream faces both ways, "display" socket at 0, 46, 104).
 	if (UStaticMesh* Art = DNIFactoryArt::Mesh(TEXT("SM_Belt_Counter")))
 	{
-		Frame->SetStaticMesh(Art);
+		DNIArt::SetMesh(Frame, Art);
 		Rubber->SetVisibility(false);
 		SignPost->SetVisibility(false);
 		SignBoard->SetVisibility(false);
@@ -130,7 +131,7 @@ namespace
 	{
 		if (UStaticMesh* Whole = DNIFactoryArt::Mesh(Art))
 		{
-			Frame->SetStaticMesh(Whole);
+			DNIArt::SetMesh(Frame, Whole);
 			Rubber->SetVisibility(false);
 			Hood->SetVisibility(false);
 			Hood->SetCollisionEnabled(ECollisionEnabled::NoCollision);

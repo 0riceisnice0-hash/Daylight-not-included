@@ -49,14 +49,14 @@ void ADNICropBed::DressPart(UStaticMeshComponent* Part, const TCHAR* MeshName, c
 	// Everything is set in world axes, so a bed turned by the placement still shows its walls on the right sides.
 	if (UStaticMesh* Art = DNICrops::CachedMesh(MeshName))
 	{
-		Part->SetStaticMesh(Art);
+		DNIArt::SetMesh(Part, Art);
 		Part->SetWorldRotation(FRotator(0.0, Yaw, 0.0));
 		Part->SetRelativeLocation(FVector::ZeroVector);
 		Part->SetRelativeScale3D(FVector::OneVector);
 	}
 	else
 	{
-		Part->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
+		DNIArt::SetMesh(Part, DNIArt::Shape(TEXT("Cube")));
 		Part->SetWorldRotation(FRotator::ZeroRotator);
 		Part->SetRelativeLocation(GreyCentre);
 		Part->SetRelativeScale3D(GreySize / 100.0);

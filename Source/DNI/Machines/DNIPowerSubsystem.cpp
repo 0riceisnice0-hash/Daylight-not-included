@@ -76,7 +76,7 @@ void ADNIPowerCables::BeginPlay()
 	}
 	for (UInstancedStaticMeshComponent* Ism : { Dead.Get(), Live.Get() })
 	{
-		Ism->SetStaticMesh(Rope);
+		DNIArt::SetMesh(Ism, Rope);
 		if (Copper)
 		{
 			Ism->SetMaterial(0, Copper);

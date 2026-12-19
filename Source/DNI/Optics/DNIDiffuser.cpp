@@ -85,12 +85,12 @@ void ADNIDiffuser::ApplyMeshes()
 	PivotHeight = DomeHeight;
 	const double PostHeight = DomeHeight - DomeRadius * 0.6;
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Diffuser_Base"));
-	Base->SetStaticMesh(BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
+	DNIArt::SetMesh(Base, BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
 	Base->SetRelativeLocation(BaseArt ? FVector::ZeroVector : FVector(0.0, 0.0, PostHeight * 0.5));
 	Base->SetRelativeScale3D(BaseArt ? FVector::OneVector : FVector(FootRadius, FootRadius, PostHeight) / 100.0);
 
 	UStaticMesh* DomeArt = DNIArt::Mesh(TEXT("SM_Optic_Diffuser_Dome"));
-	DomeMesh->SetStaticMesh(DomeArt ? DomeArt : DNIArt::Shape(TEXT("Sphere")));
+	DNIArt::SetMesh(DomeMesh, DomeArt ? DomeArt : DNIArt::Shape(TEXT("Sphere")));
 	DomeMesh->SetRelativeLocation(DomeArt ? FVector::ZeroVector : FVector(0.0, 0.0, DomeHeight));
 	DomeMesh->SetRelativeScale3D(DomeArt ? FVector::OneVector : FVector(DomeRadius * 2.0 / 100.0));
 	if (UMaterialInterface* Frost = DNIArt::Material(TEXT("M_DNI_Frost"), TEXT("Light/")))
@@ -105,7 +105,7 @@ void ADNIDiffuser::ApplyMeshes()
 
 	if (UMaterialInterface* Glow = DNIArt::Material(TEXT("M_DNI_DiffuseGlow"), TEXT("Light/")))
 	{
-		Square->SetStaticMesh(DNIArt::Shape(TEXT("Plane")));
+		DNIArt::SetMesh(Square, DNIArt::Shape(TEXT("Plane")));
 		SquareMaterial = Square->CreateDynamicMaterialInstance(0, Glow);
 	}
 }

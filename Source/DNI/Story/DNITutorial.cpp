@@ -1,4 +1,5 @@
 #include "Story/DNITutorial.h"
+#include "Player/DNIArt.h"
 
 #include "Core/DNILayout3.h"
 #include "Crops/DNICropPlant.h"
@@ -73,7 +74,7 @@ void ADNIGuideBox::SetCells(const TArray<FIntPoint>& Cells, float FloorZ, const 
 	const auto Add = [&](const FVector& Centre, const FVector& SizeCm)
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
-		C->SetStaticMesh(Cube);
+		DNIArt::SetMesh(C, Cube);
 		C->SetMaterial(0, Material);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);

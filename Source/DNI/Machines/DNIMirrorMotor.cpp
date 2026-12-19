@@ -41,11 +41,11 @@ void ADNIMirrorMotor::BeginPlay()
 	// The art has the gear in the body; the stand-in gets a spinning drum on top so turning reads from across the cave.
 	if (bArt)
 	{
-		Gear->SetStaticMesh(nullptr);
+		DNIArt::SetMesh(Gear, nullptr);
 	}
 	else
 	{
-		Gear->SetStaticMesh(DNIArt::Shape(TEXT("Cylinder")));
+		DNIArt::SetMesh(Gear, DNIArt::Shape(TEXT("Cylinder")));
 		Gear->SetRelativeLocation(FVector(0.0, 0.0, BodyHeight - SpindleZ + 4.0));
 		Gear->SetRelativeScale3D(FVector(0.22, 0.22, 0.08));
 		DNIMachineArt::Paint(Body, TEXT("M_MetalPainted"));

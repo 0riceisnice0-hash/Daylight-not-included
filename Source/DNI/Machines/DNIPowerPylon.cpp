@@ -30,8 +30,8 @@ void ADNIPowerPylon::BeginPlay()
 	if (UStaticMesh* Art = DNIArt::Mesh(TEXT("SM_Mac_Pylon")))
 	{
 		// Pole with insulators, and the glowing ring (actor frame, M_Fac_Strip Power) that reads live from afar.
-		Pole->SetStaticMesh(Art);
-		Arm->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Mac_PylonGlow")));
+		DNIArt::SetMesh(Pole, Art);
+		DNIArt::SetMesh(Arm, DNIArt::Mesh(TEXT("SM_Mac_PylonGlow")));
 		Arm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Foot->SetVisibility(false);
 		Insulator->SetVisibility(false);
@@ -121,12 +121,12 @@ void ADNIBattery::BeginPlay()
 	bArtGauge = DNIArt::Mesh(TEXT("SM_Mac_BatteryGauge")) != nullptr;
 	if (bArtGauge)
 	{
-		Gauge->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Mac_BatteryGauge")));
+		DNIArt::SetMesh(Gauge, DNIArt::Mesh(TEXT("SM_Mac_BatteryGauge")));
 		Gauge->SetRelativeLocation(FVector(40.6, 0.0, 22.0));
 	}
 	else
 	{
-		Gauge->SetStaticMesh(DNIArt::Shape(TEXT("Cube")));
+		DNIArt::SetMesh(Gauge, DNIArt::Shape(TEXT("Cube")));
 		Gauge->SetRelativeLocation(FVector(39.5, 0.0, 14.0));
 		DNIMachineArt::Paint(Gauge, TEXT("M_Fac_Lamp"));
 	}

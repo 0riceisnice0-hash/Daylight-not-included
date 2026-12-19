@@ -1,4 +1,5 @@
 #include "Story/DNINoticeBoard.h"
+#include "Player/DNIArt.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Core/DNITypes.h"
@@ -59,14 +60,14 @@ ADNINoticeBoard::ADNINoticeBoard()
 void ADNINoticeBoard::BeginPlay()
 {
 	Super::BeginPlay();
-	Board->SetStaticMesh(DNIPuppet::Mesh(TEXT("NoticeBoard")));
-	Listing->SetStaticMesh(DNIPuppet::Mesh(TEXT("Paper_Listing")));
+	DNIArt::SetMesh(Board, DNIPuppet::Mesh(TEXT("NoticeBoard")));
+	DNIArt::SetMesh(Listing, DNIPuppet::Mesh(TEXT("Paper_Listing")));
 	Listing->SetRelativeLocation(FVector(5.f, -30.f, 142.f));
 	OrderSheet->SetRelativeLocation(FVector(5.f, 22.f, 146.f));
 	OrderSheet->SetRelativeRotation(FRotator(0.f, 0.f, 2.5f));
 	for (int32 i = 0; i < Slips.Num(); ++i)
 	{
-		Slips[i]->SetStaticMesh(DNIPuppet::Mesh(TEXT("Paper_Slip")));
+		DNIArt::SetMesh(Slips[i], DNIPuppet::Mesh(TEXT("Paper_Slip")));
 		Slips[i]->SetRelativeLocation(FVector(5.5f, 6.f + 15.f * i, 102.f - 3.f * (i % 2)));
 		Slips[i]->SetRelativeRotation(SlipTilt(i, 0.f));
 	}

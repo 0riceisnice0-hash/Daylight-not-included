@@ -82,10 +82,6 @@ ADNIHome::ADNIHome()
 
 	Fence = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Fence"));
 	Fence->SetupAttachment(Root);
-	if (!HasAnyFlags(RF_ClassDefaultObject))
-	{
-		Fence->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_FenceSeg")));
-	}
 	Fence->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Fence->SetMobility(EComponentMobility::Movable);
 
@@ -107,10 +103,7 @@ UStaticMeshComponent* ADNIHome::AddPart(const TCHAR* Name, const TCHAR* Mesh, FV
 {
 	UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(Name);
 	C->SetupAttachment(Root);
-	if (!HasAnyFlags(RF_ClassDefaultObject))
-	{
-		C->SetStaticMesh(DNIArt::Mesh(Mesh));
-	}
+	MeshParts.Emplace(C, Mesh);
 	C->SetRelativeLocation(Loc);
 	C->SetRelativeRotation(FRotator(0.f, Yaw, 0.f));
 	C->SetMobility(EComponentMobility::Movable);
@@ -141,9 +134,35 @@ FVector ADNIHome::GetWakePoint() const
 	return Local(BedAt.X - 120.f, BedAt.Y, 6.f);
 }
 
+void ADNIHome::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	if (GetWorld() && !GetWorld()->IsGameWorld())
+	{
+		LoadMeshes();
+	}
+}
+
+void ADNIHome::LoadMeshes()
+{
+	// A placed actor is constructed before its mesh render data may be ready.
+	for (const auto& Part : MeshParts)
+	{
+		if (!Part.Key->GetStaticMesh())
+		{
+			DNIArt::SetMesh(Part.Key, DNIArt::Mesh(Part.Value));
+		}
+	}
+	if (!Fence->GetStaticMesh())
+	{
+		DNIArt::SetMesh(Fence, DNIArt::Mesh(TEXT("SM_Home_FenceSeg")));
+	}
+}
+
 void ADNIHome::BeginPlay()
 {
 	Super::BeginPlay();
+	LoadMeshes();
 	for (UPointLightComponent* L : Lights)
 	{
 		L->SetVisibility(bOwnLights);

@@ -1,4 +1,5 @@
 #include "Factory/DNICrate.h"
+#include "Player/DNIArt.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -41,7 +42,7 @@ void ADNICrate::BeginPlay()
 {
 	DNIFactoryArt::DressAny(Box, { TEXT("SM_Crate"), TEXT("SM_Fac_Crate") }, FVector(88.0, 88.0, 8.0), FVector(0.0, 0.0, 4.0));
 	bool bTomato = true;
-	Pile->SetStaticMesh(DNIFactoryArt::BeltMesh(DNIItems::Tomato, bTomato));
+	DNIArt::SetMesh(Pile, DNIFactoryArt::BeltMesh(DNIItems::Tomato, bTomato));
 	ShowPile();
 	Super::BeginPlay();
 }
@@ -106,7 +107,7 @@ void ADNICrate::ShowPile()
 	if (UStaticMesh* Fill = DNIFactoryArt::Mesh(TEXT("SM_Crate_Fill")))
 	{
 		// Origin at the heap's bottom (z 10 in the crate); 50 items = full height.
-		Heap->SetStaticMesh(Fill);
+		DNIArt::SetMesh(Heap, Fill);
 		Heap->SetVisibility(!Stored.IsEmpty());
 		Heap->SetRelativeLocation(FVector(0.0, 0.0, 10.0));
 		Heap->SetRelativeScale3D(FVector(1.0, 1.0, FMath::Clamp(Stored.Num() / static_cast<double>(Capacity), 0.05, 1.0)));

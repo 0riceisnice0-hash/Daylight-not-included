@@ -60,7 +60,7 @@ void ADNIBeamSplitter::ApplyMeshes()
 	const auto Fit = [](UStaticMeshComponent* Component, const TCHAR* Art, const TCHAR* Shape, const FVector& Location, const FVector& SizeCm, const FRotator& Turn)
 	{
 		UStaticMesh* Mesh = DNIArt::Mesh(Art);
-		Component->SetStaticMesh(Mesh ? Mesh : DNIArt::Shape(Shape));
+		DNIArt::SetMesh(Component, Mesh ? Mesh : DNIArt::Shape(Shape));
 		Component->SetRelativeLocation(Mesh ? FVector::ZeroVector : Location);
 		Component->SetRelativeRotation(Mesh ? FRotator::ZeroRotator : Turn);
 		Component->SetRelativeScale3D(Mesh ? FVector::OneVector : SizeCm / 100.0);

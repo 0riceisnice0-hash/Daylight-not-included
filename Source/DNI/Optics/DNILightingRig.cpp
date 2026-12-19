@@ -1,4 +1,5 @@
 #include "Optics/DNILightingRig.h"
+#include "Player/DNIArt.h"
 
 #include "Components/DirectionalLightComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -204,7 +205,7 @@ ADNILightingRig::ADNILightingRig()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Plane(TEXT("/Engine/BasicShapes/Plane.Plane"));
 	Fireflies = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Fireflies"));
 	Fireflies->SetupAttachment(RootComponent);
-	Fireflies->SetStaticMesh(Plane.Object);
+	DNIArt::SetMesh(Fireflies, Plane.Object);
 	Fireflies->NumCustomDataFloats = 1;
 	Fireflies->SetMobility(EComponentMobility::Movable);
 	Fireflies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -217,7 +218,7 @@ ADNILightingRig::ADNILightingRig()
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	BeamTube = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BeamTube"));
 	BeamTube->SetupAttachment(RootComponent);
-	BeamTube->SetStaticMesh(Cylinder.Object);
+	DNIArt::SetMesh(BeamTube, Cylinder.Object);
 	BeamTube->SetMobility(EComponentMobility::Movable);
 	BeamTube->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	BeamTube->SetCastShadow(false);

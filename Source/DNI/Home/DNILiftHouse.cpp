@@ -15,8 +15,8 @@ ADNILiftHouse::ADNILiftHouse()
 	Wheel->SetupAttachment(Root);
 	if (!HasAnyFlags(RF_ClassDefaultObject))
 	{
-		House->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_LiftHouse")));
-		Wheel->SetStaticMesh(DNIArt::Mesh(TEXT("SM_Home_Pulley")));
+		DNIArt::SetMesh(House, DNIArt::Mesh(TEXT("SM_Home_LiftHouse")));
+		DNIArt::SetMesh(Wheel, DNIArt::Mesh(TEXT("SM_Home_Pulley")));
 	}
 	House->SetMobility(EComponentMobility::Movable);
 	Wheel->SetMobility(EComponentMobility::Movable);

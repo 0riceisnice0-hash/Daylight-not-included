@@ -1,4 +1,5 @@
 #include "Story/DNIFarmer.h"
+#include "Player/DNIArt.h"
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -32,7 +33,7 @@ UStaticMeshComponent* DNIPuppet::AddPart(AActor& Owner, USceneComponent* Parent,
 	Part->SetCanEverAffectNavigation(false);
 	Part->SetupAttachment(Parent);
 	Part->RegisterComponent();
-	Part->SetStaticMesh(Mesh(MeshName));
+	DNIArt::SetMesh(Part, Mesh(MeshName));
 	return Part;
 }
 
@@ -43,7 +44,7 @@ void DNIPuppet::SwapMesh(UStaticMeshComponent* Part, const FString& MeshName)
 	{
 		// Overrides belong to the old mesh's slots.
 		Part->EmptyOverrideMaterials();
-		Part->SetStaticMesh(New);
+		DNIArt::SetMesh(Part, New);
 	}
 }
 

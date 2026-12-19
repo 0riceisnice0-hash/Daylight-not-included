@@ -48,13 +48,13 @@ void ADNIPrism::ApplyMeshes()
 	}
 	const double PostHeight = FMath::Max(PivotHeight - Radius, 4.0);
 	UStaticMesh* BaseArt = DNIArt::Mesh(TEXT("SM_Optic_Prism_Base"));
-	Base->SetStaticMesh(BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
+	DNIArt::SetMesh(Base, BaseArt ? BaseArt : DNIArt::Shape(TEXT("Cylinder")));
 	Base->SetRelativeLocation(BaseArt ? FVector::ZeroVector : FVector(0.0, 0.0, PostHeight * 0.5));
 	Base->SetRelativeScale3D(BaseArt ? FVector::OneVector : FVector(FootRadius, FootRadius, PostHeight) / 100.0);
 
 	// Until the art comes: an octahedron-ish crystal from a cone pair is not to hand, so a turned cube reads as a gem.
 	UStaticMesh* CrystalArt = DNIArt::Mesh(TEXT("SM_Optic_Prism_Crystal"));
-	Crystal->SetStaticMesh(CrystalArt ? CrystalArt : DNIArt::Shape(TEXT("Cube")));
+	DNIArt::SetMesh(Crystal, CrystalArt ? CrystalArt : DNIArt::Shape(TEXT("Cube")));
 	Crystal->SetRelativeRotation(CrystalArt ? FRotator::ZeroRotator : FRotator(35.264, 45.0, 0.0));
 	Crystal->SetRelativeScale3D(CrystalArt ? FVector::OneVector : FVector(Radius * 1.15 / 100.0));
 	if (UMaterialInterface* Glass = DNIArt::Material(TEXT("M_DNI_Glass"), TEXT("Light/")))

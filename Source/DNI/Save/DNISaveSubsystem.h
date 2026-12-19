@@ -121,5 +121,5 @@ private:
 	double AutosaveIn = -1.0;
 	TWeakObjectPtr<UWorld> OldWorld;   // the one being left; the new one must differ
 	FString Folder;
-	FString LevelName;   // /Game/Maps/Cavern unless -DNIMap= says otherwise
+	FString LevelName;   // Configured game default map unless -DNIMap= overrides it.
 };
