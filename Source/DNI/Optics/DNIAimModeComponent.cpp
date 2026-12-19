@@ -8,6 +8,8 @@
 #include "Engine/HitResult.h"
 #include "Core/DNIGame.h"
 #include "Core/DNIItemIds.h"
+#include "Crops/DNICropBed.h"
+#include "Crops/DNICropPlant.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -170,8 +172,13 @@ void UDNIAimModeComponent::Snap()
 	{
 		return;
 	}
-	// Centre of the cell, at the height of what the crosshair is on (bed top, floor, deck).
-	const FVector Goal = DNIOpticsLayout::CellCentre(DNIOpticsLayout::CellOf(TargetPoint), TargetPoint.Z);
+	// Centre of the cell, at the height of what the crosshair is on (bed top, floor, deck). On a crop bed: the middle of its row of up to
+	// three, so one snap lights the row (Beta 3, FLOW).
+	FVector Goal = DNIOpticsLayout::CellCentre(DNIOpticsLayout::CellOf(TargetPoint), TargetPoint.Z);
+	if (const ADNICropBed* Bed = ADNICropBed::FindAt(GetWorld(), TargetPoint))
+	{
+		Goal = ADNICropBed::GetRowLightTarget(Bed);
+	}
 	// The camera orbits with the view, so settle the view in a few steps.
 	for (int32 Step = 0; Step < 4; ++Step)
 	{
@@ -247,7 +254,8 @@ void UDNIAimModeComponent::UpdateHud()
 			{
 				const UObject* Owner = Fed.Key.Get();
 				const AActor* Actor = Cast<AActor>(Owner) ? Cast<AActor>(Owner) : Owner ? Owner->GetTypedOuter<AActor>() : nullptr;
-				if (!Actor || Fed.Value < 0.002f)
+				// Crops get the HUD's light rings (how lit each one is), so only machines and optics are ringed here.
+				if (!Actor || Fed.Value < 0.002f || Actor->IsA<ADNICropPlant>() || Actor->IsA<ADNICropBed>())
 				{
 					continue;
 				}

@@ -44,6 +44,53 @@ FIntVector ADNICropBed::GetCell() const
 	return UDNICropSubsystem::CellOf(GetActorLocation());
 }
 
+FVector ADNICropBed::GetRowLightTarget(const ADNICropBed* Bed)
+{
+	if (!Bed)
+	{
+		return FVector::ZeroVector;
+	}
+	const UWorld* World = Bed->GetWorld();
+	const FIntVector Cell = Bed->GetCell();
+	TArray<const ADNICropBed*> Best = { Bed };
+	int32 BestAt = 0;
+	for (const FIntVector Step : { FIntVector(1, 0, 0), FIntVector(0, 1, 0) })
+	{
+		// The straight run of beds through this one along Step, up to 4 each way.
+		TArray<const ADNICropBed*> Run;
+		for (int32 i = -4; i <= 4; ++i)
+		{
+			const ADNICropBed* Other = i == 0 ? Bed : FindAt(World, Cell + Step * i);
+			if (Other)
+			{
+				Run.Add(Other);
+			}
+			else if (i < 0)
+			{
+				Run.Reset();
+			}
+			else
+			{
+				break;
+			}
+		}
+		if (Run.Num() > Best.Num())
+		{
+			Best = Run;
+			BestAt = Run.IndexOfByKey(Bed);
+		}
+	}
+	// Three at most, centred on the bed looked at, kept inside the run.
+	const int32 Count = FMath::Min(3, Best.Num());
+	const int32 First = FMath::Clamp(BestAt - Count / 2, 0, Best.Num() - Count);
+	FVector Sum = FVector::ZeroVector;
+	for (int32 i = First; i < First + Count; ++i)
+	{
+		Sum += Best[i]->GetActorLocation();
+	}
+	return Sum / Count + FVector(0.0, 0.0, SoilTop);
+}
+
 void ADNICropBed::DressPart(UStaticMeshComponent* Part, const TCHAR* MeshName, const FVector& GreySize, const FVector& GreyCentre, double Yaw)
 {
 	// Everything is set in world axes, so a bed turned by the placement still shows its walls on the right sides.

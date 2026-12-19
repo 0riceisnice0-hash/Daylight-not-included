@@ -191,7 +191,13 @@ void FDNIPlaytestRunner::B2StandInSun()
 		const FVector2D ToBeds = (FVector2D(B2CellFloor(B2Cells.Num() / 2)) - FVector2D(Axis)).GetSafeNormal();
 		const FVector2D Side(-ToBeds.Y, ToBeds.X);
 		static const FVector2D Shifts[] = { { 0, 0 }, { -20, 0 }, { 20, 0 }, { 0, 20 }, { 0, -20 }, { -40, 0 }, { 40, 0 }, { 0, 40 }, { 0, -40 }, { -60, 0 } };
-		const FVector2D Spot = (B2MirrorStand.IsZero() ? FVector2D(Axis) - ToBeds * HandAhead : B2MirrorStand) + ToBeds * Shifts[*Try].X + Side * Shifts[*Try].Y;
+		// Beta 3: first try the green box the tutorial shows (UDNITutorial::GetHandSpot), as a player would.
+		const FVector2D Guide = FVector2D(UDNITutorial::GetHandSpot(World.Get()));
+		const FVector2D Spot = (B2MirrorStand.IsZero() ? (Guide.IsZero() ? FVector2D(Axis) - ToBeds * HandAhead : Guide) : B2MirrorStand) + ToBeds * Shifts[*Try].X + Side * Shifts[*Try].Y;
+		if (*Try == 0 && B2MirrorStand.IsZero())
+		{
+			Report.Value(TEXT("hand_spot_guide"), FVector(Guide, 0.0));
+		}
 		WalkTo(TEXT("the beam"), Spot, 10.0, true);
 		LookAt(TEXT("the beds"), [this]() { return B2CellFloor(B2Cells.Num() / 2) + FVector(0.0, 0.0, 40.0); }, 1.5);
 		Wait(0.6);
@@ -204,6 +210,7 @@ void FDNIPlaytestRunner::B2StandInSun()
 				B2MirrorStand = Spot;
 				Report.Value(TEXT("beam_on_hand_mirror"), Caught);
 				Report.Value(TEXT("standing_places_tried"), static_cast<double>(*Try + 1));
+				Report.Check(TEXT("green_box_puts_the_glass_in_the_sun"), *Try == 0, FString::Printf(TEXT("caught %.2f on try %d (1 = standing in the tutorial's green box)"), Caught, *Try + 1));
 			}
 			else if (++*Try < UE_ARRAY_COUNT(Shifts))
 			{
@@ -460,7 +467,14 @@ void FDNIPlaytestRunner::B2StepHandMirror()
 	{
 		*Started = Now;
 		const float Light = B2Plant(1) ? B2Plant(1)->GetReceivedIntensity() : 0.f;
-		Report.Check(TEXT("hand_mirror_lights_a_bed"), Light > 0.06f, FString::Printf(TEXT("middle plant gets %.2f (tomato full light 0.07)"), Light));
+		const ADNICropPlant* P = B2Plant(1);
+		Report.Check(TEXT("hand_mirror_lights_a_bed"), P && P->GetLightPercent() >= 99.f, FString::Printf(TEXT("middle plant gets %.3f = %.0f%% of full light"), Light, P ? P->GetLightPercent() : 0.f));
+		int32 Full = 0;
+		for (int32 Index = 0; Index < B2Cells.Num(); ++Index)
+		{
+			Full += B2Plant(Index) && B2Plant(Index)->GetLightPercent() >= 99.f ? 1 : 0;
+		}
+		Report.Check(TEXT("one_aim_lights_all_three"), Full >= 3, FString::Printf(TEXT("%d of %d beds in full light from one aim at the middle bed"), Full, B2Cells.Num()));
 		Report.Value(TEXT("t_first_bed_lit"), Now);
 	});
 	Shot(TEXT("hand_mirror_lights_the_bed"));

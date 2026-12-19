@@ -22,7 +22,7 @@ public:
 	virtual void Tick(float DeltaTime) override;
 
 	/** Cells are (X, Y) grid indices; the box sits on the floor at FloorZ. Rebuilds only when the list changes. */
-	void SetCells(const TArray<FIntPoint>& Cells, float FloorZ, const FLinearColor& Colour);
+	void SetCells(const TArray<FIntPoint>& Cells, float FloorZ, const FLinearColor& Colour, const FVector2D& Offset = FVector2D::ZeroVector);
 
 private:
 	UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Parts;
@@ -44,7 +44,7 @@ public:
 	virtual bool DoesSupportWorldType(const EWorldType::Type Type) const override { return Type == EWorldType::Game || Type == EWorldType::PIE; }
 	virtual void Deinitialize() override;
 
-	/** "beds", "sunspot" or None. Follows the current tutorial step's "guide" in story.json. */
+	/** "beds", "sunspot", "handspot" or None. Follows the current tutorial step's "guide" in story.json. */
 	FName GetGuideId() const { return Guide; }
 	bool IsGuideActive() const { return !Guide.IsNone(); }
 	/** Grid cells (X, Y) of the box, at level 0. BUILDER snaps its ghost to these while it is a bed ghost. */
@@ -53,6 +53,12 @@ public:
 	static void GetBedCells(TArray<FIntPoint>& Out);
 	/** The cell where the first Mirror goes: (14,21), one cell up the beam from the Sunspot, where the glass catches about 95% of the beam. */
 	static FIntPoint GetSunspotCell();
+	/**
+	 * Where to stand (feet, on the ground) so the raised hand mirror is in the sun beam while looking at the tutorial beds. The beam meets the
+	 * floor at the Sunspot, so at hand height it is about 2.7 m further up the beam: the Mirror's cell is the wrong place to stand (Beta 2 sent
+	 * players there and the glass caught nothing). The "handspot" guide box is centred here.
+	 */
+	static FVector GetHandSpot(const UWorld* World);
 	/**
 	 * Placement check (dni.Tutorial.PlacementCheck, also run by dni.Story.TutorialSelfTest): every cell the tutorial asks the player to build on
 	 * (the three beds, the Sunspot cell for the Mirror, the sell chute's last belt cell) must pass the BUILDER grid's real buildable-ground test,

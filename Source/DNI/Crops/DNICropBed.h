@@ -59,6 +59,11 @@ public:
 	FName Harvest(int32& OutCount, APawn* PickerOrNull);
 	FVector GetFruitWorldLocation() const;
 	FIntVector GetCell() const;
+	/**
+	 * Where to send light to cover this bed and its row neighbours: the soil centre of up to three beds in a straight run through this one
+	 * (the longer run of X and Y). The hand mirror and aim mode's snap aim here, so one aim can light a row of three (Beta 3, FLOW).
+	 */
+	static FVector GetRowLightTarget(const ADNICropBed* Bed);
 
 	// ---- fertiliser: +25% growth for N harvests
 	bool IsFertilised() const { return FertiliserLeft > 0; }

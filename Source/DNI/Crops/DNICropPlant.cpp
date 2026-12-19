@@ -685,7 +685,22 @@ void ADNICropPlant::UpdateGrowth(float DeltaSeconds)
 	bWasFed = bLit;
 
 	// Eased, so a flickering beam does not flicker the growth, and still within a second of any change.
-	const float WantRate = (bPlanted && IsWet()) ? GetGrowthRate() : 0.f;
+	const float LiveRate = (bPlanted && IsWet()) ? GetGrowthRate() : 0.f;
+	if (LiveRate > 0.f)
+	{
+		SunStore = FMath::Min(SunMemory, SunStore + DeltaSeconds);
+		StoredRate = LiveRate;
+	}
+	else if (bPlanted && IsWet() && Def && Def->LightNeed == EDNILightNeed::Light)
+	{
+		SunStore = FMath::Max(0.f, SunStore - DeltaSeconds);
+	}
+	else
+	{
+		SunStore = 0.f;
+	}
+	// Out of the light it grows on banked sun for a few seconds, so aiming need not be perfect every frame.
+	const float WantRate = LiveRate > 0.f ? LiveRate : SunStore > 0.f ? StoredRate : 0.f;
 	RateShown += (WantRate - RateShown) * Settle(DeltaSeconds, 0.35f);
 	const float WantWilt = (bPlanted && Def) ? Def->WiltForLight(ReceivedIntensity) : 0.f;
 	Wilt += (WantWilt - Wilt) * Settle(DeltaSeconds, WantWilt > Wilt ? 1.2f : 3.f);

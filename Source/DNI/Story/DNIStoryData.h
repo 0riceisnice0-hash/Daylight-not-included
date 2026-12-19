@@ -21,7 +21,9 @@ namespace DNIReputation
 }
 
 /** A condition such as "milestone:FirstSale", "count:Sold.Tomato>=15", "read:listing", "has:MirrorMount", "order:order1",
- *  "rep:3" (reputation level), "wait:7" (seconds on a tutorial step), "bedsinbox:3" or "bedsfed:2". Empty is always true. */
+ *  "rep:3" (reputation level), "wait:7" (seconds on a tutorial step), "bedsinbox:3" or "bedsfed:2". Empty is always true.
+ *  Player state (FLOW, Beta 3): "canwater:15" (percent of water in the can), "handlight:25" (percent of the beam on the raised hand mirror),
+ *  "holding:HandMirror" / "holding:WateringCan" / "holding:Seed" (the tool in hand). */
 struct FDNIStoryTest
 {
 	FString Kind;
@@ -91,6 +93,15 @@ struct FDNIStoryGoal
 	FName Guide;            // tutorial: which green box to show in the world ("beds", "sunspot")
 	FName Icon;
 	int32 Rep = 0;          // reputation points paid once when the goal is done
+
+	/** Tutorial: the card says what to do NOW. The first alt whose When is true replaces Prompt (and Key, if it has one); none: Prompt. */
+	struct FAlt
+	{
+		FDNIStoryTest When;
+		FText Prompt;
+		FText Key;
+	};
+	TArray<FAlt> Alts;
 };
 
 /** A one-off reward for something the player did: "100 tomatoes sold". Paid once, shown as a toast. */

@@ -58,7 +58,8 @@ namespace
 			UE_LOG(LogDNI, Error, TEXT("story.json: cannot read condition '%s'"), *Text);
 		}
 		Out.Name = FName(*Right.TrimStartAndEnd());
-		if (Out.Kind == TEXT("wait") || Out.Kind == TEXT("bedsinbox") || Out.Kind == TEXT("bedsfed") || Out.Kind == TEXT("rep"))
+		if (Out.Kind == TEXT("wait") || Out.Kind == TEXT("bedsinbox") || Out.Kind == TEXT("bedsfed") || Out.Kind == TEXT("rep")
+			|| Out.Kind == TEXT("canwater") || Out.Kind == TEXT("handlight"))
 		{
 			// "wait:7" means seven; there is no name.
 			Out.AtLeast = FCString::Atoi(*Right);
@@ -219,6 +220,21 @@ namespace
 			G.Guide = Nam(O, TEXT("guide"));
 			G.Icon = Nam(O, TEXT("icon"));
 			G.Rep = Int(O, TEXT("rep"));
+			const TArray<TSharedPtr<FJsonValue>>* Alts = nullptr;
+			if (O->TryGetArrayField(TEXT("alts"), Alts))
+			{
+				for (const TSharedPtr<FJsonValue>& Value : *Alts)
+				{
+					const TSharedPtr<FJsonObject>* AltObject = nullptr;
+					if (Value.IsValid() && Value->TryGetObject(AltObject))
+					{
+						FDNIStoryGoal::FAlt& Alt = G.Alts.AddDefaulted_GetRef();
+						Alt.When = Test(*AltObject, TEXT("when"));
+						Alt.Prompt = Txt(*AltObject, TEXT("prompt"));
+						Alt.Key = Txt(*AltObject, TEXT("key"));
+					}
+				}
+			}
 		});
 		ForEach(Root, TEXT("achievements"), [&](const FObject& O)
 		{
