@@ -9,6 +9,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Crops/DNICropPlant.h"
 #include "EngineUtils.h"
+#include "Factory/DNIPlacementComponent.h"
 #include "Player/DNICharacter.h"
 #include "Story/DNITutorial.h"
 #include "Story/DNIUpgrades.h"
@@ -18,7 +19,8 @@
 namespace
 {
 	/** Coins in the pocket at the very start: enough for the three tutorial beds and a little over. */
-	constexpr int32 StartCoins = 30;
+	// Beta 3: 45, so three beds (24) and the first nine tomatoes (54) pay for the Mirror (70) without waiting on a second picking.
+	constexpr int32 StartCoins = 45;
 
 	UDNIInventoryComponent* PlayerInventory(const UWorld* World)
 	{
@@ -209,6 +211,12 @@ int32 UDNIStorySubsystem::TestValue(const FDNIStoryTest& Test) const
 	if (Test.Kind == TEXT("handlight"))
 	{
 		return Body && Body->GetHeldTool() == EDNIHeldTool::HandMirror ? FMath::RoundToInt(100.f * Body->GetHandMirrorLight()) : 0;
+	}
+	if (Test.Kind == TEXT("choosing"))
+	{
+		// The item picked in the Build menu, ghost in hand.
+		const UDNIPlacementComponent* Placement = Body ? Body->GetPlacement() : nullptr;
+		return Placement && Placement->IsPlacing() && Placement->GetChosen() == Test.Name ? 1 : 0;
 	}
 	if (Test.Kind == TEXT("holding"))
 	{
@@ -746,7 +754,8 @@ FText UDNIStorySubsystem::GetTutorialKey() const
 {
 	const FDNIStoryGoal* Step = CurrentTutorialGoal();
 	const FDNIStoryGoal::FAlt* Alt = CurrentAlt();
-	return Alt && !Alt->Key.IsEmpty() ? Alt->Key : Step ? Step->Key : FText::GetEmpty();
+	// An alt's key is used as written, even empty: "step into the light" has no key to press.
+	return Alt ? Alt->Key : Step ? Step->Key : FText::GetEmpty();
 }
 
 FName UDNIStorySubsystem::GetTutorialStepId() const

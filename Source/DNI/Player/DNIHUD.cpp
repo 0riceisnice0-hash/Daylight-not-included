@@ -177,7 +177,8 @@ void ADNIHUD::BeginPlay()
 		NoteHandle = Story->OnNoteArrived.AddWeakLambda(this, [this](const FDNIStoryNote& Note)
 		{
 			const FDNIStoryPerson* Who = FDNIStoryData::Get().FindPerson(Note.From);
-			Notify(FText::Format(LOCTEXT("NoteCame", "A note from {0}, on the board by the lift"), Who ? Who->Name : FText::GetEmpty()), TEXT("Note"));
+			// Beta 3: the notice board is parked; letters live in the journal.
+			Notify(FText::Format(LOCTEXT("NoteCame", "A letter from {0}. Press J to read it."), Who ? Who->Name : FText::GetEmpty()), TEXT("Note"));
 		});
 		OrderHandle = Story->OnOrderDone.AddWeakLambda(this, [this](const FDNIStoryOrder& Order)
 		{
