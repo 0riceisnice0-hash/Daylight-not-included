@@ -60,12 +60,16 @@ def main():
     gravel = np.asarray(gravel.filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32) / 255
     gravel = gravel * (1 - road)
 
-    rock = np.clip((slope - 34.0) / 8.0, 0, 1) * (1 - road) * (1 - gravel)
-    rest = np.clip(1 - road - gravel - rock, 0, 1)
-    # Valley floor (below ~+25 m and gentle): dead grass with snow patches; above: snow.
-    floor = np.clip((25.0 - h) / 15.0, 0, 1) * np.clip((20.0 - slope) / 10.0, 0, 1)
-    grass = rest * floor * 0.55
-    snow = rest - grass
+    # Fictional SUMMER valley (siblings brief): no snow anywhere. Rock on the steep; grass everywhere else, breaking up into rock and heath
+    # on the high plateau (above ~+600 m) in slow patches so the tops are not a golf course.
+    rock = np.clip((slope - 34.0) / 8.0, 0, 1)
+    yy, xx = np.mgrid[0:ny, 0:nx].astype(np.float32)
+    patch = 0.5 + 0.25 * np.sin(xx * 0.011 + 1.3) * np.cos(yy * 0.013) + 0.25 * np.sin(xx * 0.037 - yy * 0.029)
+    high = np.clip((h - 600.0) / 250.0, 0, 1)
+    rock = np.maximum(rock, high * np.clip((patch - 0.45) * 2.5, 0, 1) * 0.8)
+    rock = rock * (1 - road) * (1 - gravel)
+    grass = np.clip(1 - road - gravel - rock, 0, 1)
+    snow = np.zeros_like(grass)
     layers = {"Road": road, "Gravel": gravel, "Rock": rock, "Grass": grass, "Snow": snow}
     total = sum(layers.values())
     for name, w in layers.items():

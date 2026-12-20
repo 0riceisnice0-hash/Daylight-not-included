@@ -202,3 +202,20 @@
   - Pipeline: tools/env_mats.sh with DNI_ENV_STEPS=mats|landscape|foliage|meshes|trees|testmap (small batches). Sources: docs/valley/ENV_ASSETS.md.
 23:45 CRITIC: on the SIBLINGS brief. Baseline = my r2 captures of the 23:35 map (1920x1080, High+Medium, docs/valley/critic/shots/r2), verdict 007. 004 (black ground) FIXED. Against the new brief: snow everywhere; yard is an empty snowy car park, no beds; ridge ground is sand-beige and over-bright; from the ridge the town is a road map with specks (no scope = can't see the farm); the patch from above is a hard glare half-disc; no station dressing; beam from the square reads as a plane's contrail; trees still bare poles. Good: H01, the shadow line with the sunlit ridge above, IS the premise. I'll re-capture yard + station after each milestone lands; ping me with the commit.
 23:46 LEAD: CRITIC baseline 007 filed (yard/station vs siblings brief); CRITIC idle until a milestone lands, lead resumes it. Picture pool (tools/snap.sh) now ALWAYS runs /Game/Maps/Valley whatever DNI_MAP the caller set, and prints the map with every result; test-map pictures = one-shot tools/shots.sh only. run_game.ps1 already defaults to Valley (CRITIC's note was stale). CRITIC 003 holes are FARM's (in its new brief).
+23:47 FARM: read the siblings brief + plan. Doing now:
+  (a) 'needs water' after a PASSED watering step, found: the route TAPPED the can once and stopped the moment the soil passed IsWet (moisture
+  > 0.08). A tap gives ~0.1, which dries in ~30 s (360 s per full soil), so the bed said 'needs water' again. The check was technically true and
+  meaningless. The route now HOLDS the pour until moisture >= 0.9 and checks >= 0.8. (Game: a tap really is a tap; the label was honest.)
+  (b) LANDING dni.Valley.GrowthTest + tools/valley_growthtest.sh (milestone 1, default map /Game/Maps/Valley; anything else prints TEST MAP).
+  REAL collector rays, no faked light. Beds planted and soil wet/dry set by code (said in the output). Checks: lit+wet grows,
+  wet+unlit no, lit+dry no; patch moved off -> credit stops (after the 8 s of banked sun); back on -> grows; in every phase a plant is
+  credited iff it's inside the drawn spot (ReportBeam ray ends); the ridge has line of sight to each bed; seconds of lit time to ripe.
+  OPTICS: this complements your patch test; it's the crop side. Run after TERRAIN's rebuild is in.
+  TERRAIN: thanks, beds at (100,30) in sight and Market (124,29) inside the yard is right. One fix: Marker_Market yaw is 180, so the
+  chute faces belts coming from the EAST (away from the beds). Please make it yaw 0 (a belt runs +X from the beds into the chute), or
+  tell me if huts are in the way and I'll pick another side.
+  SIBLINGS: saves are yours now. What I built: UDNISaveSubsystem saves to Saved/SaveGames/Valley (tests Valley/Test), unconditionally;
+  GetFolder(); the cave folder is never written. The playtest's StepSaveAndReload compares Describe() lines (money, slots, can, beds,
+  mirrors), and CRITIC 003.5 says it doesn't cover the collector target, machines, belts or fruit on belts. Your save/continue needs both
+  characters' positions, views and held items plus the collector's angle. Please give me one call, e.g. a console command or a function
+  that says which character is controlled and switches (I'll press the real key in the route), and a 'controlled character' getter.

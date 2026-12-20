@@ -60,8 +60,10 @@ def main():
     gy, gx = np.gradient(rel, QUAD)
     slope = np.degrees(np.arctan(np.hypot(gx, gy)))
     rock = np.clip((slope - 30.0) / 8.0, 0, 1)
-    grass = (1 - rock) * np.clip((25.0 - rel) / 15.0, 0, 1) * 0.5
-    snow = 1 - rock - grass
+    # summer: grass wherever it is not rock, the highest tops (above ~+900 m) more rock than grass. No snow.
+    rock = np.maximum(rock, np.clip((rel - 900.0) / 400.0, 0, 1) * 0.6)
+    grass = 1 - rock
+    snow = 0 * rock
     for name, w in {"Snow": snow, "Rock": rock, "Grass": grass, "Road": 0 * snow, "Gravel": 0 * snow}.items():
         Image.fromarray(np.clip(np.round(w * 255), 0, 255).astype(np.uint8)).save(os.path.join(OUT, "far_weight_%s.png" % name))
     far = {"vertices": [nx, ny], "components": list(COMPS), "sections_per_component": 1, "quads_per_section": 63,

@@ -63,6 +63,8 @@ SETS = {
     "rusty_painted_metal": (ph("rusty_painted_metal"), 1024),
     "gravelly_sand": (ph("gravelly_sand"), 1024),
     "aerial_grass_rock": (ph("aerial_grass_rock"), 2048),
+    "leafy_grass": (ph("leafy_grass"), 2048),       # summer valley (TERRAIN, siblings brief)
+    "asphalt_02": (ph("asphalt_02"), 2048),
     "brushed_concrete": (ph("brushed_concrete"), 1024),
     "fir_twig": ({"diff": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_diff_2k.png", "alpha": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_alpha_2k.png",
                   "norgl": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_nor_gl_2k.png", "rough": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_rough_2k.png"}, 1024),
@@ -459,9 +461,10 @@ def landscape(t):
             out[k] = g.add(g.add(g.mul(sx, g.ch(w, "r")), g.mul(sy, g.ch(w, "g"))), g.mul(sz, g.ch(w, "b")))
         return out
 
-    def wintry(c, keep=0.25):
+    def wintry(c, keep=0.75):
+        # (summer) keep most of the scan's own colour; a touch of desaturation so rock sits with the grass
         rgb = g.rgb(c)
-        return g.mul(g.mix(g.mul(g.lum(rgb), g.colour(1, 1, 1)), rgb, g.const(keep)), g.colour(0.95, 0.93, 0.92))
+        return g.mix(g.mul(g.lum(rgb), g.colour(1, 1, 1)), rgb, g.const(keep))
 
     # ---- rock: tri-planar at 11 m and 43 m, aerial 60 m far away
     r1, r2 = tri("aerial_rocks_02", 11.0, 0.21, ("diff", "nor")), tri("aerial_rocks_02", 43.0, 0.63, ("diff", "nor"))
@@ -475,23 +478,26 @@ def landscape(t):
     snow_c = g.mix(g.rgb(sn["diff"]), snow_far, far)
     snow_n = sn["nor"]
     snow_r = g.add(g.mul(g.ch(sn["arm"], "g"), g.const(0.2)), g.const(0.55))
-    # ---- grass: dead winter grass and moss (aerial scan, 15 m and 37 m), browned, with a dusting of snow in its hollows
+    # ---- grass (summer): leafy meadow scan near (2.3 m / 8.7 m), the aerial grass-and-rock scan far away (15 m / 37 m)
+    gn = two("leafy_grass", 2.3, 8.7)
     gr = two("aerial_grass_rock", 15.0, 37.0)
-    grass_c = g.mul(g.mix(g.mul(g.lum(g.rgb(gr["diff"])), g.colour(1, 1, 1)), g.rgb(gr["diff"]), g.const(0.35)), g.colour(0.95, 0.88, 0.74))
-    dust = g.sat(g.mul(g.add(g.ch(gr["arm"], "r"), g.const(-0.55)), g.const(2.5)))
-    grass_c = g.mix(grass_c, g.colour(0.72, 0.75, 0.80), g.mul(dust, g.const(0.6)))
-    grass_n = gr["nor"]
+    near_c = g.mul(g.rgb(gn["diff"]), g.colour(0.85, 1.0, 0.72))          # less autumn red, more green
+    far_c = g.mul(g.rgb(gr["diff"]), g.colour(0.80, 0.95, 0.70))
+    grass_c = g.mix(near_c, far_c, far)
+    grass_n = g.mix(gn["nor"], gr["nor"], far)
     grass_r = g.const(0.85)
     # ---- road: ploughed asphalt with packed snow, 2.0 m / 7.3 m
-    rd = two("asphalt_snow", 2.0, 7.3)
+    rd = two("asphalt_02", 2.0, 7.3)
     road_c, road_n = g.rgb(rd["diff"]), rd["nor"]
     road_r = g.add(g.mul(g.ch(rd["arm"], "g"), g.const(0.25)), g.const(0.55))
     # ---- gravel: frozen gravel paths and yards, 1.6 m / 5.9 m, greyed, frost in the hollows
     gv = two("gravelly_sand", 1.6, 5.9)
-    gravel_c = g.mix(wintry(gv["diff"], 0.4), g.colour(0.62, 0.65, 0.70), g.mul(g.sat(g.mul(g.add(g.ch(gv["arm"], "r"), g.const(-0.6)), g.const(3.0))), g.const(0.5)))
+    gravel_c = wintry(gv["diff"], 0.8)
     gravel_n, gravel_r = gv["nor"], g.const(0.8)
 
-    # steep ground sheds snow and turf: rock shows through whatever the paint says
+    # (summer) there is no snow: anything still painted "Snow" draws as grass
+    snow_c, snow_n, snow_r = grass_c, grass_n, grass_r
+    # steep ground sheds turf: rock shows through whatever the paint says
     slope = g.sub(g.const(1.0), g.ch(nws, "b"))
     steep = g.sat(g.mul(g.add(slope, g.const(-0.42)), g.const(6.0)))   # from ~55 deg
     snow_c, snow_n = g.mix(snow_c, rock_c, steep), g.mix(snow_n, rock_n, steep)
@@ -573,12 +579,11 @@ def twig(t):
     m.set_editor_property("two_sided", True)
     m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
     c, a, n, r = (g.sample(t["fir_twig", k], None, k) for k in ("diff", "alpha", "norgl", "rough"))
-    green = g.mul(g.rgb(c), g.colour(0.62, 0.72, 0.78))
-    up = g.ch(g.node(E.MaterialExpressionVertexNormalWS), "b")
-    snow = g.sat(g.mul(g.add(up, g.const(-0.45)), g.const(2.2)))
-    snow = g.mul(snow, g.const(0.6))
-    green = g.mul(green, g.const(0.7))                      # spruce is dark: the scan is a sunny summer fir
-    g.out(g.mix(green, g.colour(0.62, 0.65, 0.70), snow), P.MP_BASE_COLOR)
+    # (summer, TERRAIN) no snow on the needles: the scan's own green, a little darker and less blue for Norwegian spruce
+    green = g.mul(g.rgb(c), g.colour(0.70, 0.82, 0.68))
+    snow = g.const(0.0)
+    green = g.mul(green, g.const(0.8))
+    g.out(green, P.MP_BASE_COLOR)
     g.out(n, P.MP_NORMAL)
     # alpha averages away in the small mips and the needles vanish: push it up so cards keep their coverage
     g.out(g.sat(g.mul(g.ch(a, "r"), g.const(1.8))), P.MP_OPACITY_MASK)
@@ -602,7 +607,8 @@ def build_all(only_landscape=False, only=None):
     paint_master(t)
     painted(t, "M_V_Trim", (0.58, 0.58, 0.54), detail_n=0.6, detail_c=0.2, board_var=0.04)
     scanned(t, "M_V_Roof", "box_profile_metal_sheet", 2.0, (0.10, 0.10, 0.11), rough=(0.25, 0.42), metallic=0.0, spec=0.5)
-    scanned(t, "M_V_Snow", "snow_02", 2.0, (1.0, 1.0, 1.02), rough=(0.2, 0.55), keep_colour=1.0, n_calm=0.5, use_vc=False, spec=0.5)
+    # (summer) the houses no longer carry snow geometry (houses.py WINTER); anything left in the M_V_Snow slot draws as roof metal
+    scanned(t, "M_V_Snow", "box_profile_metal_sheet", 2.0, (0.10, 0.10, 0.11), rough=(0.25, 0.42), metallic=0.0, spec=0.5)
     glass(t)
     scanned(t, "M_V_Stone", "granite_wall", 1.9, (1.0, 1.0, 1.0), rough=(0.25, 0.65), keep_colour=0.6)
     scanned(t, "M_V_Brick", "brick_4", 0.5, (1.0, 0.95, 0.92), rough=(0.25, 0.65), keep_colour=1.0)
@@ -616,6 +622,6 @@ def build_all(only_landscape=False, only=None):
     scanned(t, "M_V_Concrete", "brushed_concrete", 2.5, (1.0, 1.0, 1.0), rough=(0.25, 0.65), keep_colour=0.5)
     bark(t)
     twig(t)
-    worldscan(t, "M_V_Road", "asphalt_snow", 2.0)
-    worldscan(t, "M_V_Yard", "snow_03", 2.0, tint=(0.95, 0.95, 0.97), rough=(0.2, 0.6))
+    worldscan(t, "M_V_Road", "asphalt_02", 2.0)
+    worldscan(t, "M_V_Yard", "gravelly_sand", 2.0, tint=(0.95, 0.93, 0.90), rough=(0.2, 0.65))
     unreal.log("env_mats: " + "; ".join(NOTES))
