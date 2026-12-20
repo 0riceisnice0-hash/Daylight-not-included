@@ -39,6 +39,11 @@
 #include "Sound/SoundBase.h"
 #include "HAL/IConsoleManager.h"
 
+// The user (valley brief): "no weird dirty first-person hands. If the grip doesn't look believable, hide the hand for now."
+// 0 = tools are held with no arm in view (default); 1 = the first-person arms as before.
+static TAutoConsoleVariable<int32> CVarShowHands(TEXT("dni.Hands"), 0,
+	TEXT("1 = show the first-person arms holding tools. 0 = hide them (tools float in view where the hand would hold them)."), ECVF_Default);
+
 namespace DNIMoveDebug
 {
 	int32 LogEvery = 0;
@@ -776,14 +781,30 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 				PalmMesh->SetVectorParameterValueOnMaterials(Name, FVector(Tint.R, Tint.G, Tint.B));
 			}
 		}
-		if (USceneComponent* Palm = Arms->GetPalm(true))
+		if (CVarShowHands.GetValueOnGameThread() == 0)
+		{
+			// No hand: the packet or fruit sits low on the right of the view, where the palm would hold it.
+			PalmMesh->AttachToComponent(Camera, FAttachmentTransformRules::KeepRelativeTransform);
+			PalmMesh->SetRelativeRotation(FRotator(-10.0, 200.0, 0.0));
+		}
+		else if (USceneComponent* Palm = Arms->GetPalm(true))
 		{
 			PalmMesh->AttachToComponent(Palm, FAttachmentTransformRules::KeepRelativeTransform);
 		}
 		// Fruit meshes hang from the stem tip: hold them by their middle.
 		PalmMesh->SetRelativeLocation(bSeed ? FVector::ZeroVector : FVector(0.0, 0.0, 3.0) - (Art ? Art->GetBounds().Origin : FVector::ZeroVector));
+		if (CVarShowHands.GetValueOnGameThread() == 0)
+		{
+			PalmMesh->AddRelativeLocation(FVector(34.0, 15.0, -17.0));
+		}
 	}
 
+	if (CVarShowHands.GetValueOnGameThread() == 0)
+	{
+		Arms->SetRight(false);
+		Arms->SetLeft(false);
+		return;
+	}
 	switch (Tool)
 	{
 	case EDNIHeldTool::HandMirror: Arms->SetRight(true, EDNIHandPose::Grip, MirrorGrip); break;

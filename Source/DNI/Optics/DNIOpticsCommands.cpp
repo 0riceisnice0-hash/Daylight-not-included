@@ -1,5 +1,7 @@
 // Console commands for tests and proof pictures (tools/shots.sh "exec" lines). Not for players.
 #include "CoreMinimal.h"
+#include "CollisionQueryParams.h"
+#include "Engine/HitResult.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -16,6 +18,7 @@
 #include "Optics/DNIOpticStand.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Optics/DNIPrism.h"
+#include "Optics/DNIRidgeCollector.h"
 
 namespace
 {
@@ -102,6 +105,89 @@ namespace
 				Optic->AimBeam(Optic->GetAimHead(), Target - From);
 				Solver->SolveNow();
 			}
+		}));
+
+	/**
+	 * dni.Optics.Collector Spawn X Y Z [Yaw]       a ridge collector with its foot at the point (and a yard control post nowhere: use Control)
+	 * dni.Optics.Collector Control X Y Z [Yaw]     a yard control post
+	 * dni.Optics.Collector Aim X Y Z [instant]     send the nearest-to-the-player collector's patch there (motor, or at once)
+	 * dni.Optics.Collector AimPlayer [instant]     ... to where the player looks
+	 * dni.Optics.Collector Tracking T              clock drive 0..1 on every collector
+	 * dni.Optics.Collector Info                    log every collector: glass, goal, sunlit, landing, power arriving
+	 */
+	FAutoConsoleCommandWithWorldAndArgs CollectorCmd(TEXT("dni.Optics.Collector"),
+		TEXT("dni.Optics.Collector Spawn|Control X Y Z [Yaw] | Aim X Y Z [instant] | AimPlayer [instant] | Tracking T | Info"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNIOpticsSubsystem* Solver = UDNIOpticsSubsystem::Get(World);
+			if (!World || !Solver || Args.Num() < 1)
+			{
+				UE_LOG(LogDNI, Warning, TEXT("dni.Optics.Collector Spawn|Control X Y Z [Yaw] | Aim X Y Z [instant] | AimPlayer [instant] | Tracking T | Info"));
+				return;
+			}
+			const FString Verb = Args[0];
+			APlayerController* PC = World->GetFirstPlayerController();
+			APawn* Pawn = PC ? PC->GetPawn() : nullptr;
+			const FVector Near = Pawn ? Pawn->GetActorLocation() : FVector::ZeroVector;
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			if (Verb.Equals(TEXT("Spawn"), ESearchCase::IgnoreCase) || Verb.Equals(TEXT("Control"), ESearchCase::IgnoreCase))
+			{
+				const FVector At(Arg(Args, 1), Arg(Args, 2), Arg(Args, 3));
+				const FRotator Rot(0.0, Arg(Args, 4, 90.0), 0.0);
+				AActor* Made = Verb.Equals(TEXT("Spawn"), ESearchCase::IgnoreCase)
+					? static_cast<AActor*>(World->SpawnActor<ADNIRidgeCollector>(ADNIRidgeCollector::StaticClass(), At, Rot, Params))
+					: static_cast<AActor*>(World->SpawnActor<ADNICollectorControl>(ADNICollectorControl::StaticClass(), At, Rot, Params));
+				if (Made)
+				{
+					Made->Tags.Add(TEXT("DNIOpticsTest"));
+					UE_LOG(LogDNI, Display, TEXT("dni.Optics.Collector: %s at %s"), *Made->GetName(), *At.ToCompactString());
+				}
+				return;
+			}
+			if (Verb.Equals(TEXT("Tracking"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<ADNIRidgeCollector> It(World); It; ++It)
+				{
+					It->Tracking = FMath::Clamp(static_cast<float>(Arg(Args, 1, 1.0)), 0.f, 1.f);
+				}
+				return;
+			}
+			if (Verb.Equals(TEXT("Info"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<ADNIRidgeCollector> It(World); It; ++It)
+				{
+					const FDNIBeamReport Report = Solver->ReportBeam(*It, 0);
+					UE_LOG(LogDNI, Display, TEXT("dni.Optics.Collector %s: glass %s goal %s (%.0f m) slewing %d sunlit %.2f; leaves %.3f, lands %s (%.0f cm from goal), arrives %.3f; sun %s"),
+						*It->GetName(), *It->GetPivotLocation().ToCompactString(), *It->GetGoal().ToCompactString(),
+						FVector::Dist(It->GetPivotLocation(), It->GetGoal()) / 100.0, It->IsSlewing(), It->GetSunlit(), Report.Leaving,
+						*Report.Landing.ToCompactString(), FVector::Dist(Report.Landing, It->GetGoal()), Report.Arriving, *Solver->GetSunDirection().ToCompactString());
+				}
+				return;
+			}
+			ADNIRidgeCollector* Collector = ADNIRidgeCollector::FindNearest(World, Near);
+			if (!Collector)
+			{
+				UE_LOG(LogDNI, Warning, TEXT("dni.Optics.Collector: no ridge collector in this world"));
+				return;
+			}
+			if (Verb.Equals(TEXT("Aim"), ESearchCase::IgnoreCase) && Args.Num() >= 4)
+			{
+				Collector->SetTarget(FVector(Arg(Args, 1), Arg(Args, 2), Arg(Args, 3)), Arg(Args, 4) != 0.0);
+			}
+			else if (Verb.Equals(TEXT("AimPlayer"), ESearchCase::IgnoreCase) && PC)
+			{
+				FVector Eye;
+				FRotator Look;
+				PC->GetPlayerViewPoint(Eye, Look);
+				FCollisionQueryParams Query(SCENE_QUERY_STAT(DNICollectorCmd), true, Pawn);
+				FHitResult Hit;
+				if (World->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 600000.0, ECC_Visibility, Query))
+				{
+					Collector->SetTarget(Hit.ImpactPoint, Arg(Args, 1) != 0.0);
+				}
+			}
+			Solver->SolveNow();
 		}));
 
 	/** dni.Optics.Clear: remove every placed optic. */
