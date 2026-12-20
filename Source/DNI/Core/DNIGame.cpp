@@ -14,10 +14,10 @@ namespace DNIItems
 	{
 		// VALLEY (FARM, 20 Dec): only what the valley's first route has been seen working with is on sale or in the build menu (the user:
 		// "don't fill the build menu with untested machines"). The rest of the table stays for the cave/archive and for later; add an id
-		// here only once it has been played on the valley map. Relay: OPTICS' rooftop relay, priced here once it lands.
+		// here only once it has been played on the valley map. Relay (OPTICS' rooftop relay) is priced but WAITING: not yet played on the map.
 		static const TSet<FName> Valley = {
 			HandMirror, WateringCan, TomatoSeed, Tomato,
-			TEXT("CropBed"), MirrorMount, Splitter, TEXT("Relay"),
+			TEXT("CropBed"), MirrorMount, Splitter,
 			TEXT("SolarGenerator"), TEXT("Harvester"), TEXT("PowerPylon"), Conveyor,
 		};
 		return Valley.Contains(Id);
@@ -57,6 +57,7 @@ namespace DNIItems
 			{ CropBed, LOCTEXT("CropBed", "Crop bed"), LOCTEXT("CropBedB", "One cell, one plant. Lay them side by side and they join up."), K::Buildable, 8, 0, 99, NAME_None, TEXT("/Script/DNI.DNICropBed") },
 			{ MirrorMount, LOCTEXT("MirrorMount", "Mirror"), LOCTEXT("MirrorMountB", "A mirror on a stand. Put it in the sunlight and it holds the light where you aim it, so you can let go. Press E on it to aim."), K::Buildable, 30, 0, 10, DNIMilestones::FirstSale, TEXT("/Script/DNI.DNIMirror") },
 			{ Splitter, LOCTEXT("Splitter", "Beam splitter"), LOCTEXT("SplitterB", "Half the beam passes straight on, half turns a right angle. Two beams from one."), K::Buildable, 40, 0, 10, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNIBeamSplitter") },
+			{ Relay, LOCTEXT("Relay", "Rooftop relay"), LOCTEXT("RelayB", "A tall mirror for a roof or terrace. Passes a beam on round the houses. Press E on it to aim."), K::Buildable, 40, 0, 10, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNIRelayMirror") },
 			{ Prism, LOCTEXT("Prism", "Prism"), LOCTEXT("PrismB", "One beam in, four beams out, a quarter turn apart."), K::Buildable, 200, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIPrism") },
 			{ Diffuser, LOCTEXT("Diffuser", "Diffuser"), LOCTEXT("DiffuserB", "Turns a beam into soft light over a square of beds. Higher up lights a wider square, more thinly."), K::Buildable, 150, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIDiffuser") },
 			{ Lens, LOCTEXT("Lens", "Lens"), LOCTEXT("LensB", "Squeezes a beam narrow. Four times the punch in a smaller patch."), K::Buildable, 120, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNILens") },

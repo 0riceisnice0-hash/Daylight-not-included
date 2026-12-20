@@ -215,6 +215,7 @@ private:
 	/** B2Mirror() takes the mount nearest this. */
 	FVector B2MirrorNear = FVector::ZeroVector;
 	double GridBottom = -120.0;
+	void SetWalkArea(const FVector2D& Min, const FVector2D& Max, double Top, double Bottom);
 	/** Second start, -DNIAfterClose: Continue must bring back what was there when the first one's window was closed. */
 	void StepAfterClose();
 	/** Leaves by the pause menu's button to the desktop. The start after that, -DNILastStart, compares once more. */

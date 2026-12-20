@@ -27,6 +27,7 @@ namespace
 		{ TEXT("Mirror"), TEXT("Light"), TEXT("Glass"), false, false },
 		{ TEXT("MirrorMount"), TEXT("Light"), TEXT("Glass"), false, false },
 		{ TEXT("BeamSplitter"), TEXT("Light"), TEXT("Glass"), false, false },
+		{ TEXT("Relay"), TEXT("Light"), TEXT("Glass"), false, false },
 		{ TEXT("Splitter"), TEXT("Light"), TEXT("Glass"), false, false },
 		{ TEXT("Prism"), TEXT("Light"), TEXT("Glass"), false, false },
 		{ TEXT("Diffuser"), TEXT("Light"), TEXT("Glass"), false, false },

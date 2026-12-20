@@ -105,6 +105,10 @@ FDNIPlaytestRunner::FDNIPlaytestRunner(UGameInstance& InGame)
 	bAfterClose = FParse::Param(FCommandLine::Get(), TEXT("DNIAfterClose"));
 	bLineTest = FParse::Param(FCommandLine::Get(), TEXT("DNILineTest"));
 	bBeta2 = FParse::Param(FCommandLine::Get(), TEXT("DNIBeta2"));
+	// VALLEY (FARM): the valley route rides on the Beta 2 machinery (no bed before the game, build menu, B2 helpers).
+	bValley = FParse::Param(FCommandLine::Get(), TEXT("DNIValleyRun"));
+	bBeta2 |= bValley;
+	B2MirrorNear = DNIHollow::SunspotCentre;
 	if (bBeta2)
 	{
 		GridMin = FVector2D(DNIHollow::HallMin) - FVector2D(100.0, 100.0);
@@ -218,6 +222,15 @@ bool FDNIPlaytestRunner::FindScene()
 	}
 	// The Hollow starts with no bed: the player builds the first ones.
 	return PC.IsValid() && Body.IsValid() && (Bed.IsValid() || bBeta2) && Optics();
+}
+
+void FDNIPlaytestRunner::SetWalkArea(const FVector2D& Min, const FVector2D& Max, double Top, double Bottom)
+{
+	// VALLEY: the walking map covers the yard, not a cave hall (and a valley is too big to map at 20 cm).
+	GridMin = Min;
+	GridMax = Max;
+	GridTop = Top;
+	GridBottom = Bottom;
 }
 
 UDNIOpticsSubsystem* FDNIPlaytestRunner::Optics() const
@@ -1235,9 +1248,9 @@ void FDNIPlaytestRunner::BuildGrid()
 	{
 		const FVector2D At = CellCentre(FIntPoint(i % GridSize.X, i / GridSize.X));
 		FHitResult Ground;
-		bool bGround = World->LineTraceSingleByChannel(Ground, FVector(At.X, At.Y, GridTop), FVector(At.X, At.Y, -120.0), ECC_Pawn, Params)
+		bool bGround = World->LineTraceSingleByChannel(Ground, FVector(At.X, At.Y, GridTop), FVector(At.X, At.Y, GridBottom), ECC_Pawn, Params)
 			&& !Ground.bStartPenetrating && Ground.ImpactNormal.Z > 0.65;
-		if (bGround && bBeta2 && Ground.ImpactPoint.Z > 1500.0)	// (FLOW) the farm floor is z 0; PlayerStart is now up the slope
+		if (bGround && bBeta2 && !bValley && Ground.ImpactPoint.Z > 1500.0)	// (FLOW) the farm floor is z 0; PlayerStart is now up the slope
 		{
 			// A deck far above a lower floor (the Hollow's lift yard at the surface, 22 m over the farm by the lift):
 			// the player walks the floor underneath. Step down through the deck (at most 10 m thick) and look for that floor.
@@ -1558,6 +1571,11 @@ void FDNIPlaytestRunner::DeclareSteps()
 		DeclareLineSteps(Add);
 		return;
 	}
+	if (bValley)
+	{
+		DeclareValleySteps(Add);
+		return;
+	}
 	if (bBeta2)
 	{
 		DeclareBeta2Steps(Add);
@@ -1615,7 +1633,8 @@ void FDNIPlaytestRunner::StepNewGame()
 			Report.Check(TEXT("at_player_start"), FromStart < 60.0, FString::Printf(TEXT("%.0f cm from the contract's start"), FromStart));
 		}
 		// Beta 2 starts with 45 coins (Beta 3) (DNIStorySubsystem StartCoins); Beta 1 with none.
-		Report.Check(TEXT("starting_kit"), Carried(DNIItems::HandMirror) == 1 && Carried(DNIItems::WateringCan) == 1 && Carried(DNIItems::TomatoSeed) == 3 && Money() == (bBeta2 ? 45 : 0),
+		// VALLEY: no starting coins (the starter beds are already down).
+		Report.Check(TEXT("starting_kit"), Carried(DNIItems::HandMirror) == 1 && Carried(DNIItems::WateringCan) == 1 && Carried(DNIItems::TomatoSeed) == 3 && Money() == (bValley ? 0 : bBeta2 ? 45 : 0),
 			FString::Printf(TEXT("mirror %d, can %d, seeds %d, money %d"), Carried(DNIItems::HandMirror), Carried(DNIItems::WateringCan), Carried(DNIItems::TomatoSeed), Money()));
 		Report.Check(TEXT("can_is_full"), Body->GetWaterFraction() > 0.99f, FString::Printf(TEXT("%.2f"), Body->GetWaterFraction()));
 	});

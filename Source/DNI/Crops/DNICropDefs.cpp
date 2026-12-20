@@ -17,8 +17,11 @@ namespace
 			// Beta 3 (FLOW): the user waited "five minutes, hands off the keyboard" for the first tomato. Ripe in ~25 s of good light now
 			// (was 60 s at 0.07, and the hand mirror gave the middle bed 0.05, so about 75 s and more while aiming). Full speed at 0.05, which
 			// the hand mirror reaches on all three tutorial beds.
+			// VALLEY (FARM, 20 Dec): OPTICS' valley numbers: a bed under the direct ridge patch gets ~0.8, under the hand-mirrored patch 0.3-0.5,
+			// under a mount ~0.64, half a split beam ~0.32. Linear from 0.03 to full speed at 0.45, so the hand mirror ripens the first crop in
+			// ~25-40 s and a split beam visibly costs growth (CRITIC 23:03). Was full speed at 0.05 (the cave's beam units), sqrt.
 			D.SecondsToRipen = 25.f; D.SecondsToRegrow = 20.f; D.bRegrows = true; D.FruitCount = 3;
-			D.MinLight = 0.010f; D.FullLight = 0.05f; D.Exponent = 0.5f;
+			D.MinLight = 0.03f; D.FullLight = 0.45f; D.Exponent = 1.0f;
 			D.HarvestDry = 0.30f; D.SecondsToDry = 360.f;
 			D.Height = 86.f; D.HalfWidth = 22.f; D.FruitScale = 1.f;
 			D.Unripe = FLinearColor(0.16f, 0.36f, 0.04f, 1.f);

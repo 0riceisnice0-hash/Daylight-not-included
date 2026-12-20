@@ -13,6 +13,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIGrid.h"
+#include "Story/DNIValley.h"
 #include "Factory/DNIPlacementComponent.h"
 #include "Factory/DNIProduceLift.h"
 #include "Kismet/GameplayStatics.h"
@@ -93,7 +94,7 @@ AActor* FDNIPlaytestRunner::FindByClass(const TCHAR* ClassName, const FVector& N
 
 ADNICropBed* FDNIPlaytestRunner::B2Bed(int32 Index) const
 {
-	return B2Cells.IsValidIndex(Index) && World.IsValid() ? ADNICropBed::FindAt(World.Get(), FIntVector(B2Cells[Index].X, B2Cells[Index].Y, 0)) : nullptr;
+	return B2Cells.IsValidIndex(Index) && World.IsValid() ? ADNICropBed::FindAt(World.Get(), FIntVector(B2Cells[Index].X, B2Cells[Index].Y, DNIGrid::GroundLevelAt(B2Cells[Index]))) : nullptr;
 }
 
 ADNICropPlant* FDNIPlaytestRunner::B2Plant(int32 Index) const
@@ -104,7 +105,30 @@ ADNICropPlant* FDNIPlaytestRunner::B2Plant(int32 Index) const
 
 FVector FDNIPlaytestRunner::B2CellFloor(int32 Index) const
 {
-	return B2Cells.IsValidIndex(Index) ? DNIHollow::CellCentre(B2Cells[Index], 0.f) : FVector::ZeroVector;
+	return B2Cells.IsValidIndex(Index) ? B2Floor(B2Cells[Index]) : FVector::ZeroVector;
+}
+
+FVector FDNIPlaytestRunner::B2Floor(const FIntPoint& Cell) const
+{
+	// VALLEY: the yard's plots (any height); the cave: the Hollow floor at z 0.
+	return bValley ? DNIGrid::Floor(FIntVector(Cell.X, Cell.Y, DNIGrid::GroundLevelAt(Cell))) : DNIHollow::CellCentre(Cell, 0.f);
+}
+
+void FDNIPlaytestRunner::B2Refill()
+{
+	if (bValley)
+	{
+		WalkTo(TEXT("the trough"), FVector2D(VTrough) + (B2SideRef - FVector2D(VTrough)).GetSafeNormal() * 150.0, 30.0, true);
+		LookAt(TEXT("the trough"), [this]() { return VTrough + FVector(0.0, 0.0, 45.0); }, 2.0);
+	}
+	else
+	{
+		WalkTo(TEXT("the spring"), FVector2D(DNIHollow::SpringPos) + FVector2D(-170.0, -60.0), 30.0, true);
+		LookAt(TEXT("the spring basin"), []() { return DNIHollow::SpringPos + FVector(0.0, 0.0, 40.0); }, 2.0);
+	}
+	Wait(0.3);
+	PressKey(EKeys::E);
+	Do(TEXT("the can fills"), 6.0, [this]() { return Body->GetWaterFraction() > 0.95f; });
 }
 
 FVector2D FDNIPlaytestRunner::B2StandBeside(int32 Index, double Distance) const
@@ -112,7 +136,7 @@ FVector2D FDNIPlaytestRunner::B2StandBeside(int32 Index, double Distance) const
 	const FVector2D Cell(B2CellFloor(Index));
 	const FVector2D Row = B2Cells.Num() > 1 ? FVector2D(B2Cells.Last() - B2Cells[0]).GetSafeNormal() : FVector2D(1.0, 0.0);
 	FVector2D Side(-Row.Y, Row.X);
-	if (FVector2D::DotProduct(Side, FVector2D(1700.0, 1950.0) - Cell) < 0.0)
+	if (FVector2D::DotProduct(Side, B2SideRef - Cell) < 0.0)
 	{
 		Side = -Side;
 	}
@@ -125,7 +149,7 @@ ADNIMirror* FDNIPlaytestRunner::B2Mirror() const
 	for (TActorIterator<ADNIMirror> It(World.Get()); It; ++It)
 	{
 		if (!It->HasAnyFlags(RF_Transient) && !It->ActorHasTag(TEXT("DNIGhost"))
-			&& (!Best || FVector::Dist2D(It->GetActorLocation(), DNIHollow::SunspotCentre) < FVector::Dist2D(Best->GetActorLocation(), DNIHollow::SunspotCentre)))
+			&& (!Best || FVector::Dist2D(It->GetActorLocation(), B2MirrorNear) < FVector::Dist2D(Best->GetActorLocation(), B2MirrorNear)))
 		{
 			Best = *It;
 		}
@@ -182,11 +206,7 @@ void FDNIPlaytestRunner::B2WaterAll()
 			}
 			if (Body->GetWaterFraction() < 0.1f)
 			{
-				WalkTo(TEXT("the spring"), FVector2D(DNIHollow::SpringPos) + FVector2D(-170.0, -60.0), 30.0, true);
-				LookAt(TEXT("the spring basin"), []() { return DNIHollow::SpringPos + FVector(0.0, 0.0, 40.0); }, 2.0);
-				Wait(0.3);
-				PressKey(EKeys::E);
-				Do(TEXT("the can fills at the spring"), 6.0, [this]() { return Body->GetWaterFraction() > 0.95f; });
+				B2Refill();
 			}
 			WalkTo(TEXT("beside the bed"), B2StandBeside(Index, BesideBeds), 20.0, true);
 			LookAt(TEXT("the soil"), [this, Index]() { return B2CellFloor(Index) + FVector(0.0, 0.0, ADNICropBed::SoilTop); }, 1.5);
@@ -206,12 +226,14 @@ void FDNIPlaytestRunner::B2StandInSun()
 	*Attempt = [this, Try, Best, Attempt]()
 	{
 		// Where the beam axis is at hand height, then step back so the held glass, not the body, is in it.
-		const FVector Axis = DNIHollow::SunspotCentre - DNIHollow::SunDirection * (HandHeight / -DNIHollow::SunDirection.Z);
+		// VALLEY: the ridge collector's patch (VPatch, on the ground) and its beam direction.
+		const FVector SunDir = bValley ? VBeamDir : DNIHollow::SunDirection;
+		const FVector Axis = (bValley ? VPatch : DNIHollow::SunspotCentre) - SunDir * (HandHeight / FMath::Max(0.05, -SunDir.Z));
 		const FVector2D ToBeds = (FVector2D(B2CellFloor(B2Cells.Num() / 2)) - FVector2D(Axis)).GetSafeNormal();
 		const FVector2D Side(-ToBeds.Y, ToBeds.X);
 		static const FVector2D Shifts[] = { { 0, 0 }, { -20, 0 }, { 20, 0 }, { 0, 20 }, { 0, -20 }, { -40, 0 }, { 40, 0 }, { 0, 40 }, { 0, -40 }, { -60, 0 } };
 		// Beta 3: first try the green box the tutorial shows (UDNITutorial::GetHandSpot), as a player would.
-		const FVector2D Guide = FVector2D(UDNITutorial::GetHandSpot(World.Get()));
+		const FVector2D Guide = bValley ? FVector2D::ZeroVector : FVector2D(UDNITutorial::GetHandSpot(World.Get()));
 		const FVector2D Spot = (B2MirrorStand.IsZero() ? (Guide.IsZero() ? FVector2D(Axis) - ToBeds * HandAhead : Guide) : B2MirrorStand) + ToBeds * Shifts[*Try].X + Side * Shifts[*Try].Y;
 		if (*Try == 0 && B2MirrorStand.IsZero())
 		{
@@ -229,7 +251,7 @@ void FDNIPlaytestRunner::B2StandInSun()
 				B2MirrorStand = Spot;
 				Report.Value(TEXT("beam_on_hand_mirror"), Caught);
 				Report.Value(TEXT("standing_places_tried"), static_cast<double>(*Try + 1));
-				Report.Check(TEXT("green_box_puts_the_glass_in_the_sun"), *Try == 0, FString::Printf(TEXT("caught %.2f on try %d (1 = standing in the tutorial's green box)"), Caught, *Try + 1));
+				Report.Check(bValley ? TEXT("first_stand_puts_the_glass_in_the_patch") : TEXT("green_box_puts_the_glass_in_the_sun"), *Try == 0 || bValley, FString::Printf(TEXT("caught %.2f on try %d (1 = standing in the tutorial's green box)"), Caught, *Try + 1));
 			}
 			else if (++*Try < UE_ARRAY_COUNT(Shifts))
 			{
@@ -237,7 +259,7 @@ void FDNIPlaytestRunner::B2StandInSun()
 			}
 			else
 			{
-				AbortStep(FString::Printf(TEXT("nowhere near the Sunspot did the hand mirror catch more than %.2f of the beam"), *Best));
+				AbortStep(FString::Printf(TEXT("nowhere near the %s did the hand mirror catch more than %.2f of the beam"), bValley ? TEXT("collector's patch") : TEXT("Sunspot"), *Best));
 			}
 		});
 	};
@@ -819,7 +841,7 @@ void FDNIPlaytestRunner::B2BuildAt(FName Item, const FString& Tab, const TArray<
 			return;
 		}
 		const FIntPoint Cell = Cells[*Try];
-		const FVector Floor = DNIHollow::CellCentre(Cell, 0.f);
+		const FVector Floor = B2Floor(Cell);
 		B2TakeFromMenu(Item, Tab);
 		Once(TEXT("stand near the cell"), [this, Floor]()
 		{
@@ -883,8 +905,8 @@ void FDNIPlaytestRunner::B2BuildAt(FName Item, const FString& Tab, const TArray<
 
 void FDNIPlaytestRunner::B2DragBelt(const FIntPoint& A, const FIntPoint& B)
 {
-	const FVector From = DNIHollow::CellCentre(A, 0.f);
-	const FVector To = DNIHollow::CellCentre(B, 0.f);
+	const FVector From = B2Floor(A);
+	const FVector To = B2Floor(B);
 	B2TakeFromMenu(DNIItems::Conveyor, TEXT("Belts"));
 	Once(TEXT("stand where both ends show"), [this, From, To]()
 	{
@@ -919,7 +941,8 @@ void FDNIPlaytestRunner::B2DragBelt(const FIntPoint& A, const FIntPoint& B)
 		for (FIntPoint C = A;; C += Step)
 		{
 			++Wanted;
-			Laid += Grid && Grid->GetAt(FIntVector(C.X, C.Y, 0)) ? 1 : 0;
+			// VALLEY: a ramp climbs, so the cell may be filled one level up.
+			Laid += Grid && (Grid->GetAt(FIntVector(C.X, C.Y, 0)) || (bValley && (Grid->GetAt(FIntVector(C.X, C.Y, 1)) || Grid->GetAt(FIntVector(C.X, C.Y, 2))))) ? 1 : 0;
 			if (C == B || Wanted > 40)
 			{
 				break;

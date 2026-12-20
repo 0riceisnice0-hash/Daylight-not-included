@@ -33,6 +33,7 @@ namespace DNIItems
 
 	// Buildables. "MirrorMount" (declared in DNIGame.h) stays the id of the placeable Mirror, so old saves and goals keep working.
 	inline const FName CropBed(TEXT("CropBed"));
+	inline const FName Relay(TEXT("Relay"));       // VALLEY: OPTICS' ADNIRelayMirror
 	inline const FName Prism(TEXT("Prism"));
 	inline const FName Diffuser(TEXT("Diffuser"));
 	inline const FName Lens(TEXT("Lens"));

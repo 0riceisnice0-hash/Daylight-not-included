@@ -105,7 +105,9 @@ namespace DNIValleySelfTest
 			Valley->PlaceStarterPlot();
 			Note(Valley->Describe());
 			Farm()->AddMoney(500);
-			Note(TEXT("TEST SET-UP: +500 coins and faked light (self-test, not a proof)"));
+			Farm()->Reach(DNIMilestones::FirstSale);
+			Farm()->Reach(DNIMilestones::MountPlaced);
+			Note(TEXT("TEST SET-UP: +500 coins, FirstSale+MountPlaced unlocked, faked light (self-test, not a proof)"));
 
 			// The starter row.
 			const TArray<FIntPoint>& Row = Valley->GetStarterCells();

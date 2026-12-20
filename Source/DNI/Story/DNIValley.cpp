@@ -10,6 +10,7 @@
 #include "EngineUtils.h"
 #include "Factory/DNIBuildPlot.h"
 #include "Factory/DNIConveyor.h"
+#include "Optics/DNIRidgeCollector.h"
 #include "Factory/DNIGrid.h"
 #include "Factory/DNISellChute.h"
 #include "GameFramework/GameModeBase.h"
@@ -230,6 +231,36 @@ void UDNIValleyFarm::Activate()
 	else
 	{
 		MarketCell = ADNISellChute::Get(World)->GetGrid();
+	}
+
+	// A TEST map (no "Valley" in its name, run with -DNIValley) has no ridge: put a stand-in collector 600 m out and 450 m up, aimed at
+	// the street beside the yard, and its control post in the yard, so the light route can be played before /Game/Maps/Valley exists.
+	// Never on a Valley map: there TERRAIN places the real ones, and a missing one is a map bug to see, not to paper over.
+	if (!World->GetMapName().Contains(TEXT("Valley")))
+	{
+		bool bHasCollector = false;
+		for (TActorIterator<ADNIRidgeCollector> It(World); It; ++It)
+		{
+			bHasCollector = true;
+		}
+		if (!bHasCollector)
+		{
+			const FTransform Yard = GetSpot(DNIValley::Yard);
+			const FVector Fwd = Yard.GetRotation().GetForwardVector();
+			const FVector Right = Yard.GetRotation().GetRightVector();
+			const FVector Ridge = GetSpot(DNIValley::Ridge).GetLocation();
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Params.bDeferConstruction = true;
+			const FTransform At(FRotator(0.0, (Yard.GetLocation() - Ridge).Rotation().Yaw, 0.0), Ridge);
+			if (ADNIRidgeCollector* Made = World->SpawnActor<ADNIRidgeCollector>(ADNIRidgeCollector::StaticClass(), At, Params))
+			{
+				Made->InitialTarget = Yard.GetLocation() + Fwd * 900.0 - Right * 600.0;
+				Made->FinishSpawning(At);
+			}
+			SpawnAt<ADNICollectorControl>(*World, FTransform(FRotator(0.0, Yard.Rotator().Yaw + 180.0, 0.0), Yard.GetLocation() - Fwd * 300.0 + Right * 350.0));
+			UE_LOG(LogDNIValley, Warning, TEXT("TEST MAP %s: stand-in ridge collector at (%.0f %.0f %.0f) and a control post in the yard"), *World->GetMapName(), Ridge.X, Ridge.Y, Ridge.Z);
+		}
 	}
 
 	// Somewhere to fill the can.
