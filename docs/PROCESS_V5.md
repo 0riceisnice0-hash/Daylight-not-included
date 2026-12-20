@@ -10,6 +10,13 @@ through a merge train cycle of 1-4 min, and all five agents queued for one lane.
 | Rebuild the level | `DNI_CAVE3=1 DNI_MAP=/Game/Maps/Hollow_Try sh tools/level_build.sh` | ~2-4 min (light materials skipped when unchanged) |
 | Get real art | `python tools/fetch_asset.py --search <word> [--type models]`, then `python tools/fetch_asset.py <id>` | seconds |
 
+## Changes 22:25 (lead)
+- Test games and level builds run from a COPY of the game code (D:/DNI_run, tools/run_copy.ps1): a running test never blocks a compile.
+- Playtests/selftests no longer take the whole machine (run slots, 3 at once). Level builds no longer stop test games.
+- Pictures: a POOL of two picture games. Default answers from the first idle one, even on code a few landings old.
+  Right after your own land or level build: `SNAP_FRESH=1 bash tools/snap.sh <list>`. Long waits in a list hold a game: keep them short.
+- Lead runs tools/stall_watch.sh: anything waiting > 90-120 s wakes the lead.
+
 ## Pictures: tools/snap.sh
 - A game stays open off-screen (the picture server) and takes your list. Same format as tools/shots.txt (`exec`, `stand`, `view`,
   `shot`, `wait`, `press`/`release`) plus `player` (back to own eyes).
