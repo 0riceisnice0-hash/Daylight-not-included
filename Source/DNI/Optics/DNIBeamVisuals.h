@@ -102,8 +102,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Beam|Dust", meta = (ClampMin = 200)) float MoteRange = 1000.f;
 
 	/** Unshadowed warm light just off each landing point. */
-	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillIntensity = 4.f;
-	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillBoostWithoutLumen = 2.f;
+	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillIntensity = 1.6f;
+	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float FillBoostWithoutLumen = 1.6f;
 	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 1)) float FillRadius = 800.f;
 	UPROPERTY(EditAnywhere, Category = "Beam|Landing") FLinearColor FillColour = FLinearColor(1.f, 0.66f, 0.34f);
 	UPROPERTY(EditAnywhere, Category = "Beam|Landing", meta = (ClampMin = 0)) float GlowBrightness = 0.45f;
