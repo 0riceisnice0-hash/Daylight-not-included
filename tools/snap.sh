@@ -1,18 +1,17 @@
 #!/bin/bash
 # FAST PICTURES (lead, 20 Dec). Usage: bash tools/snap.sh <list.txt> [copy-to-folder]
-# A POOL of two picture games (Saved/ShotServer/A and B) stays open off-screen and takes lists, so no launch per picture.
-# Your list goes to a server that runs the newest code and is idle; a server on old code is restarted while the other keeps
-# serving. SNAP_ANY=1: any idle server will do, even one on older code (fastest; fine for looking at art).
-# Last line printed = the folder with the pictures. Same list format as tools/shots.txt, plus "player" (back to own eyes).
-# Each game is SHARED: set up what you need in your list. Lists that wait a long time (crop growth) hold a server: keep them short,
-# or use the one-shot `sh tools/shots.sh <list>`.
+# A POOL of two picture games (Saved/ShotServer/A and B) stays open off-screen and takes lists: no launch per picture.
+# Default: the first IDLE game answers, even if it runs code from a few landings ago (looking at art/level: fine).
+# SNAP_FRESH=1: only a game started after the newest DLL and map (use right after YOUR land or level build; may cost ~60 s).
+# Games on old code are refreshed in the background, one at a time, only while idle. Last line printed = the picture folder.
+# Same list format as tools/shots.txt, plus "player" (back to own eyes). Games are SHARED: set up what you need in your list.
+# Lists that wait long (crop growth) hold a game: keep waits short, or use the one-shot `sh tools/shots.sh <list>`.
 cd "$(dirname "$0")/.." || exit 1
 list=$1; dest=$2
 [ -f "$list" ] || { echo "usage: bash tools/snap.sh <list.txt> [copy-to-folder]"; exit 2; }
 P=Saved/ShotServer; mkdir -p "$P"
 alive() { local p; p=$(cat "$1/wrapper.pid" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 fresh() {
-	[ -n "$SNAP_ANY" ] && return 0
 	[ -f "$1/started" ] || return 1
 	for f in Binaries/Win64/UnrealEditor-DNI.dll Content/Maps/Hollow_Try.umap; do [ "$f" -nt "$1/started" ] && return 1; done
 	return 0
@@ -35,18 +34,24 @@ start_server() {
 }
 # One client at a time chooses.
 until mkdir "$P/.client" 2>/dev/null; do [ -n "$(find "$P/.client" -maxdepth 0 -mmin +2 2>/dev/null)" ] && rm -rf "$P/.client"; sleep 0.5; done
-pick=""
-for S in $P/A $P/B; do alive "$S" && fresh "$S" && idle "$S" && { pick=$S; break; }; done
-if [ -z "$pick" ]; then   # restart a dead one, or an idle one on old code (the other keeps serving)
-	for S in $P/A $P/B; do alive "$S" || { start_server "$S"; pick=$S; break; }; done
+pick=""; starting=0
+for S in $P/A $P/B; do alive "$S" && [ ! -f "$S/ready" ] && starting=1; done
+ok() { alive "$1" && { [ -z "$SNAP_FRESH" ] || fresh "$1"; }; }
+for S in $P/A $P/B; do ok "$S" && fresh "$S" && idle "$S" && { pick=$S; break; }; done        # idle and new
+[ -z "$pick" ] && for S in $P/A $P/B; do ok "$S" && idle "$S" && { pick=$S; break; }; done     # idle (older code is fine)
+[ -z "$pick" ] && for S in $P/A $P/B; do alive "$S" || { start_server "$S"; pick=$S; starting=1; break; }; done   # a dead one
+if [ -z "$pick" ] && [ -n "$SNAP_FRESH" ]; then                                                     # must be new: refresh one
+	for S in $P/A $P/B; do fresh "$S" && { pick=$S; break; }; done
+	[ -z "$pick" ] && for S in $P/A $P/B; do [ ! -f "$S/busy" ] && { start_server "$S"; pick=$S; starting=1; break; }; done
 fi
-if [ -z "$pick" ]; then
-	for S in $P/A $P/B; do fresh "$S" || { [ -f "$S/busy" ] || [ "$(queued "$S")" -gt 0 ]; } || { start_server "$S"; pick=$S; break; }; done
-fi
-if [ -z "$pick" ]; then   # everyone busy: the shortest queue among servers on new code, else any
+if [ -z "$pick" ]; then                                                                              # all busy: shortest queue
 	best=999
-	for S in $P/A $P/B; do fresh "$S" || continue; q=$(( $(queued "$S") + $([ -f "$S/busy" ] && echo 1 || echo 0) )); [ $q -lt $best ] && { best=$q; pick=$S; }; done
+	for S in $P/A $P/B; do ok "$S" || continue; q=$(( $(queued "$S") + $([ -f "$S/busy" ] && echo 1 || echo 0) )); [ $q -lt $best ] && { best=$q; pick=$S; }; done
 	[ -z "$pick" ] && pick=$P/A
+fi
+# Rolling refresh: one OTHER game on old code that is idle restarts now, unless one is already starting.
+if [ $starting -eq 0 ]; then
+	for S in $P/A $P/B; do [ "$S" != "$pick" ] && alive "$S" && ! fresh "$S" && idle "$S" && { ( start_server "$S" > /dev/null 2>&1 & ); break; }; done
 fi
 name=$(date +%H%M%S)_$$_$(basename "$list" .txt)
 trap 'rm -f "$pick/inbox/$name.txt"' EXIT INT TERM
@@ -60,5 +65,5 @@ done
 out="$pick/out/$name"
 if [ -n "$dest" ]; then mkdir -p "$dest"; cp "$out"/*.png "$dest"/ 2>/dev/null; out=$dest; fi
 ls "$out" | grep -v DONE
-echo "took ${t}s on server $(basename "$pick")"
+echo "took ${t}s on server $(basename "$pick")$(fresh "$pick" || echo " (older code: SNAP_FRESH=1 for your newest)")"
 echo "$out"

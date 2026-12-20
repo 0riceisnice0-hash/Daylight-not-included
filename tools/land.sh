@@ -43,4 +43,4 @@ if [ $? -ne 0 ] || ! grep -q "Result: Succeeded" Saved/land_compile.log; then
 fi
 echo "$(date +%H:%M:%S) GREEN $b $(git rev-parse --short HEAD) $(( $(date +%s)-t0 ))s" >> Saved/land_history.txt
 ( git push -q origin main > /dev/null 2>&1 & )
-echo "GREEN: $b landed as $(git rev-parse --short HEAD) in $(( $(date +%s)-t0 )) s"
+echo "GREEN: $b landed as $(git rev-parse --short HEAD) in $(( $(date +%s)-t0 )) s. To see it: SNAP_FRESH=1 bash tools/snap.sh <list>"
