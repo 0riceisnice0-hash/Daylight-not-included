@@ -37,7 +37,7 @@ def f(m):
 def f(m):
     pb(m, (0, 0, -1.5), (176, 176, 5), CHAR)
     for s in (-1, 1):
-        pb(m, (0, 86 * s, 0), (180, 8, 8), YELLOW); pb(m, (86 * s, 0, 0), (8, 172, 8), YELLOW)
+        pb(m, (0, 86 * s, 0), (180, 8, 8), GREY); pb(m, (86 * s, 0, 0), (8, 172, 8), GREY)
         for t in (-1, 1): pb(m, (86 * s, 86 * t, .5), (12, 12, 9), NAVY); bolt(m, (86 * s, 86 * t, 5), (0, 0, 1), 2, 1)
     cell_ = 40.5
     for i in range(4):

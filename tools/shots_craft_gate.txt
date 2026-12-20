@@ -1,0 +1,123 @@
+# CRAFT style gate: tomato bed + flat->ramp->flat belt under the in-game light. Medium last. Belt from cell (13,19): world x 1300..2000, y 1900..2000.
+exec scalability 2
+exec r.ScreenPercentage 100
+wait 4
+exec dni.Machines.Clear
+exec dni.Craft.Gate clear
+exec DNI.Crop.Bed Tomato 1250 1650 0 1.00 1 1
+exec DNI.Crop.Bed Tomato 1250 1550 0 0.85 1 1
+exec dni.Craft.Gate 13 19
+wait 6
+stand 1150 1250 0   1300 1700 40
+shot gate_H_bed_fp
+stand 1200 1560 0   1260 1640 60
+shot gate_H_bed_close
+stand 1450 1550 0   1700 1950 60
+shot gate_H_belt_fp
+stand 1500 1800 0   1600 1950 60
+shot gate_H_ramp_close
+stand 1650 1600 0   1650 1950 70
+wait 0.25
+shot gate_clip_000
+wait 0.25
+shot gate_clip_001
+wait 0.25
+shot gate_clip_002
+wait 0.25
+shot gate_clip_003
+wait 0.25
+shot gate_clip_004
+wait 0.25
+shot gate_clip_005
+wait 0.25
+shot gate_clip_006
+wait 0.25
+shot gate_clip_007
+wait 0.25
+shot gate_clip_008
+wait 0.25
+shot gate_clip_009
+wait 0.25
+shot gate_clip_010
+wait 0.25
+shot gate_clip_011
+wait 0.25
+shot gate_clip_012
+wait 0.25
+shot gate_clip_013
+wait 0.25
+shot gate_clip_014
+wait 0.25
+shot gate_clip_015
+wait 0.25
+shot gate_clip_016
+wait 0.25
+shot gate_clip_017
+wait 0.25
+shot gate_clip_018
+wait 0.25
+shot gate_clip_019
+wait 0.25
+shot gate_clip_020
+wait 0.25
+shot gate_clip_021
+wait 0.25
+shot gate_clip_022
+wait 0.25
+shot gate_clip_023
+wait 0.25
+shot gate_clip_024
+wait 0.25
+shot gate_clip_025
+wait 0.25
+shot gate_clip_026
+wait 0.25
+shot gate_clip_027
+wait 0.25
+shot gate_clip_028
+wait 0.25
+shot gate_clip_029
+wait 0.25
+shot gate_clip_030
+wait 0.25
+shot gate_clip_031
+wait 0.25
+shot gate_clip_032
+wait 0.25
+shot gate_clip_033
+wait 0.25
+shot gate_clip_034
+wait 0.25
+shot gate_clip_035
+wait 0.25
+shot gate_clip_036
+wait 0.25
+shot gate_clip_037
+wait 0.25
+shot gate_clip_038
+wait 0.25
+shot gate_clip_039
+wait 0.25
+shot gate_clip_040
+wait 0.25
+shot gate_clip_041
+wait 0.25
+shot gate_clip_042
+wait 0.25
+shot gate_clip_043
+wait 0.25
+shot gate_clip_044
+wait 0.25
+shot gate_clip_045
+wait 0.25
+shot gate_clip_046
+wait 0.25
+shot gate_clip_047
+exec scalability 1
+wait 3
+stand 1150 1250 0   1300 1700 40
+shot gate_M_bed_fp
+stand 1450 1550 0   1700 1950 60
+shot gate_M_belt_fp
+stand 1500 1800 0   1600 1950 60
+shot gate_M_ramp_close

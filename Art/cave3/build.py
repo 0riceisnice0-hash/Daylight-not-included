@@ -152,20 +152,21 @@ def slice_rocks():
         for _ in range(4): pts.append((rng.uniform(x0, x1), yf - rng.uniform(-4, chip * 1.5), rng.uniform(z0, z1) + dip(.5 * (x0 + x1))))
         hull(np.array(pts))
     # layers up the face
-    z = -60.; k = 0
+    z = -60.; k = 0; prev_out = 0.
     while z < 820:
         t = rng.uniform(55, 130) if k else 95.; x = SLICE[0] - rng.uniform(0, 80)
-        out = (rng.uniform(90, 170) if k == 0 else rng.uniform(5, 55) if k % 2 else rng.uniform(25, 85))
+        out = rng.uniform(90, 170) if k == 0 else max(5., prev_out - rng.uniform(15, 60))                           # each layer steps back: no overhang over the soil
+        prev_out = out
         while x < SLICE[1] + 40:
             w = rng.uniform(90, 230); x1 = min(x + w, SLICE[1] + 60)
             top = z + t
-            if top + .10 * (x1 - 400.) < zf(x1) - 15 and top + .10 * (x - 400.) < zf(x) - 15:
+            if top + .10 * (x1 - 400.) + 12 < zf(x1) - 70 and top + .10 * (x - 400.) + 12 < zf(x) - 70:
                 block(x + rng.uniform(2, 5), x1 - rng.uniform(2, 5), z - 2, top, 1850. - out - rng.uniform(-10, 18), chip=6 + .06 * w)
             x = x1
         z += t; k += 1
     # blocks that fell off the bottom ledge and lie in the soil
-    for cx, cy, sx, sy, sz, yaw, tilt in ((60., 1650., 120., 70., 45., 20., 14.), (300., 1610., 90., 60., 40., -35., 22.), (470., 1690., 150., 90., 55., 8., -10.),
-                                          (760., 1690., 80., 55., 50., 50., 25.), (640., 1660., 50., 40., 28., 0., 30.)):
+    for cx, cy, sx, sy, sz, yaw, tilt in ((60., 1650., 120., 70., 45., 20., 14.), (300., 1610., 90., 60., 40., -35., 22.), (420., 1740., 150., 90., 45., 8., -10.),
+                                          (780., 1700., 80., 55., 40., 50., 18.), (640., 1660., 50., 40., 28., 0., 30.)):
         base = float(slice_soil(np.array([cx]), np.array([cy]))[0])
         P = np.c_[rng.uniform(-.5, .5, 16), rng.uniform(-.5, .5, 16), rng.choice([-.5, .5], 16) + rng.uniform(-.08, .08, 16)] * [sx, sy, sz]
         R = np.array(Euler((math.radians(tilt), math.radians(rng.uniform(-8, 8)), math.radians(yaw)), "XYZ").to_matrix())
@@ -196,10 +197,11 @@ def slice_z(x, y):
     dip, rr = puddle_dip(x, y); soil = soil - dip
     bank, rock = _bank(x, y, soil)
     bank = np.where(rr < 1.25, soil, bank)                                                                                 # the puddle keeps its dip
+    bank = bank * sstep(y, SLICE[2], SLICE[2] + 40)                                                                        # the buildable floor's edge stays at z 0
     return bank, rock, bank, dip, rr
 def slice_floor(V, D, c, d):
     x, y = V[:, 0], V[:, 1]
-    m = sstep(x, SLICE[0], SLICE[0] + 150) * (1 - sstep(x, SLICE[1] - 150, SLICE[1])) * (y >= SLICE[2])
+    m = sstep(x, SLICE[0], SLICE[0] + 150) * (1 - sstep(x, SLICE[1] - 150, SLICE[1])) * (y > SLICE[2] + .5)
     if not m.any(): return D, c
     z, rock, bank, dip, rr = slice_z(x, y)
     D = D.copy(); D[:, 2] = D[:, 2] * (1 - m) + z * m
@@ -375,6 +377,7 @@ def sculpt(V, T, col, pinned):
     ramp = (x > PORTALX - 1) & (x < FOOTX + 1); zr = (FOOTX - x) * T30
     d = np.where(ramp & (y > 2449), d * sstep(z - zr, 0, 260) / np.maximum(sstep(z, 0, 240) ** 1.2, 1e-3), d)                # the wall behind the ramp meets the ramp surface
     d = np.where(ramp & (np.abs(y - RAMPY[0]) < 1), d * .35 * sstep(zr - z, 0, 600), d)                                      # the ramp's retaining face stops short of its top edge
+    d = np.where(ramp & (np.abs(y - RAMPY[0]) < 1), np.maximum(d, 0), d)                                                   # Beta 3: the retaining face never juts out as a ledge
     flute = (ramp & (np.abs(y - RAMPY[0]) < 1)) * (24 * np.abs(np.sin(x / 95. + 2 * vnoise(V, 400, 15))) * sstep(zr - z, 0, 200) * sstep(z, 0, 120))
     mag = (55 * (vnoise(V, 500, 16) * .4 + .6) + 56 * np.clip(vnoise(V, 420, 32) - .3, 0, 1)) * (1 - sstep(z, 0, 170)) * sstep(z, 0.5, 40)                       # rocky skirting with boulders, only in the 100 cm margin beside the buildable floor
     dc = np.hypot(x - X0, y - Y0); cin = 55 * sstep(700 - dc, 0, 500) * (1 - sstep(z, 1200, 3500)) * sstep(z, 0.5, 40)   # far corners are rounded off by a rock column

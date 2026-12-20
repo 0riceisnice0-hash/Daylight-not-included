@@ -2560,14 +2560,14 @@
    "collision": "simple",
    "tris": 2200,
    "bounds_min": [
-    -93.1,
+    -93.2,
     -106.2,
     -22.7
    ],
    "bounds_max": [
-    93.1,
+    93.0,
     106.2,
-    6.1
+    6.6
    ],
    "note": "Generator tier 2 panel: same pivot/size/solar slot as SM_Mac_GenPanel plus gold bus-bar lines and corner caps.",
    "nanite": false,
