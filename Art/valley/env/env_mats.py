@@ -1,0 +1,418 @@
+"""ENVART (valley, 20 Dec): scanned PBR for the Valley map. Needs the editor; run by Art/valley/env/env_run.py (tools/env_mats.sh).
+Everything goes to /Game/Valley/Env (textures in /Game/Valley/Env/Tex as T_V_<id>_<kind>). Nothing the cave uses is touched.
+
+Sources: Poly Haven (CC0) and ambientCG (CC0); each folder under Art/sourced keeps SOURCE.json. Texture budget (user's 8 GB card at
+1080p High): 2K only for surfaces that cover a lot of screen (walls, snow, ground, road), 1K for the rest.
+
+The two looks (dni.Look.Style / MPC_DNI_Valley.Calm): 0 = naturalistic scans; 1 = calm: the same colours with quieter surface detail
+(weaker normals, less tonal noise, flatter roughness). Shapes are simplified by the mesh variant (ADNIValleyHouse), not here.
+
+Mesh conventions (Art/valley/env/houses.py): 1 UV unit = 1 m, V along each board. Vertex colour R grime (1 clean .. 0 dark),
+G edge wear, B per-board random. Paint colour: custom primitive data 0..2 (linear RGB), set by ADNIValleyHouse.
+
+Materials:
+  M_V_Paint   painted board cladding, colour from custom data     M_V_Trim   off-white painted trim
+  M_V_Roof    black painted metal roof                             M_V_Snow   snow (roofs, caps, drifts)
+  M_V_Glass   dark window glass                                    M_V_Stone  granite plinth / walls
+  M_V_Brick   chimney brick                                        M_V_Wood   dark weathered boards (doors, sheds, steps)
+  M_V_Metal   galvanised steel (gutters, flashing, hardware)       M_V_Rubber black conveyor rubber
+  M_V_Ground  auto landscape: snow on the level, rock on the steep, aerial scans far away. World-space, no UVs.
+  M_V_Road    ploughed road (asphalt with packed snow)             M_V_Yard   trodden dirty snow (market yard, plots)
+"""
+import os
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+SRC = os.path.join(ROOT, "Art", "sourced")
+FOLDER = "/Game/Valley/Env"
+TEX = FOLDER + "/Tex"
+MPC = FOLDER + "/MPC_DNI_Valley"
+
+E, P = unreal, unreal.MaterialProperty
+assets = unreal.EditorAssetLibrary
+edit = unreal.MaterialEditingLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+NOTES = []
+
+PH = "polyhaven"
+
+
+def ph(aid, nor="nor_dx", arm=True, res="2k"):
+    d = {"diff": f"{PH}/{aid}/{aid}_diff_{res}.jpg", "nor": f"{PH}/{aid}/{aid}_{nor}_{res}.jpg"}
+    if arm:
+        d["arm"] = f"{PH}/{aid}/{aid}_arm_{res}.jpg"
+    return d
+
+
+# id -> ({kind: file}, max size). 2K = big surfaces only.
+SETS = {
+    "distressed_painted_planks": (ph("distressed_painted_planks"), 2048),
+    "black_painted_planks": (ph("black_painted_planks"), 1024),
+    "weathered_plank_siding": (ph("weathered_plank_siding"), 1024),
+    "box_profile_metal_sheet": (ph("box_profile_metal_sheet"), 1024),
+    "snow_02": (ph("snow_02"), 2048),
+    "snow_03": (ph("snow_03"), 1024),
+    "asphalt_snow": (ph("asphalt_snow"), 2048),
+    "snow_field_aerial": (ph("snow_field_aerial"), 2048),
+    "aerial_rocks_02": (ph("aerial_rocks_02"), 2048),
+    "granite_wall": (ph("granite_wall"), 1024),
+    "brick_4": (ph("brick_4"), 1024),
+    "Metal038": ({"diff": "ambientcg/Metal038/Metal038_2K-JPG_Color.jpg", "nor": "ambientcg/Metal038/Metal038_2K-JPG_NormalDX.jpg",
+                  "rough": "ambientcg/Metal038/Metal038_2K-JPG_Roughness.jpg"}, 1024),
+}
+
+
+def _import(path, name):
+    task = unreal.AssetImportTask()
+    for key, value in (("filename", path), ("destination_path", TEX), ("destination_name", name),
+                       ("automated", True), ("replace_existing", True), ("save", False)):
+        task.set_editor_property(key, value)
+    tools.import_asset_tasks([task])
+    return assets.load_asset(f"{TEX}/{name}")
+
+
+def textures():
+    for d in (FOLDER, TEX):
+        if not assets.does_directory_exist(d):
+            assets.make_directory(d)
+    again = os.environ.get("DNI_ENV_REIMPORT") == "1"
+    found = {}
+    for aid, (kinds, cap) in SETS.items():
+        for kind, rel in kinds.items():
+            name = f"T_V_{aid}_{kind}"
+            path = f"{TEX}/{name}"
+            tex = assets.load_asset(path) if (not again and assets.does_asset_exist(path)) else None
+            if tex is None:
+                src = os.path.join(SRC, rel)
+                if not os.path.isfile(src):
+                    NOTES.append(f"MISSING {rel}")
+                    continue
+                tex = _import(src, name)
+                if tex is None:
+                    raise RuntimeError(f"{name}: {rel} did not import")
+                tex.set_editor_property("srgb", kind == "diff")
+                tex.set_editor_property("compression_settings", {
+                    "nor": unreal.TextureCompressionSettings.TC_NORMALMAP,
+                    "diff": unreal.TextureCompressionSettings.TC_DEFAULT}.get(kind, unreal.TextureCompressionSettings.TC_MASKS))
+                if kind == "nor":
+                    tex.set_editor_property("flip_green_channel", False)
+                NOTES.append(f"imported {name}")
+            group = {"nor": unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, "diff": unreal.TextureGroup.TEXTUREGROUP_WORLD}.get(
+                kind, unreal.TextureGroup.TEXTUREGROUP_WORLD_SPECULAR)
+            if tex.get_editor_property("max_texture_size") != cap or tex.get_editor_property("lod_group") != group:
+                tex.set_editor_property("max_texture_size", cap)
+                tex.set_editor_property("lod_group", group)
+            assets.save_loaded_asset(tex, False)
+            found[(aid, kind)] = tex
+    return found
+
+
+def collection():
+    if assets.does_asset_exist(MPC):
+        mpc = assets.load_asset(MPC)
+    else:
+        mpc = tools.create_asset("MPC_DNI_Valley", FOLDER, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
+    have_s = {str(p.get_editor_property("parameter_name")) for p in mpc.get_editor_property("scalar_parameters")}
+    have_v = {str(p.get_editor_property("parameter_name")) for p in mpc.get_editor_property("vector_parameters")}
+    scalars, vectors = list(mpc.get_editor_property("scalar_parameters")), list(mpc.get_editor_property("vector_parameters"))
+    for name, value in {"Calm": 0.0}.items():
+        if name not in have_s:
+            e = unreal.CollectionScalarParameter(); e.set_editor_property("parameter_name", name); e.set_editor_property("default_value", value)
+            scalars.append(e)
+    for name, value in {"ToSun": (0.0, 0.97, 0.24, 0.0)}.items():
+        if name not in have_v:
+            e = unreal.CollectionVectorParameter(); e.set_editor_property("parameter_name", name); e.set_editor_property("default_value", unreal.LinearColor(*value))
+            vectors.append(e)
+    mpc.set_editor_property("scalar_parameters", scalars)
+    mpc.set_editor_property("vector_parameters", vectors)
+    assets.save_loaded_asset(mpc, False)
+    return mpc
+
+
+class VG:
+    """Material graph in /Game/Valley/Env. Every texture sampler uses the shared world wrap sampler (no 16-sampler limit)."""
+
+    def __init__(self, name, mpc):
+        path = f"{FOLDER}/{name}"
+        if assets.does_asset_exist(path):
+            self.m = assets.load_asset(path)
+            edit.delete_all_material_expressions(self.m)
+        else:
+            self.m = tools.create_asset(name, FOLDER, unreal.Material, unreal.MaterialFactoryNew())
+        self.mpc = mpc
+        self.count = 0
+        self.name = name
+
+    def node(self, cls, inputs=None, **props):
+        self.count += 1
+        made = edit.create_material_expression(self.m, cls, -2000 + 230 * (self.count % 8), 150 * (self.count // 8))
+        for key, value in props.items():
+            made.set_editor_property(key, value)
+        for pin, source in (inputs or {}).items():
+            a, out = source if isinstance(source, tuple) else (source, "")
+            if not edit.connect_material_expressions(a, out, made, pin):
+                raise RuntimeError(f"{self.name}: {cls.__name__}.{pin} did not connect")
+        return made
+
+    def const(self, v):
+        return self.node(E.MaterialExpressionConstant, r=v)
+
+    def colour(self, r, g, b):
+        return self.node(E.MaterialExpressionConstant3Vector, constant=unreal.LinearColor(r, g, b, 1))
+
+    def mul(self, a, b):
+        return self.node(E.MaterialExpressionMultiply, {"A": a, "B": b})
+
+    def add(self, a, b):
+        return self.node(E.MaterialExpressionAdd, {"A": a, "B": b})
+
+    def sub(self, a, b):
+        return self.node(E.MaterialExpressionSubtract, {"A": a, "B": b})
+
+    def mix(self, a, b, alpha):
+        return self.node(E.MaterialExpressionLinearInterpolate, {"A": a, "B": b, "Alpha": alpha})
+
+    def sat(self, a):
+        return self.node(E.MaterialExpressionSaturate, {"": a})
+
+    def ch(self, a, c):
+        return self.node(E.MaterialExpressionComponentMask, {"": a}, r=c == "r", g=c == "g", b=c == "b", a=c == "a")
+
+    def rgb(self, a):
+        return self.node(E.MaterialExpressionComponentMask, {"": a}, r=True, g=True, b=True, a=False)
+
+    def lum(self, a):
+        return self.node(E.MaterialExpressionDotProduct, {"A": a, "B": self.colour(0.3, 0.59, 0.11)})
+
+    def calm(self):
+        if not hasattr(self, "_calm"):
+            self._calm = self.node(E.MaterialExpressionCollectionParameter, collection=self.mpc, parameter_name="Calm")
+        return self._calm
+
+    def by_look(self, natural, calm):
+        """natural at Calm = 0, calm at Calm = 1."""
+        return self.mix(self.const(natural) if isinstance(natural, (int, float)) else natural,
+                        self.const(calm) if isinstance(calm, (int, float)) else calm, self.calm())
+
+    def data(self, name, index, default=0.0):
+        return self.node(E.MaterialExpressionScalarParameter, parameter_name=name, default_value=default,
+                         use_custom_primitive_data=True, primitive_data_index=index)
+
+    def uv(self, metres_per_tile, swap=False):
+        """Mesh UV (1 unit = 1 m) scaled so the scan shows at its real size."""
+        tc = self.node(E.MaterialExpressionTextureCoordinate)
+        if swap:
+            tc = self.node(E.MaterialExpressionComponentMask, {"": tc}, r=True, g=True)
+            tc = self.node(E.MaterialExpressionAppendVector, {"A": self.ch(tc, "g"), "B": self.ch(tc, "r")})
+        s = 1.0 / metres_per_tile
+        return self.mul(tc, self.node(E.MaterialExpressionConstant2Vector, r=s, g=s))
+
+    def world_xy(self, metres, offset=0.0):
+        wp = self.node(E.MaterialExpressionWorldPosition)
+        xy = self.node(E.MaterialExpressionComponentMask, {"": wp}, r=True, g=True)
+        uv = self.mul(xy, self.const(1.0 / (metres * 100.0)))
+        return self.add(uv, self.const(offset)) if offset else uv
+
+    def sample(self, tex, uv, kind, mip_bias=None):
+        k = unreal.MaterialSamplerType
+        st = {"diff": k.SAMPLERTYPE_COLOR, "nor": k.SAMPLERTYPE_NORMAL}.get(kind, k.SAMPLERTYPE_MASKS)
+        props = dict(texture=tex, sampler_type=st, sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+        if mip_bias is not None:
+            props.update(mip_value_mode=unreal.TextureMipValueMode.TMVM_MIP_BIAS, const_mip_value=mip_bias)
+        return self.node(E.MaterialExpressionTextureSample, {"UVs": uv} if uv is not None else None, **props)
+
+    def flatten(self, normal, amount):
+        """Normal map strength: amount 1 = as scanned, 0 = flat."""
+        return self.node(E.MaterialExpressionFlattenNormal, {"Normal": normal, "Flatness": self.sub(self.const(1.0), amount)})
+
+    def macro(self, tex, metres, lo, hi):
+        """lo..hi from a blurred look at a mask spread over `metres`: soft patches that never line up with the scan's own repeat."""
+        s = self.sample(tex, self.world_xy(metres, 0.37), "arm", mip_bias=5)
+        v = self.sat(self.mul(self.add(self.ch(s, "g"), self.const(-0.35)), self.const(2.2)))
+        return self.mix(self.const(lo), self.const(hi), v)
+
+    def out(self, a, target, pin=""):
+        if not edit.connect_material_property(a, pin, target):
+            raise RuntimeError(f"{self.name}: {target} did not connect")
+
+    def finish(self, *flags):
+        for flag in ("used_with_instanced_static_meshes", "used_with_nanite") + flags:
+            self.m.set_editor_property(flag, True)
+        edit.recompile_material(self.m)
+        assets.save_loaded_asset(self.m, False)
+        NOTES.append(f"built {self.name}")
+
+
+def painted(t, name, paint, detail_n=0.85, detail_c=0.3, board_var=0.10):
+    """Paint over vertical boards. paint = a node (custom data) or an RGB tuple. The scan gives the board pattern, grooves and the
+    tired paint's tone; its own colour (grey-green, orange chips) is dropped: only its brightness is kept."""
+    g = VG(name, t["_mpc"])
+    uv = g.uv(1.6)
+    bc = g.sample(t["distressed_painted_planks", "diff"], uv, "diff")
+    nm = g.sample(t["distressed_painted_planks", "nor"], uv, "nor")
+    arm = g.sample(t["distressed_painted_planks", "arm"], uv, "arm")
+    base = g.colour(*paint) if isinstance(paint, tuple) else paint
+    tone = g.mul(g.lum(g.rgb(bc)), g.const(1.0 / 0.33))            # scan average luminance ~0.33 -> 1
+    tone = g.mix(g.const(1.0), tone, g.by_look(detail_n, detail_c))
+    col = g.mul(base, tone)
+    vc = g.node(E.MaterialExpressionVertexColor)
+    board = g.add(g.mul(g.add(g.ch(vc, "b"), g.const(-0.5)), g.by_look(board_var * 2, board_var * 0.6)), g.const(1.0))
+    col = g.mul(col, board)
+    col = g.mul(col, g.mix(g.const(0.55), g.const(1.0), g.ch(vc, "r")))      # grime at the foot and under the eaves
+    col = g.mul(col, g.mix(g.macro(t["distressed_painted_planks", "arm"], 3.1, 0.86, 1.08), g.const(1.0), g.calm()))
+    g.out(col, P.MP_BASE_COLOR)
+    g.out(g.flatten(nm, g.by_look(1.0, 0.35)), P.MP_NORMAL)
+    g.out(g.mix(g.ch(arm, "r"), g.const(1.0), g.calm()), P.MP_AMBIENT_OCCLUSION)
+    rough = g.add(g.mul(g.ch(arm, "g"), g.const(0.3)), g.const(0.55))
+    g.out(g.sat(g.mix(rough, g.const(0.72), g.calm())), P.MP_ROUGHNESS)
+    g.out(g.const(0.4), P.MP_SPECULAR)
+    g.finish()
+
+
+def paint_master(t):
+    """M_V_Paint: colour from custom primitive data 0..2 (ADNIValleyHouse sets it; default Falu red)."""
+    g = VG("M_V_Paint", t["_mpc"])
+    uv = g.uv(1.6)
+    bc = g.sample(t["distressed_painted_planks", "diff"], uv, "diff")
+    nm = g.sample(t["distressed_painted_planks", "nor"], uv, "nor")
+    arm = g.sample(t["distressed_painted_planks", "arm"], uv, "arm")
+    r, gg, b = g.data("PaintR", 0, 0.20), g.data("PaintG", 1, 0.035), g.data("PaintB", 2, 0.025)
+    base = g.node(E.MaterialExpressionAppendVector, {"A": g.node(E.MaterialExpressionAppendVector, {"A": r, "B": gg}), "B": b})
+    tone = g.mul(g.lum(g.rgb(bc)), g.const(1.0 / 0.33))
+    tone = g.mix(g.const(1.0), tone, g.by_look(0.85, 0.3))
+    col = g.mul(base, tone)
+    vc = g.node(E.MaterialExpressionVertexColor)
+    col = g.mul(col, g.add(g.mul(g.add(g.ch(vc, "b"), g.const(-0.5)), g.by_look(0.2, 0.06)), g.const(1.0)))
+    col = g.mul(col, g.mix(g.const(0.55), g.const(1.0), g.ch(vc, "r")))
+    col = g.mul(col, g.mix(g.macro(t["distressed_painted_planks", "arm"], 3.1, 0.86, 1.08), g.const(1.0), g.calm()))
+    g.out(col, P.MP_BASE_COLOR)
+    g.out(g.flatten(nm, g.by_look(1.0, 0.35)), P.MP_NORMAL)
+    g.out(g.mix(g.ch(arm, "r"), g.const(1.0), g.calm()), P.MP_AMBIENT_OCCLUSION)
+    rough = g.add(g.mul(g.ch(arm, "g"), g.const(0.3)), g.const(0.55))
+    g.out(g.sat(g.mix(rough, g.const(0.72), g.calm())), P.MP_ROUGHNESS)
+    g.out(g.const(0.4), P.MP_SPECULAR)
+    g.finish()
+
+
+def scanned(t, name, aid, metres, tint, rough=(0.3, 0.55), swap=False, metallic=None, keep_colour=0.0, n_calm=0.35, use_vc=True,
+            spec=0.45, rough_src="arm"):
+    """A scan at its real size, tinted: keep_colour 0 = brightness only x tint, 1 = the scan's own colour x tint."""
+    g = VG(name, t["_mpc"])
+    uv = g.uv(metres, swap)
+    bc = g.sample(t[aid, "diff"], uv, "diff")
+    nm = g.sample(t[aid, "nor"], uv, "nor")
+    mask = g.sample(t[aid, rough_src], uv, "arm")
+    own = g.rgb(bc)
+    grey = g.mul(g.lum(own), g.colour(1, 1, 1))
+    col = g.mul(g.mix(grey, own, g.const(keep_colour)), g.colour(*tint))
+    # calm: pull towards the scan's mean so the surface reads as one tone
+    col = g.mix(col, g.mul(g.colour(*tint), g.const(0.33 if keep_colour == 0 else 0.33)), g.by_look(0.0, 0.45))
+    if use_vc:
+        vc = g.node(E.MaterialExpressionVertexColor)
+        col = g.mul(col, g.mix(g.const(0.6), g.const(1.0), g.ch(vc, "r")))
+    g.out(col, P.MP_BASE_COLOR)
+    g.out(g.flatten(nm, g.by_look(1.0, n_calm)), P.MP_NORMAL)
+    rchan = g.ch(mask, "g" if rough_src == "arm" else "r")
+    r = g.add(g.mul(rchan, g.const(rough[0])), g.const(rough[1]))
+    g.out(g.sat(g.mix(r, g.const(rough[1] + rough[0] * 0.5), g.calm())), P.MP_ROUGHNESS)
+    if rough_src == "arm":
+        g.out(g.mix(g.ch(mask, "r"), g.const(1.0), g.calm()), P.MP_AMBIENT_OCCLUSION)
+    if metallic is not None:
+        g.out(g.const(metallic), P.MP_METALLIC)
+    g.out(g.const(spec), P.MP_SPECULAR)
+    g.finish()
+
+
+def glass(t):
+    g = VG("M_V_Glass", t["_mpc"])
+    g.out(g.colour(0.012, 0.014, 0.018), P.MP_BASE_COLOR)
+    g.out(g.const(0.06), P.MP_ROUGHNESS)
+    g.out(g.const(0.8), P.MP_SPECULAR)
+    g.finish()
+
+
+def rubber(t):
+    """Conveyor belt rubber: near-black, dull, a faint lengthwise texture from the box-profile scan's roughness."""
+    g = VG("M_V_Rubber", t["_mpc"])
+    uv = g.uv(0.6)
+    rg = g.sample(t["box_profile_metal_sheet", "arm"], uv, "arm")
+    g.out(g.colour(0.022, 0.021, 0.020), P.MP_BASE_COLOR)
+    g.out(g.sat(g.add(g.mul(g.ch(rg, "g"), g.const(0.15)), g.const(0.72))), P.MP_ROUGHNESS)
+    g.out(g.const(0.35), P.MP_SPECULAR)
+    g.finish()
+
+
+def ground(t):
+    """M_V_Ground: landscape auto-material in world space. Snow where it is level enough to hold it, rock on the steep, the scans at their
+    true size near the player and the aerial scans (50-80 m tiles) further out, so a ridge 2 km away still has rock bands and snow
+    patches instead of a smear. No paint layers: TERRAIN can add some later."""
+    g = VG("M_V_Ground", t["_mpc"])
+    depth = g.node(E.MaterialExpressionPixelDepth)
+    far = g.sat(g.mul(g.add(depth, g.const(-6000.0)), g.const(1.0 / 30000.0)))      # 60 m .. 360 m
+    # near
+    sn_uv = g.world_xy(2.0)
+    sn_c, sn_n, sn_a = (g.sample(t["snow_02", k], sn_uv, k) for k in ("diff", "nor", "arm"))
+    rk_uv = g.world_xy(9.0, 0.21)
+    rk_c, rk_n, rk_a = (g.sample(t["aerial_rocks_02", k], rk_uv, k) for k in ("diff", "nor", "arm"))
+    # far
+    fs_uv = g.world_xy(80.0, 0.53)
+    fs_c, fs_n = (g.sample(t["snow_field_aerial", k], fs_uv, k) for k in ("diff", "nor"))
+    fr_uv = g.world_xy(50.0, 0.11)
+    fr_c, fr_n = (g.sample(t["aerial_rocks_02", k], fr_uv, k) for k in ("diff", "nor"))
+    # rock colour: the scan's moss pulled to winter grey-brown
+    def wintry(c):
+        rgb = g.rgb(c)
+        return g.mul(g.mix(g.mul(g.lum(rgb), g.colour(1, 1, 1)), rgb, g.const(0.25)), g.colour(0.95, 0.93, 0.92))
+    snow_near = g.mul(g.rgb(sn_c), g.const(1.02))
+    snow_far = g.rgb(fs_c)
+    snow = g.mix(snow_near, snow_far, far)
+    rock = g.mix(wintry(rk_c), wintry(fr_c), far)
+    # slope: 0 flat .. 1 vertical, from the surface normal
+    nz = g.ch(g.node(E.MaterialExpressionVertexNormalWS), "b")
+    slope = g.sub(g.const(1.0), nz)
+    # break the snow line with the rock scan's own height and a big slow variation
+    brk = g.add(g.mul(g.ch(rk_a, "g"), g.const(0.25)), g.mul(g.ch(g.sample(t["snow_field_aerial", "arm"], g.world_xy(140.0, 0.7), "arm", 2), "g"), g.const(0.35)))
+    rockiness = g.sat(g.mul(g.add(g.add(slope, brk), g.const(-0.62)), g.const(5.0)))   # ~35-45 deg: snow slides off
+    col = g.mix(snow, rock, rockiness)
+    nrm = g.mix(g.mix(sn_n, fs_n, far), g.mix(rk_n, fr_n, far), rockiness)
+    g.out(col, P.MP_BASE_COLOR)
+    g.out(g.flatten(nrm, g.by_look(1.0, 0.5)), P.MP_NORMAL)
+    rough = g.mix(g.add(g.mul(g.ch(sn_a, "g"), g.const(0.2)), g.const(0.55)), g.add(g.mul(g.ch(rk_a, "g"), g.const(0.2)), g.const(0.7)), rockiness)
+    g.out(g.sat(rough), P.MP_ROUGHNESS)
+    g.out(g.const(0.5), P.MP_SPECULAR)
+    g.finish()
+
+
+def worldscan(t, name, aid, metres, tint=(1, 1, 1), rough=(0.25, 0.6)):
+    """Road / yard: a ground scan in world space (works on landscape, splines and plain meshes)."""
+    g = VG(name, t["_mpc"])
+    uv = g.world_xy(metres)
+    c, n, a = (g.sample(t[aid, k], uv, k) for k in ("diff", "nor", "arm"))
+    col = g.mul(g.rgb(c), g.colour(*tint))
+    col = g.mul(col, g.mix(g.macro(t["snow_02", "arm"], 7.0, 0.85, 1.08), g.const(1.0), g.calm()))
+    g.out(col, P.MP_BASE_COLOR)
+    g.out(g.flatten(n, g.by_look(1.0, 0.4)), P.MP_NORMAL)
+    g.out(g.sat(g.add(g.mul(g.ch(a, "g"), g.const(rough[0])), g.const(rough[1]))), P.MP_ROUGHNESS)
+    g.out(g.ch(a, "r"), P.MP_AMBIENT_OCCLUSION)
+    g.finish()
+
+
+def build_all():
+    t = textures()
+    t["_mpc"] = collection()
+    paint_master(t)
+    painted(t, "M_V_Trim", (0.58, 0.58, 0.54), detail_n=0.6, detail_c=0.2, board_var=0.04)
+    scanned(t, "M_V_Roof", "box_profile_metal_sheet", 2.0, (0.10, 0.10, 0.11), rough=(0.25, 0.42), metallic=0.0, spec=0.5)
+    scanned(t, "M_V_Snow", "snow_02", 2.0, (1.0, 1.0, 1.02), rough=(0.2, 0.55), keep_colour=1.0, n_calm=0.5, use_vc=False, spec=0.5)
+    glass(t)
+    scanned(t, "M_V_Stone", "granite_wall", 1.9, (1.0, 1.0, 1.0), rough=(0.25, 0.65), keep_colour=0.6)
+    scanned(t, "M_V_Brick", "brick_4", 0.5, (1.0, 0.95, 0.92), rough=(0.25, 0.65), keep_colour=1.0)
+    scanned(t, "M_V_Wood", "weathered_plank_siding", 1.57, (0.85, 0.80, 0.76), rough=(0.3, 0.6), swap=True, keep_colour=1.0)
+    scanned(t, "M_V_Metal", "Metal038", 1.0, (3.2, 3.2, 3.3), rough=(0.4, 0.38), metallic=1.0, keep_colour=1.0, rough_src="rough")
+    rubber(t)
+    ground(t)
+    worldscan(t, "M_V_Road", "asphalt_snow", 2.0)
+    worldscan(t, "M_V_Yard", "snow_03", 2.0, tint=(0.95, 0.95, 0.97), rough=(0.2, 0.6))
+    unreal.log("env_mats: " + "; ".join(NOTES))

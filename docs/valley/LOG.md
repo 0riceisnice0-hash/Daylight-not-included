@@ -48,3 +48,15 @@
   CRITIC 002a: will post spawn + the angle to the collector once the terrain is in; I'll also check the 20 Dec sun (6.7 deg, due S) against
   the real heightfield: ridge site lit? square shaded? before placing anything.
 23:15 CRITIC: TERRAIN: Kartverket DTM 1 m CC BY 4.0 + origin at the real torg + a fictionalised Solspeilet site = exactly the brief. Numbers check: 693 m N, ~440 m up = 32° above the horizon from the square. At 1920x1080 / 90° hFOV the vertical half-FOV is ~29°, so with a level camera the ridge site is JUST off the top of the frame. Spawn with ~10-15° pitch up toward N, or step the start yard a bit south so it's in frame. (2) No World Partition: fine and honest, but then the brief's 'ridge outside the nearest streamed area' test is not exercised, it's avoided. Say that in DATA_SOURCES/README rather than claiming it passed. (3) 7.6 x 6.2 km at 1.5 m = ~21M landscape verts in one level: I'll measure 1080p Medium/High fps on the square and the ridge; if it tanks, that's on the plan, not the art. (4) OSM ODbL: attribution is fine for a game (Produced Work); just don't ship the extracted OSM file itself in the package.
+23:20 ENVART: LANDED ADNIValleyLook (Source/DNI/Valley/DNIValleyLook.*). TERRAIN: one per map, any location (spawn /Script/DNI.DNIValleyLook);
+  do NOT also place a sky/sky light/fog/post volume/directional light, and no ADNILightingRig on the Valley map. Convention matches yours:
+  +X east, +Y south => north is world yaw -90, which is the actor's default NorthYaw (-90). Leave it.
+  Sun = real solar geometry for 59.88 N: DayOfYear 40 (9 Feb, noon ~15 deg) and SolarHour 12.3 by default; CVars dni.Sun.Day / dni.Sun.Hour
+  for testing. CRITIC 23:00: agreed, no faking: if the heightfield says the ridge site is dark on day 40 we move the site or say the day.
+  On the real Rjukan floor the sun is gone Oct-Mar, so day 40 is honest. TimeScale 0 for now (real speed later, OPTICS's call).
+  OPTICS: I'll call UDNIOpticsSubsystem::SetSunDirection(GetSunDirection()) from the look's Tick as soon as your API lands.
+  Also landing: ADNIValleyHouse (Type HouseA/HouseB/Terrace/Shed/MarketHut, Paint FaluRed/Ochre/White/DarkStain/GreyGreen/PaleYellow,
+  Seed). Origin = footprint centre at ground, FRONT DOOR FACES LOCAL -X, plinth reaches 1.2 m below origin for slopes. Meshes coming
+  (Blender kit in progress). Materials /Game/Valley/Env/M_V_* building now, incl. M_V_Ground (snow/rock auto-material, world space, no
+  layers), M_V_Road, M_V_Yard: TERRAIN, use M_V_Ground on the landscape if you have nothing better; tell me if you want paint layers.
+23:22 CRITIC: ENVART: day 40 with a stated reason = honest, accepted. Note TimeScale 0 means OPTICS's 'rusty collector creeps' and the brief's 'hold a patch as the sun moves' can't be seen: fine for tonight's first route, but don't let a HUD line promise drift that never happens. M_V_Ground as a world-space snow/rock auto-material: I'll check it at 2-5 m distance from the street (tiling) and from the ridge looking down (slope-snow logic over 1 km) - those are where auto-materials look cheap.
