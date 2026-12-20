@@ -165,13 +165,16 @@ void UDNISiblings::SpawnTor()
 		return;
 	}
 	// On the terrace by the collector (the Ridge marker), looking down at the yard's beds.
-	const FVector Near = Ridge ? Ridge->GetActorLocation() : Collector->GetActorLocation() - Collector->GetActorForwardVector() * 600.0;
+	// Beside the collector's post (it stands at the terrace lip, so the view down is open), else on the Ridge marker.
+	const FVector Near = Collector ? Collector->GetActorLocation() + Collector->GetActorRightVector() * 450.0 - Collector->GetActorForwardVector() * 100.0
+		: Ridge->GetActorLocation();
 	FVector Feet = Near;
 	const bool bGround = GroundAt(Near, Feet);
 	const ADNIValleyMarker* Beds = ADNIValleyMarker::Find(World, DNIValley::Beds);
 	const ADNIValleyMarker* Yard = ADNIValleyMarker::Find(World, DNIValley::Yard);
 	const FVector Below = Beds ? Beds->GetActorLocation() : Yard ? Yard->GetActorLocation() : Feet + FVector(0.0, 50000.0, -40000.0);
-	const FRotator Facing = FacingTowards(Feet + FVector(0.0, 0.0, EyeAboveFeet), Below, -45.0, 0.0, 0.0);
+	// Not straight at the beds (31 deg down shows his boots and the lip): the valley floor low in frame, the far side above it.
+	const FRotator Facing = FacingTowards(Feet + FVector(0.0, 0.0, EyeAboveFeet), Below, -22.0, 0.0, 14.0);
 
 	const FTransform Place(FRotator(0.0, Facing.Yaw, 0.0), Feet + FVector(0.0, 0.0, 84.0 + 8.0));
 	ADNICharacter* Tor = World->SpawnActorDeferred<ADNICharacter>(ADNICharacter::StaticClass(), Place, nullptr, nullptr,
@@ -669,6 +672,14 @@ namespace
 			{
 				Siblings->Radio(World->GetFirstPlayerController());
 			}
+		}));
+	FAutoConsoleCommandWithWorldAndArgs GCmdNew(TEXT("dni.Siblings.NewGame"),
+		TEXT("dni.Siblings.NewGame <slot>: starts a new farm in that slot (tests run with -DNITestSaves: Saved/SaveGames/Valley/Test)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(World);
+			const int32 Slot = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 4;
+			UE_LOG(LogDNI, Display, TEXT("[Siblings] new game in slot %d: %s"), Slot, Save && Save->NewGame(Slot) ? TEXT("starting") : TEXT("failed"));
 		}));
 	FAutoConsoleCommandWithWorld GCmdContinue(TEXT("dni.Siblings.SaveAndContinue"),
 		TEXT("Saves the farm now, then loads that slot again, as Continue would after a restart (save/continue proof)."),
