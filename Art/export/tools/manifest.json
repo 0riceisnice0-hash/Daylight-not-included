@@ -285,20 +285,20 @@
    "pivot": "centre of the glass, which is the plane x=0 facing +X",
    "materials": [
     "M_Glass_Mirror",
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Metal",
+    "M_Wood"
    ],
    "collision": "none",
-   "tris": 3124,
+   "tris": 2328,
    "bounds_min": [
-    -11.3,
-    -30.2,
-    -38.2
+    -5.5,
+    -31.2,
+    -39.2
    ],
    "bounds_max": [
     0.9,
-    30.2,
-    38.2
+    31.2,
+    39.2
    ],
    "nanite": false
   },

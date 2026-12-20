@@ -25,3 +25,13 @@ Files: Player/ (not DNIHUD), Story/DNIFarmer*, Story/DNIAppearance, Optics/DNIHa
 - Clothes breaking when the arms go up (menu farmer Stretch/Wave): need pictures (DNI.Farmer.Play Stretch 1.2 freezes a pose).
 - Avatar overexposure / glossy "AI" look: need pictures; menu lighting is FLOW/CRAFT, materials are runtime MIDs (Tint, Grime).
 - Held can, mirror, seeds: pictures pending.
+
+## 00:52 update
+- Merged #100 (f8b51c2):
+  - LimitArmRaise in DNIFarmerBody: the upper arm stops at 78° from hanging, so the rigid sleeve stays inside the shirt shoulder.
+  - First-person arms and held tools are only-owner-see.
+  - The resting hand mirror is shifted into view.
+  - When looking down, the body slides back as much as 14 cm extra so the boots show.
+  - Avatar Tint is ×0.82 (skin ×0.9), with Grime at 0.85 (skin 0.6).
+- Held tools restyled for the style gate in Art/tools/tools.py: the watering can is galvanised; the mirror has a steel rim and a timber back. The SM_Tool_Hammer is new. Exported, waiting on CAVE's level build. Preview: Screenshots/_agents/BODY/tools_blender_preview.png.
+- Round-2 pictures (r2) are queued behind the lock.
