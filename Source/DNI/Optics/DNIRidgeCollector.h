@@ -40,6 +40,8 @@ public:
 	bool IsSlewing() const { return bSlewing; }
 	/** Share of the glass the sun reaches in the last solve (0 = the ridge is in shadow). */
 	float GetSunlit() const { return Sunlit; }
+	/** Check the sun again on the next solve (it is cached for 0.25 s). */
+	void RefreshSunlit() { SunlitTime = -1.0; }
 	/** Centre of the glass. */
 	FVector GetPivotLocation() const;
 	/** The way the glass faces now. */
@@ -72,9 +74,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Collector") float PivotHeight = 380.f;
 	/** The patch at the target, across the beam: a hot core of this radius (cm; 35 = about the hand mirror) holding CoreShare of the
 	 * light, inside a soft halo out to HaloRadius, so it reads from the yard as a patch of daylight, not a coin. */
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 35.f;
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float HaloRadius = 110.f;
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 0.6f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 25.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float HaloRadius = 100.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 0.7f;
 	/** Share of the sunlight on the glass that leaves it (rusty, dusty glass). */
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = 0.9f;
 	/**

@@ -310,7 +310,7 @@ namespace
 				FString::Printf(TEXT("wall in the way: %.4f; wall gone: %.3f"), T.Numbers[0], Back));
 			// Next: a placed mirror in town (tin tier, 1.15 m glass) and a 1 x 1 m receiver 8 m to the east of it.
 			T.Temp = T.Spawn<ADNIMirror>(FVector(0.0, 109600.0, 0.0), 0.0);
-			T.Temp2 = T.Receiver(FVector(800.0, 109600.0, 25.0), FVector(50.0, 50.0, 25.0));
+			T.Temp2 = T.Receiver(FVector(800.0, 109600.0, 5.0), FVector(50.0, 50.0, 5.0));
 		});
 
 		// ---------------------------------------------------------------- 2 a placed mirror redirects precisely
@@ -318,7 +318,7 @@ namespace
 		{
 			ADNIMirror* Mirror = Cast<ADNIMirror>(T.Temp);
 			const FVector Glass = Mirror->GetPivotLocation();
-			const FVector TargetB = Base + FVector(800.0, 109600.0, 25.0);
+			const FVector TargetB = Base + FVector(800.0, 109600.0, 10.0);
 			T.Collector->SetTarget(Glass, true);
 			for (int32 Pass = 0; Pass < 4; ++Pass)
 			{
@@ -329,7 +329,7 @@ namespace
 			T.Solve();
 			const FDNIBeamReport R = T.Optics->ReportBeam(Mirror, 0);
 			const float CreditB = T.Credit(T.Temp2);
-			T.Check(TEXT("2 a mirror in town redirects the ridge beam precisely"), CreditB > 0.4f && FVector::Dist2D(R.Landing, TargetB) < 30.0,
+			T.Check(TEXT("2 a mirror in town redirects the ridge beam precisely"), CreditB > 0.45f && FVector::Dist2D(R.Landing, TargetB) < 30.0,
 				FString::Printf(TEXT("ridge beam arriving %.3f; the mirror sends %.3f; lands %.0f cm from the aim point 8 m away; the 1 x 1 m receiver gets %.3f"),
 					T.Optics->ReportBeam(T.Collector, 0).Arriving, R.Leaving, FVector::Dist2D(R.Landing, TargetB), CreditB));
 			T.Remove(T.Temp);
@@ -339,14 +339,14 @@ namespace
 			T.Hand = NewObject<UDNIHandMirrorComponent>(T.Temp, TEXT("TestHandMirror"));
 			T.Temp->SetRootComponent(T.Hand);
 			T.Hand->RegisterComponent();
-			T.Temp2 = T.Receiver(FVector(-500.0, 109400.0, 25.0), FVector(50.0, 50.0, 25.0));
+			T.Temp2 = T.Receiver(FVector(-500.0, 109400.0, 5.0), FVector(50.0, 50.0, 5.0));
 		});
 
 		// ---------------------------------------------------------------- 2b the hand mirror
 		Steps.Add([&T]()
 		{
 			const FVector HandAt = Base + FVector(0.0, 109400.0, 150.0);
-			const FVector TargetC = Base + FVector(-500.0, 109400.0, 25.0);
+			const FVector TargetC = Base + FVector(-500.0, 109400.0, 10.0);
 			T.Collector->SetTarget(HandAt, true);
 			T.Hand->SetRaised(true);
 			for (int32 Pass = 0; Pass < 60; ++Pass)
@@ -465,6 +465,7 @@ namespace
 					T.Moved[0], T.Moved[1], T.Moved[2], Expect));
 			// Next: a peak to the south between the ridge and the sun, well above the beam.
 			T.Temp = T.Block(FVector(0.0, 250000.0, 100000.0), FVector(40000.0, 5000.0, 30000.0), false);
+			T.Collector->RefreshSunlit();
 		});
 
 		// ---------------------------------------------------------------- 6 shadow
@@ -475,6 +476,7 @@ namespace
 			T.Numbers[4] = T.Collector->GetSunlit();
 			T.Lines.Add(TEXT("  aim title in shadow: ") + T.Collector->GetAimTitle().ToString());
 			T.Remove(T.Temp);
+			T.Collector->RefreshSunlit();
 		});
 		Steps.Add([&T]()
 		{

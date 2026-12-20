@@ -538,7 +538,7 @@ FDNIBeamReport UDNIOpticsSubsystem::ReportBeam(const AActor* Optic, int32 Head) 
 			const double Arrived = Segment.Arrived.GetLuminance();
 			LandingSum += Segment.End * Power;
 			LandWeight += Power;
-			Report.Arriving += static_cast<float>(Arrived);
+			Report.Arriving += static_cast<float>(Arrived) + Segment.Stopped;
 			Report.Ends.Add(Segment.End);
 		}
 	}
@@ -991,6 +991,7 @@ void UDNIOpticsSubsystem::Trace()
 		const auto Decay = [Loss, Free](double At) { return static_cast<float>(FMath::Exp(-Loss * FMath::Max(0.0, At - Free))); };
 
 		float Transmitted = 1.f;
+		float StoppedPower = 0.f;
 		UObject* StoppedBy = nullptr;
 		FVector StopNormal = FVector::ZeroVector;
 		for (const FCrossing& Crossing : Crossings)
@@ -1001,6 +1002,7 @@ void UDNIOpticsSubsystem::Trace()
 			if (Entry.Volume.Absorb >= 0.999f)
 			{
 				Credit(Owner, SegmentIndex, Here, Direction);
+				StoppedPower = Here.GetLuminance();
 				Length = Crossing.Enter;
 				StoppedBy = Owner;
 				FVector Local = FVector::ZeroVector;
@@ -1019,6 +1021,7 @@ void UDNIOpticsSubsystem::Trace()
 			Segment.End = Ray.Origin + Direction * Length;
 			Segment.Power = Ray.Power;
 			Segment.Arrived = StoppedBy ? FLinearColor::Black : Ray.Power * (Transmitted * Decay(Length));
+			Segment.Stopped = StoppedPower;
 			Segment.Bounce = Ray.Bounce;
 			Segment.Parent = Parent;
 			Segment.Head = Head;

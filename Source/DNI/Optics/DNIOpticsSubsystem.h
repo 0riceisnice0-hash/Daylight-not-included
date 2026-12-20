@@ -26,6 +26,10 @@ struct FDNIBeamSegment
 	/** Power still in the ray when it reaches End: after loss with distance and after every plant or volume it crossed. */
 	UPROPERTY() FLinearColor Arrived = FLinearColor::Black;
 
+	/** Luminance taken by an opaque volume (a generator's panel, a test receiver) that ended this ray. Arrived is black then, so the
+	 * patch is not drawn on the panel, but the light did arrive: ReportBeam counts it. */
+	UPROPERTY() float Stopped = 0.f;
+
 	/** Radius of the whole bundle (not of this ray) at each end, cm. */
 	UPROPERTY() float StartRadius = 0.f;
 	UPROPERTY() float EndRadius = 0.f;

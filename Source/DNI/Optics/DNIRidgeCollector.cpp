@@ -355,6 +355,8 @@ void ADNIRidgeCollector::EmitRays(TArray<FDNILightRay>& Out) const
 		Ray.BundleRadius = static_cast<float>(Half);
 		Ray.Spread = static_cast<float>((Halo - Half) / Distance);
 		Ray.Emitter = const_cast<ADNIRidgeCollector*>(this);
+		// Already reflected once (off this glass): drawn as a reflected beam, not as the sun's own shaft from the sky behind it.
+		Ray.Bounce = 1;
 	}
 }
 
