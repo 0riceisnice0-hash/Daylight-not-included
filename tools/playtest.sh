@@ -1,6 +1,7 @@
 #!/bin/bash
 # Role 5 only: the scripted playthrough, off-screen, below normal priority. Prints every step. Exit 0 only if all passed.
 # Usage: sh tools/playtest.sh [packaged exe]      Results: Saved/Playtest (copied there from a package too)
+# Valley route: DNI_PLAYTEST=valley sh tools/playtest.sh
 # Beta 2 route in the Hollow: DNI_PLAYTEST=b2 sh tools/playtest.sh [exe]   (adds -DNIBeta2; with DNI_MAP for a trial map)
 cd "$(dirname "$0")/.." || exit 1
 . tools/lock.sh
@@ -10,6 +11,9 @@ take_run_slot playtest   # (lead, 20 Dec) a game run, not exclusive: pictures an
 until mkdir Saved/.playtest_only 2>/dev/null; do _o=$(cat Saved/.playtest_only/pid 2>/dev/null); [ -n "$_o" ] && ! kill -0 "$_o" 2>/dev/null && rm -rf Saved/.playtest_only; sleep 3; done
 echo $$ > Saved/.playtest_only/pid; trap "rm -rf Saved/.playtest_only '$_slot'" EXIT INT TERM
 extra=""; [ "$DNI_PLAYTEST" = b2 ] && extra=" -DNIBeta2"
+# VALLEY (FARM): DNI_PLAYTEST=valley sh tools/playtest.sh   the playable-proof route; DNI_MAP=/Game/Maps/Valley by default, or a test map
+# (e.g. MSYS_NO_PATHCONV=1 DNI_MAP=/Engine/Maps/Templates/Template_Default: stand-in ridge collector, labelled TEST MAP in the log).
+if [ "$DNI_PLAYTEST" = valley ]; then extra=" -DNIValleyRun -DNIValley"; export DNI_MAP="${DNI_MAP:-/Game/Maps/Valley}"; export DNI_PLAYTEST_QUICK=1; fi
 saved=Saved
 if [ -n "$1" ]; then
 	# The exe at the top of a package only starts the real one; go straight to that for a trustworthy exit code.

@@ -34,6 +34,7 @@
 #include "Optics/DNIRidgeCollector.h"
 #include "Player/DNICharacter.h"
 #include "Player/DNIPlayerController.h"
+#include "Save/DNISaveSubsystem.h"
 #include "Story/DNIStorySubsystem.h"
 #include "Story/DNIValley.h"
 
