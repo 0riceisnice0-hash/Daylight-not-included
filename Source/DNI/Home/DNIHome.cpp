@@ -69,7 +69,6 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("Radio"), TEXT("SM_Decor_Radio"), FVector(20.f, 285.f, 98.f), 90.f, false);
 	AddPart(TEXT("HerbBundle"), TEXT("SM_Decor_HerbBundle"), FVector(80.f, 170.f, 236.f), 0.f, false);
 	AddPart(TEXT("WindowBox"), TEXT("SM_Decor_WindowBox"), FVector(-385.f, -110.f, 0.f), 0.f, false);
-	AddPart(TEXT("WindChimes"), TEXT("SM_Decor_WindChimes"), FVector(-396.f, 70.f, 234.f), 0.f, false);
 	AddPart(TEXT("VillageMailbox"), TEXT("SM_Decor_VillageMailbox"), FVector(-560.f, -380.f, 0.f), 180.f, false);
 
 	BedBox = CreateDefaultSubobject<UBoxComponent>(TEXT("BedBox"));

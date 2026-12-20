@@ -23,7 +23,7 @@
 #include "Optics/DNIBeamVisuals.h"
 
 static TAutoConsoleVariable<float> CVarAmbientScale(
-	TEXT("dni.Beam.AmbientScale"), 1.f, TEXT("Multiplies the cave's cool fill light."), ECVF_Scalability);
+	TEXT("dni.Beam.AmbientScale"), 1.8f, TEXT("Multiplies the cave's cool fill light."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarPoolShadows(
 	TEXT("dni.Beam.PoolShadows"), 1, TEXT("1 = the few far light pools marked for it cast shadows."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarSkySpillShadows(
@@ -185,9 +185,11 @@ ADNILightingRig::ADNILightingRig()
 	Lanterns = {
 		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1100.f, 0.15f, false, FLinearColor(1.f, 0.66f, 0.34f)),
 		MakeLantern(FVector(2300.0, 700.0, 240.0), 800.f, 0.9f),
-		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 0.8f),
-		// The beam's bounce: the Sunspot throws warm light round the hall, the brightest of the fills.
-		MakeLantern(DNIHollow::SunspotCentre + FVector(0.0, 0.0, 160.0), 2000.f, 0.8f, false, FLinearColor(1.f, 0.80f, 0.50f)),
+		// CRAFT (V5 lighting pass): was a small warm lantern here. Now cool air over the farm corner (beds, belt, machines), so dark
+		// paint and steel read as shapes against the rock instead of black cut-outs; the warmth comes from the sun and the hut.
+		MakeLantern(FVector(1500.0, 1700.0, 900.0), 2300.f, 1.1f, false, FLinearColor(0.50f, 0.60f, 0.76f)),
+		// The beam's bounce: the Sunspot throws warm light into the stone and kit round it (V5: stronger and tighter, 0.8 / 2000).
+		MakeLantern(DNIHollow::SunspotCentre + FVector(0.0, 0.0, 120.0), 1500.f, 1.7f, false, FLinearColor(1.f, 0.78f, 0.50f)),
 		// Warm lanterns on the hall walls, so the far side reads as a place and not a void.
 		MakeLantern(FVector(-1500.0, -3300.0, 260.0), 1500.f, 1.3f),
 		MakeLantern(FVector(-4000.0, -3300.0, 260.0), 1500.f, 1.2f),
