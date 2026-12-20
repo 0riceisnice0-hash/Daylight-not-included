@@ -1020,8 +1020,18 @@ void FDNIPlaytestRunner::B2StepAimSplitter()
 	Wait(1.0);
 	Shot(TEXT("splitter_aim_view"));
 	const TSharedRef<double> Best = MakeShared<double>(180.0);
-	Do(TEXT("turn the split-off beam onto the generator's panel"), 40.0, [this, Splitter, Generator, Best]()
+	const TSharedRef<double> Began = MakeShared<double>(-1.0);
+	Do(TEXT("turn the split-off beam towards the generator's panel"), 40.0, [this, Splitter, Generator, Best, Began]()
 	{
+		if (*Began < 0.0)
+		{
+			*Began = Now;
+		}
+		if (Now - *Began > 12.0)
+		{
+			SetKey(EKeys::RightMouseButton, false);
+			return true;	// close enough by hand: Q below snaps it onto the panel, as a person would
+		}
 		const ADNIBeamSplitter* S = Splitter();
 		const ADNISolarGenerator* G = Generator();
 		if (!S || !G)
@@ -1043,6 +1053,17 @@ void FDNIPlaytestRunner::B2StepAimSplitter()
 		return SettledFor > 1.0;
 	});
 	Once(TEXT("let go of precision"), [this, Best]() { SetKey(EKeys::RightMouseButton, false); Report.Value(TEXT("splitter_aim_best_error_deg"), *Best); });
+	Once(TEXT("Q snaps onto the panel if it is not lit yet"), [this, Generator]()
+	{
+		const ADNISolarGenerator* G = Generator();
+		Report.Value(TEXT("generator_light_by_hand"), G ? G->GetLight() : 0.0);
+		if (G && G->GetLight() < 0.15f)
+		{
+			PressKey(EKeys::Q);
+			Report.Note(TEXT("pressed Q (snap) in aim mode to put the turned beam on the panel"));
+		}
+	});
+	Wait(2.0);
 	Shot(TEXT("splitter_aimed_at_generator"));
 	PressKey(EKeys::E);
 	Do(TEXT("E confirms and flies back"), 3.0, [this]() { return !PC->IsAdjusting(); });

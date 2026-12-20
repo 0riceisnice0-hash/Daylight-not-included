@@ -14,6 +14,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Optics/DNIAimable.h"
+#include "EngineUtils.h"
+#include "Machines/DNISolarGenerator.h"
 #include "Optics/DNIOpticsLayout.h"
 #include "Optics/DNIOpticsSubsystem.h"
 
@@ -178,6 +180,20 @@ void UDNIAimModeComponent::Snap()
 	if (const ADNICropBed* Bed = ADNICropBed::FindAt(GetWorld(), TargetPoint))
 	{
 		Goal = ADNICropBed::GetRowLightTarget(Bed);
+	}
+	else
+	{
+		// On or near a solar generator (FLOW, Beta 3): the middle of its panel, so the power link is one key, not a hunt.
+		double Best = 220.0;
+		for (TActorIterator<ADNISolarGenerator> It(GetWorld()); It; ++It)
+		{
+			const double D = FVector::Dist(It->GetPanelAt(), TargetPoint);
+			if (D < Best)
+			{
+				Best = D;
+				Goal = It->GetPanelAt();
+			}
+		}
 	}
 	// The camera orbits with the view, so settle the view in a few steps.
 	for (int32 Step = 0; Step < 4; ++Step)

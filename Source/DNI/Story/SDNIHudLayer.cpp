@@ -391,7 +391,7 @@ TSharedRef<SWidget> SDNIHudLayer::BuildAimPanel()
 					SNew(SHorizontalBox)
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("E"), LOCTEXT("HConfirm", "Done"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Right mouse"), LOCTEXT("HPrecise", "Hold for precision"))]
-					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Q"), LOCTEXT("HSnap", "Snap onto the bed row"))]
+					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Q"), LOCTEXT("HSnap", "Snap onto beds or a panel"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Arrows"), LOCTEXT("HNudge", "Nudge"))]
 					+ SHorizontalBox::Slot().AutoWidth()[Hint(TEXT("Wheel"), LOCTEXT("HZoom", "Zoom"))]
 				]
