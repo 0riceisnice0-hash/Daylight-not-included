@@ -21,16 +21,16 @@ namespace
 			Shape(LOCTEXT("Sturdy", "Sturdy"), TEXT("Sturdy")),
 			Shape(LOCTEXT("Wide", "Well fed"), TEXT("Wide")),
 			Shape(LOCTEXT("Lean", "Lean"), TEXT("Lean")) };
-		// Beta 3: 28% less saturated than before (the user: hot, "AI-looking" skin). Clay under warm cave light adds the warmth back.
+		// Beta 3: 16% less saturated and 7% darker than before (the user: hot, "AI-looking" skin). Clay under warm cave light adds the warmth back.
 		static const TArray<FDNILookOption> Skin = {
-			Colour(LOCTEXT("Skin0", "Porcelain"), TEXT("ECD1C0")),
-			Colour(LOCTEXT("Skin1", "Rosy"), TEXT("E2BBA6")),
-			Colour(LOCTEXT("Skin2", "Sand"), TEXT("D19C7D")),
-			Colour(LOCTEXT("Skin3", "Honey"), TEXT("C39777")),
-			Colour(LOCTEXT("Skin4", "Olive"), TEXT("AB8869")),
-			Colour(LOCTEXT("Skin5", "Chestnut"), TEXT("8B664F")),
-			Colour(LOCTEXT("Skin6", "Umber"), TEXT("684939")),
-			Colour(LOCTEXT("Skin7", "Ebony"), TEXT("453027")) };
+			Colour(LOCTEXT("Skin0", "Porcelain"), TEXT("E2C4B2")),
+			Colour(LOCTEXT("Skin1", "Rosy"), TEXT("D9AD96")),
+			Colour(LOCTEXT("Skin2", "Sand"), TEXT("C88D6B")),
+			Colour(LOCTEXT("Skin3", "Honey"), TEXT("BB8A66")),
+			Colour(LOCTEXT("Skin4", "Olive"), TEXT("A47D5A")),
+			Colour(LOCTEXT("Skin5", "Chestnut"), TEXT("855C43")),
+			Colour(LOCTEXT("Skin6", "Umber"), TEXT("64412F")),
+			Colour(LOCTEXT("Skin7", "Ebony"), TEXT("422B20")) };
 		static const TArray<FDNILookOption> Face = {
 			Shape(LOCTEXT("FaceRound", "Round"), TEXT("Round")),
 			Shape(LOCTEXT("FaceSquare", "Square"), TEXT("Square")),
@@ -58,7 +58,7 @@ namespace
 			Shape(LOCTEXT("HatBeanie", "Wool hat"), TEXT("Beanie")),
 			Shape(LOCTEXT("HatCap", "Flat cap"), TEXT("Cap")) };
 		static const TArray<FDNILookOption> Shirt = {
-			Colour(LOCTEXT("ShirtMustard", "Mustard"), TEXT("C9912E"), TEXT("8A4F2C")),
+			Colour(LOCTEXT("ShirtMustard", "Mustard"), TEXT("A9823C"), TEXT("8A4F2C")),
 			Colour(LOCTEXT("ShirtRed", "Signal red"), TEXT("B23A2A"), TEXT("E6D3B0")),
 			Colour(LOCTEXT("ShirtCream", "Oatmeal"), TEXT("D9C6A0"), TEXT("8A5A3A")),
 			Colour(LOCTEXT("ShirtTeal", "Verdigris"), TEXT("3D7F78"), TEXT("D9C6A0")),

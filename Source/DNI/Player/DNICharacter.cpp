@@ -65,8 +65,8 @@ namespace DNIBody
 	constexpr float MaxStepLag = 35.f;
 
 	/** In camera space. The mirror stays right of the crosshair so its own back never hides where the light goes. */
-	const FVector MirrorAt(60.0, 50.0, -28.0);
-	const FVector MirrorAtSteady(58.0, 52.0, -29.0);
+	const FVector MirrorAt(60.0, 42.0, -24.0);
+	const FVector MirrorAtSteady(58.0, 44.0, -25.0);
 	/** Away from the light it hangs lower, out of the way of the view. It still catches light there, and comes up when it does. */
 	const FVector MirrorIdleShift(0.0, -2.0, -4.0);
 	const FVector MirrorGripAt(-6.0, -13.0, -2.0);
