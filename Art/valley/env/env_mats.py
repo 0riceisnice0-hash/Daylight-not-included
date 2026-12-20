@@ -354,39 +354,55 @@ def rubber(t):
 def ground(t):
     """M_V_Ground: landscape auto-material in world space. Snow where it is level enough to hold it, rock on the steep, the scans at their
     true size near the player and the aerial scans (50-80 m tiles) further out, so a ridge 2 km away still has rock bands and snow
-    patches instead of a smear. No paint layers: TERRAIN can add some later."""
+    patches instead of a smear. Rock is tri-planar (no streaks down cliffs). No paint layers: TERRAIN can add some later."""
     g = VG("M_V_Ground", t["_mpc"])
     depth = g.node(E.MaterialExpressionPixelDepth)
     far = g.sat(g.mul(g.add(depth, g.const(-6000.0)), g.const(1.0 / 30000.0)))      # 60 m .. 360 m
-    # near
+    nws = g.node(E.MaterialExpressionVertexNormalWS)
+    an = g.node(E.MaterialExpressionAbs, {"": nws})
+    w = g.mul(g.mul(an, an), g.mul(an, an))                                            # ^4: sharp blend between projections
+    w = g.node(E.MaterialExpressionDivide, {"A": w, "B": g.add(g.add(g.ch(w, "r"), g.ch(w, "g")), g.ch(w, "b"))})
+    wp = g.node(E.MaterialExpressionWorldPosition)
+
+    def plane(a, b, metres, off):
+        uv = g.node(E.MaterialExpressionAppendVector, {"A": g.ch(wp, a), "B": g.ch(wp, b)})
+        return g.add(g.mul(uv, g.const(1.0 / (metres * 100.0))), g.const(off))
+
+    def tri(aid, metres, off, kinds):
+        out = {}
+        for k in kinds:
+            sx = g.sample(t[aid, k], plane("g", "b", metres, off), k)
+            sy = g.sample(t[aid, k], plane("r", "b", metres, off + 0.31), k)
+            sz = g.sample(t[aid, k], plane("r", "g", metres, off + 0.57), k)
+            v = g.add(g.add(g.mul(sx, g.ch(w, "r")), g.mul(sy, g.ch(w, "g"))), g.mul(sz, g.ch(w, "b")))
+            out[k] = v
+        return out
+
+    # near snow (level ground only: plain world XY)
     sn_uv = g.world_xy(2.0)
     sn_c, sn_n, sn_a = (g.sample(t["snow_02", k], sn_uv, k) for k in ("diff", "nor", "arm"))
-    rk_uv = g.world_xy(9.0, 0.21)
-    rk_c, rk_n, rk_a = (g.sample(t["aerial_rocks_02", k], rk_uv, k) for k in ("diff", "nor", "arm"))
-    # far
+    rk = tri("aerial_rocks_02", 9.0, 0.21, ("diff", "nor", "arm"))
+    fr = tri("aerial_rocks_02", 50.0, 0.11, ("diff", "nor"))
     fs_uv = g.world_xy(80.0, 0.53)
     fs_c, fs_n = (g.sample(t["snow_field_aerial", k], fs_uv, k) for k in ("diff", "nor"))
-    fr_uv = g.world_xy(50.0, 0.11)
-    fr_c, fr_n = (g.sample(t["aerial_rocks_02", k], fr_uv, k) for k in ("diff", "nor"))
-    # rock colour: the scan's moss pulled to winter grey-brown
+
     def wintry(c):
         rgb = g.rgb(c)
         return g.mul(g.mix(g.mul(g.lum(rgb), g.colour(1, 1, 1)), rgb, g.const(0.25)), g.colour(0.95, 0.93, 0.92))
     snow_near = g.mul(g.rgb(sn_c), g.const(1.02))
-    snow_far = g.rgb(fs_c)
+    # the aerial snow scan has black forest/rock holes: keep a third of its contrast, lifted to snow brightness
+    fsl = g.lum(g.rgb(fs_c))
+    snow_far = g.mul(g.colour(0.80, 0.82, 0.86), g.add(g.mul(fsl, g.const(0.45)), g.const(0.62)))
     snow = g.mix(snow_near, snow_far, far)
-    rock = g.mix(wintry(rk_c), wintry(fr_c), far)
-    # slope: 0 flat .. 1 vertical, from the surface normal
-    nz = g.ch(g.node(E.MaterialExpressionVertexNormalWS), "b")
-    slope = g.sub(g.const(1.0), nz)
-    # break the snow line with the rock scan's own height and a big slow variation
-    brk = g.add(g.mul(g.ch(rk_a, "g"), g.const(0.25)), g.mul(g.ch(g.sample(t["snow_field_aerial", "arm"], g.world_xy(140.0, 0.7), "arm", 2), "g"), g.const(0.35)))
+    rock = g.mix(wintry(rk["diff"]), wintry(fr["diff"]), far)
+    slope = g.sub(g.const(1.0), g.ch(nws, "b"))
+    brk = g.add(g.mul(g.ch(rk["arm"], "g"), g.const(0.25)), g.mul(g.ch(g.sample(t["snow_field_aerial", "arm"], g.world_xy(140.0, 0.7), "arm", 2), "g"), g.const(0.35)))
     rockiness = g.sat(g.mul(g.add(g.add(slope, brk), g.const(-0.62)), g.const(5.0)))   # ~35-45 deg: snow slides off
     col = g.mix(snow, rock, rockiness)
-    nrm = g.mix(g.mix(sn_n, fs_n, far), g.mix(rk_n, fr_n, far), rockiness)
+    nrm = g.mix(g.mix(sn_n, fs_n, far), g.mix(rk["nor"], fr["nor"], far), rockiness)
     g.out(col, P.MP_BASE_COLOR)
     g.out(g.flatten(nrm, g.by_look(1.0, 0.5)), P.MP_NORMAL)
-    rough = g.mix(g.add(g.mul(g.ch(sn_a, "g"), g.const(0.2)), g.const(0.55)), g.add(g.mul(g.ch(rk_a, "g"), g.const(0.2)), g.const(0.7)), rockiness)
+    rough = g.mix(g.add(g.mul(g.ch(sn_a, "g"), g.const(0.2)), g.const(0.55)), g.add(g.mul(g.ch(rk["arm"], "g"), g.const(0.2)), g.const(0.7)), rockiness)
     g.out(g.sat(rough), P.MP_ROUGHNESS)
     g.out(g.const(0.5), P.MP_SPECULAR)
     g.finish()

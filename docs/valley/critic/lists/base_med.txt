@@ -1,0 +1,13 @@
+exec scalability 1
+wait 2
+view M01_square_to_ridge   3000 3000 165     600 -70500 44150
+view M02_square_level_N    3000 3000 165     3000 -50000 165
+view M03_square_south      3000 3000 165     3000 60000 8000
+view M04_square_east       3000 3000 165     300000 3000 2000
+view M05_square_west       3000 3000 165     -300000 3000 2000
+view M06_yard_beds         8600 4200 -233    9600 2200 -398
+view M07_ridge_down        600 -69000 44315  3000 3000 0
+view M08_ridge_along_E     600 -69000 44315  300000 -60000 30000
+view M09_ridge_along_W     600 -69000 44315  -300000 -60000 30000
+view M10_cable_foot        -4500 -12000 165  600 -70500 44150
+shot M11_player

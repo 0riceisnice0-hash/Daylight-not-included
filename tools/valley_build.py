@@ -99,8 +99,10 @@ def apply_props(actor, props):
             value = unreal.Name(value)
         elif key == "PlotExtent":
             value = unreal.Vector2D(*value)
-        elif key == "TopStation":
-            value = unreal.Vector(*value)
+        elif isinstance(value, list) and len(value) == 3:
+            value = unreal.Vector(*[float(v) for v in value])
+        elif isinstance(value, list) and len(value) == 2:
+            value = unreal.Vector2D(*[float(v) for v in value])
         try:
             actor.set_editor_property(prop, value)
         except Exception as error:  # noqa: BLE001

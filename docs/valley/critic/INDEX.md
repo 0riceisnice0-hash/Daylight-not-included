@@ -1,5 +1,5 @@
 # CRITIC verdicts (one line each). Newest last. Status: OPEN / FIXED (seen in picture or run) / WONTFIX (lead's call).
 | # | Area | Topic | Owner | Status |
 |---|---|---|---|---|
-| 001 | farm | Build menu: ~70 items all released, cave jokes in the copy; brief says no untested machines | FARM | OPEN |
-| 002 | design | Pre-map challenges: scale/visibility of the ridge, aiming at 1 km, why the hand mirror, walking time | TERRAIN, OPTICS, ENVART, FARM | OPEN |
+| 001 | farm | Build menu: ~70 items all released, cave copy | FARM | ANSWERED (allow-list of 11 landed d584e13), check in game |
+| 002 | design | Pre-map challenges: ridge in frame (31° up, pitch fix asked), hand-mirror reason (beds in yard house shadow), 40 s cable car | ALL | ANSWERED on paper, check in game |

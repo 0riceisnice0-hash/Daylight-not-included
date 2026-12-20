@@ -1,0 +1,13 @@
+exec scalability 3
+wait 2
+view H01_square_to_ridge   3000 3000 165     600 -70500 44150
+view H02_square_level_N    3000 3000 165     3000 -50000 165
+view H03_square_south      3000 3000 165     3000 60000 8000
+view H04_square_east       3000 3000 165     300000 3000 2000
+view H05_square_west       3000 3000 165     -300000 3000 2000
+view H06_yard_beds         8600 4200 -233    9600 2200 -398
+view H07_ridge_down        600 -69000 44315  3000 3000 0
+view H08_ridge_along_E     600 -69000 44315  300000 -60000 30000
+view H09_ridge_along_W     600 -69000 44315  -300000 -60000 30000
+view H10_cable_foot        -4500 -12000 165  600 -70500 44150
+shot H11_player

@@ -14,8 +14,10 @@ def spawn(cls, loc, rot=(0, 0, 0)):
     return actors.spawn_actor_from_class(cls, unreal.Vector(*loc), unreal.Rotator(roll=rot[0], pitch=rot[1], yaw=rot[2]))
 
 
-def slab(loc, scale, rot, mat):
+def slab(loc, scale, rot, mat, ground=False):
     a = spawn(unreal.StaticMeshActor, loc, rot)
+    if ground:
+        a.tags = [unreal.Name("DNIGround")]
     c = a.static_mesh_component
     c.set_static_mesh(assets.load_asset("/Engine/BasicShapes/Cube"))
     a.set_actor_scale3d(unreal.Vector(*scale))
@@ -32,9 +34,9 @@ def build():
     # floor 6 x 6 km (cube 100 cm: scale in metres)
     slab((0, 0, -500), (6000, 6000, 10), (0, 0, 0), ground)
     # south wall: a 40-degree slope whose top is ~900 m up, 1.0-2.2 km south (+Y)
-    slab((0, 160000, 30000), (6000, 1500, 600), (40, 0, 0), ground)
+    slab((0, 160000, 0), (6000, 1500, 400), (40, 0, 0), ground, True)
     # north slope: 32 degrees, rising from ~250 m north to ~450 m up at ~700 m north (-Y)
-    slab((0, -60000, 0), (6000, 900, 500), (-32, 0, 0), ground)
+    slab((0, -60000, 0), (6000, 900, 500), (-32, 0, 0), ground, True)
     # a flat terrace on the north slope for the ridge site
     slab((0, -69300, 44000), (60, 30, 2), (0, 0, 0), "/Game/Valley/Env/M_V_Yard")
     # street running E-W through the square, and the yard
@@ -54,6 +56,14 @@ def build():
                 h.set_editor_property("seed", i * 7 + side)
                 h.refresh()
         notes.append("houses placed")
+    forest = unreal.load_class(None, "/Script/DNI.DNIValleyForest")
+    if forest:
+        f = spawn(forest, (0, 0, 0))
+        f.set_editor_property("extent", unreal.Vector2D(200000, 200000))
+        f.set_editor_property("floor_z", 1500.0)
+        f.set_editor_property("keep_clear", [unreal.Box(unreal.Vector(-60000, -8000, -1e5), unreal.Vector(60000, 8000, 1e5)),
+                                             unreal.Box(unreal.Vector(-4000, -73000, -1e5), unreal.Vector(4000, -66000, 1e5))])
+        notes.append("forest placed")
     spawn(unreal.PlayerStart, (0, 300, 100), (0, 10, -90))
     levels.save_current_level()
     notes.append(f"{MAP} saved")

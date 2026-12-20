@@ -15,6 +15,7 @@ try:
     if os.path.isfile(os.path.join(HERE, "env_meshes.py")):
         import env_meshes
         result["notes"] += env_meshes.import_all() or []
+        result["notes"] += env_meshes.import_trees() or []
     if os.environ.get("DNI_ENV_TESTMAP") == "1":
         import env_testmap
         result["notes"] += env_testmap.build()

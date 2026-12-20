@@ -516,6 +516,34 @@
    }
   },
   {
+   "class": "DNIRidgeCollector",
+   "loc": [
+    600.0,
+    -70500.0,
+    44148.2
+   ],
+   "yaw": 90.0,
+   "label": "RidgeCollector_1",
+   "props": {
+    "InitialTarget": [
+     6000.0,
+     3600.0,
+     -81.3
+    ]
+   }
+  },
+  {
+   "class": "DNICollectorControl",
+   "loc": [
+    8600.0,
+    4200.0,
+    -398.4
+   ],
+   "yaw": 0.0,
+   "label": "CollectorControl_Yard",
+   "props": {}
+  },
+  {
    "class": "DNICableCar",
    "loc": [
     -4500.0,

@@ -59,6 +59,246 @@
     971.7
    ],
    "note": "Detached 2-storey villa, footprint 750(X) x 900(Y), front faces -X, main door on the front at y=+60 (3 steps down to ground), eave 560, ridge ~867 (+cap/snow), roof 38 deg, ridge along Y. Plinth to z=-120. Simplified variant, same footprint/silhouette."
+  },
+  {
+   "name": "SM_VH_HouseB_N",
+   "file": "SM_VH_HouseB_N.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 11182,
+   "bounds_min": [
+    -591.0,
+    -407.8,
+    -120.0
+   ],
+   "bounds_max": [
+    380.6,
+    407.8,
+    880.4
+   ],
+   "note": "1.5-storey house, footprint 650(X) x 750(Y), roof 45 deg, front gable porch (deck z=52) centred y=-110 extends to x=-515, door at y=-110, eave 435, ridge ~775 (+snow). Naturalistic variant."
+  },
+  {
+   "name": "SM_VH_HouseB_S",
+   "file": "SM_VH_HouseB_S.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3174,
+   "bounds_min": [
+    -591.0,
+    -407.8,
+    -120.0
+   ],
+   "bounds_max": [
+    379.6,
+    409.5,
+    879.4
+   ],
+   "note": "1.5-storey house, footprint 650(X) x 750(Y), roof 45 deg, front gable porch (deck z=52) centred y=-110 extends to x=-515, door at y=-110, eave 435, ridge ~775 (+snow). Simplified variant, same footprint/silhouette."
+  },
+  {
+   "name": "SM_VH_MarketHut_N",
+   "file": "SM_VH_MarketHut_N.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3466,
+   "bounds_min": [
+    -248.5,
+    -232.8,
+    -75.0
+   ],
+   "bounds_max": [
+    198.5,
+    232.8,
+    394.5
+   ],
+   "note": "Open-fronted market stall 300(X) x 400(Y), open side faces -X with counter (counter top z=124, 40 cm overhang), entrance gap at y=+96..+196, floor z=24, eave 269, front roof overhang 85 cm. Naturalistic variant."
+  },
+  {
+   "name": "SM_VH_MarketHut_S",
+   "file": "SM_VH_MarketHut_S.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1334,
+   "bounds_min": [
+    -243.0,
+    -232.8,
+    -75.0
+   ],
+   "bounds_max": [
+    193.0,
+    234.5,
+    390.2
+   ],
+   "note": "Open-fronted market stall 300(X) x 400(Y), open side faces -X with counter (counter top z=124, 40 cm overhang), entrance gap at y=+96..+196, floor z=24, eave 269, front roof overhang 85 cm. Simplified variant, same footprint/silhouette."
+  },
+  {
+   "name": "SM_VH_Shed_N",
+   "file": "SM_VH_Shed_N.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 2704,
+   "bounds_min": [
+    -189.0,
+    -202.8,
+    -83.8
+   ],
+   "bounds_max": [
+    183.5,
+    202.8,
+    402.0
+   ],
+   "note": "Outbuilding 280(X) x 350(Y) on stone pads, floor frame at z=38, plank door at y=-60 on front (-X), eave 228, ridge ~320 (+snow), stove pipe at the back. Naturalistic variant."
+  },
+  {
+   "name": "SM_VH_Shed_S",
+   "file": "SM_VH_Shed_S.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 1060,
+   "bounds_min": [
+    -189.0,
+    -202.8,
+    -83.8
+   ],
+   "bounds_max": [
+    178.0,
+    204.5,
+    402.0
+   ],
+   "note": "Outbuilding 280(X) x 350(Y) on stone pads, floor frame at z=38, plank door at y=-60 on front (-X), eave 228, ridge ~320 (+snow), stove pipe at the back. Simplified variant, same footprint/silhouette."
+  },
+  {
+   "name": "SM_VH_Terrace_N",
+   "file": "SM_VH_Terrace_N.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 21860,
+   "bounds_min": [
+    -530.0,
+    -927.8,
+    -120.0
+   ],
+   "bounds_max": [
+    460.6,
+    927.8,
+    970.2
+   ],
+   "note": "3-unit workers' terrace 800(X) x 1800(Y), doors at y=-790,-190,+410 on the front (-X), small canopies, eave 560, ridge ~800, ridge along Y. Naturalistic variant."
+  },
+  {
+   "name": "SM_VH_Terrace_S",
+   "file": "SM_VH_Terrace_S.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 5010,
+   "bounds_min": [
+    -530.0,
+    -927.8,
+    -120.0
+   ],
+   "bounds_max": [
+    459.6,
+    929.5,
+    969.2
+   ],
+   "note": "3-unit workers' terrace 800(X) x 1800(Y), doors at y=-790,-190,+410 on the front (-X), small canopies, eave 560, ridge ~800, ridge along Y. Simplified variant, same footprint/silhouette."
   }
  ]
 }

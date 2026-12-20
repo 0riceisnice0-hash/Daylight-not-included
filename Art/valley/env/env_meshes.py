@@ -79,3 +79,50 @@ def import_all():
         assets.save_loaded_asset(mesh, False)
     json.dump(stamps, open(STAMPS, "w"), indent=1)
     return notes
+
+
+def import_trees():
+    """Poly Haven fir_tree_01 split by trees.py -> /Game/Valley/Env/Trees/SM_VT_*. Nanite with area preservation (foliage), no collision."""
+    notes = []
+    folder = os.path.join(ROOT, "Art", "export", "valley_trees")
+    path = os.path.join(folder, "manifest.json")
+    if not os.path.isfile(path):
+        return ["no valley_trees manifest"]
+    dest = "/Game/Valley/Env/Trees"
+    if not assets.does_directory_exist(dest):
+        assets.make_directory(dest)
+    stamps = json.load(open(STAMPS)) if os.path.isfile(STAMPS) else {}
+    for entry in json.load(open(path))["assets"]:
+        name, fbx = entry["name"], os.path.join(folder, entry["file"])
+        asset = f"{dest}/{name}"
+        stamp = f"{os.path.getmtime(fbx):.0f}"
+        mesh = assets.load_asset(asset) if assets.does_asset_exist(asset) else None
+        if mesh is None or stamps.get(name) != stamp or os.environ.get("DNI_ENV_REIMPORT") == "1":
+            ui = options()
+            ui.static_mesh_import_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.IGNORE)
+            ui.static_mesh_import_data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_COMPUTE_NORMALS)
+            task = unreal.AssetImportTask()
+            for key, value in (("filename", fbx), ("destination_path", dest), ("destination_name", name), ("automated", True),
+                               ("replace_existing", True), ("save", False), ("options", ui)):
+                task.set_editor_property(key, value)
+            tools.import_asset_tasks([task])
+            mesh = assets.load_asset(asset)
+            if not isinstance(mesh, unreal.StaticMesh):
+                notes.append(f"{name}: did not import"); continue
+            nanite = mesh.get_editor_property("nanite_settings")
+            nanite.set_editor_property("enabled", True)
+            try:
+                nanite.set_editor_property("preserve_area", True)
+            except Exception:
+                pass
+            mesh.set_editor_property("nanite_settings", nanite)
+            stamps[name] = stamp
+            notes.append(f"imported {name} ({entry['tris']} tris)")
+        for i, slot in enumerate(mesh.static_materials):
+            want = "M_VT_Twig" if "Twig" in str(slot.material_slot_name) else "M_VT_Bark"
+            mat = assets.load_asset(f"{MATS}/{want}")
+            if mat and slot.material_interface != mat:
+                mesh.set_material(i, mat)
+        assets.save_loaded_asset(mesh, False)
+    json.dump(stamps, open(STAMPS, "w"), indent=1)
+    return notes

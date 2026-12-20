@@ -146,6 +146,11 @@ def main():
     put("DNIValleyHouse", 30.0, 14.0, None, -90.0, "Market_Hut1", Type="MarketHut", Paint="FaluRed", Seed=11)
     put("DNIValleyHouse", 48.0, 14.0, None, -90.0, "Market_Hut2", Type="MarketHut", Paint="Ochre", Seed=12)
 
+    # ---- OPTICS: the first (rusty) ridge collector on the terrace, and its control post in the yard ------------------------------
+    # InitialTarget: an open spot on the square that the yard can see (not in the yard: the first beat is steering it in).
+    put("DNIRidgeCollector", 6.0, -705.0, ridge_z, 90.0, "RidgeCollector_1", InitialTarget=cm(60.0, 36.0, ground(60.0, 36.0)))
+    put("DNICollectorControl", 86.0, 42.0, yard_z, 0.0, "CollectorControl_Yard")
+
     # ---- Cable car: bottom station at the slope foot, top station beside the ridge terrace -------------------------------------
     put("DNICableCar", -45.0, -140.0, low_z, 0.0, "CableCar", TopStation=cm(-16.0, -697.0, ridge_z))
 
