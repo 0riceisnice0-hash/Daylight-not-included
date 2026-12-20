@@ -47,3 +47,31 @@ Files: Player/ (not DNIHUD), Story/DNIFarmer*, Story/DNIAppearance, Optics/DNIHa
   - Not yet seen in a picture; r3 is queued.
 - The movement re-run on the final code is queued. The first attempt ran on the wrong map (Cavern, not Hollow_Try): the pawn fell forever there because that map has no floor at the start. That result is void, and the run is being redone with DNI_MAP=Hollow_Try.
 - Open: avatar glare on the customise screen comes mostly from the menu Key light (FLOW's file); a cooler, lower Key was requested in the LOG.
+
+## 01:35 STOPPED FOR THE NIGHT (handover for a fresh BODY agent)
+Worktree D:/DNI_wt/BODY is clean, with nothing uncommitted. All BODY PRs are merged GREEN: #90, #93, #95, #97, #100, #103. BODY holds no lock and has no queued tickets.
+
+**Done and SEEN (pictures looked at):**
+- **Jump/glide fixed.** Proven headless with scripted key input on 08f3073: Screenshots/_agents/BODY/movement/ (after_08f3073_summary.txt). CRITIC confirmed it from their own run on 48af741 (critic/028: every jump lands in 0.70 s, including the user's chute and plateau spots).
+- **No eyes or lashes when looking down:** r2/b01_fp_lookdown_empty.png. CRITIC 007/018 fixed.
+- **Build-mode claw hammer in hand** (ash and dark steel): r2/b09_fp_build_hammer.png, r2/b10_fp_lookdown_build.png.
+- **Galvanised watering can:** r2/b05_fp_can.png, b06_fp_can_pour.png.
+- **Steel and timber hand mirror:** r2/b03_fp_mirror.png.
+- **Tools preview:** Screenshots/_agents/BODY/tools_blender_preview.png.
+- **Arms-up poses:** the sleeves stay in the shirt in r2/b12_tp_stretch.png and b17–b19 (customise).
+
+**Done but UNSEEN:**
+- #103 (c898bfa): looking down while holding a tool hides the first-person upper arm past −38° and the body's own forearm and hand (fixes CRITIC 028 j9: sleeve balloon and third hand). There is no picture yet.
+- Movement re-run on the final code (b0d870e and later, with flat-base reverted) was never completed. One attempt ran on the wrong map (Cavern) and is void; the Hollow_Try re-run was cancelled at the stop. CRITIC's 48af741 run does include #97, though.
+
+**Open / still wrong:**
+1. Looking straight down shows the chest, belt and hands, but never the boots.
+2. Avatar glare on the customise screen. His albedo is ×0.82 and grime was raised in #100, but most of the glare is FLOW's menu Key spot (300 lm, warm). In the LOG I asked FLOW for about 180 lm and a cooler tint; no answer yet.
+3. Root cause of the capsule landing 6.3 cm inside StaticMeshActor_7 after a teleport is not known. The guard covers it.
+4. CRITIC 030 (fences, paving) belongs to CAVE, not me.
+
+**Next steps for tomorrow:**
+- Run the picture list C:/Users/zacpl/AppData/Local/Temp/claude/s/134392072051/scratchpad/BODY/body_shots3.txt (look-down pour/mirror/hammer) with body_pics.sh … r3. Check that j9 is fixed.
+- Run move_run.sh (now with DNI_MAP=Hollow_Try) on current main and parse it with parse_after.py.
+- Follow up with FLOW on the menu Key light, then re-shoot b16–b19.
+- If the scratchpad has been wiped, the scripts are easy to rebuild: look at Testing/DNIShotRunner.cpp commands and tools/run_game.ps1.

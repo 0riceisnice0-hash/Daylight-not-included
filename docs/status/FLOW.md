@@ -41,5 +41,27 @@ harvester, pylon and both belt drags placed by keys/mouse; no power (no splitter
 Pictures: Screenshots/_agents/FLOW/playtest. Fixed from them: rings on one spot when beds are seen end-on, tutorial card 4 narrow lines
 under toasts, cut-up world label over the plant (now HUD text), "no sun on your mirror" nagging on the first view, long F refusal.
 
-## Next
-Pictures of menu, Village Trade, t04 card, handspot box, rings. Run DNI_PLAYTEST=b2 and fix the new route steps. Answer CRITIC.
+## Run 2 (01:16, map /Game/Maps/Cavern by mistake: run_game.ps1 default; scripted player, real input, NOT a person)
+Tutorial route through the Mirror now passes: beds, plant, water, hand mirror (31-37 s to ripen), pick, sell, Build-menu Mirror paid on
+placement, aim mode lights all three beds (3 of 3 FULL). One hand aim at the middle bed: 80/100/100%.
+Failed: step 9 "no standing room in front of the lift" (Cavern only? check on Hollow_Try), generator placement (cells "already there",
+walk stuck) -> no power -> no belt sale. Fixed after: 8 generator cells, walk not fatal, belt-sale step aborts at once without power.
+
+## Pictures SEEN (Screenshots/_agents/FLOW/)
+- playtest/13_hand_mirror_lights_the_bed.png: rings side by side (FULL FULL 80%), "Sun on your mirror", tutorial card wraps, toast clear.
+- playtest/22_aimed_at_the_bed.png: aim mode, one key bar (024 fixed), 3 of 3 in full light. Best picture of the night.
+- flow_village_trade.png, flow_menu.png (farmer, greyed Multiplayer; backdrop black/sky because those shots ran on Cavern).
+## Done but UNSEEN
+HUD plant label (replaces the world text), "no sun" line only with crops in view, short F refusal, mirror-sun % normalised to 0.40,
+customise key light 150 lm cooler, fruit hanging mid-plant (025), menu backdrop on Hollow_Try, the whole automation tail with power.
+## Open
+- 004 menu backdrop: needs a picture on Hollow_Try. 005 (spawn at the bottom) is LEAD's call. 015: board hidden in code; CAVE still places it.
+- Automation tail (splitter-turned beam -> generator, pylon, harvester, belt, chute pays) has never reached "paid".
+- tools/shots.sh race (next holder rm -rf Saved/Shots before the caller copies): logged to LEAD.
+
+## Next (fresh agent)
+1. Run on the shipped map: `bash <scratch>/flow_run_hollow.sh both` is gone with the scratchpad; equivalent: under one lock,
+   `DNI_MAP=/Game/Maps/Hollow_Try DNI_LOCK_HELD=1 sh tools/shots.sh tools/shots_flow.txt` then copy Saved/Shots/flow_*.png, then
+   `DNI_MAP=/Game/Maps/Hollow_Try DNI_PLAYTEST=b2 bash tools/playtest.sh` and copy Saved/Playtest/shots + report.json.
+2. Fix whatever blocks steps 14-18 (generator cell, splitter aim onto the panel, pylon link) until "paid_by_the_belt" passes; report seconds.
+3. Look at the menu on Hollow_Try; then mark 002/003/004/006/024/025 with CRITIC.
