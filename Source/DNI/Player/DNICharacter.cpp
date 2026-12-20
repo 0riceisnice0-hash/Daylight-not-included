@@ -524,9 +524,9 @@ FName ADNICharacter::SurfaceSound(const FHitResult& Floor) const
 	if (const UPrimitiveComponent* Comp = Floor.GetComponent())
 	{
 		Names += Comp->GetName();
-		if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Comp))
+		if (const UStaticMeshComponent* FloorMesh = Cast<UStaticMeshComponent>(Comp))
 		{
-			Names += GetNameSafe(Mesh->GetStaticMesh());
+			Names += GetNameSafe(FloorMesh->GetStaticMesh());
 		}
 		if (Comp->GetNumMaterials() > 0)
 		{
@@ -798,9 +798,18 @@ void ADNICharacter::UpdateHammer(float DeltaSeconds)
 	{
 		return;
 	}
-	HammerSwing = FMath::Max(0.f, HammerSwing - DeltaSeconds / 0.32f);
-	// A strike: quick down and forward, slower back up.
-	const double Strike = FMath::Sin(FMath::Clamp(1.0 - HammerSwing, 0.0, 1.0) * UE_DOUBLE_PI) * (HammerSwing > 0.f ? 1.0 : 0.0);
+	HammerSwing = FMath::Max(0.f, HammerSwing - DeltaSeconds / 0.42f);
+	// A strike with weight: a short lift back (wind-up), a fast drop onto the nail, a beat on impact, then an easy return.
+	// Strike < 0 = lifted back, 1 = head down at the impact.
+	double Strike = 0.0;
+	if (HammerSwing > 0.f)
+	{
+		const double T = 1.0 - HammerSwing;
+		if (T < 0.22) { Strike = -0.35 * FMath::Sin(T / 0.22 * UE_DOUBLE_HALF_PI); }
+		else if (T < 0.34) { const double U = (T - 0.22) / 0.12; Strike = -0.35 + 1.35 * U * U; }
+		else if (T < 0.44) { Strike = 1.0; }
+		else { const double U = (T - 0.44) / 0.56; Strike = 1.0 - U * U * (3.0 - 2.0 * U); }
+	}
 	const double Ease = Raised * Raised * (3.0 - 2.0 * Raised);
 	FVector At = DNIBody::HammerAt + HeldBob(1.0);
 	At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
