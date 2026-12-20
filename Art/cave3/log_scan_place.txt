@@ -1,0 +1,11 @@
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+[place] 5 objects, 57277 verts, x -69.7..35.9, unit 100.0
+[place] 19 wall hits
+[place] EXPORT 6 {'tunnel': 6} {'rock_face_02': 6}
+Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)
+
+Blender quit

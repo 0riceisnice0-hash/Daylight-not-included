@@ -1,0 +1,83 @@
+{
+"note": "written by Art/cave3/scan_place.py (Blender); Unreal cm; ids = Poly Haven models in Art/sourced/polyhaven",
+"rocks": [
+{
+"id": "rock_face_02",
+"at": [
+-1178,
+2436,
+2253
+],
+"yaw": -174.9,
+"pitch": 1.0,
+"roll": 1.8,
+"scale": 0.61,
+"why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+-1613,
+2507,
+1595
+],
+"yaw": 151.5,
+"pitch": -3.3,
+"roll": -1.5,
+"scale": 0.63,
+"why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+799,
+2505,
+1097
+],
+"yaw": -163.8,
+"pitch": -1.9,
+"roll": -1.6,
+"scale": 0.61,
+"why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+-2280,
+1823,
+1916
+],
+"yaw": 3.3,
+"pitch": -1.8,
+"roll": 1.2,
+"scale": 0.66,
+"why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+-1400,
+1838,
+1973
+],
+"yaw": -14.0,
+"pitch": -3.0,
+"roll": 1.7,
+"scale": 0.58,
+"why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+-1840,
+1832,
+1644
+],
+"yaw": 6.8,
+"pitch": -3.1,
+"roll": 2.3,
+"scale": 0.65,
+"why": "tunnel"
+}
+]
+}
