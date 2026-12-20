@@ -174,6 +174,9 @@ private:
 	FName SurfaceSound(const FHitResult& Floor) const;
 	void LogMovement(float DeltaSeconds);
 	float StuckFalling = 0.f;
+	/** Height last frame and how long we have been stuck in the air in total (velocity can say falling while the capsule is pinned). */
+	double GuardLastZ = 0.0;
+	float StuckTotal = 0.f;
 	double AirSince = -1.0;
 	FVector AirFrom = FVector::ZeroVector;
 	float MoveLogClock = 0.f;

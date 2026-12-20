@@ -559,9 +559,13 @@ FName ADNICharacter::SurfaceSound(const FHitResult& Floor) const
 void ADNICharacter::GuardAgainstGlide(float DeltaSeconds)
 {
 	UCharacterMovementComponent* Move = GetCharacterMovement();
+	const double NowZ = GetActorLocation().Z;
+	const double MovedZ = DeltaSeconds > 0.f ? FMath::Abs(NowZ - GuardLastZ) / DeltaSeconds : 0.0;
+	GuardLastZ = NowZ;
 	if (!Move->IsFalling())
 	{
 		StuckFalling = 0.f;
+		StuckTotal = 0.f;
 		AirSince = -1.0;
 		return;
 	}
@@ -571,17 +575,41 @@ void ADNICharacter::GuardAgainstGlide(float DeltaSeconds)
 		AirFrom = GetActorLocation();
 	}
 	// A real fall or jump changes height quickly except for a moment at the top of the arc. Resting on something while "falling" does not.
-	if (FMath::Abs(Move->Velocity.Z) > 60.0)
+	// Measured from where the capsule really went, not its velocity: pinned in geometry the velocity says -2000 cm/s while it never moves
+	// (Beta 3 headless run, the slope parapet: 7 s "falling" in one spot).
+	if (FMath::Abs(Move->Velocity.Z) > 60.0 && MovedZ > 30.0)
 	{
 		StuckFalling = 0.f;
+		StuckTotal = 0.f;
 		return;
 	}
 	StuckFalling += DeltaSeconds;
+	StuckTotal += DeltaSeconds;
 	if (StuckFalling < 0.25f)
 	{
 		return;
 	}
 	StuckFalling = 0.f;
+	if (StuckTotal > 0.9f)
+	{
+		// Nothing below helped: the capsule is wedged. Let the engine find the nearest free spot and stand there.
+		FVector Free = GetActorLocation() + FVector(0.0, 0.0, 10.0);
+		const bool bFound = GetWorld()->FindTeleportSpot(this, Free, GetActorRotation());
+		UE_LOG(LogDNI, Display, TEXT("[Move] Guard: wedged %.1f s at %s, %s %s"), StuckTotal, *GetActorLocation().ToCompactString(),
+			bFound ? TEXT("moved to") : TEXT("no free spot, back to the terrace from"), *Free.ToCompactString());
+		StuckTotal = 0.f;
+		Move->Velocity = FVector::ZeroVector;
+		if (bFound)
+		{
+			SetActorLocation(Free, false, nullptr, ETeleportType::TeleportPhysics);
+			Move->SetMovementMode(MOVE_Falling);
+		}
+		else
+		{
+			ReturnToTerrace();
+		}
+		return;
+	}
 	// The Beta 2 glide itself (seen in the user's log and reproduced headless): the capsule ends up a few cm INSIDE the floor
 	// (feet at z -6 on a z 0 floor), every landing check then "starts penetrating" and is refused, so it stays falling and slides
 	// forever at whatever speed it had. Find the top of what is under us and stand on it.
