@@ -38,6 +38,11 @@
 #include "Settings/DNIGameUserSettings.h"
 #include "Sound/SoundBase.h"
 #include "HAL/IConsoleManager.h"
+#include "EngineUtils.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/PlayerStart.h"
+#include "Optics/DNIRidgeCollector.h"
+#include "Story/DNIValley.h"
 
 // The user (valley brief): "no weird dirty first-person hands. If the grip doesn't look believable, hide the hand for now."
 // 0 = tools are held with no arm in view (default); 1 = the first-person arms as before.
@@ -342,6 +347,29 @@ void ADNICharacter::GetRespawn(FVector& OutFeet, FRotator& OutFacing) const
 	{
 		OutFacing = FRotator(0.0, Yaw, 0.0);
 		return;
+	}
+	if (DNIValley::IsValley(this))
+	{
+		// The valley: the map's PlayerStart (TERRAIN puts it in the square), looking up at the ridge collector with the ridge in the top
+		// of the frame and the street in the bottom: pitch = the collector's elevation less ~14 degrees, at most 25 (CRITIC 002a).
+		const APlayerStart* Start = nullptr;
+		for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+		{
+			Start = *It;
+			break;
+		}
+		if (Start)
+		{
+			OutFeet = Start->GetActorLocation() - FVector(0.0, 0.0, Start->GetCapsuleComponent() ? Start->GetCapsuleComponent()->GetScaledCapsuleHalfHeight() : 92.0);
+			OutFacing = FRotator(0.0, Start->GetActorRotation().Yaw, 0.0);
+			if (const ADNIRidgeCollector* Ridge = ADNIRidgeCollector::FindNearest(GetWorld(), OutFeet))
+			{
+				const FVector Eye = OutFeet + FVector(0.0, 0.0, 165.0);
+				const FRotator Look = (Ridge->GetPivotLocation() - Eye).Rotation();
+				OutFacing = FRotator(FMath::Clamp(Look.Pitch - 14.0, 0.0, 25.0), Look.Yaw, 0.0);
+			}
+			return;
+		}
 	}
 	OutFeet = DNIHollow::PlayerStart;
 	OutFacing = FRotator(DNIHollow::PlayerStartPitch, DNIHollow::PlayerStartYaw, 0.0);
