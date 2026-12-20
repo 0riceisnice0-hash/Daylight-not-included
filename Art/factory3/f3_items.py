@@ -9,7 +9,9 @@ def item(name, parts, group, **kw): ITEMS[name] = dict(parts=parts, **kw); GROUP
 
 item("BeltStraight", [("SM_Belt_Straight", (0, 0, 0))], "belts", az=-35)
 item("BeltTurn", [("SM_Belt_Turn", (0, 0, 0))], "belts")
-item("BeltRamp", [("SM_Belt_Straight", (-200, 0, 0)), ("SM_Belt_Straight", (-100, 0, 0)), ("SM_Belt_Ramp", (0, 0, 0)), ("SM_Belt_Straight", (100, 0, 100)), ("SM_Belt_Straight", (200, 0, 100))], "belts", zoom=.85)
+item("BeltRamp", [("SM_Belt_Straight", (-250, 0, 0)), ("SM_Belt_Straight", (-150, 0, 0)), ("SM_Belt_Ramp", (0, 0, 0)), ("SM_Belt_Straight", (150, 0, 100)), ("SM_Belt_Straight", (250, 0, 100)),
+                  ("SM_Belt_SupportTop", (80, 0, 108)), ("SM_Belt_SupportLeg", (80, 0, 68), dict(scale=(1, 1, .6))), ("SM_Belt_SupportFoot", (80, 0, 0)),
+                  ("SM_Belt_SupportTop", (250, 0, 108)), ("SM_Belt_SupportLeg", (250, 0, 68), dict(scale=(1, 1, .6))), ("SM_Belt_SupportFoot", (250, 0, 0))], "belts", zoom=.7)   # CRAFT: cells as the game places them
 item("BeltMerger", [("SM_Belt_Merger", (0, 0, 0))], "belts")
 item("BeltSplitter", [("SM_Belt_Splitter", (0, 0, 0))], "belts")
 item("BeltSupport", [("SM_Belt_Straight", (0, 0, 100)), ("SM_Belt_SupportTop", (0, 0, 108)), ("SM_Belt_SupportLeg", (0, 0, 68), {"scale": (1, 1, .6)}), ("SM_Belt_SupportFoot", (0, 0, 0))], "belts")

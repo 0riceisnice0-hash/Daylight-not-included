@@ -124,16 +124,16 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 242,
+   "tris": 916,
    "bounds_min": [
-    -13.1,
-    1613.6,
-    -60.5
+    -178.7,
+    1563.7,
+    -118.9
    ],
    "bounds_max": [
-    809.7,
-    1967.1,
-    476.5
+    972.7,
+    1985.0,
+    582.4
    ],
    "note": "Beta 3 style gate: broken rock clumps and strata at the foot of the ramp face, sunk into the soil.",
    "nanite": false
