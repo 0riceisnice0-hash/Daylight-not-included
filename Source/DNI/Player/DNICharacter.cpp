@@ -65,7 +65,7 @@ namespace DNIBody
 	constexpr float MaxStepLag = 35.f;
 
 	/** In camera space. The mirror stays right of the crosshair so its own back never hides where the light goes. */
-	const FVector MirrorAt(60.0, 42.0, -24.0);
+	const FVector MirrorAt(60.0, 40.0, -25.0);
 	const FVector MirrorAtSteady(58.0, 44.0, -25.0);
 	/** Away from the light it hangs lower, out of the way of the view. It still catches light there, and comes up when it does. */
 	const FVector MirrorIdleShift(0.0, -2.0, -4.0);
@@ -933,7 +933,7 @@ void ADNICharacter::UpdateHandMirror()
 	// Small while idle (it must not fill the screen), bigger once it has caught light. Art mesh only.
 	if (MirrorMesh->GetStaticMesh() && MirrorMesh->GetStaticMesh()->GetName().StartsWith(TEXT("SM_")))
 	{
-		MirrorMesh->SetRelativeScale3D(FVector(FMath::Lerp(0.55, 0.8, static_cast<double>(Ready))));
+		MirrorMesh->SetRelativeScale3D(FVector(FMath::Lerp(0.4, 0.75, static_cast<double>(Ready))));
 	}
 	HandMirror->SetRaised(Raised > 0.5f);
 	const FVector Location = Eye + View.RotateVector(At);
