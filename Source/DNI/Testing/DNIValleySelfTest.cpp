@@ -75,7 +75,7 @@ namespace DNIValleySelfTest
 			const FDNIPlacement& P = Plan.Pieces[0];
 			const TArray<AActor*> Made = P.bValid ? Build->Build(Plan, Player()) : TArray<AActor*>();
 			Check(Key, Made.Num() == 1, FString::Printf(TEXT("%s at (%d,%d,%d) rot %d: valid %d, %s"), *Item.ToString(), Anchor.X, Anchor.Y, Anchor.Z, Rot,
-				P.bValid ? 1 : 0, *P.Why.ToString()));
+				P.bValid ? 1 : 0, *P.Note.ToString()));
 			if (Out)
 			{
 				*Out = Made.Num() ? Made[0] : nullptr;
