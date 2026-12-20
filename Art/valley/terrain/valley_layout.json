@@ -11,7 +11,7 @@
    "yaw": -92.34367612671446,
    "label": "PlayerStart_Square",
    "props": {
-    "look_pitch": 31.1
+    "look_pitch": 30.8
    }
   },
   {
@@ -19,15 +19,15 @@
    "loc": [
     10200.0,
     3600.0,
-    -398.4
+    -395.9
    ],
    "yaw": -90.0,
    "label": "Marker_Yard",
    "props": {
     "Kind": "Yard",
     "PlotExtent": [
-     2000.0,
-     2000.0
+     3000.0,
+     2200.0
     ]
    }
   },
@@ -36,7 +36,7 @@
    "loc": [
     9600.0,
     2200.0,
-    -398.4
+    -395.9
    ],
    "yaw": -90.0,
    "label": "Marker_Beds",
@@ -49,7 +49,7 @@
    "loc": [
     11600.0,
     4200.0,
-    -398.4
+    -395.9
    ],
    "yaw": 180.0,
    "label": "Marker_Water",
@@ -60,11 +60,11 @@
   {
    "class": "DNIValleyMarker",
    "loc": [
-    4000.0,
-    2200.0,
-    -49.8
+    12400.0,
+    2900.0,
+    -395.9
    ],
-   "yaw": -90.0,
+   "yaw": 180.0,
    "label": "Marker_Market",
    "props": {
     "Kind": "Market"
@@ -75,7 +75,7 @@
    "loc": [
     0.0,
     -69900.0,
-    44148.2
+    43703.0
    ],
    "yaw": 90.0,
    "label": "Marker_Ridge",
@@ -88,15 +88,15 @@
    "loc": [
     10200.0,
     2800.0,
-    -398.4
+    -395.9
    ],
    "yaw": 0.0,
    "label": "Plot_Yard",
    "props": {
     "PlotName": "Yard",
     "PlotExtent": [
-     2000.0,
-     2000.0
+     3000.0,
+     2200.0
     ]
    }
   },
@@ -105,7 +105,7 @@
    "loc": [
     0.0,
     -70300.0,
-    44148.2
+    43703.0
    ],
    "yaw": 0.0,
    "label": "Plot_Ridge",
@@ -475,7 +475,7 @@
    "loc": [
     9600.0,
     1300.0,
-    -398.4
+    -395.9
    ],
    "yaw": -90.0,
    "label": "House_Yard",
@@ -488,11 +488,11 @@
   {
    "class": "DNIValleyHouse",
    "loc": [
-    3000.0,
-    1400.0,
-    -32.7
+    12900.0,
+    2000.0,
+    -395.9
    ],
-   "yaw": -90.0,
+   "yaw": 0.0,
    "label": "Market_Hut1",
    "props": {
     "Type": "MarketHut",
@@ -503,11 +503,11 @@
   {
    "class": "DNIValleyHouse",
    "loc": [
-    4800.0,
-    1400.0,
-    -35.5
+    12900.0,
+    3800.0,
+    -395.9
    ],
-   "yaw": -90.0,
+   "yaw": 0.0,
    "label": "Market_Hut2",
    "props": {
     "Type": "MarketHut",
@@ -516,11 +516,26 @@
    }
   },
   {
+   "class": "DNIValleyHouse",
+   "loc": [
+    -1700.0,
+    -70700.0,
+    43703.0
+   ],
+   "yaw": 90.0,
+   "label": "Ridge_Shed",
+   "props": {
+    "Type": "Shed",
+    "Paint": "DarkStain",
+    "Seed": 21
+   }
+  },
+  {
    "class": "DNIRidgeCollector",
    "loc": [
     600.0,
-    -70500.0,
-    44148.2
+    -69550.0,
+    43703.0
    ],
    "yaw": 90.0,
    "label": "RidgeCollector_1",
@@ -537,7 +552,7 @@
    "loc": [
     8600.0,
     4200.0,
-    -398.4
+    -395.9
    ],
    "yaw": 0.0,
    "label": "CollectorControl_Yard",
@@ -556,7 +571,7 @@
     "TopStation": [
      -1600.0,
      -69700.0,
-     44148.2
+     43703.0
     ]
    }
   }
@@ -599,6 +614,7 @@
    ]
   ]
  ],
+ "collector_beam_clearance_m": -1.0,
  "edits": [
   {
    "name": "Ridge terrace",
@@ -611,9 +627,9 @@
     9.0
    ],
    "yaw": 0.0,
-   "z_m": 441.48,
-   "skirt_m": 14.0,
-   "max_change_m": 6.9,
+   "z_m": 437.03,
+   "skirt_m": 10.0,
+   "max_change_m": 9.7,
    "why": "first ridge installation: collector + cable-car top station on a flat bench (real slope ~31 deg)"
   },
   {
@@ -671,13 +687,13 @@
     28.0
    ],
    "half_m": [
-    20.0,
-    20.0
+    30.0,
+    22.0
    ],
    "yaw": 0.0,
-   "z_m": -3.98,
+   "z_m": -3.96,
    "skirt_m": 8.0,
-   "max_change_m": 3.3,
+   "max_change_m": 3.8,
    "why": "the starter yard: exactly level for the build grid"
   },
   {
@@ -713,11 +729,11 @@
    "why": "a proper factory yard later (east field)"
   }
  ],
- "ridge_terrace_z_m": 441.5,
+ "ridge_terrace_z_m": 437.0,
  "start_to_ridge": {
   "distance_m": 733.6,
-  "rise_m": 442.1,
-  "pitch_deg": 31.1,
+  "rise_m": 437.6,
+  "pitch_deg": 30.8,
   "yaw_deg": -92.3
  }
 }

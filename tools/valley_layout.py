@@ -63,6 +63,8 @@ def pad(name, cx, cy, hx, hy, z=None, skirt=12.0, yaw=0.0, why=""):
     block = H[r0:r1, c0:c1]
     if z is None:
         z = float(np.median(block[inside]))
+    elif z == "cut":
+        z = float(np.percentile(block[inside], 3))  # cut into the slope, no fill lip for a beam to hit
     t = np.clip(d / skirt, 0, 1)
     w = 1 - t * t * (3 - 2 * t)
     H[r0:r1, c0:c1] = block * (1 - w) + z * w
@@ -86,7 +88,7 @@ def main():
 
     # ---- Earthworks (the only places the real terrain is changed) -------------------------------------------------------------
     # The ridge installation: one terrace cut into the real slope where the real Solspeilet stands (~693 m N of the square, ~440 m up).
-    ridge_z = pad("Ridge terrace", 0.0, -703.0, 22.0, 9.0, skirt=14.0,
+    ridge_z = pad("Ridge terrace", 0.0, -703.0, 22.0, 9.0, z="cut", skirt=10.0,
                   why="first ridge installation: collector + cable-car top station on a flat bench (real slope ~31 deg)")
     # Two more benches beside it for later rows of mirrors (same contour, stepping up the slope).
     bench2_z = pad("Mirror bench W", -75.0, -712.0, 30.0, 6.0, skirt=10.0, why="room for a row of mirrors later")
@@ -94,7 +96,7 @@ def main():
     # Cable car bottom station at the foot of the slope, on the north edge of town.
     low_z = pad("Cable car bottom station", -45.0, -140.0, 12.0, 8.0, skirt=10.0, why="station pad at the slope foot")
     # The yard (starter farm) east of the square: real ground is already ~flat, levelled exactly so beds and the grid sit true.
-    yard_z = pad("Yard", 102.0, 28.0, 20.0, 20.0, skirt=8.0, why="the starter yard: exactly level for the build grid")
+    yard_z = pad("Yard", 102.0, 28.0, 30.0, 22.0, skirt=8.0, why="the starter yard: exactly level for the build grid")
     # Big buildable stretches on the valley floor (levelled to their own median; they were within ~1-2 m already).
     gh_z = pad("Greenhouse stretch", 150.0, 222.0, 110.0, 22.0, skirt=10.0, why="huge greenhouse blocks later (south of the river)")
     fy_z = pad("Factory yard", 620.0, 200.0, 70.0, 45.0, skirt=12.0, why="a proper factory yard later (east field)")
@@ -106,16 +108,17 @@ def main():
     put("PlayerStart", sx, sy, ground(sx, sy) + 1.0, yaw, "PlayerStart_Square", look_pitch=round(pitch, 1))
 
     # ---- FARM's markers (Story/DNIValley.h): Yard, Beds, Water, Market, Ridge -------------------------------------------------
-    put("DNIValleyMarker", 102.0, 36.0, yard_z, -90.0, "Marker_Yard", Kind="Yard", PlotExtent=[2000.0, 2000.0])
+    put("DNIValleyMarker", 102.0, 36.0, yard_z, -90.0, "Marker_Yard", Kind="Yard", PlotExtent=[3000.0, 2200.0])
     # Beds just south of the yard house: the house hides them from the ridge (~31 deg up), so the collector's patch lands in the open
     # yard and the hand mirror carries it the last few metres (CRITIC 002c).
     put("DNIValleyMarker", 96.0, 22.0, yard_z, -90.0, "Marker_Beds", Kind="Beds")
     put("DNIValleyMarker", 116.0, 42.0, yard_z, 180.0, "Marker_Water", Kind="Water")
-    put("DNIValleyMarker", 40.0, 22.0, None, -90.0, "Marker_Market", Kind="Market")
+    # The market dock is INSIDE the yard plot (east side), so the first belt never leaves buildable ground (FARM).
+    put("DNIValleyMarker", 124.0, 29.0, yard_z, 180.0, "Marker_Market", Kind="Market")
     put("DNIValleyMarker", 0.0, -699.0, ridge_z, 90.0, "Marker_Ridge", Kind="Ridge")
 
     # ---- Build plots (FARM's ADNIBuildPlot: Z = floor of grid level 0, PlotExtent = half size cm) --------------------------------
-    put("DNIBuildPlot", 102.0, 28.0, yard_z, 0.0, "Plot_Yard", PlotName="Yard", PlotExtent=[2000.0, 2000.0])
+    put("DNIBuildPlot", 102.0, 28.0, yard_z, 0.0, "Plot_Yard", PlotName="Yard", PlotExtent=[3000.0, 2200.0])
     put("DNIBuildPlot", 0.0, -703.0, ridge_z, 0.0, "Plot_Ridge", PlotName="Ridge", PlotExtent=[2200.0, 900.0])
     put("DNIBuildPlot", -75.0, -712.0, bench2_z, 0.0, "Plot_BenchW", PlotName="MirrorBenchW", PlotExtent=[3000.0, 600.0])
     put("DNIBuildPlot", 80.0, -716.0, bench3_z, 0.0, "Plot_BenchE", PlotName="MirrorBenchE", PlotExtent=[3000.0, 600.0])
@@ -143,12 +146,14 @@ def main():
         put("DNIValleyHouse", x, y, None, 90.0, "House_S%02d" % i, Type=kind, Paint=paint, Seed=100 + i)
     # The yard's own house (shades the beds from the ridge) and the market huts on the square.
     put("DNIValleyHouse", 96.0, 13.0, yard_z, -90.0, "House_Yard", Type="HouseB", Paint="FaluRed", Seed=7)
-    put("DNIValleyHouse", 30.0, 14.0, None, -90.0, "Market_Hut1", Type="MarketHut", Paint="FaluRed", Seed=11)
-    put("DNIValleyHouse", 48.0, 14.0, None, -90.0, "Market_Hut2", Type="MarketHut", Paint="Ochre", Seed=12)
+    put("DNIValleyHouse", 129.0, 20.0, yard_z, 0.0, "Market_Hut1", Type="MarketHut", Paint="FaluRed", Seed=11)
+    put("DNIValleyHouse", 129.0, 38.0, yard_z, 0.0, "Market_Hut2", Type="MarketHut", Paint="Ochre", Seed=12)
+    # The ridge site: a tool shed at the west end of the terrace so it reads as a place, not a bare ledge.
+    put("DNIValleyHouse", -17.0, -707.0, ridge_z, 90.0, "Ridge_Shed", Type="Shed", Paint="DarkStain", Seed=21)
 
     # ---- OPTICS: the first (rusty) ridge collector on the terrace, and its control post in the yard ------------------------------
     # InitialTarget: an open spot on the square that the yard can see (not in the yard: the first beat is steering it in).
-    put("DNIRidgeCollector", 6.0, -705.0, ridge_z, 90.0, "RidgeCollector_1", InitialTarget=cm(60.0, 36.0, ground(60.0, 36.0)))
+    put("DNIRidgeCollector", 6.0, -695.5, ridge_z, 90.0, "RidgeCollector_1", InitialTarget=cm(60.0, 36.0, ground(60.0, 36.0)))
     put("DNICollectorControl", 86.0, 42.0, yard_z, 0.0, "CollectorControl_Yard")
 
     # ---- Cable car: bottom station at the slope foot, top station beside the ridge terrace -------------------------------------
@@ -160,6 +165,13 @@ def main():
         [cm(-120.0, -740.0, 350.0), cm(125.0, -680.0, 520.0)],
         [cm(-200.0, -60.0, -40.0), cm(250.0, 80.0, 60.0)],
     ]
+    # Line of sight from the collector glass (3.8 m up) to its first target, on the final terrain: lowest clearance along the ray.
+    gx, gy, gz = 6.0, -695.5, ridge_z + 3.8
+    tx, ty = 60.0, 36.0
+    tz = ground(tx, ty) + 0.5
+    clear = min((gz + (tz - gz) * k / 400.0) - ground(gx + (tx - gx) * k / 400.0, gy + (ty - gy) * k / 400.0) for k in range(4, 397))
+    layout["collector_beam_clearance_m"] = round(clear, 2)
+    print("collector -> square beam: lowest clearance over the terrain %.2f m" % clear)
     layout["edits"] = edits
     layout["ridge_terrace_z_m"] = round(ridge_z, 1)
     layout["start_to_ridge"] = {"distance_m": round(math.hypot(sx, 703 + sy), 1), "rise_m": round(ridge_z - ground(sx, sy), 1),

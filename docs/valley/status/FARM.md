@@ -11,15 +11,22 @@
   The factory's own chute spawn is skipped in the valley.
 - **Build menu allow-list**: HandMirror, WateringCan, TomatoSeed, CropBed, Mount, Splitter, SolarGenerator, Harvester, Pylon, Conveyor.
   Relay is priced (40) but not released until played. Prices: docs/valley/PROGRESSION.md.
-- **dni.Valley.SelfTest** (headless, `sh tools/valley_selftest.sh`), run 1 on Template_Default: beds, yard floor and chute-on-dock PASS.
-  Every build FAILed with "Not unlocked yet" because my test set-up did not grant MountPlaced. That is fixed in the set-up (labelled);
-  re-run pending. The belt plan it printed was flat, flat, RAMP, then flat ×6 at level 1 into the chute: the shape is right.
-  The self-test uses +500 coins and faked light: TEST SET-UP, not a proof.
+- **dni.Valley.SelfTest** (headless, `sh tools/valley_selftest.sh`), run 3 on Template_Default: **ALL PASS**.
+  - The harvester picks onto the belt: flat, flat, turn, RAMP, flat ×5 onto the dock and into the chute; paid 35 s after building.
+  - Blocking the generator: 0 W, and harvesting stops (9 → 9).
+  - The 8 tomatoes already on the unpowered belt all ride in and sell (1 → 9).
+  - It uses +500 coins, unlocks and faked light: TEST SET-UP, not a proof.
+- **Real bug found and fixed:** the belt drag (`PlanBelt`) put a ramp on a corner cell, and ramps only take fruit from straight
+  behind, so every tomato jammed at its foot. A player would have hit this. Fixed in 3276383.
 
 ## In flight
-- `DNIPlaytestValley.cpp`: the scripted playable-proof route (`-DNIPlaytest -DNIValleyRun`). It plays through real key and mouse
-  input, with no debug money. It covers the steps listed in PROGRESSION.md, and runs the generator block as the collector aimed
-  away. Landing now; NOT RUN YET.
+- `DNIPlaytestValley.cpp`: the scripted playable-proof route (`DNI_PLAYTEST=valley sh tools/playtest.sh`, with DNI_MAP for a test map).
+  Real key and mouse input, no debug money.
+  - Run 1 (Template_Default + stand-in collector): steps 1–5 PASS. Those are: fresh save, the yard, planting, watering at the
+    trough, and aiming the collector from the yard post (crosshair 5 cm off, patch 6 cm from the mark, 0.57 of a beam arriving).
+  - Step 6 FAILED: the hand mirror caught 0.27 of the beam against the cave's 0.3 bar. The valley bar is now 0.15 (landed d7859b6).
+  - Everything after step 6 cascaded from having no fruit.
+  - Run 2 stopped itself because the user started playing. Run 3 is queued.
 - Tomato tuned to OPTICS' valley numbers (linear 0.03 to 0.45). Not seen in game yet.
 
 ## Not done / honest gaps
