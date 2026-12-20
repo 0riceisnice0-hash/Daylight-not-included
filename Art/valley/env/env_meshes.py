@@ -1,0 +1,81 @@
+"""ENVART: import the valley kit (Art/export/valley_env/manifest.json, from houses.py) into /Game/Valley/Env/Meshes and slot the M_V_*
+materials by slot name. Complex-as-simple collision (the light solver and the player stop on what they see). Nanite on the
+naturalistic (_N) meshes; Nanite fallback keeps half the triangles so collision and light traces keep the shape.
+Re-imports only when the FBX is newer than the asset's import stamp (or DNI_ENV_REIMPORT=1)."""
+import json, os
+
+import unreal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+EXPORT = os.path.join(ROOT, "Art", "export", "valley_env")
+DEST = "/Game/Valley/Env/Meshes"
+MATS = "/Game/Valley/Env"
+STAMPS = os.path.join(ROOT, "Saved", "env_mesh_stamps.json")
+assets = unreal.EditorAssetLibrary
+tools = unreal.AssetToolsHelpers.get_asset_tools()
+
+
+def options():
+    ui = unreal.FbxImportUI()
+    for key, value in (("import_mesh", True), ("import_as_skeletal", False), ("import_materials", False), ("import_textures", False),
+                       ("import_animations", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)):
+        ui.set_editor_property(key, value)
+    data = ui.static_mesh_import_data
+    data.set_editor_property("combine_meshes", True)
+    data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.REPLACE)
+    data.set_editor_property("auto_generate_collision", False)
+    data.set_editor_property("generate_lightmap_u_vs", False)
+    data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+    return ui
+
+
+def import_all():
+    notes = []
+    path = os.path.join(EXPORT, "manifest.json")
+    if not os.path.isfile(path):
+        return ["no valley_env manifest yet"]
+    if not assets.does_directory_exist(DEST):
+        assets.make_directory(DEST)
+    stamps = json.load(open(STAMPS)) if os.path.isfile(STAMPS) else {}
+    again = os.environ.get("DNI_ENV_REIMPORT") == "1"
+    for entry in json.load(open(path, encoding="utf-8"))["assets"]:
+        name = entry["name"]
+        fbx = os.path.join(EXPORT, entry["file"])
+        if not os.path.isfile(fbx):
+            notes.append(f"{name}: FBX missing"); continue
+        stamp = f"{os.path.getmtime(fbx):.0f}"
+        asset = f"{DEST}/{name}"
+        mesh = assets.load_asset(asset) if assets.does_asset_exist(asset) else None
+        if mesh is None or again or stamps.get(name) != stamp:
+            task = unreal.AssetImportTask()
+            for key, value in (("filename", fbx), ("destination_path", DEST), ("destination_name", name), ("automated", True),
+                               ("replace_existing", True), ("save", False), ("options", options())):
+                task.set_editor_property(key, value)
+            tools.import_asset_tasks([task])
+            mesh = assets.load_asset(asset)
+            if not isinstance(mesh, unreal.StaticMesh):
+                notes.append(f"{name}: did not import"); continue
+            mesh.get_editor_property("body_setup").set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+            nanite = mesh.get_editor_property("nanite_settings")
+            nanite.set_editor_property("enabled", entry.get("tris", 0) > 4000)
+            nanite.set_editor_property("fallback_target", unreal.NaniteFallbackTarget.PERCENT_TRIANGLES)
+            nanite.set_editor_property("fallback_percent_triangles", 0.5)
+            mesh.set_editor_property("nanite_settings", nanite)
+            stamps[name] = stamp
+            notes.append(f"imported {name} ({entry.get('tris')} tris)")
+        for i, slot in enumerate(mesh.static_materials):
+            want = str(slot.material_slot_name).split(".")[0]
+            mat = assets.load_asset(f"{MATS}/{want}") if assets.does_asset_exist(f"{MATS}/{want}") else None
+            if mat is None:
+                notes.append(f"{name}: no material {want}")
+            elif slot.material_interface != mat:
+                mesh.set_material(i, mat)
+        box = mesh.get_bounding_box()
+        want = list(entry.get("bounds_min", [])) + list(entry.get("bounds_max", []))
+        got = [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z]
+        if want and max(abs(a - b) for a, b in zip(got, want)) > 3.0:
+            notes.append(f"{name}: BOUNDS OFF got {[round(v) for v in got]} want {[round(v) for v in want]}")
+        assets.save_loaded_asset(mesh, False)
+    json.dump(stamps, open(STAMPS, "w"), indent=1)
+    return notes

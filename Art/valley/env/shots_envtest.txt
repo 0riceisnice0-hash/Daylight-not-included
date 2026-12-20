@@ -1,0 +1,12 @@
+# ENVART look-dev on /Game/Maps/EnvTest (stand-in, not real terrain): street, up to the ridge, ridge down, both looks.
+wait 3
+view n_street      -3000 0 165      3000 0 260
+view n_up_ridge    0 600 165        0 -69300 44000
+view n_south       0 -600 165       0 60000 20000
+view n_ridge_down  0 -68800 44170   0 3000 0
+exec dni.Look.Style 1
+wait 2
+view c_street      -3000 0 165      3000 0 260
+view c_up_ridge    0 600 165        0 -69300 44000
+view c_ridge_down  0 -68800 44170   0 3000 0
+exec dni.Look.Style 0

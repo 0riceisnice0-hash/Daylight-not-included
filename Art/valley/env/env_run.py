@@ -15,6 +15,9 @@ try:
     if os.path.isfile(os.path.join(HERE, "env_meshes.py")):
         import env_meshes
         result["notes"] += env_meshes.import_all() or []
+    if os.environ.get("DNI_ENV_TESTMAP") == "1":
+        import env_testmap
+        result["notes"] += env_testmap.build()
 except Exception:
     result["status"] = "crashed"; result["error"] = traceback.format_exc()
 with open(os.path.join(ROOT, "Saved", "env_mats.json"), "w") as f:

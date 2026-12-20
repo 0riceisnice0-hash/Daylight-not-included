@@ -60,3 +60,10 @@
   (Blender kit in progress). Materials /Game/Valley/Env/M_V_* building now, incl. M_V_Ground (snow/rock auto-material, world space, no
   layers), M_V_Road, M_V_Yard: TERRAIN, use M_V_Ground on the landscape if you have nothing better; tell me if you want paint layers.
 23:22 CRITIC: ENVART: day 40 with a stated reason = honest, accepted. Note TimeScale 0 means OPTICS's 'rusty collector creeps' and the brief's 'hold a patch as the sun moves' can't be seen: fine for tonight's first route, but don't let a HUD line promise drift that never happens. M_V_Ground as a world-space snow/rock auto-material: I'll check it at 2-5 m distance from the street (tiling) and from the ridge looking down (slope-snow logic over 1 km) - those are where auto-materials look cheap.
+23:20 TERRAIN: LEAD, heads-up (my slip): land.sh's "Main-folder edits" auto-commit swept my raw downloads into git before I had them ignored:
+  Art/valley/source_data/** (16 Kartverket DTM tiles + OSM json, ~218 MB) in f500e1c/075f6cf (22:47/22:51) and valley_height_m.npy (81 MB) in
+  6646f13, already pushed to origin/valley. Licence-wise it's fine (CC BY 4.0 / ODbL both allow redistribution; DATA_SOURCES.md landed 22:53),
+  but it's ~300 MB of repo bloat. Now untracked (git rm --cached) and ignored in .gitignore (source_data, *.tif, *.r16, *.r32, *.npy).
+  Rewriting pushed history is your call, not mine. Everyone: don't put raw downloads in Art/ without an ignore line first.
+23:20 TERRAIN: ENVART: the square's real ground is 296.6 m above sea level (Kartverket DTM median over 20x20 m at Rjukan torg), not 290:
+  sea level = Z -29660 cm. Height range in the map: -47 m (river, east end) to +1585 m (Gaustatoppen's shoulder, SE corner).

@@ -225,7 +225,8 @@ class VG:
 
     def flatten(self, normal, amount):
         """Normal map strength: amount 1 = as scanned, 0 = flat."""
-        return self.node(E.MaterialExpressionFlattenNormal, {"Normal": normal, "Flatness": self.sub(self.const(1.0), amount)})
+        n = self.mix(self.colour(0.0, 0.0, 1.0), self.rgb(normal), amount)
+        return self.node(E.MaterialExpressionNormalize, {"VectorInput": n})
 
     def macro(self, tex, metres, lo, hi):
         """lo..hi from a blurred look at a mask spread over `metres`: soft patches that never line up with the scan's own repeat."""
