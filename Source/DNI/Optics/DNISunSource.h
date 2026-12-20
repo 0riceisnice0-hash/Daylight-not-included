@@ -9,7 +9,7 @@
 class UPrimitiveComponent;
 
 UCLASS()
-class ADNISunSource : public AActor
+class DNI_API ADNISunSource : public AActor
 {
 	GENERATED_BODY()
 
@@ -17,10 +17,13 @@ public:
 	ADNISunSource();
 
 	/** Append this frame's sample rays. Same order and positions every time. */
-	void EmitRays(TArray<FDNILightRay>& Out) const;
+	virtual void EmitRays(TArray<FDNILightRay>& Out) const;
 
 	/** Direction the light travels. */
-	FVector GetLightDirection() const;
+	virtual FVector GetLightDirection() const;
+
+	/** Valley sources (the ridge collector): kilometre rays, open-air loss, heightfield occlusion. */
+	virtual bool IsLongRange() const { return false; }
 
 	UFUNCTION(BlueprintCallable, Category = "Sun") void SetEnabled(bool bInEnabled);
 
@@ -40,7 +43,7 @@ public:
 
 	/** Distance from the source before light is inside the cave and starts to fade. Negative = from the layout's SlopePortal. */
 	UPROPERTY(EditAnywhere, Category = "Sun") float FreeLength = -1.f;
-	float GetFreeLength() const;
+	virtual float GetFreeLength() const;
 
 	/** Total power over all rays. */
 	UPROPERTY(EditAnywhere, Category = "Sun") FLinearColor Power = FLinearColor::White;

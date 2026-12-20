@@ -27,6 +27,14 @@ public:
 	virtual FVector GetBeamDirection(int32 Head) const = 0;
 	/** Turns the head so the beam leaves along Direction, as far as its joints allow. */
 	virtual void AimBeam(int32 Head, const FVector& Direction) = 0;
+	/**
+	 * True for optics you steer by pointing at where the light should land, from wherever you stand (the ridge collector): aim mode
+	 * then keeps the camera at the player's eye instead of flying to the optic, and sends the crosshair point to AimAtPoint.
+	 */
+	virtual bool AimsAtPoint() const { return false; }
+	virtual void AimAtPoint(int32 Head, const FVector& Point) {}
+	/** Where it is steering to right now (may still be slewing there). */
+	virtual FVector GetAimPoint(int32 Head) const { return GetHeadLocation(Head) + GetBeamDirection(Head) * 1000.0; }
 	/** Sideways distance from the beam that a person behind it needs to see past the equipment. */
 	virtual float GetViewClearance() const { return 90.f; }
 };

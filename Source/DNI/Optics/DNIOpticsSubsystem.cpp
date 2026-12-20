@@ -18,6 +18,8 @@
 #include "Optics/DNIOpticsPreview.h"
 #include "Optics/DNIOpticsTuning.h"
 #include "Optics/DNISunSource.h"
+#include "Optics/DNIValleyHeightfield.h"
+#include "Misc/Paths.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
 static TAutoConsoleVariable<int32> CVarBeamDebug(
@@ -87,6 +89,53 @@ namespace
 	{
 		return DNIOpticsLayout::CellOf(P);
 	}
+
+	/** Volumes are indexed in plan on tiles this big (cm). A ray walks tiles, so a 1.5 km valley ray is ~400 steps, not 1500. */
+	constexpr double VolumeTile = 400.0;
+	FIntPoint TileOf(const FVector& P)
+	{
+		return FIntPoint(FMath::FloorToInt32(P.X / VolumeTile), FMath::FloorToInt32(P.Y / VolumeTile));
+	}
+
+	/** Ray (unit Direction) against an axis-aligned box: the part of [0, Length] inside it. */
+	bool ClipToBox(const FVector& Origin, const FVector& Direction, double Length, const FBox& Box, double& OutT0, double& OutT1)
+	{
+		double T0 = 0.0, T1 = Length;
+		for (int32 Axis = 0; Axis < 3; ++Axis)
+		{
+			if (FMath::Abs(Direction[Axis]) < 1.e-12)
+			{
+				if (Origin[Axis] < Box.Min[Axis] || Origin[Axis] > Box.Max[Axis])
+				{
+					return false;
+				}
+				continue;
+			}
+			double A = (Box.Min[Axis] - Origin[Axis]) / Direction[Axis];
+			double B = (Box.Max[Axis] - Origin[Axis]) / Direction[Axis];
+			if (A > B)
+			{
+				Swap(A, B);
+			}
+			T0 = FMath::Max(T0, A);
+			T1 = FMath::Min(T1, B);
+			if (T0 > T1)
+			{
+				return false;
+			}
+		}
+		OutT0 = T0;
+		OutT1 = T1;
+		return true;
+	}
+
+	/** Fallback sun travel direction: bearing (0 = north, 90 = east) the sun stands in, elevation; +X east, +Y south. */
+	FVector SunTravel(double BearingDeg, double ElevationDeg)
+	{
+		const double B = FMath::DegreesToRadians(BearingDeg), E = FMath::DegreesToRadians(ElevationDeg);
+		const FVector ToSun(FMath::Sin(B) * FMath::Cos(E), -FMath::Cos(B) * FMath::Cos(E), FMath::Sin(E));
+		return -ToSun.GetSafeNormal();
+	}
 }
 
 UDNIOpticsSubsystem* UDNIOpticsSubsystem::Get(const UObject* WorldContext)
@@ -137,6 +186,45 @@ void UDNIOpticsSubsystem::OnWorldBeginPlay(UWorld& InWorld)
 		FActorSpawnParameters Params;
 		Params.ObjectFlags |= RF_Transient;
 		Visuals = InWorld.SpawnActor<ADNIBeamVisuals>(Params);
+	}
+
+	// The valley's always-resident terrain for the solver, if TERRAIN baked one (dni.Optics.HeightfieldBake or tools/valley_heightfield.py).
+	const FString Path = FPaths::ProjectContentDir() / TEXT("Valley/Data/valley_height.r32");
+	FDNIValleyHeightfield& Field = GetMutableHeightfield();
+	if (Field.LoadFile(Path))
+	{
+		UE_LOG(LogDNI, Display, TEXT("Optics: valley heightfield %d x %d at %.0f m from %s"), Field.SizeX, Field.SizeY, Field.Spacing / 100.0, *Path);
+	}
+}
+
+const FDNIValleyHeightfield& UDNIOpticsSubsystem::GetHeightfield() const
+{
+	return const_cast<UDNIOpticsSubsystem*>(this)->GetMutableHeightfield();
+}
+
+FDNIValleyHeightfield& UDNIOpticsSubsystem::GetMutableHeightfield()
+{
+	if (!Heightfield)
+	{
+		Heightfield = MakeShared<FDNIValleyHeightfield>();
+	}
+	return *Heightfield;
+}
+
+void UDNIOpticsSubsystem::SetSunDirection(const FVector& TravelDirection)
+{
+	const FVector Clean = TravelDirection.GetSafeNormal();
+	if (Clean.IsZero())
+	{
+		return;
+	}
+	const bool bWas = bExternalSun;
+	bExternalSun = true;
+	// 0.001 degrees: the patch 1.5 km away moves ~2.6 cm.
+	if (!bWas || (Clean | ExternalSun) < FMath::Cos(FMath::DegreesToRadians(0.001)))
+	{
+		ExternalSun = Clean;
+		RequestSolve();
 	}
 }
 
@@ -461,7 +549,7 @@ FDNIBeamReport UDNIOpticsSubsystem::ReportBeam(const AActor* Optic, int32 Head) 
 	Report.bValid = true;
 	Report.Origin = OriginSum / LeaveWeight;
 	Report.Direction = DirectionSum.GetSafeNormal();
-	Report.Landing = LandWeight > UE_SMALL_NUMBER ? LandingSum / LandWeight : Report.Origin + Report.Direction * MaxRayLength;
+	Report.Landing = LandWeight > UE_SMALL_NUMBER ? LandingSum / LandWeight : Report.Origin + Report.Direction * GetMaxRayLength();
 
 	TMap<FObjectKey, int32> Index;
 	for (const FCredit& Entry : Credits)
@@ -504,6 +592,16 @@ void UDNIOpticsSubsystem::SetAiming(AActor* Emitter, bool bAiming)
 
 FVector UDNIOpticsSubsystem::GetSunDirection() const
 {
+	if (bExternalSun)
+	{
+		return ExternalSun;
+	}
+	if (bValleyScale)
+	{
+		const UWorld* World = GetWorld();
+		const double Minutes = World ? World->GetTimeSeconds() / 60.0 : 0.0;
+		return SunTravel(SunBearing + SunDriftDegPerMinute * Minutes, SunElevation);
+	}
 	for (const TWeakObjectPtr<ADNISunSource>& Source : Sources)
 	{
 		if (Source.IsValid())
@@ -516,7 +614,7 @@ FVector UDNIOpticsSubsystem::GetSunDirection() const
 
 float UDNIOpticsSubsystem::GetLossPerCm() const
 {
-	return FMath::Max(0.f, LossPerMetre) * 0.01f * DNIOpticsTuning::BeamClarity(this);
+	return FMath::Max(0.f, bValleyScale ? ValleyLossPerMetre : LossPerMetre) * 0.01f * DNIOpticsTuning::BeamClarity(this);
 }
 
 void UDNIOpticsSubsystem::AddGlowInput(AActor* Diffuser, const FLinearColor& Power)
@@ -583,7 +681,54 @@ void UDNIOpticsSubsystem::Tick(float DeltaTime)
 	{
 		DNIOpticsPreview::DrawGhost(this, GhostActor);
 	}
+	SampleHeightfield();
 	DrawDebug();
+}
+
+void UDNIOpticsSubsystem::SampleHeightfield()
+{
+	// Only a streamed (World Partition) valley with no baked file needs this: everything else is loaded and the traces are exact.
+	UWorld* World = GetWorld();
+	FDNIValleyHeightfield& Field = GetMutableHeightfield();
+	if (!bValleyScale || !World || !World->IsPartitionedWorld() || (Field.IsValid() && Field.Source != TEXT("live")))
+	{
+		return;
+	}
+	if (!Field.IsValid())
+	{
+		FBox2D Area(ForceInit);
+		for (const TWeakObjectPtr<ADNISunSource>& Source : Sources)
+		{
+			if (Source.IsValid())
+			{
+				const FVector At = Source->GetActorLocation();
+				Area += FVector2D(At.X - LiveHeightfieldReach, At.Y - LiveHeightfieldReach);
+				Area += FVector2D(At.X + LiveHeightfieldReach, At.Y + LiveHeightfieldReach);
+			}
+		}
+		if (!Area.bIsValid)
+		{
+			return;
+		}
+		Field.Allocate(Area, LiveHeightfieldSpacing);
+		Field.Source = TEXT("live");
+		HeightfieldCursor = 0;
+		UE_LOG(LogDNI, Display, TEXT("Optics: no baked valley heightfield; sampling loaded terrain into %d x %d at %.0f m"), Field.SizeX, Field.SizeY, Field.Spacing / 100.0);
+	}
+	const double Now = World->GetTimeSeconds();
+	if (HeightfieldCursor >= Field.SizeX * Field.SizeY)
+	{
+		if (Now < HeightfieldNextPass)
+		{
+			return;
+		}
+		HeightfieldCursor = 0;
+	}
+	Field.SampleLoaded(World, 400, HeightfieldCursor);
+	if (HeightfieldCursor >= Field.SizeX * Field.SizeY)
+	{
+		HeightfieldNextPass = Now + 20.0;
+	}
 }
 
 void UDNIOpticsSubsystem::SolveNow()
@@ -614,6 +759,7 @@ void UDNIOpticsSubsystem::SolveNow()
 void UDNIOpticsSubsystem::RebuildVolumeGrid()
 {
 	VolumeGrid.Reset();
+	VolumeBoundsAll = FBox(ForceInit);
 	for (int32 Index = 0; Index < Volumes.Num(); ++Index)
 	{
 		const FVolumeEntry& Entry = Volumes[Index];
@@ -621,8 +767,9 @@ void UDNIOpticsSubsystem::RebuildVolumeGrid()
 		{
 			continue;
 		}
-		const FIntPoint Low = GridCell(Entry.Bounds.Min);
-		const FIntPoint High = GridCell(Entry.Bounds.Max);
+		VolumeBoundsAll += Entry.Bounds;
+		const FIntPoint Low = TileOf(Entry.Bounds.Min - FVector(1.0));
+		const FIntPoint High = TileOf(Entry.Bounds.Max + FVector(1.0));
 		for (int32 X = Low.X; X <= High.X; ++X)
 		{
 			for (int32 Y = Low.Y; Y <= High.Y; ++Y)
@@ -670,6 +817,14 @@ void UDNIOpticsSubsystem::Trace()
 		RebuildVolumeGrid();
 	}
 	VolumeStamp.SetNumZeroed(Volumes.Num());
+
+	bValleyScale = false;
+	for (const TWeakObjectPtr<ADNISunSource>& Source : Sources)
+	{
+		bValleyScale |= Source.IsValid() && Source->IsLongRange();
+	}
+	const double RayLength = GetMaxRayLength();
+	const FDNIValleyHeightfield* Field = bValleyScale && Heightfield && Heightfield->IsValid() ? Heightfield.Get() : nullptr;
 
 	for (int32 Index = Sources.Num() - 1; Index >= 0; --Index)
 	{
@@ -729,7 +884,7 @@ void UDNIOpticsSubsystem::Trace()
 		}
 
 		FHitResult Hit;
-		const FVector Far = Ray.Origin + Ray.Direction * MaxRayLength;
+		const FVector Far = Ray.Origin + Ray.Direction * RayLength;
 		bool bHit = World->LineTraceSingleByChannel(Hit, Ray.Origin, Far, DNI_LightBeam, Params);
 		// A source ray stopped by a small part right at the source (the Perfect Mirror's own panel): that part is the housing.
 		if (const ADNISunSource* Sun = Cast<ADNISunSource>(Emitter))
@@ -740,16 +895,37 @@ void UDNIOpticsSubsystem::Trace()
 				bHit = World->LineTraceSingleByChannel(Hit, Ray.Origin, Far, DNI_LightBeam, Params);
 			}
 		}
-		double Length = bHit ? Hit.Distance : MaxRayLength;
+		double Length = bHit ? Hit.Distance : RayLength;
+
+		// Terrain that is streamed out (or not loaded yet) still blocks: the coarse heightfield, away from both ends of the ray where
+		// the loaded collision is exact.
+		if (Field)
+		{
+			double BlockAt;
+			if (Field->FirstBlock(Ray.Origin, Ray.Direction, HeightfieldSkip, Length - (bHit ? HeightfieldSkip : 0.0), HeightfieldMargin, BlockAt))
+			{
+				bHit = true;
+				Hit = FHitResult();
+				Hit.Distance = static_cast<float>(BlockAt);
+				Hit.ImpactPoint = Ray.Origin + Ray.Direction * BlockAt;
+				Hit.Location = Hit.ImpactPoint;
+				Hit.ImpactNormal = FVector::UpVector;
+				Hit.Normal = FVector::UpVector;
+				Hit.bBlockingHit = true;
+				Length = BlockAt;
+			}
+		}
 
 		// Volumes along the way: walk the grid cells the ray crosses in plan.
 		Crossings.Reset();
-		if (VolumeGrid.Num() > 0)
+		double ClipT0 = 0.0, ClipT1 = 0.0;
+		if (VolumeGrid.Num() > 0 && ClipToBox(Ray.Origin, Ray.Direction, Length, VolumeBoundsAll.ExpandBy(2.0), ClipT0, ClipT1))
 		{
 			++Stamp;
-			const FVector End = Ray.Origin + Ray.Direction * Length;
-			const FVector2D A(Ray.Origin.X / DNIOpticsLayout::Cell, Ray.Origin.Y / DNIOpticsLayout::Cell);
-			const FVector2D B(End.X / DNIOpticsLayout::Cell, End.Y / DNIOpticsLayout::Cell);
+			const FVector Begin = Ray.Origin + Ray.Direction * ClipT0;
+			const FVector End = Ray.Origin + Ray.Direction * ClipT1;
+			const FVector2D A(Begin.X / VolumeTile, Begin.Y / VolumeTile);
+			const FVector2D B(End.X / VolumeTile, End.Y / VolumeTile);
 			FIntPoint CellNow(FMath::FloorToInt32(A.X), FMath::FloorToInt32(A.Y));
 			const FIntPoint CellLast(FMath::FloorToInt32(B.X), FMath::FloorToInt32(B.Y));
 			const FVector2D Delta = B - A;
@@ -759,14 +935,12 @@ void UDNIOpticsSubsystem::Trace()
 			const double DtY = FMath::Abs(Delta.Y) > 1.e-9 ? FMath::Abs(1.0 / Delta.Y) : UE_BIG_NUMBER;
 			double NextX = FMath::Abs(Delta.X) > 1.e-9 ? ((StepX > 0 ? (CellNow.X + 1 - A.X) : (A.X - CellNow.X)) * DtX) : UE_BIG_NUMBER;
 			double NextY = FMath::Abs(Delta.Y) > 1.e-9 ? ((StepY > 0 ? (CellNow.Y + 1 - A.Y) : (A.Y - CellNow.Y)) * DtY) : UE_BIG_NUMBER;
-			for (int32 Steps = 0; Steps < 4096; ++Steps)
+			for (int32 Steps = 0; Steps < 8192; ++Steps)
 			{
-				// The cell and its neighbours, so a box straddling a cell line is always found.
-				for (int32 OX = -1; OX <= 1; ++OX)
+				// Volumes are listed on every tile their bounds touch (plus 1 cm), so the tile alone is enough.
 				{
-					for (int32 OY = -1; OY <= 1; ++OY)
 					{
-						for (auto It = VolumeGrid.CreateConstKeyIterator(CellNow + FIntPoint(OX, OY)); It; ++It)
+						for (auto It = VolumeGrid.CreateConstKeyIterator(CellNow); It; ++It)
 						{
 							const int32 VolumeIndex = It.Value();
 							if (VolumeStamp[VolumeIndex] == Stamp)

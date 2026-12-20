@@ -147,8 +147,28 @@ public:
 	/** One output beam of an optic in the last solve: where it lands, how much arrives, what it feeds. */
 	FDNIBeamReport ReportBeam(const AActor* Optic, int32 Head) const;
 
-	/** Direction the source light travels, whether or not it reaches anything. */
+	/** Direction the source light travels, whether or not it reaches anything. In the valley: the real sun's travel direction. */
 	FVector GetSunDirection() const;
+
+	/**
+	 * Valley: the sun's travel direction (unit, light travels along it). ENVART's ADNIValleyLook calls this every frame so the visible
+	 * sun, its shadows and the solver agree. Until somebody calls it, a long-range map uses the fallback sun (SunBearing/SunElevation,
+	 * drifting at SunDriftDegPerMinute). Re-solves only when it really moved.
+	 */
+	void SetSunDirection(const FVector& TravelDirection);
+	/** Back to the fallback sun (tests). */
+	void ClearSunDirection() { bExternalSun = false; RequestSolve(); }
+	/** True once SetSunDirection was called in this world. */
+	bool HasExternalSun() const { return bExternalSun; }
+
+	/** A long-range (valley) source is registered: kilometre rays, valley loss, heightfield occlusion. */
+	bool IsValleyScale() const { return bValleyScale; }
+	/** Longest ray in the current mode, cm. */
+	double GetMaxRayLength() const { return bValleyScale ? ValleyMaxRayLength : MaxRayLength; }
+
+	/** The coarse always-resident terrain the solver also checks, so terrain that is streamed out still blocks light. */
+	const struct FDNIValleyHeightfield& GetHeightfield() const;
+	struct FDNIValleyHeightfield& GetMutableHeightfield();
 
 	/** Solve immediately, call every receiver, refresh the visible beam. */
 	void SolveNow();
@@ -198,6 +218,23 @@ public:
 	/** Share of a beam's power lost per metre travelled inside the cave, before upgrades. */
 	UPROPERTY(Config) float LossPerMetre = 0.004f;
 
+	// ---- valley scale (used while a long-range source such as ADNIRidgeCollector is registered)
+	/** 6 km: ridge to town and well beyond. */
+	UPROPERTY(Config) double ValleyMaxRayLength = 600000.0;
+	/** Open air: 0.01% per metre, so 1.5 km keeps ~86% (before the beam clarity upgrade). */
+	UPROPERTY(Config) float ValleyLossPerMetre = 0.0001f;
+	/** Fallback sun (no ADNIValleyLook): compass bearing the sun stands in (180 = south) and its height, degrees. +X east, +Y south. */
+	UPROPERTY(Config) float SunBearing = 180.f;
+	UPROPERTY(Config) float SunElevation = 7.f;
+	/** Fallback sun only: how fast the bearing moves. The real sun is ~0.25 degrees a minute. */
+	UPROPERTY(Config) float SunDriftDegPerMinute = 0.25f;
+	/** Heightfield blocks only where a ray is this far below it (cm), and never this close to either end of a ray (cm). */
+	UPROPERTY(Config) double HeightfieldMargin = 150.0;
+	UPROPERTY(Config) double HeightfieldSkip = 4000.0;
+	/** Streamed valley without a baked heightfield: sample loaded terrain this far around each long-range source, at this spacing (cm). */
+	UPROPERTY(Config) double LiveHeightfieldReach = 400000.0;
+	UPROPERTY(Config) double LiveHeightfieldSpacing = 1000.0;
+
 private:
 	struct FVolumeEntry
 	{
@@ -241,6 +278,9 @@ private:
 	void RebuildVolumeGrid();
 	void Credit(UObject* Owner, int32 Segment, const FLinearColor& Power, const FVector& Direction);
 	void DrawDebug() const;
+	void SampleHeightfield();
+	int32 HeightfieldCursor = 0;
+	double HeightfieldNextPass = 0.0;
 
 	TArray<TWeakObjectPtr<ADNISunSource>> Sources;
 	TArray<TWeakObjectPtr<UObject>> Receivers;
@@ -285,6 +325,12 @@ private:
 
 	TWeakObjectPtr<AActor> Aimed;
 	TWeakObjectPtr<AActor> Ghost;
+	FVector ExternalSun = FVector::ZeroVector;
+	bool bExternalSun = false;
+	bool bValleyScale = false;
+	/** Global bounds of every live volume: rays only walk the grid where they cross it. */
+	FBox VolumeBoundsAll = FBox(ForceInit);
+	TSharedPtr<struct FDNIValleyHeightfield> Heightfield;
 	float TimeSinceSolve = 0.f;
 	int32 SolveCount = 0;
 	bool bSolveRequested = true;

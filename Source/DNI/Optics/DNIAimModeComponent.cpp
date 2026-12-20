@@ -41,6 +41,10 @@ FVector UDNIAimModeComponent::CameraLocationFor(const FRotator& InView) const
 	{
 		return FVector::ZeroVector;
 	}
+	if (bRemote)
+	{
+		return RemoteEye;
+	}
 	// Orbits the head: always behind it along the view, and above it so the optic sits low in the picture.
 	return Aimable->GetHeadLocation(Head) - InView.Vector() * CameraBack + FVector(0.0, 0.0, CameraLift);
 }
@@ -65,6 +69,16 @@ bool UDNIAimModeComponent::Begin(AActor* InOptic, int32 InHead)
 	Fov = static_cast<float>(FovRange.Y);
 	bPrecision = false;
 	bDirty = false;
+	bRemote = Aimable->AimsAtPoint();
+	bRemoteMoved = false;
+	if (bRemote)
+	{
+		// You stay where you are and point at where the light should land; the optic slews there.
+		FRotator Look;
+		PC->GetPlayerViewPoint(RemoteEye, Look);
+		View = FRotator(Look.Pitch, Look.Yaw, 0.0);
+		StartAimPoint = Aimable->GetAimPoint(Head);
+	}
 
 	if (!Camera)
 	{
@@ -75,7 +89,7 @@ bool UDNIAimModeComponent::Begin(AActor* InOptic, int32 InHead)
 	}
 	Camera->SetActorLocationAndRotation(CameraLocationFor(View), View);
 	Camera->GetCameraComponent()->SetFieldOfView(Fov);
-	PC->SetViewTargetWithBlend(Camera, FlyTime, VTBlend_EaseInOut, 2.f);
+	PC->SetViewTargetWithBlend(Camera, bRemote ? 0.f : FlyTime, VTBlend_EaseInOut, 2.f);
 
 	if (UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
 	{
@@ -99,7 +113,14 @@ void UDNIAimModeComponent::End(bool bConfirm)
 		{
 			if (IDNIAimable* Aimable = Cast<IDNIAimable>(Was))
 			{
-				Aimable->AimBeam(Head, StartDirection);
+				if (bRemote)
+				{
+					Aimable->AimAtPoint(Head, StartAimPoint);
+				}
+				else
+				{
+					Aimable->AimBeam(Head, StartDirection);
+				}
 			}
 		}
 		else if (UDNIFarmState* Farm = GetWorld()->GetSubsystem<UDNIFarmState>())
@@ -118,7 +139,12 @@ void UDNIAimModeComponent::End(bool bConfirm)
 		APlayerController* PC = GetController();
 		if (PC && (Was || PC->GetViewTarget() != GetOwner()))
 		{
-			PC->SetViewTargetWithBlend(GetOwner(), FlyTime, VTBlend_EaseInOut, 2.f);
+			if (bRemote)
+			{
+				// Keep looking where you pointed.
+				PC->SetControlRotation(View);
+			}
+			PC->SetViewTargetWithBlend(GetOwner(), bRemote ? 0.f : FlyTime, VTBlend_EaseInOut, 2.f);
 		}
 		if (UDNIAudioSubsystem* Audio = UDNIAudioSubsystem::Get(this))
 		{
@@ -150,6 +176,7 @@ void UDNIAimModeComponent::AddLook(FVector2D MouseDelta, bool bInPrecision)
 		return;
 	}
 	bPrecision = bInPrecision;
+	bRemoteMoved |= !MouseDelta.IsNearlyZero();
 	// Zoomed in, the same hand movement turns less, so the crosshair keeps pace with the picture.
 	const double Scale = (bPrecision ? PrecisionScale : 1.0) * (Fov / FovRange.Y);
 	View.Yaw = FRotator::NormalizeAxis(View.Yaw + MouseDelta.X * Scale);
@@ -166,6 +193,7 @@ void UDNIAimModeComponent::Nudge(FVector2D Arrows)
 	View.Yaw = FRotator::NormalizeAxis(View.Yaw + Arrows.X * NudgeDegrees);
 	View.Pitch = FMath::Clamp(View.Pitch + Arrows.Y * NudgeDegrees, -85.0, 80.0);
 	bDirty = true;
+	bRemoteMoved = true;
 }
 
 void UDNIAimModeComponent::Snap()
@@ -203,6 +231,7 @@ void UDNIAimModeComponent::Snap()
 		View.Pitch = FMath::Clamp(Need.Pitch, -85.0, 80.0);
 	}
 	bDirty = true;
+	bRemoteMoved = true;
 }
 
 void UDNIAimModeComponent::Zoom(float Scroll)
@@ -226,8 +255,19 @@ void UDNIAimModeComponent::Steer()
 	Params.AddIgnoredActor(Optic.Get());
 	Params.AddIgnoredActor(GetOwner());
 	FHitResult Hit;
-	bTargetHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Forward * MaxAimDistance, ECC_Visibility, Params);
-	TargetPoint = bTargetHit ? FVector(Hit.ImpactPoint) : Eye + Forward * MaxAimDistance;
+	const double Reach = bRemote ? RemoteAimDistance : MaxAimDistance;
+	bTargetHit = GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + Forward * Reach, ECC_Visibility, Params);
+	TargetPoint = bTargetHit ? FVector(Hit.ImpactPoint) : Eye + Forward * Reach;
+
+	if (bRemote)
+	{
+		// Pointing at the sky does nothing; pointing at ground, a roof or a mirror sends the patch there.
+		if (bRemoteMoved && bTargetHit && !TargetPoint.Equals(Aimable->GetAimPoint(Head), 1.0))
+		{
+			Aimable->AimAtPoint(Head, TargetPoint);
+		}
+		return;
+	}
 
 	// Send the beam from where it really leaves (the centre of the light on the glass) to the crosshair point.
 	FVector From = Aimable->GetHeadLocation(Head);
@@ -259,6 +299,10 @@ void UDNIAimModeComponent::UpdateHud()
 	Hud.Title = Aimable ? Aimable->GetAimTitle() : FText::GetEmpty();
 	Hud.bHasTarget = bTargetHit;
 	Hud.TargetCell = DNIOpticsLayout::CellOf(TargetPoint);
+	if (bRemote && Aimable)
+	{
+		Hud.TargetCell = DNIOpticsLayout::CellOf(Aimable->GetAimPoint(Head));
+	}
 	if (const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
 	{
 		const FDNIBeamReport Report = Optics->ReportBeam(Optic.Get(), Head);
@@ -290,6 +334,18 @@ void UDNIAimModeComponent::DrawPatch() const
 	if (!Optics || !Lines)
 	{
 		return;
+	}
+	if (bRemote)
+	{
+		// Where the motor is taking the patch: a small cross on the ground, so a slewing beam reads as "on its way".
+		if (const IDNIAimable* Aimable = Cast<IDNIAimable>(Optic.Get()))
+		{
+			const FVector Goal = Aimable->GetAimPoint(Head) + FVector(0.0, 0.0, 3.0);
+			const double Size = FMath::Clamp(FVector::Dist(Goal, RemoteEye) * 0.012, 15.0, 300.0);
+			const FLinearColor Mark(0.95f, 0.9f, 0.7f);
+			Lines->DrawLine(Goal - FVector(Size, 0.0, 0.0), Goal + FVector(Size, 0.0, 0.0), Mark, SDPG_World, Size * 0.06f, 0.f);
+			Lines->DrawLine(Goal - FVector(0.0, Size, 0.0), Goal + FVector(0.0, Size, 0.0), Mark, SDPG_World, Size * 0.06f, 0.f);
+		}
 	}
 	const FDNIBeamReport Report = Optics->ReportBeam(Optic.Get(), Head);
 	if (!Report.bValid || Report.Ends.Num() < 3)
@@ -325,9 +381,11 @@ void UDNIAimModeComponent::DrawPatch() const
 		Hull.Pop(EAllowShrinking::No);
 	}
 	const FLinearColor Edge(1.f, 0.92f, 0.55f);
+	// Thick enough to read from where the player stands (remote aiming 30-100 m away).
+	const float Thickness = bRemote ? FMath::Clamp(static_cast<float>(FVector::Dist(Report.Landing, RemoteEye) * 0.002), 1.5f, 12.f) : 1.5f;
 	for (int32 Index = 0; Index < Hull.Num(); ++Index)
 	{
-		Lines->DrawLine(Hull[Index] + FVector(0.0, 0.0, 1.0), Hull[(Index + 1) % Hull.Num()] + FVector(0.0, 0.0, 1.0), Edge, SDPG_World, 1.5f, 0.f);
+		Lines->DrawLine(Hull[Index] + FVector(0.0, 0.0, 1.0), Hull[(Index + 1) % Hull.Num()] + FVector(0.0, 0.0, 1.0), Edge, SDPG_World, Thickness, 0.f);
 	}
 }
 

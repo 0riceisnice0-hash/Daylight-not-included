@@ -47,6 +47,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Aim") float FlyTime = 0.45f;
 	UPROPERTY(EditAnywhere, Category = "Aim") FVector2D FovRange = FVector2D(22.0, 75.0);
 	UPROPERTY(EditAnywhere, Category = "Aim") float MaxAimDistance = 6000.f;
+	/** Pointing a ridge collector from where you stand: how far the crosshair reaches, cm. */
+	UPROPERTY(EditAnywhere, Category = "Aim") float RemoteAimDistance = 600000.f;
+
+	/** Steering an optic by pointing from the player's own eye (ridge collector), not from a camera behind the optic. */
+	bool IsRemote() const { return bRemote; }
 
 protected:
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -72,6 +77,12 @@ private:
 	float BlendLeft = 0.f;
 	FVector TargetPoint = FVector::ZeroVector;
 	bool bTargetHit = false;
+	bool bRemote = false;
+	/** Remote: the player's eye when aiming began, and the optic's goal then (put back on cancel). */
+	FVector RemoteEye = FVector::ZeroVector;
+	FVector StartAimPoint = FVector::ZeroVector;
+	/** Remote: the goal only follows the crosshair once the mouse has moved, so pressing E never throws the patch at the control box. */
+	bool bRemoteMoved = false;
 	bool bPrecision = false;
 	bool bDirty = false;
 	FDNIAimHud Hud;
