@@ -168,8 +168,8 @@ ADNILightingRig::ADNILightingRig()
 	// CRAFT (Beta 3): cooler and weaker, so shadows stay shadows and the rock reads blue-grey against warm sun and lamplight.
 	const FLinearColor Shade(0.46f, 0.56f, 0.70f), Teal(0.40f, 0.58f, 0.62f), Blue(0.44f, 0.54f, 0.78f), Moss(0.44f, 0.60f, 0.52f);
 	Pools = {
-		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.0f, Shade),
-		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 0.9f, Shade),
+		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.45f, Shade),
+		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 1.3f, Shade),
 		MakePool(FVector(-5600.0, -1800.0, 1600.0), 3000.f, 0.8f, Teal),
 		MakePool(FVector(-2200.0, -2500.0, 1900.0), 3000.f, 0.9f, Moss),
 		MakePool(FVector(-5200.0, 1000.0, 1900.0), 3000.f, 0.7f, Blue),

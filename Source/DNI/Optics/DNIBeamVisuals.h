@@ -63,7 +63,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Beam") FLinearColor SunColour = FLinearColor(1.f, 0.77f, 0.46f);
 
 	/** Brightness of a surface the full beam lands on. */
-	UPROPERTY(EditAnywhere, Category = "Beam", meta = (ClampMin = 0)) float SurfaceIntensity = 18.f;
+	UPROPERTY(EditAnywhere, Category = "Beam", meta = (ClampMin = 0)) float SurfaceIntensity = 42.f;
 
 	/** How much of the landing light Lumen carries on into the cave. Above 1 is a stylistic push. */
 	UPROPERTY(EditAnywhere, Category = "Beam", meta = (ClampMin = 0)) float BounceBoost = 5.f;

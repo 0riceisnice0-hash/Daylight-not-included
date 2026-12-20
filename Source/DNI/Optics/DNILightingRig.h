@@ -88,7 +88,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarPools = 2.2f;
 
 	/** Barely-there light over everything, from above and weaker from below, so dark rock keeps its shape. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.5f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.65f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.64f, 0.66f, 0.72f);
 
 	/** Soft sky glow falling in through the opening. Gives the rock a lit side and a dark side. */
@@ -112,7 +112,7 @@ public:
 
 	/** Exposure limits (EV100). A narrow range: looking away from the beam must not turn night into day. */
 	/** A fixed exposure (EV100: higher = darker picture), so the eyes never adapt and home never burns out. Below -50 = use the auto range below. dni.Look.EV overrides it. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float FixedExposureEV = 1.4f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float FixedExposureEV = 1.15f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MinExposureEV = 0.4f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float MaxExposureEV = 1.4f;
 	UPROPERTY(EditAnywhere, Category = "Rig|Camera") float ExposureCompensation = 0.f;
