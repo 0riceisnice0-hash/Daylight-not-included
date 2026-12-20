@@ -44,10 +44,12 @@ namespace DNIHollow
 	inline constexpr float SurfaceZ = 2200.f;          // the ground outside the daylight mouth (the lift shaft still rises to ShaftTopZ for the town)
 	inline float RampSurfaceZ(float X) { return (RampFootX - X) * SlopeTan; }
 
-	// ---------------------------------------------------------------- player start: by the Sunspot, looking UP the slope at the mirror
-	inline const FVector PlayerStart(1700.f, 1950.f, 0.f);   // feet. Eye is at +165.
-	inline constexpr float PlayerStartYaw = 177.6f;         // facing the mirror at the daylight mouth
-	inline constexpr float PlayerStartPitch = 27.f;          // look up the slope to the mirror
+	// ---------------------------------------------------------------- player start (LEAD decision, Beta 3): at the TOP of the entrance
+	// slope, just inside the daylight mouth, looking DOWN into the cave so the first thing a new game shows is the reveal. Off the beam
+	// axis (y 2150, 200 cm above the ramp, clear radius 142): y 2330 keeps the body out of the Perfect Mirror's beam.
+	inline const FVector PlayerStart(-2350.f, 2330.f, 2052.f);   // feet, on the slope plane: RampSurfaceZ(-2350) = 2051.6. Eye is at +165.
+	inline constexpr float PlayerStartYaw = 0.f;            // facing +X: down the slope into the hall
+	inline constexpr float PlayerStartPitch = -10.f;        // a little down: the tunnel floor leads the eye to the opening
 
 	// ---------------------------------------------------------------- the hall
 	inline const FVector HallMin(-6600.f, -3400.f, 0.f);    // floor rectangle of the whole hall (walls stand just outside it)
