@@ -168,6 +168,14 @@ bool FDNIShotRunner::Tick(float)
 		bPendingUI = false;
 		WaitUntil = Now + 4.0;
 	}
+	else if (Words[0] == TEXT("frame") && Words.Num() >= 2 && Camera.IsValid() && Player->GetViewTarget() == Camera.Get())
+	{
+		// CRAFT (V5): a clip frame from the camera the last "view" placed, with no settle wait ("view" waits 4 s for every picture,
+		// so a 72-frame clip held a picture game for 6 minutes). Use: view <first> ..., then frame <name> / wait 0.2 / frame ...
+		PendingShot = Words[1];
+		bPendingUI = false;
+		WaitUntil = Now;
+	}
 	else if (Words[0] == TEXT("shot") && Words.Num() >= 2)
 	{
 		if (Camera.IsValid() && Player->GetViewTarget() == Camera.Get())
