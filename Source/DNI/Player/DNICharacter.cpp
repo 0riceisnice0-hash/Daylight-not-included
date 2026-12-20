@@ -118,14 +118,12 @@ ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
 	Move->JumpZVelocity = 430.f;
 	Move->GravityScale = 1.25f;
 	Move->AirControl = 0.35f;
-	// Beta 2 bug (the user's log: 46 s "in the air" drifting 15 m): in the air nothing slowed you, so any landing the movement did not
-	// accept (a rim, a tread edge, a rock) kept you "falling" at full speed forever. Now letting go in the air stops you within ~0.4 s,
-	// edges count as floor (flat base), and GuardAgainstGlide catches anything left.
+	// Beta 2 bug (the user's log: 46 s "in the air" drifting 15 m): the capsule sank a few cm into the floor, every landing was then
+	// refused as "penetrating", and with nothing slowing you in the air you kept your speed forever. Now letting go in the air stops
+	// you within ~0.4 s, and GuardAgainstGlide ends the stuck state itself (lifts you onto the floor).
 	Move->BrakingDecelerationFalling = 1200.f;
 	Move->FallingLateralFriction = 0.f;
-	Move->bUseFlatBaseForFloorChecks = true;
-	Move->PerchRadiusThreshold = 6.f;
-	Move->PerchAdditionalHeight = 30.f;
+	// (Flat-base floor checks were tried and dropped: they made the capsule flicker walking/falling on rubble edges.)
 
 	Inventory = CreateDefaultSubobject<UDNIInventoryComponent>(TEXT("Inventory"));
 	Placement = CreateDefaultSubobject<UDNIPlacementComponent>(TEXT("Placement"));
