@@ -1,0 +1,37 @@
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+FBX version: 7400
+DBG -93 1756 749 None
+DBG -93 1806 749 None
+DBG -93 1856 749 ('SM_Hollow_Ramp', 825, 0.64)
+DBG -93 1906 749 ('SM_Hollow_Ramp', 845, 0.76)
+DBG -43 1756 720 None
+DBG -43 1806 720 None
+DBG -43 1856 720 ('SM_Hollow_Ramp', 790, 0.81)
+DBG -43 1906 720 ('SM_Hollow_Ramp', 807, 0.75)
+DBG 7 1756 691 None
+DBG 7 1806 691 None
+DBG 7 1856 691 ('SM_Hollow_Ramp', 763, 0.75)
+DBG 7 1906 691 ('SM_Hollow_Ramp', 775, 0.8)
+DBG 57 1756 662 None
+DBG 57 1806 662 None
+DBG 57 1856 662 ('SM_Hollow_Ramp', 734, 0.78)
+DBG 57 1906 662 ('SM_Hollow_Ramp', 746, 0.8)
+DBG 107 1756 633 None
+DBG 107 1806 633 None
+DBG 107 1856 633 ('SM_Hollow_Ramp', 710, 0.76)
+DBG 107 1906 633 ('SM_Hollow_Ramp', 718, 0.82)
+DBG 157 1756 604 None
+DBG 157 1806 604 None
+DBG 157 1856 604 ('SM_Hollow_Ramp', 676, 0.67)
+DBG 157 1906 604 ('SM_Hollow_Ramp', 694, 0.74)
+DBG 207 1756 575 None
+DBG 207 1806 575 None
+DBG 207 1856 575 ('SM_Hollow_Ramp', 644, 0.72)
+DBG 207 1906 575 ('SM_Hollow_Ramp', 663, 0.77)
+Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)

@@ -419,6 +419,7 @@ def ramp_sculpt(V, T, col, pinned):
     rocky = np.clip(stones / 35 + rib / 18 + talus / 60, 0, 1)
     dl = np.where(lip, (.45 + .55 * sstep(FOOTX - x, 0, 900)) * np.maximum(0, -15 + 45 * np.clip(vnoise(V, 700, 55) + .3, 0, 1.4) + 28 * vnoise(V, 220, 56) + 18 * np.abs(vnoise(V, 70, 57)) + 150 * np.clip(vnoise(V, 330, 58) - .3, 0, 1)), 0)
     D = V.copy(); D[:, 2] += dz + dl
+    under = (x > PORTALX + 1) & (y < 1934) & ~lip; D[:, 2] -= 160 * under * sstep(1934 - y, 0, 60)                   # Beta 3: the floor hidden under the low lip drops away, so nobody can stand inside the lip
     c = np.column_stack([np.full(len(V), .8) * (.9 + .1 * n2) * (1 - .25 * sstep(y, 2380, 2450)), np.where(lip, .3, .85 - .6 * rocky), np.where(lip, .3, .2 + .3 * np.clip(n3, 0, 1) + .25 * sstep(y, 2330, 2450)), np.where(lip, .5, .55 * rocky)]).astype(np.float32)
     return D, c, vertex_normals(D, T)
 
