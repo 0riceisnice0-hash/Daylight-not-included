@@ -135,6 +135,22 @@ private:
 	void B2StepBuyMirror();
 	void B2StepPlaceMirror();
 	void B2StepAim();
+	// Beta 3 (FLOW): the user's route past the tutorial: splitter, generator, pylon, harvester, belt, chute, paid. -DNIAuto adds these.
+	void B2StepFastForward();
+	void B2StepSplitter();
+	void B2StepGenerator();
+	void B2StepAimSplitter();
+	void B2StepHarvester();
+	void B2StepBelts();
+	void B2StepPaidByBelt();
+	/** Opens B, picks the tab, then the item, so the ghost is in hand. */
+	void B2TakeFromMenu(FName Item, const FString& Tab);
+	/** Tries Cells in order: stands near, looks at the cell, turns the ghost to Rot (0 = +X), places at the first that fits. */
+	void B2BuildAt(FName Item, const FString& Tab, const TArray<FIntPoint>& Cells, int32 Rot, const FString& Key);
+	/** One belt drag from cell A to cell B on the floor, LMB held while the view moves. */
+	void B2DragBelt(const FIntPoint& A, const FIntPoint& B);
+	TMap<FString, FIntPoint> B2Built;
+	double B2AutoStart = 0.0;
 	/** The planted plant on tutorial bed cell Index (0..), or null. */
 	ADNICropPlant* B2Plant(int32 Index) const;
 	ADNICropBed* B2Bed(int32 Index) const;
