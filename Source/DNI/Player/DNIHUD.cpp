@@ -19,6 +19,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Player/DNICharacter.h"
+#include "Player/DNIPlayerController.h"
 #include "Save/DNISaveSubsystem.h"
 #include "Settings/DNIGameUserSettings.h"
 #include "Settings/DNISettingsSubsystem.h"
