@@ -89,3 +89,9 @@ Movement (headless -nullrhi, scripted key input, Hollow_Try, Saved/body_move_v5.
 was pinned "falling" 7 s with growing -Z velocity and the guard never fired (it trusted velocity). Fix e649c5e; re-run v6 pending.
 Still wrong / open: resting hand mirror shows its dark timber back (optics decide its angle); customise/menu wall is a checkerboard
 placeholder texture (CRAFT/FLOW); the can reads near-black in the cave light.
+- Movement v6 (Saved/body_move_v6.log, after e649c5e): level/ramp/chute/bed/mirror spots: every jump lands in 0.66-0.71 s and stops when let go.
+  Parapet spot (500,1910,406, a stand teleport into the wall): now "Guard: wedged 1.0 s ... back to the terrace" instead of 7+ s stuck.
+  The terrace rescue is a last resort with a fade; whether a player can walk into that pinch is unknown.
+- Landing eye dip (3-7 cm by fall speed) landed last; NOT seen or felt yet (pictures cannot show it).
+- r6: menu now on real wood (CRAFT's hut), farmer reads well (Screenshots/07 - Beta 3/v5/body_menu.png). Mirror still a timber disc (body_mirror_still_wrong.png).
+- Pictures show "Video memory has been exhausted" red debug text when two games run at once (two run slots on 8 GB).

@@ -159,6 +159,18 @@ Wet *= 1.0 - Worn * 0.6;
 C = lerp(C, C * C * 1.5 + C * 0.3, Wet * 0.7);
 C *= lerp(0.72, 1.0, smoothstep(0.0, 700.0, Edge));
 
+// ---- puddles: water that has collected in the low spots WORLD painted as damp hollows (Paint.r dark) and at the foot of the
+// margin where the sculpt meets the flat floor; one sure pool in the style-gate slice's dip by the ramp foot (x ~570, y ~1610).
+float Lowz = 1.0 - smoothstep(0.5, 6.0, WorldPos.z);
+float Hollow = (1.0 - smoothstep(0.25, 0.6, Paint.r)) + (1.0 - smoothstep(250.0, 700.0, Edge)) * 0.6;
+float Shape = K.FBM(P / 260.0 + 11.0) + 0.25 * K.VN(P / 40.0);
+float SliceDip = 1.0 - smoothstep(60.0, 170.0, length((P - float2(570.0, 1615.0)) / float2(1.3, 0.8)));
+float PoolF = saturate(Hollow * Lowz) * smoothstep(0.62, 0.66, Shape) + SliceDip * Lowz * smoothstep(0.2, 0.5, Shape + 0.2);
+float Rim = saturate(saturate(Hollow * Lowz) * smoothstep(0.52, 0.62, Shape) + SliceDip * 0.6) * (1.0 - saturate(PoolF));
+float Pool = saturate(PoolF) * (1.0 - Worn);
+C = lerp(C, C * 0.62, Rim * 0.8);
+C = lerp(C, C * 0.30 + float3(0.004, 0.006, 0.009), Pool);
+
 // ---- the Sunspot: bleached stone with a worn ring (an ellipse, the beam lands slanted).
 float2 Rel = (P - SunspotCentre.xy) / SunspotRadii.xy;
 float R = length(Rel);
@@ -179,11 +191,13 @@ C = lerp(C, float3(0.36, 0.10, 0.08), InHome.x * InHome.y * GridOn * 0.45);
 Roughness = lerp(saturate(GA.g * 0.5 + 0.5), 0.30, Wet * 0.8);
 Roughness = lerp(Roughness, 0.70, Print * Mid * 0.6);
 Roughness = lerp(Roughness, 0.80, Bleach);
+Roughness = lerp(Roughness, 0.45, Rim * 0.7);
+Roughness = lerp(Roughness, 0.03, Pool);
 Occlusion = lerp(0.55, 1.0, Paint.r) * lerp(1.0, GA.r, 0.7);
 
 float3 Nt = lerp(GN, TN, Worn * 0.85);
 float Bs = Mid * (1.0 - RockFace * 0.5) * lerp(1.0, 0.5, Print);
-WorldNormal = normalize(N + float3(Nt.x, -Nt.y, 0.0) * 1.0 * Bs * saturate(N.z));
+WorldNormal = normalize(N + float3(Nt.x, -Nt.y, 0.0) * 1.0 * Bs * saturate(N.z) * (1.0 - Pool));
 return saturate(C);
 """
 

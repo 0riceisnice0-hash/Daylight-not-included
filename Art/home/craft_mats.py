@@ -28,7 +28,8 @@ DEST = "/Game/Textures/Sourced"
 
 SLOTS = {"M_HutWood": "/Game/Materials/M_HutTimber", "M_Fac_Steel": "/Game/Materials/M_Craft_Galv",
          "M_Fac_Paint": "/Game/Materials/M_Craft_Paint", "M_Wood": "/Game/Materials/M_Craft_Wood",
-         "M_Metal": "/Game/Materials/M_Craft_Iron", "M_MetalPainted": "/Game/Materials/M_Craft_PaintPlain"}
+         "M_Metal": "/Game/Materials/M_Craft_Iron", "M_MetalPainted": "/Game/Materials/M_Craft_PaintPlain",
+         "M_Fac_Solar": "/Game/Materials/M_Craft_Solar"}
 
 # id -> {kind: file under Art/sourced}. kind: diff (sRGB colour), nor (DirectX normal), arm (AO/Rough/Metal), rough, metal (grey masks)
 SETS = {
@@ -130,7 +131,7 @@ def hut_timber(t):
     vc = g.node(E.MaterialExpressionVertexColor)
     stock = (vc, "B")
     # Stock tints over the scan's own colour (scan average ~0.145/0.122/0.095 linear). Shingle: silver-grey; frame: dark stain; boards: warm pine.
-    shingle, frame, pine = g.colour(0.80, 0.84, 0.92), g.colour(0.62, 0.43, 0.30), g.colour(1.75, 1.30, 0.86)
+    shingle, frame, pine = g.colour(0.80, 0.84, 0.92), g.colour(0.62, 0.43, 0.30), g.colour(1.60, 1.24, 0.90)
     low = g.mix(shingle, frame, g.sat(g.mul(stock, g.const(2.8))))
     tint = g.mix(low, pine, g.sat(g.mul(g.add(stock, g.const(-0.40)), g.const(2.6))))
     col = g.mul(g.node(E.MaterialExpressionComponentMask, {"": bc}, r=True, g=True, b=True, a=False), tint)
@@ -233,6 +234,38 @@ def wood(t):
     g.finish()
 
 
+def cable():
+    """M_Mac_Cable (ADNIPowerCables prefers it over M_Fac_Strip): dark rubber sheath, not orange tape (CRITIC 037).
+    Custom data 0 = Power (dead 0, live 0.45): a faint warm pulse running along a live cable, readable but not neon."""
+    g = G("M_Mac_Cable")
+    power = g.data("Power", 0)
+    wp = g.node(E.MaterialExpressionWorldPosition)
+    run = g.add(g.mul(g.add(g.ch(wp, "r"), g.ch(wp, "g")), g.const(0.01)), g.mul(g.node(E.MaterialExpressionTime), g.const(-0.9)))
+    wave = g.sat(g.mul(g.add(g.node(E.MaterialExpressionSine, {"": run}, period=1.0), g.const(-0.6)), g.const(2.5)))
+    g.out(g.colour(0.028, 0.026, 0.024), P.MP_BASE_COLOR)
+    g.out(g.const(0.62), P.MP_ROUGHNESS)
+    g.out(g.mul(g.colour(1.0, 0.48, 0.12), g.mul(g.add(g.mul(wave, g.const(0.9)), g.const(0.1)), g.mul(power, g.const(0.9)))), P.MP_EMISSIVE_COLOR)
+    g.finish()
+
+
+def solar():
+    """M_Craft_Solar (slot M_Fac_Solar): blue-black cells behind glass with thin silver busbars; custom data 0 = Output.
+    Lit: a deep sheen and a faint glow, not Lego blue (CRITIC 037)."""
+    g = G("M_Craft_Solar")
+    out = g.data("Output", 0)
+    uv = g.node(E.MaterialExpressionTextureCoordinate)
+    cells = g.node(E.MaterialExpressionFrac, {"": g.mul(uv, g.const(6.5))})
+    lines = g.sat(g.mul(g.add(g.node(E.MaterialExpressionMax, {"A": g.add(g.const(0.06), g.mul(g.ch(cells, "r"), g.const(-1.0))),
+                                                               "B": g.add(g.const(0.06), g.mul(g.ch(cells, "g"), g.const(-1.0)))}), g.const(0.0)), g.const(40.0)))
+    base = g.mix(g.colour(0.006, 0.008, 0.016), g.colour(0.010, 0.020, 0.050), out)
+    g.out(g.mix(base, g.colour(0.35, 0.36, 0.38), lines), P.MP_BASE_COLOR)
+    g.out(g.mix(g.const(0.10), g.const(0.45), lines), P.MP_ROUGHNESS)
+    g.out(g.mix(g.const(0.2), g.const(1.0), lines), P.MP_METALLIC)
+    g.out(g.const(0.7), P.MP_SPECULAR)
+    g.out(g.mul(g.colour(0.08, 0.22, 0.7), g.mul(out, g.const(0.12))), P.MP_EMISSIVE_COLOR)
+    g.finish()
+
+
 # ---------------------------------------------------------------- scanned models (Poly Haven, CC0) -> /Game/Meshes/SM_PH_<id>
 # Placed from C++ (DNIArt::Mesh("SM_PH_<id>")): ADNIHome hangs the industrial lamp at the hut; a missing mesh is simply skipped.
 MODELS = ["hanging_industrial_lamp", "metal_toolbox", "metal_jerrycan", "wooden_crate_01", "wooden_stool_02", "Barrel_01"]
@@ -316,6 +349,8 @@ def build_all():
     wood(t)
     galv(t, "M_Craft_Iron", dark=0.45, wear_colours=False)
     paint(t, "M_Craft_PaintPlain", wear_colours=False)
+    cable()
+    solar()
     try:
         models()
     except Exception as error:  # props are optional: the materials must still land

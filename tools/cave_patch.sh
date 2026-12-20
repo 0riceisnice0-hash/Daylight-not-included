@@ -3,7 +3,12 @@
 # Takes the lock (writes assets + the map). Then tools/snap.sh restarts its game on the new map by itself.
 cd "$(dirname "$0")/.." || exit 1
 . tools/lock.sh
+export DNI_STOP_GAMES=1      # running games hold the assets this rewrites open (Windows error 32 -> 'map did not save')
 take_lock cave_patch
+for _sd in Saved/ShotServer Saved/ShotServer/A Saved/ShotServer/B; do   # wait for the picture games to really close
+	_sp=$(cat $_sd/wrapper.pid 2>/dev/null); _w=0
+	while [ -n "$_sp" ] && kill -0 "$_sp" 2>/dev/null && [ $_w -lt 90 ]; do sleep 1; _w=$((_w + 1)); done
+done
 rm -f Saved/cave_patch.json
 UE="$USERPROFILE/Epic Games/UE_5.9"
 SCRIPT="$(cygpath -m "$PWD/Art/cave3/scan_patch.py")"

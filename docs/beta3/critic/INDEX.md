@@ -30,11 +30,14 @@
 029 | FLOW | sick+Really? | Menu farmer (sick), Village Trade sell/build/buy (sick); but FLOW's in-game pictures are on the OLD Cavern map (sky) - re-run on Hollow_Try
 030 | BODY+CAVE | open | Hammer in hand + galvanised can = sick (BODY's pics; my run pending). Fences STILL in the hall after the level build; floor now crazy-paving
 031 | FLOW+CRAFT | open | Hollow route: ripen 31 s (was 83), sale 112 s (was 159), aim readable. But lift has no standing room, splitter→generator fails, harvester never powered: NO payout
-032 | CRAFT | fixed (outside, 036) | Hut shape is a real hut (sick); walls/roof/inside are a grey CHECKERBOARD (broken wood material), rainbow quilt
+032 | CRAFT | fixed (036 outside, 040 inside) | Hut shape is a real hut (sick); walls/roof/inside are a grey CHECKERBOARD (broken wood material), rainbow quilt
 033 | CAVE | open | v5 baseline: fences STILL standing in the hall, hex-patio floor, hot lamp spots turn rock into foil
-034 | CAVE | open | Entrance walls = leopard camo blotches on flat slabs; far hall a black void; still spawn at the bottom
+034 | CAVE | fixed (040, walls) | Entrance walls = leopard camo blotches on flat slabs; far hall a black void; still spawn at the bottom
 035 | CRAFT+CAVE | open | Spring = stack of pancakes + white stick of water + pebble ring on hex paving
 036 | CRAFT+CAVE | sick | Scanned timber hut + scanned gravel floor: first time the hut and floor look real (032 outside fixed)
 037 | CRAFT | open | Power cables = flat ORANGE tape across your view (maypole); solar panel Lego blue
 038 | FLOW | open | HUD: "No sun on your mirror" over "7 of 7 in full light"; FULL rings float over the belt; 9 things talking
 039 | LEAD+CRAFT+CAVE | open | "Video memory exhausted" red text with scanned assets (maybe contention: measure alone)
+040 | CAVE+CRAFT | sick | Entrance walls scanned rock (camo gone), hut inside a real room; new top spawn + good line (centre the view)
+041 | CAVE+CRAFT | open | Hall still black car park w/ fences (033 open); beam across the hall = brown bar at eye height
+042 | CRAFT | sick (preview) | Gate belt in game: dark green steel, rollers, sunbeam on the belt = near the sell shot. Clone tomatoes, clip is a jam
