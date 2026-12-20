@@ -802,7 +802,7 @@ void FDNIPlaytestRunner::B2BuildAt(FName Item, const FString& Tab, const TArray<
 				FVector2D Free;
 				if (NearestFree(FVector2D(Floor) + Offset, 60.0, Free))
 				{
-					WalkTo(TEXT("near the cell"), Free, 30.0, true);
+					WalkTo(TEXT("near the cell"), Free, 30.0, false);	// close enough is fine: the ghost check below decides
 					return;
 				}
 			}
@@ -957,7 +957,8 @@ void FDNIPlaytestRunner::B2StepGenerator()
 {
 	// Against the +Y wall beside the splitter, so its turned beam only has to go sideways and a little down.
 	const FIntPoint M = UDNITutorial::GetSunspotCell();
-	B2BuildAt(DNIItems::SolarGenerator, TEXT("Power"), { FIntPoint(M.X - 1, M.Y + 2), FIntPoint(M.X - 2, M.Y + 2), FIntPoint(M.X - 1, M.Y + 1), FIntPoint(M.X - 2, M.Y - 3) }, 0, TEXT("generator"));
+	B2BuildAt(DNIItems::SolarGenerator, TEXT("Power"), { FIntPoint(M.X - 1, M.Y + 1), FIntPoint(M.X, M.Y + 1), FIntPoint(M.X - 2, M.Y + 1), FIntPoint(M.X + 1, M.Y + 1),
+		FIntPoint(M.X - 1, M.Y + 2), FIntPoint(M.X + 2, M.Y + 1), FIntPoint(M.X - 1, M.Y - 2), FIntPoint(M.X, M.Y - 2) }, 0, TEXT("generator"));
 	Shot(TEXT("generator_placed"));
 }
 
