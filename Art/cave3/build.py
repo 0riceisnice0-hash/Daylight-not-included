@@ -477,7 +477,9 @@ def ground(rect, holes=(), margin=2500., step=60., seed=80, flat_mouth=None):
     t = np.clip(e / 230, 0, 1); bankH = (430 + 170 * vnoise(P3, 900, seed + 2))
     ridge = 1 - np.abs(vnoise(P3, 380, seed + 3)); brk = 70 * ridge ** 3 * sstep(e, 20, 120) + 25 * vnoise(P3, 140, seed + 4) * sstep(e, 10, 60)
     hill = (650 + 600 * (vnoise(P3, 2600, seed + 5) * .5 + .5)) * sstep(e, 230, margin - 200) + 140 * vnoise(P3, 1100, seed + 6) * sstep(e, 400, 1200)
-    z = SURF + np.where(e > 0, bankH * (1 - (1 - t) ** 2) + brk + hill, 0.)
+    zb = bankH * (1 - (1 - t) ** 2); L = 85 + 30 * vnoise(P3, 1500, seed + 9); q = (zb + 25 * vnoise(P3, 600, seed + 10)) / L
+    zb = np.minimum(zb, (np.floor(q) + sstep(q - np.floor(q), .55, 1)) * L) * sstep(e, 0, 15) + zb * (1 - sstep(e, 0, 15))   # bedded rock: risers and narrow ledges, not a draped sheet
+    z = SURF + np.where(e > 0, zb + brk * .5 + hill, 0.)
     hall = (x > X0 - 50) & (x < X1 + 50) & (y > Y0 - 50) & (y < Y1 + 50); roof = Hfield(x, y)
     z = np.where(e > 0, np.maximum(z, roof + 250 + 260 * sstep(e, 0, 200) + 120 * vnoise(P3, 700, seed + 8)), z)        # never through the hall roof; no box edge at the hall's outline
     print("CHECK ground", rect, "min clearance over the hall", round(float((z - roof)[hall & (e > 0)].min()) if (hall & (e > 0)).any() else -1))
