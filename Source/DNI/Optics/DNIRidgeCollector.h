@@ -74,9 +74,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Collector") float PivotHeight = 380.f;
 	/** The patch at the target, across the beam: a hot core of this radius (cm; 35 = about the hand mirror) holding CoreShare of the
 	 * light, inside a soft halo out to HaloRadius, so it reads from the yard as a patch of daylight, not a coin. */
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 20.f;
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float HaloRadius = 100.f;
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 0.8f;
+	// Siblings brief ("the lit patch matches which plants get credit"): ONE even disc, no dim halo. 40 cm across the beam = about one 1 m
+	// bed cell on the ground (the beam comes down at ~32 deg, so it stretches ~1.9x along its own direction). Every plant the drawn
+	// patch covers gets light well over the tomato's 0.03; a plant outside it gets none. Bigger and even also means no hot glare coin.
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 40.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float HaloRadius = 40.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 1.f;
 	/** Share of the sunlight on the glass that leaves it (rusty, dusty glass). */
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = 0.9f;
 	/**
