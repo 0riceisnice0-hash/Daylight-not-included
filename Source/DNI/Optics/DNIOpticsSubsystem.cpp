@@ -21,6 +21,7 @@
 #include "Optics/DNISunSource.h"
 #include "Optics/DNITargetMark.h"
 #include "Optics/DNIValleyHeightfield.h"
+#include "Siblings/DNISiblings.h"
 #include "Story/DNIValley.h"
 #include "Misc/Paths.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -803,6 +804,15 @@ void UDNIOpticsSubsystem::Tick(float DeltaTime)
 	}
 	// The sun clock: game time only (a paused or loading world does not tick this). A tuning rate override is folded in here.
 	SunMinutes += DeltaTime / 60.0 * (GetSunRate() / FMath::Max(1.e-6, static_cast<double>(SunDegPerMinute)));
+	// Ingrid's radio call (SIBLINGS) is the mark: follow her latest request. Reading only; it never moves a mirror.
+	if (const UDNISiblings* Siblings = UDNISiblings::Get(this))
+	{
+		FVector Request;
+		if (Siblings->GetRequest(Request) && (!bHasMark || !Request.Equals(MarkPoint, 1.0)))
+		{
+			SetTargetMark(Request);
+		}
+	}
 	if (bSolveRequested || TimeSinceSolve * (bValleyScale ? ValleyIdleSolveRate : IdleSolveRate) >= 1.f)
 	{
 		SolveNow();
