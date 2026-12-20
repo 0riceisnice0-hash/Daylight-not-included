@@ -47,6 +47,11 @@ struct FDNIAimHud
 	float DistanceM = 0.f;
 	FText Title;
 	TArray<FDNIAimFed> Fed;
+	/** OPTICS: the farmer's target mark (drawn on screen: far too small to see from the ridge) and the landing readout. */
+	bool bHasMark = false;
+	FVector MarkWorld = FVector::ZeroVector;
+	bool bOnTarget = false;
+	FText Readout;
 };
 
 /** What placing the ghost would cost. Pushed by BUILDER or PLAYER while a ghost shows. */

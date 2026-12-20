@@ -103,6 +103,16 @@ ADNIValleyLook* ADNIValleyLook::Find(const UWorld* World)
 
 FVector ADNIValleyLook::ToSun() const
 {
+	// (OPTICS) One sun everywhere, the material collection and elevation included: the optics arc in game, the arc's start in the
+	// editor. The real-calendar maths below is kept for reference only.
+	if (const UDNIOpticsSubsystem* Optics = GetWorld() ? UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld()) : nullptr)
+	{
+		return -Optics->GetSunDirection();
+	}
+	if (!bRealCalendarSun)
+	{
+		return -UDNIOpticsSubsystem::DefaultSunDirection();
+	}
 	const float DayOverride = CVarSunDay.GetValueOnGameThread();
 	const float HourOverride = CVarSolarHour.GetValueOnGameThread();
 	const double Day = DayOverride > 0.f ? DayOverride : DayOfYear;

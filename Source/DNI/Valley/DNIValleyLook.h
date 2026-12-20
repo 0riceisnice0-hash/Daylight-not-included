@@ -50,6 +50,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun", meta = (ClampMin = 0, ClampMax = 24)) float SolarHour = 12.3f;
 	/** Solar hours per real second. 0 = the sun stands still (OPTICS drives it with SetSolarHour when the day moves). */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun") float TimeScale = 0.f;
+	/** (OPTICS) Editor only: preview the real-calendar sun instead of the game's arc. In game OPTICS' arc always wins. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sun") bool bRealCalendarSun = false;
 	/** The cave's view-glare overlay (dni.SunGlare). Off in the valley: it drew a white disc through the mountains. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Look") bool bGlare = false;
 	/** World yaw (degrees) that points to geographic north. UE georeferencing: +X east, +Y south, so north = -90. */

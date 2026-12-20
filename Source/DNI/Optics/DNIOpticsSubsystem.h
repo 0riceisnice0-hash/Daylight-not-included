@@ -2,6 +2,7 @@
 // Rules and numbers: docs/OPTICS.md. Interface for other roles: docs/design/OPTICS.md.
 #pragma once
 
+#include "Core/DNIGame.h"
 #include "Core/DNITypes.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "UObject/ObjectKey.h"
@@ -89,7 +90,7 @@ struct FDNIBeamReport
 };
 
 UCLASS(Config = Game)
-class UDNIOpticsSubsystem : public UTickableWorldSubsystem
+class DNI_API UDNIOpticsSubsystem : public UTickableWorldSubsystem, public IDNISaveable
 {
 	GENERATED_BODY()
 
@@ -151,21 +152,56 @@ public:
 	/** One output beam of an optic in the last solve: where it lands, how much arrives, what it feeds. */
 	FDNIBeamReport ReportBeam(const AActor* Optic, int32 Head) const;
 
-	/** Direction the source light travels, whether or not it reaches anything. In the valley: the real sun's travel direction. */
+	/** Direction the source light travels, whether or not it reaches anything. In the valley: THE sun (see the sun path below). */
 	FVector GetSunDirection() const;
 
-	/**
-	 * Valley: the sun's travel direction (unit, light travels along it). ENVART's ADNIValleyLook calls this every frame so the visible
-	 * sun, its shadows and the solver agree. Until somebody calls it, a long-range map uses the fallback sun (SunBearing/SunElevation,
-	 * drifting at SunDriftDegPerMinute). Re-solves only when it really moved.
-	 */
+	// ------------------------------------------------------------------ the valley sun (OPTICS owns it; ADNIValleyLook READS it)
+	// A fictional low arc from south-east (bearing 135) to south-west (225), peaking at SunPeakElevation in the south. The position on
+	// the arc is a game clock (minutes of play, saved with the game). It moves only while the world ticks: switching characters, menus
+	// and loading never move it. Terrain does the shading: the ridge terrace is in sun, the town floor is not.
+	/** Compass bearing the sun stands in now (0 north, 90 east), degrees. */
+	double GetSunBearing() const;
+	/** Elevation of the arc at a bearing, degrees (<= 0 outside the arc). */
+	double GetArcElevation(double BearingDeg) const;
+	/** The arc's sun at a bearing, as a travel direction. */
+	FVector GetArcSun(double BearingDeg) const { return ArcSun(BearingDeg, GetArcElevation(BearingDeg)); }
+	/** Bearing degrees per minute of play now (config, or the dni.Sun.Rate override). */
+	double GetSunRate() const;
+	/** Minutes of play on the sun clock. */
+	double GetSunMinutes() const { return SunMinutes; }
+	/** Tests and the console: put the sun at a bearing on the arc (moves the clock, not the rate). */
+	void SetSunBearing(double BearingDeg);
+	/** The sun a new game starts with, from config alone: for the editor view and anything without a world. */
+	static FVector DefaultSunDirection();
+	static FVector ArcSun(double BearingDeg, double ElevationDeg);
+
+	/** Old route (the look used to push its own sun). Still wins over the arc if somebody calls it; nothing in the game does now. */
 	void SetSunDirection(const FVector& TravelDirection);
-	/** Tests: a sun that wins over the map's own (ADNIValleyLook pushes its sun every frame). Zero clears it. */
+	/** Tests: a sun that wins over everything. Zero clears it. */
 	void SetTestSun(const FVector& TravelDirection) { TestSun = TravelDirection.GetSafeNormal(); RequestSolve(); }
-	/** Back to the fallback sun (tests). */
+	/** Back to the arc. */
 	void ClearSunDirection() { bExternalSun = false; RequestSolve(); }
 	/** True once SetSunDirection was called in this world. */
 	bool HasExternalSun() const { return bExternalSun; }
+
+	// ------------------------------------------------------------------ the target mark (the farmer's "put it here")
+	// One mark in the world. The farmer sets it (SIBLINGS binds the key: MarkFromView); the ridge aim view shows it and a landing
+	// readout. Setting or asking never moves a mirror.
+	/** Place the mark at a world point (ground under it is the caller's job; MarkFromView does it). Spawns/moves the flag. */
+	void SetTargetMark(const FVector& Point);
+	void ClearTargetMark();
+	bool HasTargetMark() const { return bHasMark; }
+	FVector GetTargetMark() const { return MarkPoint; }
+	/** Trace from this player's view (up to 60 m) and mark what it hits. False if nothing in reach. */
+	bool MarkFromView(const class APlayerController* Player);
+	/** Patch to mark, for a readout: distance (cm, horizontal) and the offset in a view's frame (X = right, Y = beyond). */
+	bool MeasureToMark(const AActor* Optic, const FRotator& View, double& OutDistance, FVector2D& OutOffset) const;
+	/** Within this (cm, horizontal) of the mark = on target. */
+	UPROPERTY(Config) float OnTargetRadius = 50.f;
+
+	// IDNISaveable: the sun clock and the mark.
+	virtual FName GetSaveId() const override { return TEXT("OpticsSun"); }
+	virtual void SaveState(FArchive& Ar) override;
 
 	/** A long-range (valley) source is registered: kilometre rays, valley loss, heightfield occlusion. */
 	bool IsValleyScale() const { return bValleyScale; }
@@ -231,11 +267,18 @@ public:
 	UPROPERTY(Config) float ValleyIdleSolveRate = 4.f;
 	/** Open air: 0.01% per metre, so 1.5 km keeps ~86% (before the beam clarity upgrade). */
 	UPROPERTY(Config) float ValleyLossPerMetre = 0.0001f;
-	/** Fallback sun (no ADNIValleyLook): compass bearing the sun stands in (180 = south) and its height, degrees. +X east, +Y south. */
-	UPROPERTY(Config) float SunBearing = 180.f;
-	UPROPERTY(Config) float SunElevation = 7.f;
-	/** Fallback sun only: how fast the bearing moves. The real sun is ~0.25 degrees a minute. */
-	UPROPERTY(Config) float SunDriftDegPerMinute = 0.25f;
+	/** The sun arc: bearings SunArcCentre +- SunArcHalfWidth (135..225 = SE..SW), highest (SunPeakElevation) at the centre. */
+	UPROPERTY(Config) float SunArcCentre = 180.f;
+	UPROPERTY(Config) float SunArcHalfWidth = 45.f;
+	UPROPERTY(Config) float SunPeakElevation = 13.f;
+	/** Where a new game's sun stands: just east of the peak (12.9 deg), so the arc climbs a touch and then sinks while you play. */
+	UPROPERTY(Config) float SunStartBearing = 176.f;
+	/**
+	 * Bearing degrees per minute of play. A FIXED mirror's patch walks by the same angle: 0.008 deg/min x the ~860 m from the ridge
+	 * collector to the yard beds = ~12 cm a minute, so an aimed patch stays on a 1 m bed for 3+ minutes (the tutorial window) and is off
+	 * it after ~8-10 minutes: the cue to switch up and re-aim (or buy tracking). dni.Sun.Rate overrides it for tuning.
+	 */
+	UPROPERTY(Config) float SunDegPerMinute = 0.008f;
 	/** Heightfield blocks only where a ray is this far below it (cm), and never this close to either end of a ray (cm). */
 	UPROPERTY(Config) double HeightfieldMargin = 150.0;
 	UPROPERTY(Config) double HeightfieldSkip = 4000.0;
@@ -339,6 +382,11 @@ private:
 	bool bValleyScale = false;
 	/** Global bounds of every live volume: rays only walk the grid where they cross it. */
 	FBox VolumeBoundsAll = FBox(ForceInit);
+	/** Minutes of play on the sun clock (saved). */
+	double SunMinutes = 0.0;
+	bool bHasMark = false;
+	FVector MarkPoint = FVector::ZeroVector;
+	TWeakObjectPtr<AActor> MarkActor;
 	TSharedPtr<struct FDNIValleyHeightfield> Heightfield;
 	float TimeSinceSolve = 0.f;
 	int32 SolveCount = 0;

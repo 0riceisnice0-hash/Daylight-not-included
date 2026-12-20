@@ -153,7 +153,7 @@ namespace
 			{
 				for (TActorIterator<ADNIRidgeCollector> It(World); It; ++It)
 				{
-					It->Tracking = FMath::Clamp(static_cast<float>(Arg(Args, 1, 1.0)), 0.f, 1.f);
+					It->SetTracking(static_cast<float>(Arg(Args, 1, 1.0)));
 				}
 				return;
 			}
@@ -166,6 +166,10 @@ namespace
 						*It->GetName(), *It->GetPivotLocation().ToCompactString(), *It->GetGoal().ToCompactString(),
 						FVector::Dist(It->GetPivotLocation(), It->GetGoal()) / 100.0, It->IsSlewing(), It->GetSunlit(), Report.Leaving,
 						*Report.Landing.ToCompactString(), FVector::Dist(Report.Landing, It->GetGoal()), Report.Arriving, *Solver->GetSunDirection().ToCompactString());
+					// A fixed glass turns the outgoing beam by the same angle the sun moves; a drive takes Tracking of that away.
+					const double CmPerMin = FVector::Dist(It->GetPivotLocation(), It->GetGoal()) * FMath::DegreesToRadians(Solver->GetSunRate()) * (1.0 - It->Tracking);
+					UE_LOG(LogDNI, Display, TEXT("dni.Optics.Collector %s: tracking %.2f, sun bearing %.3f moving %.4f deg/min -> the patch walks ~%.0f cm a minute (%.1f min per 40 cm)"),
+						*It->GetName(), It->Tracking, Solver->GetSunBearing(), Solver->GetSunRate(), CmPerMin, CmPerMin > 0.01 ? 40.0 / CmPerMin : 9999.0);
 				}
 				return;
 			}
@@ -458,5 +462,57 @@ namespace
 				}
 				++Index;
 			}
+		}));
+}
+
+namespace
+{
+	/** dni.Sun [Info | Bearing B | Minutes M]: the valley sun (OPTICS owns it). Tests and tuning only. */
+	FAutoConsoleCommandWithWorldAndArgs SunCommand(TEXT("dni.Sun"),
+		TEXT("dni.Sun [Info | Bearing B | Minutes M]: the valley sun on its SE->SW arc (game clock; dni.Sun.Rate = deg/min)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNIOpticsSubsystem* Solver = UDNIOpticsSubsystem::Get(World);
+			if (!Solver)
+			{
+				return;
+			}
+			const FString Verb = Args.Num() > 0 ? Args[0] : FString(TEXT("Info"));
+			if (Verb.Equals(TEXT("Bearing"), ESearchCase::IgnoreCase) && Args.Num() > 1)
+			{
+				Solver->SetSunBearing(Arg(Args, 1, 180.0));
+			}
+			else if (Verb.Equals(TEXT("Minutes"), ESearchCase::IgnoreCase) && Args.Num() > 1)
+			{
+				Solver->SetSunBearing(Solver->SunStartBearing + Arg(Args, 1, 0.0) * Solver->SunDegPerMinute);
+			}
+			const double B = Solver->GetSunBearing();
+			UE_LOG(LogDNI, Display, TEXT("dni.Sun: bearing %.3f, elevation %.2f deg, %.1f minutes on the clock, %.4f deg/min, travel %s"),
+				B, Solver->GetArcElevation(B), Solver->GetSunMinutes(), Solver->GetSunRate(), *Solver->GetSunDirection().ToCompactString());
+		}));
+
+	/** dni.Optics.Mark Here | X Y Z | Clear: the farmer's target mark (SIBLINGS binds the real key to MarkFromView). */
+	FAutoConsoleCommandWithWorldAndArgs MarkCommand(TEXT("dni.Optics.Mark"),
+		TEXT("dni.Optics.Mark Here | X Y Z | Clear: put the target mark where the player looks (60 m), at a point, or take it away."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNIOpticsSubsystem* Solver = UDNIOpticsSubsystem::Get(World);
+			if (!Solver)
+			{
+				return;
+			}
+			if (Args.Num() >= 3)
+			{
+				Solver->SetTargetMark(FVector(Arg(Args, 0), Arg(Args, 1), Arg(Args, 2)));
+			}
+			else if (Args.Num() > 0 && Args[0].Equals(TEXT("Clear"), ESearchCase::IgnoreCase))
+			{
+				Solver->ClearTargetMark();
+			}
+			else if (!Solver->MarkFromView(World ? World->GetFirstPlayerController() : nullptr))
+			{
+				UE_LOG(LogDNI, Warning, TEXT("dni.Optics.Mark: nothing within 60 m in view"));
+			}
+			UE_LOG(LogDNI, Display, TEXT("dni.Optics.Mark: %s"), Solver->HasTargetMark() ? *Solver->GetTargetMark().ToCompactString() : TEXT("none"));
 		}));
 }

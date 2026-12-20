@@ -1,0 +1,6 @@
+# OPTICS: the ridge collector's real rays on the loaded map (default /Game/Maps/Valley). Run: sh tools/optics_clearance.sh
+wait 6
+exec dni.Sun
+exec dni.Optics.Clearance
+exec dni.Optics.Collector Info
+wait 4

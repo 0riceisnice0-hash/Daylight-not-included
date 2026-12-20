@@ -17,14 +17,22 @@
 #include "Optics/DNIOpticsLayout.h"
 #include "Optics/DNIOpticsPreview.h"
 #include "Optics/DNIOpticsTuning.h"
+#include "Optics/DNIRidgeCollector.h"
 #include "Optics/DNISunSource.h"
+#include "Optics/DNITargetMark.h"
 #include "Optics/DNIValleyHeightfield.h"
+#include "Story/DNIValley.h"
 #include "Misc/Paths.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
 static TAutoConsoleVariable<int32> CVarBeamDebug(
 	TEXT("dni.Beam.Debug"), 0,
 	TEXT("1 = draw every solver ray. 2 = also light volumes and lit cells with their credit, optic normals and the aimed optic's beam report."),
+	ECVF_Cheat);
+
+static TAutoConsoleVariable<float> CVarSunRate(
+	TEXT("dni.Sun.Rate"), -1.f,
+	TEXT("Valley sun: bearing degrees per minute of play (-1 = config SunDegPerMinute, 0.008). Tuning only; switching never moves the sun."),
 	ECVF_Cheat);
 
 namespace
@@ -129,13 +137,6 @@ namespace
 		return true;
 	}
 
-	/** Fallback sun travel direction: bearing (0 = north, 90 = east) the sun stands in, elevation; +X east, +Y south. */
-	FVector SunTravel(double BearingDeg, double ElevationDeg)
-	{
-		const double B = FMath::DegreesToRadians(BearingDeg), E = FMath::DegreesToRadians(ElevationDeg);
-		const FVector ToSun(FMath::Sin(B) * FMath::Cos(E), -FMath::Cos(B) * FMath::Cos(E), FMath::Sin(E));
-		return -ToSun.GetSafeNormal();
-	}
 }
 
 UDNIOpticsSubsystem* UDNIOpticsSubsystem::Get(const UObject* WorldContext)
@@ -600,11 +601,9 @@ FVector UDNIOpticsSubsystem::GetSunDirection() const
 	{
 		return ExternalSun;
 	}
-	if (bValleyScale)
+	if (bValleyScale || DNIValley::IsValley(this))
 	{
-		const UWorld* World = GetWorld();
-		const double Minutes = World ? World->GetTimeSeconds() / 60.0 : 0.0;
-		return SunTravel(SunBearing + SunDriftDegPerMinute * Minutes, SunElevation);
+		return GetArcSun(GetSunBearing());
 	}
 	for (const TWeakObjectPtr<ADNISunSource>& Source : Sources)
 	{
@@ -614,6 +613,151 @@ FVector UDNIOpticsSubsystem::GetSunDirection() const
 		}
 	}
 	return DNIOpticsLayout::SourceDirection();
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the valley sun
+
+FVector UDNIOpticsSubsystem::ArcSun(double BearingDeg, double ElevationDeg)
+{
+	// Bearing 0 = north (-Y), 90 = east (+X); +Z up. Returns the travel direction (from the sun).
+	const double B = FMath::DegreesToRadians(BearingDeg), E = FMath::DegreesToRadians(FMath::Max(ElevationDeg, -10.0));
+	const FVector ToSun(FMath::Sin(B) * FMath::Cos(E), -FMath::Cos(B) * FMath::Cos(E), FMath::Sin(E));
+	return -ToSun.GetSafeNormal();
+}
+
+double UDNIOpticsSubsystem::GetArcElevation(double BearingDeg) const
+{
+	const double Half = FMath::Max(1.0, static_cast<double>(SunArcHalfWidth));
+	const double X = (BearingDeg - SunArcCentre) / Half;
+	return SunPeakElevation * FMath::Cos(X * UE_DOUBLE_HALF_PI);
+}
+
+double UDNIOpticsSubsystem::GetSunRate() const
+{
+	const float Override = CVarSunRate.GetValueOnGameThread();
+	return Override >= 0.f ? Override : SunDegPerMinute;
+}
+
+double UDNIOpticsSubsystem::GetSunBearing() const
+{
+	// Along the arc, then round again from its start (a new day) rather than ever leaving it.
+	const double Span = 2.0 * FMath::Max(1.0, static_cast<double>(SunArcHalfWidth));
+	const double Start = SunArcCentre - Span * 0.5;
+	const double Along = FMath::Fmod(SunStartBearing - Start + SunMinutes * SunDegPerMinute, Span);
+	return Start + (Along < 0.0 ? Along + Span : Along);
+}
+
+void UDNIOpticsSubsystem::SetSunBearing(double BearingDeg)
+{
+	// The clock is kept in minutes at the config rate, so a tuning override (dni.Sun.Rate) only changes how fast it runs from here on.
+	SunMinutes = (BearingDeg - SunStartBearing) / FMath::Max(1.e-6, static_cast<double>(SunDegPerMinute));
+	RequestSolve();
+}
+
+FVector UDNIOpticsSubsystem::DefaultSunDirection()
+{
+	const UDNIOpticsSubsystem* Defaults = GetDefault<UDNIOpticsSubsystem>();
+	return ArcSun(Defaults->SunStartBearing, Defaults->GetArcElevation(Defaults->SunStartBearing));
+}
+
+void UDNIOpticsSubsystem::SaveState(FArchive& Ar)
+{
+	int32 Version = 1;
+	Ar << Version;
+	Ar << SunMinutes;
+	Ar << bHasMark;
+	Ar << MarkPoint;
+	if (Ar.IsLoading())
+	{
+		if (bHasMark)
+		{
+			SetTargetMark(MarkPoint);
+		}
+		else
+		{
+			ClearTargetMark();
+		}
+		RequestSolve();
+	}
+}
+
+// ---------------------------------------------------------------------------------------------------------------- the target mark
+
+void UDNIOpticsSubsystem::SetTargetMark(const FVector& Point)
+{
+	MarkPoint = Point;
+	bHasMark = true;
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	AActor* Flag = MarkActor.Get();
+	if (!Flag)
+	{
+		FActorSpawnParameters Params;
+		Params.ObjectFlags |= RF_Transient;
+		Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		Flag = World->SpawnActor<ADNITargetMark>(Point, FRotator::ZeroRotator, Params);
+		MarkActor = Flag;
+	}
+	if (Flag)
+	{
+		Flag->SetActorLocation(Point);
+	}
+}
+
+void UDNIOpticsSubsystem::ClearTargetMark()
+{
+	bHasMark = false;
+	if (AActor* Flag = MarkActor.Get())
+	{
+		Flag->Destroy();
+	}
+	MarkActor.Reset();
+}
+
+bool UDNIOpticsSubsystem::MarkFromView(const APlayerController* Player)
+{
+	UWorld* World = GetWorld();
+	if (!Player || !World)
+	{
+		return false;
+	}
+	FVector Eye;
+	FRotator Look;
+	Player->GetPlayerViewPoint(Eye, Look);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(DNIMark), true, Player->GetPawn());
+	if (AActor* Flag = MarkActor.Get())
+	{
+		Params.AddIgnoredActor(Flag);
+	}
+	FHitResult Hit;
+	if (!World->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 6000.0, ECC_Visibility, Params))
+	{
+		return false;
+	}
+	SetTargetMark(Hit.ImpactPoint);
+	return true;
+}
+
+bool UDNIOpticsSubsystem::MeasureToMark(const AActor* Optic, const FRotator& View, double& OutDistance, FVector2D& OutOffset) const
+{
+	if (!bHasMark || !Optic)
+	{
+		return false;
+	}
+	const FDNIBeamReport Report = ReportBeam(Optic, 0);
+	if (!Report.bValid || Report.Arriving <= 0.f)
+	{
+		return false;
+	}
+	const FVector Delta = MarkPoint - Report.Landing;
+	const FVector Beyond = FRotator(0.0, View.Yaw, 0.0).Vector();
+	const FVector Right = FVector::CrossProduct(FVector::UpVector, Beyond);
+	OutDistance = FVector(Delta.X, Delta.Y, 0.0).Size();
+	OutOffset = FVector2D(Delta | Right, Delta | Beyond);
+	return true;
 }
 
 float UDNIOpticsSubsystem::GetLossPerCm() const
@@ -657,6 +801,8 @@ void UDNIOpticsSubsystem::Tick(float DeltaTime)
 	{
 		return;
 	}
+	// The sun clock: game time only (a paused or loading world does not tick this). A tuning rate override is folded in here.
+	SunMinutes += DeltaTime / 60.0 * (GetSunRate() / FMath::Max(1.e-6, static_cast<double>(SunDegPerMinute)));
 	if (bSolveRequested || TimeSinceSolve * (bValleyScale ? ValleyIdleSolveRate : IdleSolveRate) >= 1.f)
 	{
 		SolveNow();

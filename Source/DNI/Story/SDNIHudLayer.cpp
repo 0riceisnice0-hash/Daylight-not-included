@@ -367,6 +367,14 @@ TSharedRef<SWidget> SDNIHudLayer::BuildAimPanel()
 					SNew(STextBlock).Font(Bold(17.f)).ColorAndOpacity(Cream)
 					.Text_Lambda([Aim] { return Aim().bPrecision ? LOCTEXT("Precise", "Precision aim: fine control") : LOCTEXT("Free", "Move the mouse to aim the beam"); })
 				]
+				// OPTICS: where the patch is against the farmer's mark (only while a mark exists).
+				+ SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center).Padding(0.f, 6.f, 0.f, 0.f)
+				[
+					SNew(STextBlock).Font(Bold(22.f))
+					.Visibility_Lambda([Aim] { return Aim().Readout.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+					.ColorAndOpacity_Lambda([Aim] { return FSlateColor(Aim().bOnTarget ? FLinearColor(0.55f, 0.9f, 0.35f) : Cream); })
+					.Text_Lambda([Aim] { return Aim().Readout; })
+				]
 			]
 		]
 		// Numbers and keys at the bottom.

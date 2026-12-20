@@ -5,6 +5,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Components/WorldPartitionStreamingSourceComponent.h"
 #include "Engine/HitResult.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Pawn.h"
@@ -90,6 +91,13 @@ void ADNIRidgeCollector::BeginPlay()
 	{
 		DNIArt::SetMesh(Post, Mesh);
 		Post->SetRelativeTransform(FTransform::Identity);
+		// The art post is built for the 3.8 m stand; a taller mast (the terrace needs ~10 m so the beam clears the slope below) stretches it
+		// up to the pivot so the yoke never floats.
+		const double Top = Mesh->GetBounds().GetBox().Max.Z;
+		if (Top > 10.0 && Top < PivotHeight * 0.92)
+		{
+			Post->SetRelativeScale3D(FVector(1.0, 1.0, PivotHeight / Top));
+		}
 	}
 	else
 	{
@@ -163,6 +171,22 @@ FVector ADNIRidgeCollector::EffectiveSun() const
 	}
 	// The clock drive follows the sun, but only Tracking of the way.
 	return FMath::Lerp(SunAtAim, Now, static_cast<double>(Tracking)).GetSafeNormal(UE_SMALL_NUMBER, Now);
+}
+
+void ADNIRidgeCollector::SetTracking(float NewTracking)
+{
+	// Keep the glass where it is: the pose now becomes "aimed under this sun" for the new drive.
+	const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this);
+	if (Optics && bHasGoal)
+	{
+		const FVector Sun = Optics->GetSunDirection();
+		Current = GetPivotLocation() + DNIOptics::Reflect(Sun, Normal) * FVector::Dist(GetPivotLocation(), Current);
+		Goal = Current;
+		SunAtAim = Sun;
+		bSlewing = false;
+	}
+	Tracking = FMath::Clamp(NewTracking, 0.f, 1.f);
+	ApplyPose();
 }
 
 void ADNIRidgeCollector::SetTarget(const FVector& Point, bool bInstant)

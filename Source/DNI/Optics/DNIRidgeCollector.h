@@ -80,10 +80,13 @@ public:
 	/** Share of the sunlight on the glass that leaves it (rusty, dusty glass). */
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = 0.9f;
 	/**
-	 * How well the clock drive follows the sun: 1 = the patch stays put all day, 0 = a fixed mirror (the patch moves with the sun).
-	 * The rusty starter: 0.95, so at real sun speed the patch creeps ~15 cm a minute 1 km away and wants a nudge every few minutes.
+	 * How well a clock drive follows the sun: 1 = the patch stays put all day, 0 = a fixed mirror that holds its physical angle while
+	 * the sun moves on (the patch walks ~12 cm a minute at the yard: UDNIOpticsSubsystem::SunDegPerMinute). The starter has NO drive
+	 * (siblings brief: tracking is a later purchase; FARM calls SetTracking when it is bought).
 	 */
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Tracking = 0.95f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Tracking = 0.f;
+	/** Buy/upgrade a drive. Re-bases on the current pose, so the patch does not jump. */
+	void SetTracking(float NewTracking);
 	/** Motor: degrees per second at most, and how fast it closes the gap (per second) as it gets near. */
 	UPROPERTY(EditAnywhere, Category = "Collector") float SlewMaxDegPerSec = 4.f;
 	UPROPERTY(EditAnywhere, Category = "Collector") float SlewGain = 3.f;

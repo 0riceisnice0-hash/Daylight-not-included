@@ -855,6 +855,25 @@ void ADNIHUD::DrawHUD()
 			Line(Centre + Dir * (Ring + 4.f * Scale), Centre + Dir * (Ring + 4.f * Scale + Tick), Colour, 2.f * Scale);
 		}
 		APlayerController* PC = GetOwningPlayerController();
+		// OPTICS: the farmer's mark, a diamond on screen (from the ridge it is far below one pixel), labelled.
+		FVector2D MarkPos;
+		if (Aim.bHasMark && PC && PC->ProjectWorldLocationToScreen(Aim.MarkWorld, MarkPos, false))
+		{
+			const float D = 16.f * Scale;
+			const FLinearColor MarkColour = Aim.bOnTarget ? FLinearColor(0.55f, 0.9f, 0.35f, 0.95f) : FLinearColor(0.95f, 0.35f, 0.25f, 0.95f);
+			const FVector2D Pts[4] = { MarkPos + FVector2D(0, -D), MarkPos + FVector2D(D, 0), MarkPos + FVector2D(0, D), MarkPos + FVector2D(-D, 0) };
+			for (int32 i = 0; i < 4; ++i)
+			{
+				Line(Pts[i], Pts[(i + 1) % 4], MarkColour, 2.5f * Scale);
+			}
+			if (GEngine && GEngine->GetMediumFont())
+			{
+				FCanvasTextItem Text(MarkPos + FVector2D(D + 6.f * Scale, -8.f * Scale), NSLOCTEXT("DNIHUD", "Mark", "Mark"), GEngine->GetMediumFont(), MarkColour);
+				Text.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+				Text.Scale = FVector2D(Scale * 1.1f, Scale * 1.1f);
+				Canvas->DrawItem(Text);
+			}
+		}
 		for (const FDNIAimFed& Fed : Aim.Fed)
 		{
 			FVector2D Pos;

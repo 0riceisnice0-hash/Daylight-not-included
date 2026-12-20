@@ -327,6 +327,52 @@ void UDNIAimModeComponent::UpdateHud()
 				Entry.Label = FText::Format(LOCTEXT("Fed", "+{0}"), FText::AsPercent(Fed.Value));
 			}
 		}
+		// The farmer's mark and where the patch lands relative to it, in this view's own left/right and near/far (no compass, no
+		// "your left or mine"). Reading only: nothing here moves the mirror.
+		if (Optics->HasTargetMark())
+		{
+			Hud.bHasMark = true;
+			Hud.MarkWorld = Optics->GetTargetMark();
+			double Distance = 0.0;
+			FVector2D Offset;
+			if (Optics->MeasureToMark(Optic.Get(), View, Distance, Offset))
+			{
+				Hud.bOnTarget = Distance <= Optics->OnTargetRadius;
+				if (Hud.bOnTarget)
+				{
+					Hud.Readout = LOCTEXT("OnTarget", "ON TARGET: the patch is on the mark");
+				}
+				else
+				{
+					const auto Metres = [](double Cm)
+					{
+						FNumberFormattingOptions One;
+						One.SetUseGrouping(false).SetMinimumFractionalDigits(1).SetMaximumFractionalDigits(1);
+						return FText::AsNumber(FMath::Abs(Cm) / 100.0, &One);
+					};
+					// The bigger of the two first, and each only when it matters (> 20 cm).
+					TArray<FText> Parts;
+					const FText Side = FText::Format(Offset.X > 0.0 ? LOCTEXT("Right", "{0} m right") : LOCTEXT("Left", "{0} m left"), Metres(Offset.X));
+					const FText Depth = FText::Format(Offset.Y > 0.0 ? LOCTEXT("Beyond", "{0} m further") : LOCTEXT("Short", "{0} m nearer"), Metres(Offset.Y));
+					const bool bSide = FMath::Abs(Offset.X) > 20.0, bDepth = FMath::Abs(Offset.Y) > 20.0;
+					if (FMath::Abs(Offset.X) >= FMath::Abs(Offset.Y))
+					{
+						if (bSide) { Parts.Add(Side); }
+						if (bDepth) { Parts.Add(Depth); }
+					}
+					else
+					{
+						if (bDepth) { Parts.Add(Depth); }
+						if (bSide) { Parts.Add(Side); }
+					}
+					Hud.Readout = FText::Format(LOCTEXT("ToMark", "Patch is {0} m from the mark: move it {1}"), Metres(Distance), FText::Join(LOCTEXT("And", ", "), Parts));
+				}
+			}
+			else
+			{
+				Hud.Readout = LOCTEXT("NoLanding", "No light landing yet: the mark is shown, the patch isn't anywhere");
+			}
+		}
 	}
 }
 
@@ -337,6 +383,19 @@ void UDNIAimModeComponent::DrawPatch() const
 	if (!Optics || !Lines)
 	{
 		return;
+	}
+	if (Optics->HasTargetMark())
+	{
+		// The mark on the ground: a ring sized for the distance, so it reads from the ridge (the HUD also labels it).
+		const FVector Mark = Optics->GetTargetMark() + FVector(0.0, 0.0, 4.0);
+		const FVector Eye = bRemote ? RemoteEye : GetOwner()->GetActorLocation();
+		const double R = FMath::Max(static_cast<double>(Optics->OnTargetRadius), FVector::Dist(Mark, Eye) * 0.004);
+		const FLinearColor Red(0.75f, 0.18f, 0.12f);
+		for (int32 i = 0; i < 24; ++i)
+		{
+			const double A0 = 2.0 * UE_DOUBLE_PI * i / 24, A1 = 2.0 * UE_DOUBLE_PI * (i + 1) / 24;
+			Lines->DrawLine(Mark + R * FVector(FMath::Cos(A0), FMath::Sin(A0), 0.0), Mark + R * FVector(FMath::Cos(A1), FMath::Sin(A1), 0.0), Red, SDPG_World, static_cast<float>(R * 0.08), 0.f);
+		}
 	}
 	if (bRemote)
 	{
