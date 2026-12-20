@@ -62,7 +62,8 @@ ADNIValleyLook::ADNIValleyLook()
 	Sky->SourceType = ESkyLightSourceType::SLS_CapturedScene;
 	Sky->bRealTimeCapture = true;
 	// Distance-field AO when Lumen is off: the gap between two houses is darker than the open street.
-	Sky->bCastShadows = true;
+	Sky->CastShadows = true;
+	Sky->OcclusionMaxDistance = 3000.f;
 	Sky->bLowerHemisphereIsBlack = false;
 	Sky->VolumetricScatteringIntensity = 0.f;
 
