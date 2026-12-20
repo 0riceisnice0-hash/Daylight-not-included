@@ -113,7 +113,9 @@ def textures():
             if tex.get_editor_property("max_texture_size") != cap or tex.get_editor_property("lod_group") != group:
                 tex.set_editor_property("max_texture_size", cap)
                 tex.set_editor_property("lod_group", group)
-            assets.save_loaded_asset(tex, False)
+                assets.save_loaded_asset(tex, False)   # only when changed: a running game holds the package files open
+            elif f"imported {name}" in NOTES:
+                assets.save_loaded_asset(tex, False)
             found[(aid, kind)] = tex
     return found
 

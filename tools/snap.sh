@@ -4,6 +4,7 @@
 # Default: the first IDLE game answers, even if it runs code from a few landings ago (looking at art/level: fine).
 # SNAP_FRESH=1: only a game started after the newest DLL and map (use right after YOUR land or level build; may cost ~60 s).
 # Games on old code are refreshed in the background, one at a time, only while idle. Last line printed = the picture folder.
+# MAP: the pool ALWAYS runs /Game/Maps/Valley (lead, 20 Dec 23:58), whatever DNI_MAP the caller has. Test maps: one-shot tools/shots.sh.
 # Same list format as tools/shots.txt, plus "player" (back to own eyes). Games are SHARED: set up what you need in your list.
 # Lists that wait long (crop growth) hold a game: keep waits short, or use the one-shot `sh tools/shots.sh <list>`.
 cd "$(dirname "$0")/.." || exit 1
@@ -29,6 +30,7 @@ start_server() {
 		# The two picture games are the lead-managed pool: they do not use test run slots (those stay free for playtests and
 		# one-shot pictures). They only stand aside for work that needs the machine quiet (perf, packaging).
 		while [ -f Saved/.ue_lock/stop_games ]; do sleep 3; done
+		export DNI_MAP=/Game/Maps/Valley; echo "$DNI_MAP" > "$S/map"
 		powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIShots=\"$(cygpath -m "$PWD/$S/warm.txt")\" -DNIShotServer=\"$(cygpath -m "$PWD/$S")\" -DNIPlay -DNITestSaves" -Minutes 300 -Width 1920 -Height 1080 > "$S/server.log" 2>&1
 		rm -f "$S/wrapper.pid" "$S/ready" "$S/busy"
 	' _ "$PWD" "$S" > /dev/null 2>&1 &
@@ -76,5 +78,5 @@ done
 out="$pick/out/$name"
 if [ -n "$dest" ]; then mkdir -p "$dest"; cp "$out"/*.png "$dest"/ 2>/dev/null; out=$dest; fi
 ls "$out" | grep -v DONE
-echo "took ${t}s on server $(basename "$pick")$(fresh "$pick" || echo " (older code: SNAP_FRESH=1 for your newest)")"
+echo "took ${t}s on server $(basename "$pick") map $(cat "$pick/map" 2>/dev/null || echo UNKNOWN-old-server)$(fresh "$pick" || echo " (older code: SNAP_FRESH=1 for your newest)")"
 echo "$out"

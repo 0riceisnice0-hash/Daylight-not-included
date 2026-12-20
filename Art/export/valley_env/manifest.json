@@ -17,7 +17,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 12568,
+   "tris": 8840,
    "bounds_min": [
     -505.0,
     -482.8,
@@ -47,7 +47,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 3042,
+   "tris": 2574,
    "bounds_min": [
     -505.0,
     -482.8,
@@ -77,7 +77,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 11070,
+   "tris": 7658,
    "bounds_min": [
     -591.0,
     -407.8,
@@ -107,7 +107,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 3062,
+   "tris": 2618,
    "bounds_min": [
     -591.0,
     -407.8,
@@ -137,16 +137,16 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 3466,
+   "tris": 2346,
    "bounds_min": [
-    -248.5,
+    -238.0,
     -232.8,
     -119.0
    ],
    "bounds_max": [
-    198.5,
+    188.0,
     232.8,
-    394.5
+    382.2
    ],
    "note": "Open-fronted market stall 300(X) x 400(Y), open side faces -X with counter (counter top z=124, 40 cm overhang), entrance gap at y=+96..+196, floor z=24, eave 269, front roof overhang 85 cm. Naturalistic variant."
   },
@@ -167,16 +167,16 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 1334,
+   "tris": 1182,
    "bounds_min": [
-    -243.0,
+    -239.5,
     -232.8,
     -119.0
    ],
    "bounds_max": [
-    193.0,
+    189.5,
     234.5,
-    390.2
+    382.2
    ],
    "note": "Open-fronted market stall 300(X) x 400(Y), open side faces -X with counter (counter top z=124, 40 cm overhang), entrance gap at y=+96..+196, floor z=24, eave 269, front roof overhang 85 cm. Simplified variant, same footprint/silhouette."
   },
@@ -197,14 +197,14 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 2704,
+   "tris": 1840,
    "bounds_min": [
     -189.0,
     -202.8,
     -123.8
    ],
    "bounds_max": [
-    183.5,
+    172.6,
     202.8,
     402.0
    ],
@@ -227,14 +227,14 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 1060,
+   "tris": 936,
    "bounds_min": [
     -189.0,
     -202.8,
     -123.8
    ],
    "bounds_max": [
-    178.0,
+    174.5,
     204.5,
     402.0
    ],
@@ -257,7 +257,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 21860,
+   "tris": 14500,
    "bounds_min": [
     -530.0,
     -927.8,
@@ -287,7 +287,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 5010,
+   "tris": 4150,
    "bounds_min": [
     -530.0,
     -927.8,

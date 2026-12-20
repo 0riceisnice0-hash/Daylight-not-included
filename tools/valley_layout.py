@@ -102,16 +102,19 @@ def main():
     fy_z = pad("Factory yard", 620.0, 200.0, 70.0, 45.0, skirt=12.0, why="a proper factory yard later (east field)")
 
     # ---- Player start: in the square, looking north up at the ridge terrace ----------------------------------------------------
-    sx, sy = 30.0, 30.0
+    sx, sy = 104.0, 44.0   # siblings brief: start in the yard (Ingrid), by the beds, looking up at the ridge
     pitch = math.degrees(math.atan2(ridge_z - ground(sx, sy), math.hypot(0 - sx, -703 - sy)))
     yaw = math.degrees(math.atan2(-703 - sy, 0 - sx))
-    put("PlayerStart", sx, sy, ground(sx, sy) + 1.0, yaw, "PlayerStart_Square", look_pitch=round(pitch, 1))
+    put("PlayerStart", sx, sy, ground(sx, sy) + 1.0, yaw, "PlayerStart_Yard", look_pitch=round(pitch, 1), PlayerStartTag="Yard")
+    # The ridge sibling (Tor) starts on the terrace behind the collector, looking down at the yard (a marker, so the game never spawns the
+    # first player there by picking a random PlayerStart).
+    put("DNIValleyMarker", -6.0, -706.0, ridge_z, math.degrees(math.atan2(28 + 706, 102 - -6)), "Marker_RidgeOperator", Kind="RidgeOperator")
 
     # ---- FARM's markers (Story/DNIValley.h): Yard, Beds, Water, Market, Ridge -------------------------------------------------
     put("DNIValleyMarker", 102.0, 36.0, yard_z, -90.0, "Marker_Yard", Kind="Yard", PlotExtent=[3000.0, 2200.0])
-    # Beds just south of the yard house: the house hides them from the ridge (~31 deg up), so the collector's patch lands in the open
-    # yard and the hand mirror carries it the last few metres (CRITIC 002c).
-    put("DNIValleyMarker", 96.0, 22.0, yard_z, -90.0, "Marker_Beds", Kind="Beds")
+    # Beds in the open middle of the yard, in DIRECT line of sight of the ridge collector (siblings brief: the first run needs no hand
+    # mirror). Checked below against the terrain AND every house's box.
+    put("DNIValleyMarker", 100.0, 30.0, yard_z, -90.0, "Marker_Beds", Kind="Beds")
     put("DNIValleyMarker", 116.0, 42.0, yard_z, 180.0, "Marker_Water", Kind="Water")
     # The market dock is INSIDE the yard plot (east side), so the first belt never leaves buildable ground (FARM).
     put("DNIValleyMarker", 124.0, 29.0, yard_z, 180.0, "Marker_Market", Kind="Market")
@@ -145,7 +148,8 @@ def main():
         y = street_y(x) + 13.0
         put("DNIValleyHouse", x, y, None, 90.0, "House_S%02d" % i, Type=kind, Paint=paint, Seed=100 + i)
     # The yard's own house (shades the beds from the ridge) and the market huts on the square.
-    put("DNIValleyHouse", 96.0, 13.0, yard_z, -90.0, "House_Yard", Type="HouseB", Paint="FaluRed", Seed=7)
+    # The yard's own house on the west side, door to the yard (east): west of the beds, so it never shades them from the ridge.
+    put("DNIValleyHouse", 78.0, 26.0, yard_z, 180.0, "House_Yard", Type="HouseB", Paint="FaluRed", Seed=7)
     put("DNIValleyHouse", 129.0, 20.0, yard_z, 0.0, "Market_Hut1", Type="MarketHut", Paint="FaluRed", Seed=11)
     put("DNIValleyHouse", 129.0, 38.0, yard_z, 0.0, "Market_Hut2", Type="MarketHut", Paint="Ochre", Seed=12)
     # The ridge site: a tool shed at the west end of the terrace so it reads as a place, not a bare ledge.
@@ -169,11 +173,26 @@ def main():
     # Line of sight from the collector glass (3.8 m up) to its first target, on the final terrain: lowest clearance along the ray.
     gx, gy, gz = 6.0, -695.5, ridge_z + 10.0
     layout["collector_beam_clearance_m"] = {}
-    for name, (tx, ty) in {"square": (60.0, 36.0), "yard": (100.0, 38.0), "street_w": (-120.0, 20.0), "greenhouses": (150.0, 222.0)}.items():
+    for name, (tx, ty) in {"square": (60.0, 36.0), "beds": (100.0, 30.0), "yard": (100.0, 38.0), "street_w": (-120.0, 20.0), "greenhouses": (150.0, 222.0)}.items():
         tz = ground(tx, ty) + 0.5
         clear = min((gz + (tz - gz) * k / 400.0) - ground(gx + (tx - gx) * k / 400.0, gy + (ty - gy) * k / 400.0) for k in range(4, 397))
         layout["collector_beam_clearance_m"][name] = round(clear, 2)
         print("collector (10 m mast) -> %s: lowest clearance over the terrain %.2f m" % (name, clear))
+    # The beds target against the houses too (each house = a 12 x 10 m box, 11 m tall, around its origin; generous).
+    bx, by = 100.0, 30.0
+    bz = yard_z + 0.5
+    worst = 1e9
+    for row in A:
+        if row["class"] != "DNIValleyHouse":
+            continue
+        hx, hy, hz = row["loc"][0] / 100, row["loc"][1] / 100, row["loc"][2] / 100
+        for k in range(1, 400):
+            t = k / 400.0
+            x, y, z = gx + (bx - gx) * t, gy + (by - gy) * t, gz + (bz - gz) * t
+            if abs(x - hx) < 6 and abs(y - hy) < 5:
+                worst = min(worst, z - (hz + 11.0))
+    layout["beds_beam_clearance_over_houses_m"] = round(worst, 2) if worst < 1e9 else None
+    print("collector -> beds: clearance over houses", layout["beds_beam_clearance_over_houses_m"], "(None = no house under the beam)")
     layout["edits"] = edits
     layout["ridge_terrace_z_m"] = round(ridge_z, 1)
     layout["start_to_ridge"] = {"distance_m": round(math.hypot(sx, 703 + sy), 1), "rise_m": round(ridge_z - ground(sx, sy), 1),

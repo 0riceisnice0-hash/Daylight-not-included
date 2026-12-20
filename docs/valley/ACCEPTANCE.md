@@ -1,0 +1,7 @@
+# Valley acceptance record (lead only). A row counts only if Map = /Game/Maps/Valley. Anything else is TEST MAP and never counts.
+# Who: "scripted" = runner pressing real keys; "self-test" = console test with set-up; "person" = a human played it.
+
+| Time | Commit | DLL built | Map file (time, size) | What was checked | How (command) | Who | Result | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| 20 Dec 23:44 | 89affbc | 23:39 (UnrealEditor-DNI.dll) | Valley.umap 23:35, 179 MB | head compiles | Build.bat DaylightNotIncludedEditor Win64 Development (Saved/lead_verify_compile.log) | lead | PASS: Result: Succeeded | log |
+| 20 Dec 23:45 | 89affbc | | Valley.umap 23:35 | first loop on Valley | not run yet | | NOT RUN: collector beam hits its own terrace; no bed seen in yard pictures | Saved/Shots_runs/critic_r2/H06, H15 |

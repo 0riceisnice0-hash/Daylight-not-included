@@ -20,6 +20,8 @@ import common
 from common import MB, finish, export, tris, reset
 
 common.EXPORT = os.path.join(common.ART, "export", "valley_env")
+# (TERRAIN, siblings brief 20 Dec: "a fictional summer valley... take the snow out of the roofs") No snow geometry unless asked for.
+WINTER = os.environ.get("DNI_VALLEY_WINTER") == "1"
 
 SLOTS = ["M_V_Paint", "M_V_Trim", "M_V_Roof", "M_V_Snow", "M_V_Glass", "M_V_Stone", "M_V_Brick", "M_V_Wood", "M_V_Metal"]
 PAINT, TRIM, ROOF, SNOW, GLASS, STONE, BRICK, WOOD, METAL = SLOTS
@@ -232,7 +234,8 @@ def canopy(g, wl, ac, ztop, w=160, d=88):
         wbox(g, wl, a - 2.7, a + 2.7, ztop - 40, ztop - 28, -.5, 4, WOOD, [-wl.N], .5)
     # canopy snow: thick at the wall, thin at the lip
     sn = [(-2, ztop + t), (d + 4, zf + t - 1.2 * (4 * sl)), (d + 4, zf + t - 1.2 * (4 * sl) + 1.5), (d - 8, zf + t + 1.4 + 3.2), (-2, ztop + t + 11)]
-    extrude(g, sn, wl.pt(a0 + 1, 0, 0), wl.N, Z_, wl.A, a1 - a0 - 2, SNOW, wear=0, rnd=.5)
+    if WINTER:
+        extrude(g, sn, wl.pt(a0 + 1, 0, 0), wl.N, Z_, wl.A, a1 - a0 - 2, SNOW, wear=0, rnd=.5)
 
 
 # ------------------------------------------------------------------ walls
@@ -405,6 +408,8 @@ def snow_field(g, surf, u0, u1, vmax, outdir, thick, cs, nose, rng_seed):
 
 
 def snow(g, c, r, holes=()):
+    if not WINTER:
+        return
     N = g.var == "N"; T, co, si, zRu, tv, Lh = r["T"], r["co"], r["si"], r["zRu"], r["tv"], r["Lh"]
     base = c["snow_t"] if N else c["snow_t"] * .9; ph = np.random.default_rng(c["seed"]).uniform(0, 6.28, 6)
     for s in (-1, 1):
@@ -564,6 +569,8 @@ def porch(g, c, r, wl, p):
 
 
 def snow_porch(g, wl, ac, hw, zue, zur, tvp, D2, tp, cs):
+    if not WINTER:
+        return
     N = g.var == "N"; base = 9. if N else 8.
     for sg in (-1, 1):
         def surf(u, v, sg=sg):         # u along the normal (depth), v down the slope from the ridge

@@ -4,14 +4,28 @@
   {
    "class": "PlayerStart",
    "loc": [
-    3000.0,
-    3000.0,
-    38.4
+    10400.0,
+    4400.0,
+    -295.9
    ],
-   "yaw": -92.34367612671446,
-   "label": "PlayerStart_Square",
+   "yaw": -97.92597424524246,
+   "label": "PlayerStart_Yard",
    "props": {
-    "look_pitch": 30.8
+    "look_pitch": 30.3,
+    "PlayerStartTag": "Yard"
+   }
+  },
+  {
+   "class": "DNIValleyMarker",
+   "loc": [
+    -600.0,
+    -70600.0,
+    43703.0
+   ],
+   "yaw": 81.62961938432986,
+   "label": "Marker_RidgeOperator",
+   "props": {
+    "Kind": "RidgeOperator"
    }
   },
   {
@@ -34,8 +48,8 @@
   {
    "class": "DNIValleyMarker",
    "loc": [
-    9600.0,
-    2200.0,
+    10000.0,
+    3000.0,
     -395.9
    ],
    "yaw": -90.0,
@@ -473,11 +487,11 @@
   {
    "class": "DNIValleyHouse",
    "loc": [
-    9600.0,
-    1300.0,
+    7800.0,
+    2600.0,
     -395.9
    ],
-   "yaw": -90.0,
+   "yaw": 180.0,
    "label": "House_Yard",
    "props": {
     "Type": "HouseB",
@@ -617,10 +631,12 @@
  ],
  "collector_beam_clearance_m": {
   "square": 4.9,
+  "beds": 5.0,
   "yard": 5.0,
   "street_w": 4.98,
   "greenhouses": 5.05
  },
+ "beds_beam_clearance_over_houses_m": 14.4,
  "edits": [
   {
    "name": "Ridge terrace",
@@ -737,9 +753,9 @@
  ],
  "ridge_terrace_z_m": 437.0,
  "start_to_ridge": {
-  "distance_m": 733.6,
-  "rise_m": 437.6,
-  "pitch_deg": 30.8,
-  "yaw_deg": -92.3
+  "distance_m": 754.2,
+  "rise_m": 441.0,
+  "pitch_deg": 30.3,
+  "yaw_deg": -97.9
  }
 }

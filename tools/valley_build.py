@@ -95,7 +95,7 @@ def apply_props(actor, props):
             value = enum_value(unreal.DNIHouseType, value)
         elif key == "Paint":
             value = enum_value(unreal.DNIHousePaint, value)
-        elif key in ("Kind", "PlotName"):
+        elif key in ("Kind", "PlotName", "PlayerStartTag"):
             value = unreal.Name(value)
         elif key == "PlotExtent":
             value = unreal.Vector2D(*value)
