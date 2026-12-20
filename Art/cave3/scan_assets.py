@@ -87,7 +87,7 @@ def texture(aid, kind, stamps):
     src = _tex_file(aid, kind)
     if src is None:
         raise RuntimeError(f"missing source texture {aid} {kind} (python tools/fetch_asset.py {aid})")
-    stamp = _digest("tex2", os.path.getsize(src), src.rsplit(os.sep, 1)[-1])
+    stamp = _digest("tex3" if aid in MODELS else "tex2", os.path.getsize(src), src.rsplit(os.sep, 1)[-1])
     if stamps.get(path) == stamp and assets.does_asset_exist(path):
         return assets.load_asset(path)
     tex = _import(src, folder, name)
@@ -95,6 +95,8 @@ def texture(aid, kind, stamps):
         raise RuntimeError(f"texture {src} did not import")
     tex.set_editor_property("srgb", kind == "diff")
     tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+    if aid in MODELS:   # VRAM (8 GB card over budget): the models' own maps only add cavities and fine normals: 1k is plenty
+        tex.set_editor_property("max_texture_size", 1024)
     assets.save_loaded_asset(tex, False)
     stamps[path] = stamp
     log(f"imported {name}")

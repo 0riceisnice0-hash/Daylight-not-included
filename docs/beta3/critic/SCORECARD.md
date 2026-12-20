@@ -43,3 +43,14 @@ Before any of tonight's scanned assets are in. This is the line to beat.
 | Cave look (new row) | 2 | Empty dark car park, hex-patio floor with grout, fences still standing, lamp spots turn the rock into crumpled foil, spring = pancake stack. |
 | Town | 3 | Walls gone (good), toy houses on flat dark ground under real-ish hills; blinding white sun beside the Perfect Mirror. |
 Style gate: still not delivered. Scanned assets: none visible in game yet.
+
+## 22:40 STOOD DOWN (user is the visual tester now). Delta from the 22:10 V5 baseline, from my r1 (own launch 22:25) + r2 (snap ~22:30) + other agents' pictures
+| Area | Base → Now | Line |
+|---|---|---|
+| Entrance reveal | 3 → 5 | Camo gone: real scanned rock tunnel, cabin glowing at the end, top spawn + good line. Far hall still a black void; start view half a black wall. |
+| Hut | 4 → 7 | Scanned timber outside and in, muted quilt, warm lanterns. Reads as a real miner's cabin. Spring next to it is still a pancake stack. |
+| First beds | 6 → 6 | Not re-timed. HUD contradicts itself ("No sun on your mirror" over "7 of 7 in full light"). |
+| First machine | 2 → 3 | Palette right (dark green, galvanised, rubber belt), gate belt nearly the sell shot. Cables are orange tape, panel Lego blue. Chain still never paid out (FLOW). |
+| Cave look | 2 → 3 | Scanned gravel floor replaced the hex patio. Hall still black (light, not rock: unlit pictures prove the rock is good); fences maybe still in. |
+| Town | 3 → ? | Not re-shot. |
+Style gate 022: still not delivered to Screenshots/07 - Beta 3/style_gate/.

@@ -67,11 +67,10 @@ def place(ctx):
     for cls, pos in (("DNIPerfectMirror", tuple(L.MIRROR)), ("DNILiftHeadframe", (3000, 1200, 0))):
         if getattr(u, cls, None) is not None:
             ctx.spawn(getattr(u, cls), pos, ctx.turn(0), cls[3:])
-    if ctx.meshes.get("SM_Home_SpringBasin"):
-        ctx.place_mesh("SM_Home_SpringBasin", (2450, 2380 - 25, 0), ctx.turn(90), 1.0, "SpringBasin")
-        ctx.place_class("DNIDripPool", (2450, 2380, 0), ctx.turn(-90))            # the real spring, so the can can be refilled
-    else:
-        ctx.place_class("DNIDripPool", (2450, 2380, 0), ctx.turn(-90), stand_in=(120, 120, 40))
+    # The spring (CAVE v5, CRITIC 035 "pancake stack"): no basin mesh any more. Water seeps from a scanned rock face (Scan_* rocks,
+    # Art/cave3/scan_place.py 'spring') into a low natural pool drawn by the floor material (M_ScanFloor, SpringPool at 2450, 2300).
+    # The DripPool actor is only the interaction volume, so the can can still be refilled.
+    ctx.place_class("DNIDripPool", (2450, 2330, 0), ctx.turn(-90))
     if ctx.meshes.get("SM_Home_ChuteBin"):
         ctx.place_mesh("SM_Home_ChuteBin", (2250, 1250, 0), ctx.turn(0), 1.0, "ChuteBin")  # centre of the last belt cell before the mouth
     _village(ctx)

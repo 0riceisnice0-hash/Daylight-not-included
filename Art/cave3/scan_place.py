@@ -204,6 +204,11 @@ def main():
                 continue
             rocks.append(dict(id=b, at=[round(bx), round(by), round(-0.35 * 100 * bs)], yaw=round(random.uniform(0, 360), 1),
                               pitch=round(random.uniform(-12, 12), 1), roll=round(random.uniform(-12, 12), 1), scale=round(bs, 2), why="boulder"))
+    # the spring: a scanned rock face the water seeps from, and a few half-buried stones around the low pool (2450, 2300)
+    rocks.append(dict(id="rock_face_02", at=[2470, 2440, -50], yaw=180.0 + FLIP, pitch=-3, roll=2, scale=0.6, why="spring"))
+    rocks.append(dict(id="namaqualand_cliff_01", at=[2200, 2470, -80], yaw=172.0 + FLIP, pitch=0, roll=-3, scale=0.45, why="spring"))
+    for k, (bx, by, bs, yw) in enumerate([(2330, 2390, 0.45, 40), (2590, 2380, 0.55, 200), (2620, 2250, 0.35, 120), (2290, 2230, 0.3, 300)]):
+        rocks.append(dict(id="namaqualand_boulder_05", at=[bx, by, round(-0.25 * 53 * bs)], yaw=yw, pitch=6, roll=-5, scale=bs, why="spring"))
     rocks.append(dict(id="namaqualand_cliff_01", at=[-1500, 1700, -60], yaw=180.0 + FLIP, pitch=0, roll=2, scale=0.9, why="seam"))
     json.dump({"note": "written by Art/cave3/scan_place.py (Blender); Unreal cm; ids = Poly Haven models in Art/sourced/polyhaven", "rocks": rocks},
               open(OUT, "w"), indent=0)

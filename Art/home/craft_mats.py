@@ -75,6 +75,15 @@ def textures():
                     tex.set_editor_property("flip_green_channel", False)
                 assets.save_loaded_asset(tex, False)
                 NOTES.append(f"imported {name}")
+            # VRAM (CRITIC 039, user's 8 GB card): 2K only where it covers big surfaces (the hut), 1K for tiling hardware.
+            cap = 2048 if aid == "rough_wood" else 1024
+            group = {"nor": unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, "diff": unreal.TextureGroup.TEXTUREGROUP_WORLD}.get(
+                kind, unreal.TextureGroup.TEXTUREGROUP_WORLD_SPECULAR)
+            if tex.get_editor_property("max_texture_size") != cap or tex.get_editor_property("lod_group") != group:
+                tex.set_editor_property("max_texture_size", cap)
+                tex.set_editor_property("lod_group", group)
+                assets.save_loaded_asset(tex, False)
+                NOTES.append(f"capped {name} at {cap}")
             found[(aid, kind)] = tex
     return found
 
@@ -292,6 +301,8 @@ def _model_material(aid, glass=False):
             tex.set_editor_property("compression_settings", {"nor": unreal.TextureCompressionSettings.TC_NORMALMAP,
                                                              "diff": unreal.TextureCompressionSettings.TC_DEFAULT}.get(kind, unreal.TextureCompressionSettings.TC_MASKS))
             assets.save_loaded_asset(tex, False)
+        if tex is not None and tex.get_editor_property("max_texture_size") != 1024:
+            tex.set_editor_property("max_texture_size", 1024); assets.save_loaded_asset(tex, False)
         t[kind] = tex
     if t.get("diff"):
         g.out(g.sample(t["diff"], None, "diff"), P.MP_BASE_COLOR, "RGB")
@@ -303,6 +314,8 @@ def _model_material(aid, glass=False):
     if aid == "hanging_industrial_lamp" and os.path.isfile(os.path.join(folder, f"{aid}_emissive_1k.png")):
         tname = f"T_PH_{aid}_emissive"
         tex = assets.load_asset(f"{DEST}/{tname}") if assets.does_asset_exist(f"{DEST}/{tname}") else _import(os.path.join(folder, f"{aid}_emissive_1k.png"), tname)
+        if tex is None:
+            NOTES.append(f"{tname}: emissive PNG did not import"); g.finish(); return g.m
         e = g.sample(tex, None, "diff")
         g.out(g.mul(g.node(E.MaterialExpressionComponentMask, {"": e}, r=True, g=True, b=True, a=False), g.colour(12.0, 7.0, 3.0)), P.MP_EMISSIVE_COLOR)
     g.finish()

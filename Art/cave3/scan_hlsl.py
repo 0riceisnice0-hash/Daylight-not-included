@@ -56,7 +56,10 @@ C *= lerp(1.0, saturate(0.45 + 1.4 * PropLum), Prop * 0.85);
 float Streak = K.FBM3(float3(Wp.x / 240.0, Wp.y / 240.0, Wp.z / 2400.0) + 6.0);
 float Seep = smoothstep(0.56, 0.76, Streak) * (1.0 - smoothstep(0.65, 0.95, abs(N.z)));
 float Low = 1.0 - smoothstep(30.0, 260.0, Wp.z - FloorZ);
-float Wet = saturate(Paint.b * 0.9 * (1.0 - Prop) + Seep * 0.95 + Low * 0.55);
+// the spring: water runs down the rock face behind the pool (2450, 2440), a wet tongue widening to the floor
+float SpringD = length((Wp.xy - float2(2450.0, 2440.0)) / float2(1.0 + Wp.z / 400.0, 1.0));
+float SpringWet = (1.0 - smoothstep(50.0, 190.0, SpringD + 60.0 * (K.FBM3(Wp / 60.0) - 0.5))) * (1.0 - smoothstep(60.0, 360.0, Wp.z));
+float Wet = saturate(Paint.b * 0.9 * (1.0 - Prop) + Seep * 0.95 + Low * 0.55 + SpringWet * 1.5);
 // calcite: pale crust on down-facing rock where water dried
 float Crust = smoothstep(0.55, 0.9, K.FBM3(Wp / 380.0 + 8.0)) * smoothstep(0.25, 0.8, -N.z) * (1.0 - Wet);
 C = lerp(C, float3(0.42, 0.42, 0.40) * Bright, Crust * 0.35);
@@ -165,7 +168,9 @@ float Lowz = 1.0 - smoothstep(0.5, 6.0, WorldPos.z);
 float Hollow = (1.0 - smoothstep(0.25, 0.6, Paint.r)) + (1.0 - smoothstep(250.0, 700.0, Edge)) * 0.6;
 float Shape = K.FBM(P / 260.0 + 11.0) + 0.25 * K.VN(P / 40.0);
 float SliceDip = 1.0 - smoothstep(60.0, 170.0, length((P - float2(570.0, 1615.0)) / float2(1.3, 0.8)));
-float PoolF = saturate(Hollow * Lowz) * smoothstep(0.62, 0.66, Shape) + SliceDip * Lowz * smoothstep(0.2, 0.5, Shape + 0.2);
+float SpringDip = 1.0 - smoothstep(70.0, 125.0, length((P - float2(2450.0, 2300.0)) / float2(1.15, 0.85)) + 25.0 * (K.VN(P / 35.0) - 0.5));
+SliceDip = max(SliceDip, SpringDip);
+float PoolF = saturate(Hollow * Lowz) * smoothstep(0.62, 0.66, Shape) + SliceDip * Lowz * smoothstep(0.2, 0.5, Shape + 0.2) + SpringDip;
 float Rim = saturate(saturate(Hollow * Lowz) * smoothstep(0.52, 0.62, Shape) + SliceDip * 0.6) * (1.0 - saturate(PoolF));
 float Pool = saturate(PoolF) * (1.0 - Worn);
 C = lerp(C, C * 0.62, Rim * 0.8);
