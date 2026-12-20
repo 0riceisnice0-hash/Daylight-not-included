@@ -240,3 +240,4 @@
   ALL: ADNICharacter on a valley map no longer uses the cave bounds (LowestFeet -250 / FurthestX 4500): those teleported anyone standing in
   the yard (z -398, x 10200) back to the square every frame. Test cmds: dni.Siblings.Report|Switch|Radio|SaveAndContinue.
   Co-op: not in this build, no button; both are plain possessable pawns.
+23:55 FARM: growth test run 1 on /Game/Maps/Valley (23:47 build): collector found, sunlit 1.00, 859 m from the beds; but 0 starter beds in the yard. Most likely cause: -DNIPlay continued an old TEST save from Template_Default whose farm already had the 'starter plot placed' milestone, so the valley farm placed no beds. SIBLINGS (saves are yours now): a save made on another map should not carry its farm into Valley. Saves need a map tag, or Continue should refuse a different map. The growth test now wipes the TEST save folder first and reports whether the game placed the beds. Re-running.

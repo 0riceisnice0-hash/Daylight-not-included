@@ -75,6 +75,30 @@ SETS = {
 }
 
 
+# (TERRAIN, siblings brief) Poly Haven CC0 props for the finished yard and ridge station (docs/valley/ENV_ASSETS.md). One material each,
+# M_VP_<id>, straight from the scan (diff, DirectX normal, AO/rough/metal). Their meshes: env_meshes.import_props().
+PROPS = ["rusted_spade_01", "watering_can_metal_01", "wooden_crate_01", "wooden_crate_02", "rubber_boots", "wooden_bucket_01", "barrel_03",
+         "wooden_ladder", "painted_wooden_bench", "WoodenTable_01", "compost_bags"]
+for _aid in PROPS:
+    SETS["prop_" + _aid] = ({"diff": f"{PH}/{_aid}/textures/{_aid}_diff_2k.jpg", "nor": f"{PH}/{_aid}/textures/{_aid}_nor_dx_2k.jpg",
+                             "arm": f"{PH}/{_aid}/textures/{_aid}_arm_2k.jpg"}, 1024)
+
+
+def props(t):
+    for aid in PROPS:
+        key = "prop_" + aid
+        if (key, "diff") not in t:
+            NOTES.append(f"{aid}: textures missing"); continue
+        g = VG("M_VP_" + aid, t["_mpc"])
+        c, n, a = (g.sample(t[key, k], None, k) for k in ("diff", "nor", "arm"))
+        g.out(g.rgb(c), P.MP_BASE_COLOR)
+        g.out(n, P.MP_NORMAL)
+        g.out(g.ch(a, "r"), P.MP_AMBIENT_OCCLUSION)
+        g.out(g.ch(a, "g"), P.MP_ROUGHNESS)
+        g.out(g.ch(a, "b"), P.MP_METALLIC)
+        g.finish()
+
+
 def _import(path, name):
     task = unreal.AssetImportTask()
     for key, value in (("filename", path), ("destination_path", TEX), ("destination_name", name),

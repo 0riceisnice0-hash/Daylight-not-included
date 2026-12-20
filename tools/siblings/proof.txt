@@ -1,5 +1,7 @@
 # SIBLINGS proof on /Game/Maps/Valley (SCRIPTED, not played by a person). One-shot: sh tools/shots.sh tools/siblings/proof.txt
-wait 10
+wait 6
+exec dni.Siblings.NewGame 4
+wait 15
 exec dni.Siblings.Report start
 shot s01_ingrid_start
 exec dni.Siblings.Radio

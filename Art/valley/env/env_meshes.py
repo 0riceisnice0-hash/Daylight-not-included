@@ -127,3 +127,47 @@ def import_trees():
         assets.save_loaded_asset(mesh, False)
     json.dump(stamps, open(STAMPS, "w"), indent=1)
     return notes
+
+
+def import_props():
+    """(TERRAIN) Poly Haven CC0 props (env_mats.PROPS) -> /Game/Valley/Env/Props/SM_VP_<id>, material M_VP_<id>. Parts combined into one
+    mesh; simple box collision; no Nanite (a few thousand tris each)."""
+    import env_mats
+    notes = []
+    dest = "/Game/Valley/Env/Props"
+    if not assets.does_directory_exist(dest):
+        assets.make_directory(dest)
+    stamps = json.load(open(STAMPS)) if os.path.isfile(STAMPS) else {}
+    for aid in env_mats.PROPS:
+        fbx = os.path.join(ROOT, "Art", "sourced", "polyhaven", aid, aid + ".fbx")
+        name = "SM_VP_" + aid
+        asset = f"{dest}/{name}"
+        if not os.path.isfile(fbx):
+            notes.append(f"{aid}: no FBX"); continue
+        stamp = f"{os.path.getmtime(fbx):.0f}"
+        mesh = assets.load_asset(asset) if assets.does_asset_exist(asset) else None
+        if mesh is None or stamps.get(name) != stamp or os.environ.get("DNI_ENV_REIMPORT") == "1":
+            ui = options()
+            ui.static_mesh_import_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.IGNORE)
+            ui.static_mesh_import_data.set_editor_property("auto_generate_collision", True)
+            task = unreal.AssetImportTask()
+            for key, value in (("filename", fbx), ("destination_path", dest), ("destination_name", name), ("automated", True),
+                               ("replace_existing", True), ("save", False), ("options", ui)):
+                task.set_editor_property(key, value)
+            tools.import_asset_tasks([task])
+            mesh = assets.load_asset(asset)
+            if not isinstance(mesh, unreal.StaticMesh):
+                notes.append(f"{name}: did not import"); continue
+            stamps[name] = stamp
+            notes.append(f"imported {name}")
+        mat = assets.load_asset(f"{MATS}/M_VP_{aid}") if assets.does_asset_exist(f"{MATS}/M_VP_{aid}") else None
+        if mat is None:
+            notes.append(f"{name}: no material M_VP_{aid}")
+        else:
+            for i in range(len(mesh.static_materials)):
+                mesh.set_material(i, mat)
+        box = mesh.get_bounding_box()
+        notes.append(f"{name} bounds {[round(v) for v in (box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z)]}")
+        assets.save_loaded_asset(mesh, False)
+    json.dump(stamps, open(STAMPS, "w"), indent=1)
+    return notes

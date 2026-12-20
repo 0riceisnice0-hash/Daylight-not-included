@@ -12,6 +12,10 @@ steps = [s.strip() for s in os.environ.get("DNI_ENV_STEPS", "mats,meshes").split
 result = {"status": "ok", "steps": steps, "notes": []}
 try:
     import env_mats
+    if "props" in steps:
+        env_mats.build_all(only=["props"])
+        import env_meshes
+        result["notes"] += env_meshes.import_props()
     if "water" in steps:
         env_mats.build_all(only=["water"])
     if "foliage" in steps:

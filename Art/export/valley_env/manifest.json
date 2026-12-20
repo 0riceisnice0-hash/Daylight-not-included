@@ -394,6 +394,100 @@
    "note": "origin: YawPivot (actor z=380)"
   },
   {
+   "name": "SM_VS_Fence",
+   "file": "SM_VS_Fence.fbx",
+   "kind": "prop",
+   "pivot": "first post, ground",
+   "materials": [
+    "M_V_Wood"
+   ],
+   "collision": "simple box",
+   "tris": 1308,
+   "bounds_min": [
+    -7.2,
+    -7.3,
+    -40.1
+   ],
+   "bounds_max": [
+    407.2,
+    9.0,
+    127.0
+   ],
+   "note": "4 m bay, posts at x=0 and x=400"
+  },
+  {
+   "name": "SM_VS_Platform",
+   "file": "SM_VS_Platform.fbx",
+   "kind": "prop",
+   "pivot": "deck centre, ground",
+   "materials": [
+    "M_V_Concrete",
+    "M_V_Wood"
+   ],
+   "collision": "complex",
+   "tris": 3084,
+   "bounds_min": [
+    -248.4,
+    -155.0,
+    -25.0
+   ],
+   "bounds_max": [
+    205.0,
+    155.0,
+    168.0
+   ],
+   "note": "deck top at z=60, open at -X"
+  },
+  {
+   "name": "SM_VS_Scope",
+   "file": "SM_VS_Scope.fbx",
+   "kind": "prop",
+   "pivot": "tripod centre, ground",
+   "materials": [
+    "M_V_Wood",
+    "M_V_Metal",
+    "M_V_RustPaint",
+    "M_V_Rubber",
+    "M_V_Glass"
+   ],
+   "collision": "simple box",
+   "tris": 1244,
+   "bounds_min": [
+    -43.3,
+    -25.8,
+    -7.1
+   ],
+   "bounds_max": [
+    43.3,
+    49.4,
+    147.7
+   ],
+   "note": "eyepiece ~1.45 m; aims +X, 30 deg down"
+  },
+  {
+   "name": "SM_VS_Trough",
+   "file": "SM_VS_Trough.fbx",
+   "kind": "prop",
+   "pivot": "centre, ground",
+   "materials": [
+    "M_V_Wood",
+    "M_V_Metal",
+    "M_V_Water"
+   ],
+   "collision": "simple box",
+   "tris": 888,
+   "bounds_min": [
+    -90.0,
+    -37.9,
+    -1.7
+   ],
+   "bounds_max": [
+    90.0,
+    37.9,
+    70.8
+   ]
+  },
+  {
    "name": "SM_V_River",
    "file": "SM_V_River.fbx",
    "kind": "water",
