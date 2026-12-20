@@ -456,20 +456,53 @@ def tunnel_sculpt(V, T, col, pinned):
     return D, np.where(pinned[:, None], col, c), vertex_normals(D, T)
 
 
+def ground(rect, holes=(), margin=2500., step=60., seed=80, flat_mouth=None):
+    """Beta 3 (CAVE): outside ground instead of a walled pen (user: "toy houses in a walled pen"). Flat at SURF inside rect; at its edge
+    the ground breaks into a steep rock bank (about 4-6 m, too steep to climb) and then rolls up into hills to the skyline. The bank's
+    foot wanders outward by up to 4 m so the open ground is never a rectangle. The hall's roof always stays at least 2.5 m below.
+    rect (x0, x1, y0, y1); holes: rects left open (the tunnel mouth, the lift shaft); flat_mouth: (x, y0, y1) where the bank must rise
+    straight from the edge (over the tunnel mouth)."""
+    x0, x1, y0, y1 = rect
+    xs = np.unique(np.r_[np.arange(x0 - margin, x1 + margin + 1, step), x0, x1, [h[k] for h in holes for k in (0, 1)]])
+    ys = np.unique(np.r_[np.arange(y0 - margin, y1 + margin + 1, step), y0, y1, [h[k] for h in holes for k in (2, 3)]])
+    X, Y = np.meshgrid(xs, ys, indexing="ij"); x, y = X.ravel(), Y.ravel(); P3 = np.c_[x, y, 0 * x]
+    dx = np.maximum(x0 - x, x - x1); dy = np.maximum(y0 - y, y - y1); d = np.where((dx > 0) & (dy > 0), np.hypot(np.maximum(dx, 0), np.maximum(dy, 0)), np.maximum(dx, dy))
+    warp = 400 * np.clip(vnoise(P3, 1300, seed) * .5 + .5 + .25 * vnoise(P3, 450, seed + 1), 0, 1)
+    if flat_mouth is not None:
+        mx, my0, my1 = flat_mouth; warp *= 1 - (1 - sstep(np.abs(x - mx), 150, 700)) * (1 - sstep(np.maximum(my0 - y, y - my1), 0, 500))
+    e = d - warp
+    t = np.clip(e / 230, 0, 1); bankH = (430 + 170 * vnoise(P3, 900, seed + 2))
+    ridge = 1 - np.abs(vnoise(P3, 380, seed + 3)); brk = 70 * ridge ** 3 * sstep(e, 20, 120) + 25 * vnoise(P3, 140, seed + 4) * sstep(e, 10, 60)
+    hill = (650 + 600 * (vnoise(P3, 2600, seed + 5) * .5 + .5)) * sstep(e, 230, margin - 200) + 140 * vnoise(P3, 1100, seed + 6) * sstep(e, 400, 1200)
+    z = SURF + np.where(e > 0, bankH * (1 - (1 - t) ** 2) + brk + hill, 0.)
+    hall = (x > X0 - 50) & (x < X1 + 50) & (y > Y0 - 50) & (y < Y1 + 50); roof = Hfield(x, y)
+    z = np.where(hall & (e > 0), np.maximum(z, roof + 250 + 260 * sstep(e, 0, 200)), z)
+    print("CHECK ground", rect, "min clearance over the hall", round(float((z - roof)[hall & (e > 0)].min()) if (hall & (e > 0)).any() else -1))
+    steep = np.clip((z - SURF) / 200, 0, 1) * (1 - sstep(e, 260, 700))
+    col = np.c_[1 - .45 * np.exp(-np.maximum(e, 0) / 60) * (e > 0), np.where(e > 0, .15 + .85 * sstep(e, 300, 900), 1.), .35 * sstep(e, 400, 1500), np.where(e > 0, .6 * steep, 0)].astype(np.float32)
+    nx_, ny_ = len(xs), len(ys); T = []
+    for i in range(nx_ - 1):
+        for j in range(ny_ - 1):
+            cx_, cy_ = .5 * (xs[i] + xs[i + 1]), .5 * (ys[j] + ys[j + 1])
+            if any(h[0] < cx_ < h[1] and h[2] < cy_ < h[3] for h in holes): continue
+            a, b, c, dd = i * ny_ + j, (i + 1) * ny_ + j, (i + 1) * ny_ + j + 1, i * ny_ + j + 1
+            T += [(a, b, c), (a, c, dd)]
+    V = np.c_[x, y, z]; T = np.array(T)
+    FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T[FN[:, 2] < 0] = T[FN[:, 2] < 0][:, ::-1]
+    return V, T, col
+
+
 def plaza():
-    """Walled court at the top where the Perfect Mirror stands. HOME replaces the walls with the town's edge; the walls keep a player in the world."""
-    P = Poly(); (x0, x1), (y0, y1), w = PLAZA["x"], PLAZA["y"], PLAZA["wall"]; a, b = RAMPY
-    rect_xy(P, x0, MOUTHX, y0, y1, SURF); rect_xy(P, MOUTHX, x1, y0, a, SURF); rect_xy(P, MOUTHX, x1, b, y1, SURF)
-    for P_, n in (([(x0, y0, SURF), (x1, y0, SURF), (x1, y0, SURF + w), (x0, y0, SURF + w)], (0, 1, 0)), ([(x0, y1, SURF), (x1, y1, SURF), (x1, y1, SURF + w), (x0, y1, SURF + w)], (0, -1, 0)),
-                  ([(x0, y0, SURF), (x0, y1, SURF), (x0, y1, SURF + w), (x0, y0, SURF + w)], (1, 0, 0))): P.add(P_, n, WALL)
-    P.add([(x1, y0, SURF), (x1, a, SURF), (x1, a, SURF + w), (x1, y0, SURF + w)], (-1, 0, 0), WALL); P.add([(x1, b, SURF), (x1, y1, SURF), (x1, y1, SURF + w), (x1, b, SURF + w)], (-1, 0, 0), WALL)
-    # the ceiling's end face where the roof meets the plaza floor is a thin edge only: close it
-    P.add([(CEILX, a, SURF), (CEILX, b, SURF), (CEILX, b, SURF + w), (CEILX, a, SURF + w)], (-1, 0, 0), WALL)
-    (ax0, ax1), (ay0, ay1), az, aw = YARD["x"], YARD["y"], YARD["z"], YARD["wall"]; sx, sy = SHAFT["x"], SHAFT["y"]       # the lift yard: the ground at the top of the lift shaft, where HOME builds the lift-house
-    for r in ((ax0, sx[0], ay0, ay1), (sx[1], ax1, ay0, ay1), (sx[0], sx[1], ay0, sy[0]), (sx[0], sx[1], sy[1], ay1)): rect_xy(P, *r, az)
-    for P_, n in (([(ax0, ay0, az), (ax1, ay0, az), (ax1, ay0, az + aw), (ax0, ay0, az + aw)], (0, 1, 0)), ([(ax0, ay1, az), (ax1, ay1, az), (ax1, ay1, az + aw), (ax0, ay1, az + aw)], (0, -1, 0)),
-                  ([(ax0, ay0, az), (ax0, ay1, az), (ax0, ay1, az + aw), (ax0, ay0, az + aw)], (1, 0, 0)), ([(ax1, ay0, az), (ax1, ay1, az), (ax1, ay1, az + aw), (ax1, ay0, az + aw)], (-1, 0, 0))): P.add(P_, n, WALL)
-    return P
+    """Beta 3: the town's ground: flat round the Perfect Mirror and the houses, then rock banks and hills, with the tunnel mouth cut into
+    the foot of the hill to the east. No walls."""
+    (x0, x1), (y0, y1) = PLAZA["x"], PLAZA["y"]; a, b = RAMPY
+    return ground((x0, x1, y0, y1), holes=[(MOUTHX, x1, a, b)], flat_mouth=(x1, a, b), seed=80)
+
+
+def yard():
+    """Beta 3: the lift yard's ground: flat round the lift-house, banks and hills round it, the shaft open."""
+    (ax0, ax1), (ay0, ay1) = YARD["x"], YARD["y"]
+    return ground((ax0, ax1, ay0, ay1), holes=[(SHAFT["x"][0], SHAFT["x"][1], SHAFT["y"][0], SHAFT["y"][1])], margin=2000., seed=90)
 
 
 def shaft():
@@ -608,9 +641,12 @@ def columns():
 def main():
     reset(); done = []; water_sites(); _rocks = slice_rocks()
     for name, fn, note in (("SM_Hollow_Floor", floor, "Dead flat z=0. The buildable floor."), ("SM_Hollow_Hall", hall, "Hall walls, roof, portal face, ramp retaining face and parapet."),
-                           ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), ("SM_Hollow_Plaza", plaza, "Walled court outside the tunnel mouth, where the Perfect Mirror stands."),
+                           ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), 
                            ("SM_Hollow_Shaft", shaft, "Carved lift shaft from the roof above the lift up to the town level.")):
         ob = fn().build(name, "M_Hollow_Floor" if name.endswith("Floor") else "M_Hollow_Rock", sculpt if name.endswith("Hall") else floor_sculpt if name.endswith("Floor") else tunnel_sculpt if name.endswith("Slope") else ramp_sculpt if name.endswith("Ramp") else None); export(ob, "room", "world origin", "complex", note, nanite=False); done.append(name)
+    for name, fn, note in (("SM_Hollow_Plaza", plaza, "Beta 3: the town's ground: flat court, rock banks, hills; the tunnel mouth in the hill's foot."),
+                           ("SM_Hollow_Yard", yard, "Beta 3: the lift yard's ground: flat court, rock banks, hills; the shaft open.")):
+        ob = make_mesh(name, *fn(), material="M_Hollow_Rock"); export(ob, "room", "world origin", "complex", note); done.append(ob.name)
     hall_ob = bpy.data.objects["SM_Hollow_Hall"]; roof = bvh_of([hall_ob])
     # STYLE GATE (user, 20 Dec 00:10): no more cone stalactites, lathe columns or rounded lumps. Held back until the slice passes CRITIC.
     if os.environ.get("DNI_CAVE_OLD_STYLE"):
