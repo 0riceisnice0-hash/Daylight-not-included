@@ -30,3 +30,7 @@
 029 | FLOW | sick+Really? | Menu farmer (sick), Village Trade sell/build/buy (sick); but FLOW's in-game pictures are on the OLD Cavern map (sky) - re-run on Hollow_Try
 030 | BODY+CAVE | open | Hammer in hand + galvanised can = sick (BODY's pics; my run pending). Fences STILL in the hall after the level build; floor now crazy-paving
 031 | FLOW+CRAFT | open | Hollow route: ripen 31 s (was 83), sale 112 s (was 159), aim readable. But lift has no standing room, splitter→generator fails, harvester never powered: NO payout
+032 | CRAFT | sick+Really? | Hut shape is a real hut (sick); walls/roof/inside are a grey CHECKERBOARD (broken wood material), rainbow quilt
+033 | CAVE | open | v5 baseline: fences STILL standing in the hall, hex-patio floor, hot lamp spots turn rock into foil
+034 | CAVE | open | Entrance walls = leopard camo blotches on flat slabs; far hall a black void; still spawn at the bottom
+035 | CRAFT+CAVE | open | Spring = stack of pancakes + white stick of water + pebble ring on hex paving
