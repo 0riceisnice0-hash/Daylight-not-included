@@ -170,6 +170,8 @@ private:
 	float SmoothedBodyZ = 0.f;
 	/** Jump-glide guard (Beta 3): time spent "falling" while not actually going down, and air time for the log. */
 	void GuardAgainstGlide(float DeltaSeconds);
+	/** Step.Stone/Wood/Soil/Grass from what the feet stand on (mesh, material and actor names). */
+	FName SurfaceSound(const FHitResult& Floor) const;
 	void LogMovement(float DeltaSeconds);
 	float StuckFalling = 0.f;
 	double AirSince = -1.0;

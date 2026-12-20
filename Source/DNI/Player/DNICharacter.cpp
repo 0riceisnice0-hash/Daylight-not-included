@@ -424,7 +424,7 @@ void ADNICharacter::Tick(float DeltaSeconds)
 			DistanceSinceStep = 0.f;
 			// Alternating pitch so two feet do not sound like one.
 			bLeftFoot = !bLeftFoot;
-			UDNIAudioSubsystem::Sfx(this, TEXT("Step.Stone"), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight), bIsCrouched ? 0.45f : 1.f, bLeftFoot ? 0.97f : 1.03f);
+			UDNIAudioSubsystem::Sfx(this, SurfaceSound(GetCharacterMovement()->CurrentFloor.HitResult), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight), bIsCrouched ? 0.45f : 1.f, bLeftFoot ? 0.97f : 1.03f);
 		}
 	}
 	UpdateTool(DeltaSeconds);
@@ -509,6 +509,51 @@ void ADNICharacter::Landed(const FHitResult& Hit)
 		AirSince >= 0.0 ? Now - AirSince : 0.0, *AirFrom.ToCompactString(), *GetNameSafe(Hit.GetActor()));
 	AirSince = -1.0;
 	UDNIAudioSubsystem::Sfx(this, TEXT("Player.Land"), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight));
+	// The landing foot sounds the ground too, so a jump onto planks is not a thud on stone.
+	UDNIAudioSubsystem::Sfx(this, SurfaceSound(Hit), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight), 0.8f, 0.92f);
+}
+
+FName ADNICharacter::SurfaceSound(const FHitResult& Floor) const
+{
+	// Names are all we need: the level meshes and their materials say what they are (SM_Hollow_Plaza, M_HutWood, SM_Bed_*...).
+	FString Names = GetNameSafe(Floor.GetActor());
+	if (const AActor* Actor = Floor.GetActor())
+	{
+		Names += Actor->GetClass()->GetName();
+	}
+	if (const UPrimitiveComponent* Comp = Floor.GetComponent())
+	{
+		Names += Comp->GetName();
+		if (const UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(Comp))
+		{
+			Names += GetNameSafe(Mesh->GetStaticMesh());
+		}
+		if (Comp->GetNumMaterials() > 0)
+		{
+			Names += GetNameSafe(Comp->GetMaterial(0));
+		}
+	}
+	auto Has = [&Names](std::initializer_list<const TCHAR*> Words)
+	{
+		for (const TCHAR* Word : Words)
+		{
+			if (Names.Contains(Word, ESearchCase::IgnoreCase)) { return true; }
+		}
+		return false;
+	};
+	if (Has({ TEXT("Wood"), TEXT("Plank"), TEXT("Timber"), TEXT("Deck"), TEXT("Hut"), TEXT("Crate"), TEXT("Bridge"), TEXT("Stair"), TEXT("Porch") }))
+	{
+		return TEXT("Step.Wood");
+	}
+	if (Has({ TEXT("Grass"), TEXT("Moss"), TEXT("Lawn") }))
+	{
+		return TEXT("Step.Grass");
+	}
+	if (Has({ TEXT("Bed"), TEXT("Soil"), TEXT("Dirt"), TEXT("Mud"), TEXT("Earth"), TEXT("Field"), TEXT("Garden"), TEXT("Yard") }))
+	{
+		return TEXT("Step.Soil");
+	}
+	return TEXT("Step.Stone");
 }
 
 void ADNICharacter::GuardAgainstGlide(float DeltaSeconds)
