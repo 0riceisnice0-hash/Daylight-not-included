@@ -55,5 +55,5 @@ struct DNI_API FDNIValleyHeightfield
 	 * count static geometry). Call again after more terrain streams in; known samples are kept. Returns how many samples were filled.
 	 * At most MaxTraces traces per call, so it can be spread over frames.
 	 */
-	int32 SampleLoaded(UWorld* World, int32 MaxTraces, int32& InOutCursor);
+	int32 SampleLoaded(UWorld* World, int32 MaxTraces, int32& InOutCursor, double TopZ = 1000000.0, double BottomZ = -1000000.0);
 };

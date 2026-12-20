@@ -592,6 +592,10 @@ void UDNIOpticsSubsystem::SetAiming(AActor* Emitter, bool bAiming)
 
 FVector UDNIOpticsSubsystem::GetSunDirection() const
 {
+	if (!TestSun.IsZero())
+	{
+		return TestSun;
+	}
 	if (bExternalSun)
 	{
 		return ExternalSun;

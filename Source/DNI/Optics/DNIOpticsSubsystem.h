@@ -160,6 +160,8 @@ public:
 	 * drifting at SunDriftDegPerMinute). Re-solves only when it really moved.
 	 */
 	void SetSunDirection(const FVector& TravelDirection);
+	/** Tests: a sun that wins over the map's own (ADNIValleyLook pushes its sun every frame). Zero clears it. */
+	void SetTestSun(const FVector& TravelDirection) { TestSun = TravelDirection.GetSafeNormal(); RequestSolve(); }
 	/** Back to the fallback sun (tests). */
 	void ClearSunDirection() { bExternalSun = false; RequestSolve(); }
 	/** True once SetSunDirection was called in this world. */
@@ -332,6 +334,7 @@ private:
 	TWeakObjectPtr<AActor> Aimed;
 	TWeakObjectPtr<AActor> Ghost;
 	FVector ExternalSun = FVector::ZeroVector;
+	FVector TestSun = FVector::ZeroVector;
 	bool bExternalSun = false;
 	bool bValleyScale = false;
 	/** Global bounds of every live volume: rays only walk the grid where they cross it. */

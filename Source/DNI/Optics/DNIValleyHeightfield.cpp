@@ -223,7 +223,7 @@ bool FDNIValleyHeightfield::SaveFile(const FString& Path) const
 	return FFileHelper::SaveArrayToFile(Bytes, *Path);
 }
 
-int32 FDNIValleyHeightfield::SampleLoaded(UWorld* World, int32 MaxTraces, int32& InOutCursor)
+int32 FDNIValleyHeightfield::SampleLoaded(UWorld* World, int32 MaxTraces, int32& InOutCursor, double TopZ, double BottomZ)
 {
 	if (!World || !IsValid())
 	{
@@ -243,8 +243,8 @@ int32 FDNIValleyHeightfield::SampleLoaded(UWorld* World, int32 MaxTraces, int32&
 		}
 		const double X = Origin.X + (Index % SizeX) * Spacing;
 		const double Y = Origin.Y + (Index / SizeX) * Spacing;
-		FVector From(X, Y, 1000000.0);
-		const FVector To(X, Y, -1000000.0);
+		FVector From(X, Y, TopZ);
+		const FVector To(X, Y, BottomZ);
 		FCollisionQueryParams Local = Params;
 		for (int32 Try = 0; Try < 6; ++Try)
 		{
