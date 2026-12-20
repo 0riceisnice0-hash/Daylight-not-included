@@ -2094,7 +2094,7 @@ void FDNIPlaytestRunner::StepAfterClose()
 			return;
 		}
 		// tools/playtest.sh puts a real damaged pair in slot 1: the newer file, 1568 s played, has no bag; the older, 1560 s, is whole.
-		if (FPaths::FileExists(FPaths::Combine(FPaths::ProjectSavedDir(), TEXT("SaveGames/Test/Farm2.dni"))))
+		if (FPaths::FileExists(FPaths::Combine(Saves()->GetFolder(), TEXT("Farm2.dni"))))
 		{
 			const FDNISaveSlotInfo Info = Saves()->GetSlotInfo(1);
 			Report.Check(TEXT("whole_older_save_beats_damaged_newer"), Info.bUsed && !Info.bUnreadable && FMath::Abs(Info.PlaySeconds - 1560.f) < 3.f, FString::Printf(TEXT("%.0f s played"), Info.PlaySeconds));

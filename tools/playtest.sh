@@ -26,14 +26,14 @@ if [ -n "$DNI_PLAYTEST_QUICK" ]; then
 elif [ -f "$saved/Playtest/closing.txt" ]; then
 	cp "$saved/Logs/DaylightNotIncluded.log" Saved/playtest_first.log
 	# The damaged-pair fixture is a Beta 1 (old-format) farm, which Beta 2 reads as an old farm: the b2 route skips it until a v3 pair exists.
-	[ "$DNI_PLAYTEST" = b2 ] || for f in dni dni.old; do [ -f "Saved/UserSave_2352/Farm1.$f" ] && cp "Saved/UserSave_2352/Farm1.$f" "$saved/SaveGames/Test/Farm2.$f"; done
+	[ "$DNI_PLAYTEST" = b2 ] || for f in dni dni.old; do [ -f "Saved/UserSave_2352/Farm1.$f" ] && cp "Saved/UserSave_2352/Farm1.$f" "$saved/SaveGames/Valley/Test/Farm2.$f"; done
 	for last in "" " -DNILastStart"; do      # the second start leaves by the button to the desktop, the third looks at what that kept
 		rm -f "$saved/PlaytestClose/report.json"
 		powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIPlaytest$extra -DNIAfterClose$last" -Minutes 5 ${exe:+-Exe "$(cygpath -w "$exe")"}
 		[ -n "$1" ] && { rm -rf Saved/PlaytestClose; cp -r "$saved/PlaytestClose" Saved/PlaytestClose; }
 		python tools/playtest_report.py Saved/PlaytestClose/report.json || good=1
 	done
-	rm -f "$saved"/SaveGames/Test/Farm2.*
+	rm -f "$saved"/SaveGames/Valley/Test/Farm2.*
 else
 	echo "FAILED: this build did not close its window at the end, so saving on close is not proven"; good=1
 fi

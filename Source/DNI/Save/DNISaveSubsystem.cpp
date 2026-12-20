@@ -104,7 +104,10 @@ void UDNISaveSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 	// -DNIMap=/Game/Maps/Name picks the level New game and Continue open (trial caves); otherwise the shipped one.
 	FString Map;
 	LevelName = FParse::Value(CommandLine, TEXT("DNIMap="), Map) && !Map.IsEmpty() ? Map : UGameMapsSettings::GetGameDefaultMap();
-	Folder = FPaths::ProjectSavedDir() / TEXT("SaveGames");
+	// VALLEY (FARM, 20 Dec): this branch's farms live in SaveGames/Valley, ALWAYS, whatever map is open. The cave builds (Beta 1/2/3)
+	// write SaveGames/Farm<N>.dni in the same Saved folder (a packaged game shares %LOCALAPPDATA%/DaylightNotIncluded/Saved), and a
+	// valley build must never overwrite, convert or even back up one of those. Tests go one deeper: SaveGames/Valley/Test.
+	Folder = FPaths::ProjectSavedDir() / TEXT("SaveGames") / TEXT("Valley");
 	if (FParse::Param(CommandLine, TEXT("DNIPlaytest")) || FParse::Param(CommandLine, TEXT("DNIPerf")) || FParse::Param(CommandLine, TEXT("DNITestSaves")))
 	{
 		Folder /= TEXT("Test");

@@ -45,7 +45,7 @@ namespace DNIMoveDebug
 	static FAutoConsoleVariableRef CVar(TEXT("dni.MoveLog"), LogEvery,
 		TEXT("Movement log for the jump-glide repro: 0 off, N = a line every N/10 s with position, velocity and mode (Jump/Land lines are always logged)."));
 #if !UE_BUILD_SHIPPING
-	// Repro on a real farm: copy a player's FarmN.dni into Saved/SaveGames/Test and run with -DNITestSaves, then "DNI.LoadFarm 0".
+	// Repro on a real farm: copy a player's FarmN.dni into Saved/SaveGames/Valley/Test and run with -DNITestSaves, then "DNI.LoadFarm 0".
 	static FAutoConsoleCommandWithWorldAndArgs CmdLoadFarm(TEXT("DNI.LoadFarm"), TEXT("DNI.LoadFarm <slot 0..>: loads that farm (tests)."),
 		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
 		{

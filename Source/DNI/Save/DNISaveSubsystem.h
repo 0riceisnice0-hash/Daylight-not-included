@@ -79,6 +79,8 @@ public:
 	/** True between NewGame/LoadGame and OnGameStarted: show neither menu nor HUD. */
 	bool IsStarting() const { return ActiveSlot != INDEX_NONE && !bStateReady; }
 	int32 GetActiveSlot() const { return ActiveSlot; }
+	/** Where the slots are: Saved/SaveGames/Valley (tests: .../Valley/Test). Never the cave's Saved/SaveGames. */
+	const FString& GetFolder() const { return Folder; }
 	float GetPlaySeconds() const { return static_cast<float>(PlaySeconds); }
 	bool SaveNow();
 	/** The hut bed's Rest: saves now (not merged), and reports it with a notice if the hook is bound. */
