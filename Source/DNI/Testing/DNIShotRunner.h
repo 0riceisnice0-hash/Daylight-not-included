@@ -1,3 +1,4 @@
+// Picture server + one-shot pictures (lead).
 // -DNIShots=<file>: works through a list of camera positions and console commands, saves a picture of each, quits.
 // File format: see tools/shots.txt. Pictures go to Saved/Shots (or -DNIShotsOut=<folder>).
 // -DNIShotServer=<folder> (lead, 20 Dec): after the list, the game stays open and runs every <folder>/inbox/<name>.txt dropped in,
