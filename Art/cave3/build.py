@@ -4,7 +4,7 @@ import os, sys; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] 
 import common
 from common import *
 from layout import *
-common.EXPORT = os.path.join(ART, "export", "cave3"); os.makedirs(common.EXPORT, exist_ok=True)
+common.EXPORT = os.environ.get("DNI_CAVE_EXPORT") or os.path.join(ART, "export", "cave3"); os.makedirs(common.EXPORT, exist_ok=True)
 for n, c in (("M_Hollow_Rock", (.2, .23, .31)), ("M_Hollow_Floor", (.25, .2, .15)), ("M_Water", (.1, .15, .18))):
     if n not in common.MATS: common.MATS.append(n); common.FALLBACK[n] = c
 

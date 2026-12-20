@@ -21,3 +21,7 @@
 020 | CRAFT | sick (preview) | Blender hut v3 is a real hut (sick). Belt geometry sick, yellow/orange paint = toy: brief says scuffed steel
 021 | CRAFT+CAVE | open | Rest of the contact sheets = same toy box: optics cake-stands, tiers = corner paint, teal/orange machines, stairs over a void, wire-braced platform, open-gable pastel cottages, disc-island grove/crystals, crates on toy belts
 022 | CAVE+CRAFT | PENDING | STYLE GATE slice: not delivered yet. Criteria written; nothing rolls out before PASS
+023 | FLOW | open | Measured (bot, b2 route): 83 s standing in light to ripen, first sale 2:39, hand mirror lights check FAILS (0.06 < 0.07)
+024 | FLOW | open | Aim mode key bar = hints printed over each other. (Rings +36%/+13%/+5% and "Arrives 39%" are sick)
+025 | FLOW+CRAFT | open | Ripe tomatoes balanced on top of the plant like a red hat
+026 | CRAFT | open | Hand-mirror light = milky fog cone, no edge, no footprint on the soil

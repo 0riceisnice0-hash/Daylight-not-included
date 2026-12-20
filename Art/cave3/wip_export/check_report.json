@@ -1,0 +1,187 @@
+{
+ "failed": [
+  "walk_headroom_190"
+ ],
+ "results": {
+  "bounds": {
+   "ok": true,
+   "worst_cm": 0.049,
+   "assets": 8
+  },
+  "header_matches": {
+   "ok": true,
+   "sunspot": [
+    1550.0,
+    2150.0,
+    0.0
+   ],
+   "mirror": [
+    -3080.0,
+    2150.0,
+    2673.2
+   ],
+   "start": [
+    1700.0,
+    1950.0,
+    0.0
+   ]
+  },
+  "floor_flat": {
+   "ok": true,
+   "samples": 17108,
+   "max_abs_z_cm": 0.002,
+   "clear_3m": 17108,
+   "area_m2": 4277.0
+  },
+  "farm_floor_size": {
+   "ok": true,
+   "size_m": [
+    72.0,
+    46.0
+   ]
+  },
+  "rects_on_grid": {
+   "ok": true,
+   "rects": [
+    [
+     -6000.0,
+     -3100.0,
+     1200.0,
+     1500.0
+    ],
+    [
+     1200.0,
+     -3100.0,
+     2300.0,
+     2400.0
+    ],
+    [
+     2300.0,
+     -3100.0,
+     3200.0,
+     900.0
+    ]
+   ]
+  },
+  "home_not_buildable": {
+   "ok": true,
+   "zone": [
+    2300.0,
+    900.0,
+    3300.0,
+    2400.0
+   ]
+  },
+  "beam_clear_r142": {
+   "ok": true,
+   "blocked": 0,
+   "last_hit": null,
+   "length_m": 53.5
+  },
+  "beam_lands_on_sunspot": {
+   "ok": true,
+   "hit": [
+    "SM_Hollow_Floor",
+    [
+     1550.0,
+     2150.0,
+     0.0
+    ]
+   ]
+  },
+  "sunspot_on_buildable_floor": {
+   "ok": true,
+   "margin_to_ramp_foot_cm": 256
+  },
+  "sun_ray_length": {
+   "ok": true,
+   "distance_cm": 5346,
+   "mirror": [
+    -3080.0,
+    2150.0,
+    2673.1
+   ]
+  },
+  "mirror_visible_from_start": {
+   "ok": true,
+   "blocked_by": null
+  },
+  "walk_area": {
+   "ok": true,
+   "cells": 23852,
+   "x": [
+    -6593,
+    3257
+   ],
+   "y": [
+    -3394,
+    3306
+   ],
+   "z": [
+    0,
+    2200
+   ]
+  },
+  "walk_headroom_190": {
+   "ok": false,
+   "bad": 1,
+   "examples": [
+    [
+     607,
+     1806,
+     137
+    ]
+   ]
+  },
+  "walk_no_ledges": {
+   "ok": true,
+   "drop_cells": 0,
+   "examples": []
+  },
+  "sunspot_visible_from_farm_side": {
+   "ok": true,
+   "blocked_from": []
+  },
+  "sunspot_cell_and_neighbours_open": {
+   "ok": true,
+   "bad": []
+  },
+  "key_places_reachable": {
+   "ok": true,
+   "missing": []
+  },
+  "walkers_stay_in_bounds": {
+   "ok": true,
+   "outside": [],
+   "plaza_walls_closed": true
+  },
+  "no_holes_no_leaks": {
+   "ok": true,
+   "rays": 27000,
+   "out_via_tunnel": 100,
+   "bad": 0,
+   "examples": []
+  },
+  "lift_shaft_open_to_town": {
+   "ok": true,
+   "top_z": null,
+   "shaft_x": [
+    2800.0,
+    3200.0
+   ],
+   "shaft_y": [
+    1000.0,
+    1400.0
+   ],
+   "open_top": true
+  },
+  "slope_is_30": {
+   "ok": true,
+   "tunnel_height_cm": 550
+  },
+  "slope_is_short": {
+   "ok": true,
+   "slope_length_m": 44.0
+  }
+ }
+}

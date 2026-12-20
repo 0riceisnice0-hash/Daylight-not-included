@@ -4,7 +4,7 @@ import common
 from common import *
 from layout import *
 OUT = os.path.join(os.path.dirname(ART), "Screenshots", "_agents", "CAVE", "blender"); os.makedirs(OUT, exist_ok=True)
-CAVE = os.path.join(ART, "export", "cave3"); A = sys.argv[sys.argv.index("--") + 1:]
+CAVE = os.environ.get("DNI_CAVE_EXPORT") or os.path.join(ART, "export", "cave3"); A = sys.argv[sys.argv.index("--") + 1:]
 def opt(k, d): return type(d)(A[A.index(k) + 1]) if k in A else d
 def ue(c): return Vector((c[0] / 100, -c[1] / 100, c[2] / 100))
 up = lambda p: (-math.cos(math.radians(p)), 0, math.sin(math.radians(p)))

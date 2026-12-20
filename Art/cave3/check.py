@@ -6,7 +6,7 @@ from common import *
 from layout import *
 from mathutils.bvhtree import BVHTree
 from collections import deque
-common.EXPORT = os.path.join(ART, "export", "cave3"); reset(); REP, BAD = {}, []; MAN = json.load(open(os.path.join(common.EXPORT, "manifest.json")))["assets"]
+common.EXPORT = os.environ.get("DNI_CAVE_EXPORT") or os.path.join(ART, "export", "cave3"); reset(); REP, BAD = {}, []; MAN = json.load(open(os.path.join(common.EXPORT, "manifest.json")))["assets"]
 HDR = open(os.path.join(os.path.dirname(ART), "Source", "DNI", "Core", "DNILayout3.h")).read()
 
 
