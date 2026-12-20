@@ -28,3 +28,4 @@
 027 | CRAFT | sick+Really? | New light: hut no longer lemon (sick), generator visibly lights up (sick). But mirror→bed light is INVISIBLE ('FULL' with no light on the plant), generator beam a hairline, cave near-black brown
 028 | BODY | fixed | Re-check: every jump lands in 0.70 s incl. the user's chute and plateau spots; looking down shows hands, no eyes (main 48af741, Hollow)
 029 | FLOW | sick+Really? | Menu farmer (sick), Village Trade sell/build/buy (sick); but FLOW's in-game pictures are on the OLD Cavern map (sky) - re-run on Hollow_Try
+030 | BODY+CAVE | open | Hammer in hand + galvanised can = sick (BODY's pics; my run pending). Fences STILL in the hall after the level build; floor now crazy-paving
