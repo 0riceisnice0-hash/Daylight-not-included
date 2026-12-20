@@ -109,7 +109,10 @@ void FDNIPlaytestRunner::VStepStart()
 			AbortStep(TEXT("the valley farm is not on in this world (no 'Valley' in the map name and no -DNIValley?)"));
 			return;
 		}
-		Report.RunValue(TEXT("map"), World->GetMapName());
+		Report.RunValue(TEXT("map"), World->GetOutermost()->GetName());
+		// CRITIC 003.6 / the siblings brief: only /Game/Maps/Valley counts. Anything else runs (for debugging) but this check is red.
+		Report.Check(TEXT("map_is_the_real_valley"), World->GetOutermost()->GetName() == TEXT("/Game/Maps/Valley"),
+			World->GetOutermost()->GetName() + (World->GetOutermost()->GetName() == TEXT("/Game/Maps/Valley") ? FString() : FString(TEXT("   TEST MAP: DOES NOT COUNT"))));
 		Report.Note(TEXT("valley farm: ") + Valley->Describe());
 		B2Cells = Valley->GetStarterCells();
 		VTrough = Valley->GetSpot(DNIValley::Water).GetLocation();
@@ -634,6 +637,9 @@ void FDNIPlaytestRunner::VStepGenerator()
 		Report.Check(TEXT("generator_makes_power"), G && G->GetWatts() > 2.5f, FString::Printf(TEXT("light %.2f, %.1f W (%s)"), G ? G->GetLight() : 0.f, G ? G->GetWatts() : 0.f,
 			bTimeShared ? TEXT("collector re-aimed: TIME-SHARED, the beds get none now") : TEXT("split beam: beds and panel share it")));
 		Report.Value(TEXT("light_time_shared"), bTimeShared ? 1.0 : 0.0);
+		// CRITIC 003.3: splitting one limited beam between growing and power IS the beat. Re-aiming the collector is not that: red.
+		Report.Check(TEXT("split_beam_feeds_beds_and_generator"), !bTimeShared, bTimeShared ? TEXT("TIME-SHARED: the splitter did not catch the mount's beam on this layout; the generator was lit by re-aiming the collector, the beds got none")
+			: TEXT("one beam split: beds and panel lit together"));
 		Report.Value(TEXT("t_generator_powered"), Now);
 	});
 	Shot(TEXT("generator_lit"));
@@ -641,6 +647,17 @@ void FDNIPlaytestRunner::VStepGenerator()
 
 void FDNIPlaytestRunner::VStepHarvester()
 {
+	// CRITIC 003.1: pick everything ripe by hand first, so whatever the harvester picks ripened AFTER it was placed.
+	B2PickAll();
+	Once(TEXT("nothing ripe left"), [this]()
+	{
+		int32 Ripe = 0;
+		for (int32 Index = 0; Index < B2Cells.Num(); ++Index)
+		{
+			Ripe += B2Plant(Index) ? B2Plant(Index)->GetRipeFruitCount() : 0;
+		}
+		Report.Check(TEXT("no_ripe_fruit_when_the_harvester_goes_down"), Ripe == 0, FString::Printf(TEXT("%d ripe on the plants just before placing the harvester (must be 0: the auto-picked tomato has to be newly grown)"), Ripe));
+	});
 	// Beside the middle bed on the chute's side, facing away from the row: its 8 neighbours hold all three beds.
 	Once(TEXT("place it"), [this]()
 	{
@@ -852,7 +869,10 @@ void FDNIPlaytestRunner::VStepBlockGenerator()
 	const auto OnBelts = [this]() { const UDNIFactorySubsystem* F = World->GetSubsystem<UDNIFactorySubsystem>(); return F ? F->CountOnBelts(DNIItems::Tomato) : 0; };
 	// Wait until fruit is riding the belt, so there is something to keep moving.
 	Do(TEXT("fruit on the belt"), 120.0, [OnBelts]() { return OnBelts() > 0; });
-	VAimCollector(TEXT("the empty yard"), [this]() { return VPatch - FVector(VChuteFacing.X, VChuteFacing.Y, 0.0) * 400.0; });
+	// CRITIC 003.4: a real obstacle in the generator's beam (OPTICS' test hook stands a 2 x 2 m board with collision; no money, no light
+	// faked). The beds keep their light, so fruit keeps ripening in the harvester's reach while it has no power.
+	Once(TEXT("board in the generator's beam"), [this]() { PC->ConsoleCommand(TEXT("dni.Optics.Block Generator")); Report.Note(TEXT("TEST HOOK: dni.Optics.Block Generator stood a board in the generator's beam")); });
+	Wait(2.0);
 	Once(TEXT("blocked"), [this, DeliveredAtBlock, SoldAtBlock, OnBeltAtBlock, Harvester, Generator, OnBelts]()
 	{
 		*DeliveredAtBlock = Harvester() ? Harvester()->GetDelivered() : 0;
@@ -862,6 +882,17 @@ void FDNIPlaytestRunner::VStepBlockGenerator()
 	});
 	Shot(TEXT("generator_blocked"));
 	Wait(20.0);
+	Do(TEXT("something ripens in reach while it has no power"), 45.0, [this]()
+	{
+		for (int32 Index = 0; Index < B2Cells.Num(); ++Index)
+		{
+			if (B2Plant(Index) && B2Plant(Index)->GetRipeFruitCount() > 0)
+			{
+				return true;
+			}
+		}
+		return false;
+	});
 	Once(TEXT("what happened"), [this, DeliveredAtBlock, SoldAtBlock, OnBeltAtBlock, Harvester, Generator, OnBelts]()
 	{
 		const int32 Delivered = Harvester() ? Harvester()->GetDelivered() : 0;
@@ -872,10 +903,13 @@ void FDNIPlaytestRunner::VStepBlockGenerator()
 			Ripe += B2Plant(Index) ? B2Plant(Index)->GetRipeFruitCount() : 0;
 		}
 		Report.Check(TEXT("generator_dark"), Generator() && Generator()->GetWatts() < 1.f, FString::Printf(TEXT("%.2f W"), Generator() ? Generator()->GetWatts() : -1.f));
-		Report.Check(TEXT("new_harvesting_stops"), Delivered <= *DeliveredAtBlock + 1, FString::Printf(TEXT("delivered %d at the cut, %d 20 s later (one in the claw may still go down); %d ripe left on the plants"), *DeliveredAtBlock, Delivered, Ripe));
+		// CRITIC 003.2: only meaningful if there was something to pick: ripe fruit in reach at the end, and none of it taken.
+		Report.Check(TEXT("new_harvesting_stops"), Ripe > 0 && Delivered <= *DeliveredAtBlock + 1, FString::Printf(TEXT("delivered %d at the cut, %d 20 s later (one in the claw may still go down); %d ripe in reach, untouched%s"),
+			*DeliveredAtBlock, Delivered, Ripe, Ripe > 0 ? TEXT("") : TEXT(" -> VACUOUS: nothing ripened to tempt it")));
 		Report.Check(TEXT("unpowered_belt_keeps_moving"), *OnBeltAtBlock > 0 && Sold > *SoldAtBlock, FString::Printf(TEXT("%d were on the belt at the cut; sold by belt %d -> %d; %d on belts now"), *OnBeltAtBlock, *SoldAtBlock, Sold, OnBelts()));
 	});
 	Shot(TEXT("after_the_cut"));
+	Once(TEXT("take the board away"), [this]() { PC->ConsoleCommand(TEXT("dni.Optics.Block Clear")); });
 }
 
 void FDNIPlaytestRunner::VStepSaveContinue()
