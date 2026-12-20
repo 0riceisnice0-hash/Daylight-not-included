@@ -68,13 +68,13 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float AerialPerspective = 1.0f;
 
 	// ---- Haze: thin, cold, low in the valley. Never a white wall. ----
-	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogDensity = 0.006f;
+	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogDensity = 0.0018f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogFalloff = 0.09f;
 	/** World height (cm) where the haze is at FogDensity: the valley floor. Thins above it. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog") float FogBaseHeight = 0.f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog") FLinearColor FogColour = FLinearColor(0.20f, 0.27f, 0.38f);
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogStart = 15000.f;
-	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0, ClampMax = 1)) float FogMaxOpacity = 0.55f;
+	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0, ClampMax = 1)) float FogMaxOpacity = 0.4f;
 
 	// ---- Camera ----
 	/** Auto exposure range, EV100. The town in shade sets the exposure; the sunlit ridge is allowed to sit bright. */
