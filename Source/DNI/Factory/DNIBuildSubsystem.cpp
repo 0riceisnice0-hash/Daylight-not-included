@@ -391,7 +391,9 @@ FDNIBuildPlan UDNIBuildSubsystem::PlanBelt(const FIntVector& Start, const FIntPo
 	{
 		for (int32 i = 0; i + 1 < Cells.Num() && Needed > 0;)
 		{
-			if (Dirs[i] == Dirs[i + 1])
+			// A ramp only takes fruit straight from behind: never on a corner cell (VALLEY self-test, 20 Dec: a ramp on the turn jammed
+			// every tomato at its foot).
+			if (Dirs[i] == Dirs[i + 1] && (i == 0 || Dirs[i - 1] == Dirs[i]))
 			{
 				Kind[i] = 1;
 				Kind[i + 1] = 2;
@@ -408,7 +410,7 @@ FDNIBuildPlan UDNIBuildSubsystem::PlanBelt(const FIntVector& Start, const FIntPo
 	{
 		for (int32 i = Cells.Num() - 2; i >= 0 && Needed > 0;)
 		{
-			if (Dirs[i] == Dirs[i + 1] && Kind[i + 1] == 0)
+			if (Dirs[i] == Dirs[i + 1] && Kind[i + 1] == 0 && (i == 0 || Dirs[i - 1] == Dirs[i]))
 			{
 				Kind[i] = -1;
 				Kind[i + 1] = 2;
