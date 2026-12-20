@@ -12,14 +12,96 @@
 
 namespace DNIGrid
 {
+	namespace
+	{
+		struct FPlot
+		{
+			const UObject* Owner = nullptr;
+			FBox2D Area;
+			double FloorZ = 0.0;
+		};
+		/** Game thread only. A handful of plots, so a linear scan. */
+		TArray<FPlot>& Plots()
+		{
+			static TArray<FPlot> List;
+			return List;
+		}
+	}
+
+	void AddPlot(const UObject* Owner, const FBox2D& Area, double FloorZ)
+	{
+		RemovePlot(Owner);
+		Plots().Add({ Owner, Area, FloorZ });
+	}
+
+	void RemovePlot(const UObject* Owner)
+	{
+		Plots().RemoveAll([Owner](const FPlot& P) { return P.Owner == Owner; });
+	}
+
+	bool HasPlots()
+	{
+		return Plots().Num() > 0;
+	}
+
+	bool PlotAt(double X, double Y, double& OutFloorZ)
+	{
+		for (const FPlot& P : Plots())
+		{
+			if (X >= P.Area.Min.X && X < P.Area.Max.X && Y >= P.Area.Min.Y && Y < P.Area.Max.Y)
+			{
+				OutFloorZ = P.FloorZ;
+				return true;
+			}
+		}
+		return false;
+	}
+
+	double BaseZ(double X, double Y)
+	{
+		if (Plots().IsEmpty())
+		{
+			return 0.0;
+		}
+		double Z = 0.0;
+		if (PlotAt(X, Y, Z))
+		{
+			return Z;
+		}
+		// Belts and decks that hang over the edge of a plot keep counting from the nearest one.
+		double Best = 6000.0 * 6000.0;
+		for (const FPlot& P : Plots())
+		{
+			const double D = P.Area.ComputeSquaredDistanceToPoint(FVector2D(X, Y));
+			if (D < Best)
+			{
+				Best = D;
+				Z = P.FloorZ;
+			}
+		}
+		return Z;
+	}
+
+	double LevelZ(const FIntVector& Grid)
+	{
+		return BaseZ((Grid.X + 0.5) * Cell, (Grid.Y + 0.5) * Cell) + Grid.Z * Level;
+	}
+
+	int32 LevelOf(const FVector& World)
+	{
+		const double CX = (FMath::FloorToDouble(World.X / Cell) + 0.5) * Cell;
+		const double CY = (FMath::FloorToDouble(World.Y / Cell) + 0.5) * Cell;
+		return FMath::FloorToInt32((World.Z - BaseZ(CX, CY) + 1.0) / Level);
+	}
+
 	FIntVector ToGrid(const FVector& World)
 	{
-		return FIntVector(FMath::FloorToInt32(World.X / Cell), FMath::FloorToInt32(World.Y / Cell), FMath::FloorToInt32((World.Z + 1.0) / Level));
+		return FIntVector(FMath::FloorToInt32(World.X / Cell), FMath::FloorToInt32(World.Y / Cell), LevelOf(World));
 	}
 
 	FVector Floor(const FIntVector& Grid)
 	{
-		return FVector((Grid.X + 0.5) * Cell, (Grid.Y + 0.5) * Cell, Grid.Z * Level);
+		return FVector((Grid.X + 0.5) * Cell, (Grid.Y + 0.5) * Cell, LevelZ(Grid));
 	}
 
 	FIntPoint Step(int32 Rot)
@@ -57,13 +139,15 @@ namespace
 bool UDNIGridSubsystem::IsNoBuild(const FIntPoint& Cell) const
 {
 	const FVector2D At = CentreOf(Cell);
-	return InRect(DNIHollow::HomeZone, At.X, At.Y);
+	return !DNIGrid::HasPlots() && InRect(DNIHollow::HomeZone, At.X, At.Y);
 }
 
 bool UDNIGridSubsystem::IsBuildableGround(const FIntPoint& Cell) const
 {
 	const FVector2D At = CentreOf(Cell);
-	return DNIHollow::IsBuildableXY(At.X, At.Y);
+	double FloorZ = 0.0;
+	// VALLEY: plots are the buildable ground (terraces, foundations, yards). The cave: WORLD's layout.
+	return DNIGrid::HasPlots() ? DNIGrid::PlotAt(At.X, At.Y, FloorZ) : DNIHollow::IsBuildableXY(At.X, At.Y);
 }
 
 // ----------------------------------------------------------------
@@ -118,7 +202,7 @@ TArray<FIntVector> UDNIGridSubsystem::CellsOf(const FDNIFootprint& Footprint, co
 	const FIntPoint Forward = DNIGrid::Step(Rot);
 	const FIntPoint Right = DNIGrid::Step(Rot + 1);
 	const FIntVector& Size = Footprint.Size;
-	const int32 BaseLevel = FMath::FloorToInt32((Origin.Z + 1.0) / DNIGrid::Level);
+	const int32 BaseLevel = DNIGrid::LevelOf(Origin);
 	TArray<FIntVector> Out;
 	const auto Add = [&](int32 I, int32 J, int32 K)
 	{
@@ -189,7 +273,7 @@ int32 UDNIGridSubsystem::FloorBelow(const FIntPoint& Cell, int32 Level) const
 bool UDNIGridSubsystem::Fits(const FDNIFootprint& Footprint, const FVector& Origin, int32 Rot, const AActor* Ignore, FText& Why) const
 {
 	const TArray<FIntVector> Want = CellsOf(Footprint, Origin, Rot);
-	const int32 Base = FMath::FloorToInt32((Origin.Z + 1.0) / DNIGrid::Level);
+	const int32 Base = DNIGrid::LevelOf(Origin);
 	if (Base < 0)
 	{
 		Why = LOCTEXT("Below", "Nothing goes below the floor");

@@ -113,6 +113,11 @@ void ADNISellChute::Sell(FName Item, int32 Count, bool bByBelt, const FVector& F
 	{
 		Farm->AddMoney(Money);
 		Farm->Count(FName(*FString::Printf(TEXT("Sold.%s"), *Item.ToString())), Count);
+		if (bByBelt)
+		{
+			// VALLEY (no lift keeps the books): the proof reads this to tell a belt sale from a hand sale.
+			Farm->Count(FName(*FString::Printf(TEXT("SoldByBelt.%s"), *Item.ToString())), Count);
+		}
 		Farm->Reach(DNIMilestones::FirstSale);
 	}
 	OnSold.Broadcast(Item, Count, Money, bByBelt);

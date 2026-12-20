@@ -1,4 +1,5 @@
 #include "Factory/DNIFactorySubsystem.h"
+#include "Story/DNIValley.h"
 #include "Save/DNISaveFormat.h"
 
 #include "Core/DNILayout3.h"
@@ -38,7 +39,8 @@ void UDNIFactorySubsystem::OnWorldBeginPlay(UWorld& InWorld)
 {
 	Super::OnWorldBeginPlay(InWorld);
 	// The chute belongs on the home zone's edge. If the level does not have one yet, it gets one at WORLD's anchor.
-	if (!ADNISellChute::Get(&InWorld))
+	// VALLEY: UDNIValleyFarm puts it at the market instead.
+	if (!DNIValley::IsValley(&InWorld) && !ADNISellChute::Get(&InWorld))
 	{
 		const FIntPoint Cell = DNIHollow::SellChuteCell + DNIHollow::SellChuteDir;
 		const FVector At = DNIGrid::Floor(FIntVector(Cell.X, Cell.Y, 0));
@@ -233,7 +235,7 @@ void UDNIFactorySubsystem::Rebuild()
 		for (const TPair<FIntVector, double>& Point : Points)
 		{
 			const int32 FloorLevel = Grid->FloorBelow(DNIGrid::Flat(Point.Key), Point.Key.Z);
-			const double Base = FloorLevel * DNIGrid::Level;
+			const double Base = DNIGrid::LevelZ(FIntVector(Point.Key.X, Point.Key.Y, FloorLevel));
 			if (Point.Value - Base < 12.0)
 			{
 				continue;      // resting on a deck or the floor already

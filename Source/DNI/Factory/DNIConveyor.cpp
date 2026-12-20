@@ -186,7 +186,7 @@ void ADNIBeltPiece::GetSupportPoints(TArray<TPair<FIntVector, double>>& Out) con
 	const FIntVector Cell = GetGrid();
 	if (Cell.Z > 0)
 	{
-		Out.Emplace(Cell, Cell.Z * DNIGrid::Level + 8.0);
+		Out.Emplace(Cell, DNIGrid::LevelZ(Cell) + 8.0);
 	}
 }
 
@@ -440,7 +440,7 @@ void ADNIBeltRamp::GetSupportPoints(TArray<TPair<FIntVector, double>>& Out) cons
 	const FIntVector Front = DNIGrid::Offset(Low, GetFacing());
 	const FIntVector High = IsDown() ? Low : Front;
 	const FIntVector Under = IsDown() ? Front : Low;
-	const double Base = Low.Z * DNIGrid::Level;
+	const double Base = DNIGrid::LevelZ(Low);
 	Out.Emplace(High, Base + 78.0);
 	if (Low.Z > 0)
 	{

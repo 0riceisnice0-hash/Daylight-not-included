@@ -1,4 +1,5 @@
 #include "Story/DNIStoryData.h"
+#include "Story/DNIValley.h"
 
 #include "Core/DNIGame.h"
 #include "Core/DNITypes.h"
@@ -115,7 +116,8 @@ namespace
 	FDNIStoryData Load()
 	{
 		FDNIStoryData Data;
-		const FString Path = FPaths::ProjectContentDir() / TEXT("Story/story.json");
+		// VALLEY: its own short route (no cave tutorial, lift, green boxes or Hollow letters). story.json stays for the cave.
+		const FString Path = FPaths::ProjectContentDir() / (DNIValley::IsValleyRun() ? TEXT("Story/valley_story.json") : TEXT("Story/story.json"));
 		FString Json;
 		FObject Root;
 		if (!FFileHelper::LoadFileToString(Json, *Path))

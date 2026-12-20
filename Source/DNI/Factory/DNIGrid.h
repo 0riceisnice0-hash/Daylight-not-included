@@ -14,6 +14,19 @@ namespace DNIGrid
 	/** Top of a belt above the floor of its level. Agreed with FACTORYART and MACHINES. */
 	inline constexpr double BeltSurface = 30.0;
 
+	// VALLEY plots (Factory/DNIBuildPlot.h). With none registered (the cave) the base is Z = 0 everywhere and nothing below changes.
+	DNI_API void AddPlot(const UObject* Owner, const FBox2D& Area, double FloorZ);
+	DNI_API void RemovePlot(const UObject* Owner);
+	DNI_API bool HasPlots();
+	/** The plot containing this point; false if none. */
+	DNI_API bool PlotAt(double X, double Y, double& OutFloorZ);
+	/** World Z of grid level 0 under this point: its plot's floor, else the nearest plot's (within 60 m), else 0. */
+	DNI_API double BaseZ(double X, double Y);
+	/** World Z of the floor of Grid's level. */
+	DNI_API double LevelZ(const FIntVector& Grid);
+	/** Level containing a world point (the Z of ToGrid). */
+	DNI_API int32 LevelOf(const FVector& World);
+
 	/** Cell and level that contain a world point. */
 	DNI_API FIntVector ToGrid(const FVector& World);
 	/** Centre of the cell, on the floor of its level. */

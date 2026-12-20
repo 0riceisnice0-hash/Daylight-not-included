@@ -511,7 +511,7 @@ FDNIBlueprint UDNIBuildSubsystem::CopyArea(const FIntPoint& A, const FIntPoint& 
 		}
 	}
 	// Pivot: the cell corner nearest the middle, on the lowest level used.
-	const FVector Pivot((Low.X + Blueprint.Size.X / 2) * DNIGrid::Cell, (Low.Y + Blueprint.Size.Y / 2) * DNIGrid::Cell, BaseLevel * DNIGrid::Level);
+	const FVector Pivot((Low.X + Blueprint.Size.X / 2) * DNIGrid::Cell, (Low.Y + Blueprint.Size.Y / 2) * DNIGrid::Cell, DNIGrid::LevelZ(FIntVector(Low.X + Blueprint.Size.X / 2, Low.Y + Blueprint.Size.Y / 2, BaseLevel)));
 	for (const ADNIBuildable* Buildable : Found)
 	{
 		FDNIBlueprintPiece& Piece = Blueprint.Pieces.AddDefaulted_GetRef();
@@ -533,7 +533,7 @@ FDNIBuildPlan UDNIBuildSubsystem::PlanBlueprint(const FDNIBlueprint& Blueprint, 
 {
 	FDNIBuildPlan Plan;
 	Turn = ((Turn % 4) + 4) % 4;
-	const FVector Pivot(At.X * DNIGrid::Cell, At.Y * DNIGrid::Cell, At.Z * DNIGrid::Level);
+	const FVector Pivot(At.X * DNIGrid::Cell, At.Y * DNIGrid::Cell, DNIGrid::LevelZ(At));
 	for (const FDNIBlueprintPiece& Piece : Blueprint.Pieces)
 	{
 		// A quarter turn takes +X to +Y, like Rot.

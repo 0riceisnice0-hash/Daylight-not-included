@@ -12,9 +12,15 @@ namespace DNIItems
 {
 	bool IsReleased(FName Id)
 	{
-		// Everything in the table is playable in Beta 2. List an id here to hide it (no price) until it works in the game.
-		static const TSet<FName> Waiting = {};
-		return !Waiting.Contains(Id);
+		// VALLEY (FARM, 20 Dec): only what the valley's first route has been seen working with is on sale or in the build menu (the user:
+		// "don't fill the build menu with untested machines"). The rest of the table stays for the cave/archive and for later; add an id
+		// here only once it has been played on the valley map. Relay: OPTICS' rooftop relay, priced here once it lands.
+		static const TSet<FName> Valley = {
+			HandMirror, WateringCan, TomatoSeed, Tomato,
+			TEXT("CropBed"), MirrorMount, Splitter, TEXT("Relay"),
+			TEXT("SolarGenerator"), TEXT("Harvester"), TEXT("PowerPylon"), Conveyor,
+		};
+		return Valley.Contains(Id);
 	}
 
 	static TArray<FDNIItemDef> MakeDefs()
@@ -22,8 +28,8 @@ namespace DNIItems
 		using K = EDNIItemKind;
 		TArray<FDNIItemDef> Defs = {
 			// ---- tools (not sold)
-			{ HandMirror, LOCTEXT("HandMirror", "Hand mirror"), LOCTEXT("HandMirrorB", "Stand in the Sunspot and point it at your beds. Hold right mouse for a steady aim."), K::Tool, 0, 0, 1 },
-			{ WateringCan, LOCTEXT("WateringCan", "Watering can"), LOCTEXT("WateringCanB", "Fill it at the spring, then water each bed."), K::Tool, 0, 0, 1 },
+			{ HandMirror, LOCTEXT("HandMirror", "Hand mirror"), LOCTEXT("HandMirrorB", "Stand in a patch of sunlight and point it at your beds. Hold right mouse for a steady aim."), K::Tool, 0, 0, 1 },
+			{ WateringCan, LOCTEXT("WateringCan", "Watering can"), LOCTEXT("WateringCanB", "Fill it at the trough, then water each bed."), K::Tool, 0, 0, 1 },
 			// ---- seeds
 			{ TomatoSeed, LOCTEXT("TomatoSeed", "Tomato seeds"), LOCTEXT("TomatoSeedB", "Reliable and cheerful. Grows back after picking."), K::Seed, 2, 0, 50 },
 			{ CarrotSeed, LOCTEXT("CarrotSeed", "Carrot seeds"), LOCTEXT("CarrotSeedB", "Quick and cheap. One carrot, then the bed is empty. Sometimes gives a seed back."), K::Seed, 1, 0, 50, DNIMilestones::Rep2 },
@@ -49,20 +55,20 @@ namespace DNIItems
 			{ Sunflower, LOCTEXT("Sunflower", "Sunflower"), LOCTEXT("SunflowerB", "Taller than you expect and prouder than it should be."), K::Produce, 0, 55, 50 },
 			// ---- beds and light
 			{ CropBed, LOCTEXT("CropBed", "Crop bed"), LOCTEXT("CropBedB", "One cell, one plant. Lay them side by side and they join up."), K::Buildable, 8, 0, 99, NAME_None, TEXT("/Script/DNI.DNICropBed") },
-			{ MirrorMount, LOCTEXT("MirrorMount", "Mirror"), LOCTEXT("MirrorMountB", "Stands in the Sunspot and holds the light where you aim it. Press E on it to aim."), K::Buildable, 70, 0, 10, DNIMilestones::FirstSale, TEXT("/Script/DNI.DNIMirror") },
-			{ Splitter, LOCTEXT("Splitter", "Beam splitter"), LOCTEXT("SplitterB", "Half the beam passes straight on, half turns a right angle. Two beams from one."), K::Buildable, 80, 0, 10, DNIMilestones::FirstAim, TEXT("/Script/DNI.DNIBeamSplitter") },
+			{ MirrorMount, LOCTEXT("MirrorMount", "Mirror"), LOCTEXT("MirrorMountB", "A mirror on a stand. Put it in the sunlight and it holds the light where you aim it, so you can let go. Press E on it to aim."), K::Buildable, 30, 0, 10, DNIMilestones::FirstSale, TEXT("/Script/DNI.DNIMirror") },
+			{ Splitter, LOCTEXT("Splitter", "Beam splitter"), LOCTEXT("SplitterB", "Half the beam passes straight on, half turns a right angle. Two beams from one."), K::Buildable, 40, 0, 10, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNIBeamSplitter") },
 			{ Prism, LOCTEXT("Prism", "Prism"), LOCTEXT("PrismB", "One beam in, four beams out, a quarter turn apart."), K::Buildable, 200, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIPrism") },
 			{ Diffuser, LOCTEXT("Diffuser", "Diffuser"), LOCTEXT("DiffuserB", "Turns a beam into soft light over a square of beds. Higher up lights a wider square, more thinly."), K::Buildable, 150, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIDiffuser") },
 			{ Lens, LOCTEXT("Lens", "Lens"), LOCTEXT("LensB", "Squeezes a beam narrow. Four times the punch in a smaller patch."), K::Buildable, 120, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNILens") },
 			// ---- belts
-			{ Conveyor, LOCTEXT("Conveyor", "Conveyor"), LOCTEXT("ConveyorB", "Moves things. No power needed."), K::Buildable, 2, 0, 99, DNIMilestones::Rep2, TEXT("/Script/DNI.DNIConveyor") },
+			{ Conveyor, LOCTEXT("Conveyor", "Conveyor"), LOCTEXT("ConveyorB", "Rubber belt on rollers. Moves things; needs no power."), K::Buildable, 1, 0, 99, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNIConveyor") },
 			{ BeltMerger, LOCTEXT("BeltMerger", "Belt merger"), LOCTEXT("BeltMergerB", "Two belts in, one belt out, taking turns."), K::Buildable, 18, 0, 20, DNIMilestones::Rep2, TEXT("/Script/DNI.DNIBeltMerger") },
 			{ BeltSplitter, LOCTEXT("BeltSplitter", "Belt splitter"), LOCTEXT("BeltSplitterB", "One belt in, two belts out, taking turns."), K::Buildable, 18, 0, 20, DNIMilestones::Rep2, TEXT("/Script/DNI.DNIBeltSplitter") },
 			{ Crate, LOCTEXT("Crate", "Storage crate"), LOCTEXT("CrateB", "Holds 50. Passes things on when a belt leaves it."), K::Buildable, 20, 0, 20, DNIMilestones::Rep2, TEXT("/Script/DNI.DNICrate") },
 			// ---- power and machines
-			{ PowerPylon, LOCTEXT("PowerPylon", "Power pylon"), LOCTEXT("PowerPylonB", "Links machines within about 8 cells."), K::Buildable, 12, 0, 20, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIPowerPylon") },
-			{ SolarGenerator, LOCTEXT("SolarGenerator", "Solar generator"), LOCTEXT("SolarGeneratorB", "Drinks light from any beam and makes power. A full beam gives 100 W."), K::Buildable, 110, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNISolarGenerator") },
-			{ Harvester, LOCTEXT("Harvester", "Harvester"), LOCTEXT("HarvesterB", "Picks ripe fruit from the 8 beds around it and sets it on the belt it faces. Needs power."), K::Buildable, 90, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIHarvester") },
+			{ PowerPylon, LOCTEXT("PowerPylon", "Power pylon"), LOCTEXT("PowerPylonB", "Links machines within about 8 cells."), K::Buildable, 10, 0, 20, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNIPowerPylon") },
+			{ SolarGenerator, LOCTEXT("SolarGenerator", "Solar generator"), LOCTEXT("SolarGeneratorB", "Drinks light from any beam and makes power. A full beam gives 100 W."), K::Buildable, 60, 0, 10, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNISolarGenerator") },
+			{ Harvester, LOCTEXT("Harvester", "Harvester"), LOCTEXT("HarvesterB", "Picks ripe fruit from the 8 beds around it and sets it on the belt it faces. Needs power from a solar generator."), K::Buildable, 50, 0, 10, DNIMilestones::MountPlaced, TEXT("/Script/DNI.DNIHarvester") },
 			{ Sprinkler, LOCTEXT("Sprinkler", "Sprinkler"), LOCTEXT("SprinklerB", "Waters every bed within 2 cells. Needs power."), K::Buildable, 55, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNISprinkler") },
 			{ Planter, LOCTEXT("Planter", "Planter"), LOCTEXT("PlanterB", "Replants empty beds in the 8 cells around it from a hopper of seeds. Needs power."), K::Buildable, 70, 0, 10, DNIMilestones::Rep3, TEXT("/Script/DNI.DNIPlanter") },
 			{ Battery, LOCTEXT("Battery", "Battery"), LOCTEXT("BatteryB", "Stores power and evens things out."), K::Buildable, 90, 0, 10, DNIMilestones::Rep4, TEXT("/Script/DNI.DNIBattery") },
