@@ -43,9 +43,10 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("Mailbox"), TEXT("SM_Home_Mailbox"), FVector(-300.f, 395.f, 0.f));
 	AddPart(TEXT("LanternPostL"), TEXT("SM_Home_LanternPost"), FVector(-430.f, -250.f, 0.f), 0.f, false);
 	AddPart(TEXT("LanternPostR"), TEXT("SM_Home_LanternPost"), FVector(-430.f, 250.f, 0.f), 0.f, false);
-	AddPart(TEXT("LampRidge"), TEXT("SM_Home_Lantern"), FVector(0.f, 0.f, 346.f), 0.f, false);   // hangs from the ridge beam
-	AddPart(TEXT("LampFrontL"), TEXT("SM_Home_Lantern"), FVector(-90.f, -150.f, 235.f), 0.f, false);  // under the tie beam
-	AddPart(TEXT("LampFrontR"), TEXT("SM_Home_Lantern"), FVector(-90.f, 150.f, 235.f), 0.f, false);
+	// CRAFT (V5): scanned Poly Haven "hanging_industrial_lamp" (CC0, Art/sourced): enamel shade on a cable, 134 cm from hook to shade rim.
+	// One inside from the ridge beam, one under the porch roof over the door: the hut's warm practicals. Old lantern if not imported.
+	AddPart(TEXT("LampRidge"), TEXT("SM_PH_hanging_industrial_lamp"), FVector(0.f, 0.f, 362.f), 0.f, false);
+	AddPart(TEXT("LampPorch"), TEXT("SM_PH_hanging_industrial_lamp"), FVector(-330.f, 0.f, 356.f), 0.f, false);
 	// Cozy touches: a woodpile against the side wall, a washing line, a doormat and a fern by the door.
 	AddPart(TEXT("Woodpile"), TEXT("SM_Home_Woodpile"), FVector(-60.f, -345.f, 0.f), -90.f);
 	AddPart(TEXT("WashingLine"), TEXT("SM_Home_WashingLine"), FVector(0.f, 405.f, 0.f), 90.f, false);
@@ -88,11 +89,11 @@ ADNIHome::ADNIHome()
 	// CRAFT (Beta 3): practical light, not floodlights. The old values (300/150/170/130 cd) blew the hut out to one lemon yellow.
 	// The lamps sit where the lantern meshes hang (timber hut: ridge beam and tie beams), and the ridge and the two front lamps cast
 	// shadows so the framing draws itself on the boards.
-	Lights.Add(AddLight(TEXT("LightRidge"), FVector(0.f, 0.f, 322.f), 60.f, 560.f, FLinearColor(1.f, 0.60f, 0.30f), true));
-	Lights.Add(AddLight(TEXT("LightFrontL"), FVector(-90.f, -150.f, 214.f), 26.f, 460.f, FLinearColor(1.f, 0.58f, 0.27f), true));
-	Lights.Add(AddLight(TEXT("LightFrontR"), FVector(-90.f, 150.f, 214.f), 26.f, 460.f, FLinearColor(1.f, 0.58f, 0.27f), true));
-	Lights.Add(AddLight(TEXT("LightPostL"), FVector(-430.f, -250.f, 160.f), 30.f, 480.f, FLinearColor(1.f, 0.58f, 0.27f), false));
-	Lights.Add(AddLight(TEXT("LightPostR"), FVector(-430.f, 250.f, 160.f), 30.f, 480.f, FLinearColor(1.f, 0.58f, 0.27f), false));
+	// V5: two shaded bulbs (just under each lamp's shade) instead of three lanterns; posts dimmer so the porch lamp leads.
+	Lights.Add(AddLight(TEXT("LightRidge"), FVector(0.f, 0.f, 362.f - 128.f), 48.f, 600.f, FLinearColor(1.f, 0.62f, 0.32f), true));
+	Lights.Add(AddLight(TEXT("LightPorch"), FVector(-330.f, 0.f, 356.f - 128.f), 40.f, 620.f, FLinearColor(1.f, 0.62f, 0.32f), true));
+	Lights.Add(AddLight(TEXT("LightPostL"), FVector(-430.f, -250.f, 160.f), 16.f, 420.f, FLinearColor(1.f, 0.58f, 0.27f), false));
+	Lights.Add(AddLight(TEXT("LightPostR"), FVector(-430.f, 250.f, 160.f), 16.f, 420.f, FLinearColor(1.f, 0.58f, 0.27f), false));
 	StoveGlow = AddLight(TEXT("StoveGlow"), StoveAt + FVector(-12.f, -14.f, 34.f), 28.f, 320.f, FLinearColor(1.f, 0.42f, 0.14f), false);
 	Lights.Add(StoveGlow);
 	for (int32 i = 0; i < Lights.Num(); ++i)
@@ -154,7 +155,12 @@ void ADNIHome::LoadMeshes()
 	{
 		if (!Part.Key->GetStaticMesh())
 		{
-			DNIArt::SetMesh(Part.Key, DNIArt::Mesh(Part.Value));
+			UStaticMesh* M = DNIArt::Mesh(Part.Value);
+			if (!M && FCString::Strncmp(Part.Value, TEXT("SM_PH_"), 6) == 0)
+			{
+				M = DNIArt::Mesh(TEXT("SM_Home_Lantern"));  // scanned prop not imported yet (Art/home/craft_mats.py)
+			}
+			DNIArt::SetMesh(Part.Key, M);
 		}
 	}
 	if (!Fence->GetStaticMesh())
