@@ -471,12 +471,15 @@ def ground(rect, holes=(), margin=2500., step=60., seed=80, flat_mouth=None):
     if flat_mouth is not None:
         mx, my0, my1 = flat_mouth; warp *= 1 - (1 - sstep(np.abs(x - mx), 150, 700)) * (1 - sstep(np.maximum(my0 - y, y - my1), 0, 500))
     e = d - warp
+    if flat_mouth is not None:                                                                                              # the ground rises on both sides of the slot as it goes east: a cutting into the hill, so the tunnel mouth sits in the hillside
+        mx, my0, my1 = flat_mouth; ds = np.maximum(my0 - y, y - my1); cut = x - (MOUTHX + 450)
+        e = np.where(ds > 0, np.maximum(e, np.minimum(cut, 1500) - 1.3 * ds + 40 * vnoise(P3, 300, seed + 7)), e)
     t = np.clip(e / 230, 0, 1); bankH = (430 + 170 * vnoise(P3, 900, seed + 2))
     ridge = 1 - np.abs(vnoise(P3, 380, seed + 3)); brk = 70 * ridge ** 3 * sstep(e, 20, 120) + 25 * vnoise(P3, 140, seed + 4) * sstep(e, 10, 60)
     hill = (650 + 600 * (vnoise(P3, 2600, seed + 5) * .5 + .5)) * sstep(e, 230, margin - 200) + 140 * vnoise(P3, 1100, seed + 6) * sstep(e, 400, 1200)
     z = SURF + np.where(e > 0, bankH * (1 - (1 - t) ** 2) + brk + hill, 0.)
     hall = (x > X0 - 50) & (x < X1 + 50) & (y > Y0 - 50) & (y < Y1 + 50); roof = Hfield(x, y)
-    z = np.where(hall & (e > 0), np.maximum(z, roof + 250 + 260 * sstep(e, 0, 200)), z)
+    z = np.where(e > 0, np.maximum(z, roof + 250 + 260 * sstep(e, 0, 200) + 120 * vnoise(P3, 700, seed + 8)), z)        # never through the hall roof; no box edge at the hall's outline
     print("CHECK ground", rect, "min clearance over the hall", round(float((z - roof)[hall & (e > 0)].min()) if (hall & (e > 0)).any() else -1))
     steep = np.clip((z - SURF) / 200, 0, 1) * (1 - sstep(e, 260, 700))
     col = np.c_[1 - .45 * np.exp(-np.maximum(e, 0) / 60) * (e > 0), np.where(e > 0, .15 + .85 * sstep(e, 300, 900), 1.), .35 * sstep(e, 400, 1500), np.where(e > 0, .6 * steep, 0)].astype(np.float32)
