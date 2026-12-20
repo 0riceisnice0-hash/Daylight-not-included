@@ -372,7 +372,8 @@ FText ADNIRidgeCollector::GetAimTitle() const
 		if (const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
 		{
 			const FDNIBeamReport Report = Optics->ReportBeam(this, 0);
-			if (Report.bValid && FVector::Dist(Report.Landing, Goal) > 300.0)
+			const FVector Glass = GetPivotLocation();
+			if (Report.bValid && FVector::Dist(Report.Landing, Goal) > 300.0 && FVector::Dist(Glass, Report.Landing) < FVector::Dist(Glass, Goal))
 			{
 				return FText::Format(LOCTEXT("TitleShort", "Ridge collector: something {0} m short of the mark is in the way"),
 					FText::AsNumber(FMath::RoundToInt(FVector::Dist(Report.Landing, Goal) / 100.0)));

@@ -74,9 +74,9 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Collector") float PivotHeight = 380.f;
 	/** The patch at the target, across the beam: a hot core of this radius (cm; 35 = about the hand mirror) holding CoreShare of the
 	 * light, inside a soft halo out to HaloRadius, so it reads from the yard as a patch of daylight, not a coin. */
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 25.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 20.f;
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float HaloRadius = 100.f;
-	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 0.7f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 0.8f;
 	/** Share of the sunlight on the glass that leaves it (rusty, dusty glass). */
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = 0.9f;
 	/**

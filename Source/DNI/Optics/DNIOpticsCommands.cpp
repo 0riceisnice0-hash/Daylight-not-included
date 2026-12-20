@@ -7,6 +7,9 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
+#include "Player/DNIArt.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Factory/DNIStructures.h"
@@ -189,6 +192,100 @@ namespace
 				}
 			}
 			Solver->SolveNow();
+		}));
+
+	/**
+	 * dni.Optics.Block Generator|Player|X Y Z [Clear]: stand a 2 x 2 m timber board (real collision, blocks light) in the beam that
+	 * reaches the nearest solar generator (or what the player looks at, or a point), 1.5 m in front of where the light lands, square to
+	 * it. "dni.Optics.Block Clear" takes the boards away. For the playable proof: a physical obstruction, not a re-aim.
+	 */
+	FAutoConsoleCommandWithWorldAndArgs BlockCmd(TEXT("dni.Optics.Block"), TEXT("dni.Optics.Block Generator | Player | X Y Z | Clear"),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNIOpticsSubsystem* Solver = UDNIOpticsSubsystem::Get(World);
+			if (!World || !Solver || Args.Num() < 1)
+			{
+				return;
+			}
+			if (Args[0].Equals(TEXT("Clear"), ESearchCase::IgnoreCase))
+			{
+				for (TActorIterator<AActor> It(World); It; ++It)
+				{
+					if (It->ActorHasTag(TEXT("DNIBeamBlock")))
+					{
+						It->Destroy();
+					}
+				}
+				Solver->RequestSolve();
+				return;
+			}
+			APlayerController* PC = World->GetFirstPlayerController();
+			FVector Target = FVector::ZeroVector;
+			if (Args[0].Equals(TEXT("Generator"), ESearchCase::IgnoreCase))
+			{
+				const FVector Near = PC && PC->GetPawn() ? PC->GetPawn()->GetActorLocation() : FVector::ZeroVector;
+				double Best = UE_BIG_NUMBER;
+				for (TActorIterator<AActor> It(World); It; ++It)
+				{
+					if (It->GetClass()->GetName().Contains(TEXT("SolarGenerator")) && FVector::DistSquared(It->GetActorLocation(), Near) < Best)
+					{
+						Best = FVector::DistSquared(It->GetActorLocation(), Near);
+						Target = It->GetActorLocation() + FVector(0.0, 0.0, 120.0);
+					}
+				}
+			}
+			else if (Args[0].Equals(TEXT("Player"), ESearchCase::IgnoreCase) && PC)
+			{
+				FVector Eye;
+				FRotator Look;
+				PC->GetPlayerViewPoint(Eye, Look);
+				FHitResult Hit;
+				FCollisionQueryParams Query(SCENE_QUERY_STAT(DNIBlockCmd), true, PC->GetPawn());
+				if (World->LineTraceSingleByChannel(Hit, Eye, Eye + Look.Vector() * 100000.0, ECC_Visibility, Query))
+				{
+					Target = Hit.ImpactPoint;
+				}
+			}
+			else if (Args.Num() >= 3)
+			{
+				Target = FVector(Arg(Args, 0), Arg(Args, 1), Arg(Args, 2));
+			}
+			if (Target.IsZero())
+			{
+				UE_LOG(LogDNI, Warning, TEXT("dni.Optics.Block: nothing to block"));
+				return;
+			}
+			// The beam ending nearest the target: back 1.5 m along it.
+			FVector Incoming = FVector::ZeroVector, Landing = Target;
+			double Best = 600.0;
+			for (const FDNIBeamSegment& Segment : Solver->GetLastSegments())
+			{
+				const double D = FVector::Dist(Segment.End, Target);
+				if (Segment.bHit && D < Best && Segment.Power.GetLuminance() > 0.f)
+				{
+					Best = D;
+					Incoming = (Segment.End - Segment.Start).GetSafeNormal();
+					Landing = Segment.End;
+				}
+			}
+			if (Incoming.IsZero())
+			{
+				UE_LOG(LogDNI, Warning, TEXT("dni.Optics.Block: no beam lands within 6 m of %s"), *Target.ToCompactString());
+				return;
+			}
+			const FVector At = Landing - Incoming * 150.0;
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			const FTransform Place(FRotationMatrix::MakeFromX(Incoming).ToQuat(), At, FVector(0.04, 2.0, 2.0));
+			AStaticMeshActor* Board = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), Place, Params);
+			if (Board)
+			{
+				Board->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
+				DNIArt::SetMesh(Board->GetStaticMeshComponent(), DNIArt::Shape(TEXT("Cube")));
+				Board->Tags.Add(TEXT("DNIBeamBlock"));
+				UE_LOG(LogDNI, Display, TEXT("dni.Optics.Block: board at %s across the beam landing at %s"), *At.ToCompactString(), *Landing.ToCompactString());
+			}
+			Solver->RequestSolve();
 		}));
 
 	/** dni.Optics.Bench [N]: time N solves (default 30) on this map and log ms per solve and segments. */

@@ -76,8 +76,11 @@ bool UDNIAimModeComponent::Begin(AActor* InOptic, int32 InHead)
 		// You stay where you are and point at where the light should land; the optic slews there.
 		FRotator Look;
 		PC->GetPlayerViewPoint(RemoteEye, Look);
-		View = FRotator(Look.Pitch, Look.Yaw, 0.0);
 		StartAimPoint = Aimable->GetAimPoint(Head);
+		// Start with the crosshair on where the patch is going now (not on the control box you pressed E on), if it is in front of you.
+		const FVector ToGoal = (StartAimPoint - RemoteEye).GetSafeNormal();
+		const FRotator Want = ToGoal.IsZero() ? Look : ToGoal.Rotation();
+		View = FRotator(FMath::Clamp(Want.Pitch, -85.0, 80.0), Want.Yaw, 0.0);
 	}
 
 	if (!Camera)
