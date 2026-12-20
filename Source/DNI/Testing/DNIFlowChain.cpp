@@ -26,6 +26,7 @@
 #include "Optics/DNIMirror.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Story/DNITutorial.h"
+#include "TimerManager.h"
 
 namespace DNIFlowChain
 {
@@ -155,6 +156,32 @@ namespace DNIFlowChain
 		FFileHelper::SaveStringToFile(S, *(FPaths::ProjectSavedDir() / TEXT("flow_chain.txt")), FFileHelper::EEncodingOptions::AutoDetect, &IFileManager::Get(), FILEWRITE_Append);
 	}
 
+	/** Aims the Mirror at the middle bed and the splitter's turned half at the generator's panel, as aim mode would. */
+	void Aim(UWorld* World)
+	{
+		FString Log = TEXT("dni.Flow.Aim\n");
+		TArray<FIntPoint> BedCells;
+		UDNITutorial::GetBedCells(BedCells);
+		const FIntPoint Mid = BedCells.IsValidIndex(1) ? BedCells[1] : FIntPoint(14, 15);
+		if (ADNIMirror* Mirror = Nearest<ADNIMirror>(World, DNIHollow::SunspotCentre, 300.0))
+		{
+			const FVector Goal = DNIHollow::CellCentre(Mid, 40.f);
+			Mirror->AimBeam(0, Goal - Mirror->GetHeadLocation(0));
+			Log += FString::Printf(TEXT("  mirror aimed at %s\n"), *Goal.ToCompactString());
+		}
+		ADNIBeamSplitter* Split = Nearest<ADNIBeamSplitter>(World, DNIHollow::SunspotCentre, 400.0);
+		ADNISolarGenerator* Gen = Nearest<ADNISolarGenerator>(World, DNIHollow::SunspotCentre, 800.0);
+		if (Split && Gen)
+		{
+			const FVector Panel = Gen->GetActorLocation() + FVector(0.0, 0.0, 90.0);
+			Split->AimBeam(ADNIBeamSplitter::TurnHead, Panel - Split->GetHeadLocation(ADNIBeamSplitter::TurnHead));
+			Log += FString::Printf(TEXT("  splitter head %s, turned half aimed at %s, now %s\n"), *Split->GetHeadLocation(ADNIBeamSplitter::TurnHead).ToCompactString(),
+				*Panel.ToCompactString(), *Split->GetBeamDirection(ADNIBeamSplitter::TurnHead).ToCompactString());
+		}
+		UE_LOG(LogDNI, Display, TEXT("%s"), *Log);
+		FFileHelper::SaveStringToFile(Log, *(FPaths::ProjectSavedDir() / TEXT("flow_chain.txt")), FFileHelper::EEncodingOptions::AutoDetect, &IFileManager::Get(), FILEWRITE_Append);
+	}
+
 	void Chain(const TArray<FString>& Args, UWorld* World)
 	{
 		APawn* Pawn = Player(World);
@@ -204,16 +231,11 @@ namespace DNIFlowChain
 		}
 		const FIntPoint M = UDNITutorial::GetSunspotCell();
 		const FIntPoint Mid = BedCells.IsValidIndex(1) ? BedCells[1] : FIntPoint(14, 15);
-		const FVector MidBed = DNIHollow::CellCentre(Mid, 40.f);
 		// The Mirror on the Sunspot, aimed at the middle bed.
 		ADNIMirror* Mirror = Nearest<ADNIMirror>(World, DNIHollow::SunspotCentre, 300.0);
 		if (!Mirror)
 		{
 			Mirror = Cast<ADNIMirror>(Build(World, DNIItems::MirrorMount, { M, FIntPoint(M.X + 1, M.Y), FIntPoint(M.X, M.Y - 1) }, 0, Log));
-		}
-		if (Mirror)
-		{
-			Mirror->AimBeam(0, MidBed - Mirror->GetHeadLocation(0));
 		}
 		// The splitter upstream of the Mirror.
 		ADNIBeamSplitter* Split = Nearest<ADNIBeamSplitter>(World, DNIHollow::SunspotCentre, 400.0);
@@ -227,12 +249,6 @@ namespace DNIFlowChain
 		if (!Gen)
 		{
 			Gen = Cast<ADNISolarGenerator>(Build(World, DNIItems::SolarGenerator, { G }, 0, Log));
-		}
-		if (Split && Gen)
-		{
-			const FVector Panel = Gen->GetActorLocation() + FVector(0.0, 0.0, 90.0);
-			Split->AimBeam(ADNIBeamSplitter::TurnHead, Panel - Split->GetHeadLocation(ADNIBeamSplitter::TurnHead));
-			Log += FString::Printf(TEXT("  splitter turned half aimed at %s, now %s\n"), *Panel.ToCompactString(), *Split->GetBeamDirection(ADNIBeamSplitter::TurnHead).ToCompactString());
 		}
 		// Harvester beside the middle bed, facing +X; a pylon only if the generator cannot reach it.
 		ADNIHarvester* Harv = Nearest<ADNIHarvester>(World, DNIHollow::CellCentre(FIntPoint(Mid.X + 1, Mid.Y)), 60.0);
@@ -270,7 +286,9 @@ namespace DNIFlowChain
 		}
 		UE_LOG(LogDNI, Display, TEXT("%s"), *Log);
 		FFileHelper::SaveStringToFile(Log, *(FPaths::ProjectSavedDir() / TEXT("flow_chain.txt")), FFileHelper::EEncodingOptions::AutoDetect, &IFileManager::Get(), FILEWRITE_Append);
-		Status(World);
+		// Aim once the light has arrived (an optic turns its beam from the light it gets; a splitter auto-aims on first light).
+		FTimerHandle Later;
+		World->GetTimerManager().SetTimer(Later, FTimerDelegate::CreateLambda([WeakWorld = TWeakObjectPtr<UWorld>(World)]() { if (WeakWorld.IsValid()) { Aim(WeakWorld.Get()); } }), 3.f, false);
 	}
 
 	void Clear(UWorld* World)
@@ -288,6 +306,8 @@ namespace DNIFlowChain
 		FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Chain));
 	FAutoConsoleCommandWithWorld StatusCommand(TEXT("dni.Flow.Status"), TEXT("dni.Flow.Status: the chain, link by link, to the log and Saved/flow_chain.txt."),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&Status));
+	FAutoConsoleCommandWithWorld AimCommand(TEXT("dni.Flow.Aim"), TEXT("dni.Flow.Aim: aim the Mirror at the beds and the splitter at the generator."),
+		FConsoleCommandWithWorldDelegate::CreateStatic(&Aim));
 	FAutoConsoleCommandWithWorld ClearCommand(TEXT("dni.Flow.Clear"), TEXT("dni.Flow.Clear: removes what dni.Flow.Chain built."),
 		FConsoleCommandWithWorldDelegate::CreateStatic(&Clear));
 }
