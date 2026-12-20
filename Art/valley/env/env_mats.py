@@ -592,6 +592,18 @@ def twig(t):
     g.finish()
 
 
+def water(t):
+    """M_V_Water (TERRAIN): the river Måna. Opaque, dark peaty Norwegian river water, near-mirror smooth with a slow ripple normal
+    (asphalt scan normal at 9 m, mostly flattened) so the sky reflection breaks up. No glow, no foam."""
+    g = VG("M_V_Water", t["_mpc"])
+    n = g.sample(t["asphalt_02", "nor"], g.world_xy(9.0), "nor")
+    g.out(g.colour(0.018, 0.028, 0.022), P.MP_BASE_COLOR)
+    g.out(g.flatten(n, g.const(0.25)), P.MP_NORMAL)
+    g.out(g.const(0.06), P.MP_ROUGHNESS)
+    g.out(g.const(0.0), P.MP_METALLIC)
+    g.finish()
+
+
 def build_all(only_landscape=False, only=None):
     t = textures()
     t["_mpc"] = collection()
@@ -624,4 +636,5 @@ def build_all(only_landscape=False, only=None):
     twig(t)
     worldscan(t, "M_V_Road", "asphalt_02", 2.0)
     worldscan(t, "M_V_Yard", "gravelly_sand", 2.0, tint=(0.95, 0.93, 0.90), rough=(0.2, 0.65))
+    water(t)
     unreal.log("env_mats: " + "; ".join(NOTES))

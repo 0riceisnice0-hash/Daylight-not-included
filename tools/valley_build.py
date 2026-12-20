@@ -208,6 +208,18 @@ def main():
             problem("forest keep_clear: %s" % error)
         report["placed"]["DNIValleyForest"] = 1
 
+    # TERRAIN: the river Måna (Art/valley/env/river.py), a world-space mesh on the OSM line: place at the origin, no collision.
+    river = unreal.EditorAssetLibrary.load_asset("/Game/Valley/Env/Meshes/SM_V_River") if unreal.EditorAssetLibrary.does_asset_exist("/Game/Valley/Env/Meshes/SM_V_River") else None
+    if river:
+        actor = spawn(unreal.StaticMeshActor, (0, 0, 0), 0, "River_Mana")
+        comp = actor.static_mesh_component
+        comp.set_static_mesh(river)
+        comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+        comp.set_editor_property("cast_shadow", False)
+        report["placed"]["River"] = 1
+    else:
+        problem("no SM_V_River yet (run env_mats.sh meshes)")
+
     # ENVART's sun/sky authority (one per map). Without it the map has no light: fall back to a plain sun + sky so it is never black.
     if hasattr(unreal, "DNIValleyLook"):
         spawn(unreal.DNIValleyLook, (0, 0, 0), 0, "ValleyLook")

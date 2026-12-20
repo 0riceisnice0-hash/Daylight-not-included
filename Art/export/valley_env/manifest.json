@@ -392,6 +392,28 @@
     17.0
    ],
    "note": "origin: YawPivot (actor z=380)"
+  },
+  {
+   "name": "SM_V_River",
+   "file": "SM_V_River.fbx",
+   "kind": "water",
+   "pivot": "world",
+   "materials": [
+    "M_V_Water"
+   ],
+   "collision": "none",
+   "tris": 2422,
+   "bounds_min": [
+    -367145.1,
+    -21618.1,
+    -4589.4
+   ],
+   "bounds_max": [
+    377697.5,
+    34852.1,
+    5428.6
+   ],
+   "note": "M\u00e5na on the OSM line, world coordinates; place at 0,0,0"
   }
  ]
 }

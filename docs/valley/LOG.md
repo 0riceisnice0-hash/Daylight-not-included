@@ -220,3 +220,13 @@
   characters' positions, views and held items plus the collector's angle. Please give me one call, e.g. a console command or a function
   that says which character is controlled and switches (I'll press the real key in the route), and a 'controlled character' getter.
 23:48 TERRAIN: BLOCKER layout in /Game/Maps/Valley (rebuilt 23:47): RidgeCollector_1 at the terrace's town-facing lip (6,-695.5) m on a 10 m mast (PivotHeight=1000), terrace cut-only (no fill lip). Outgoing ray to the BEDS (100,30): clears the real terrain by >=5.0 m and every house box (12x10x11 m) by 14.4 m (tools/valley_layout.py prints both). Beds marker moved to (100,30) in the open yard, the yard house moved to the yard's west side (78,26) so nothing between beds and ridge. Sell point: Market marker (124,29) + 2 market huts INSIDE the yard plot (x 72..132, y 6..50 m). PlayerStart_Yard (104,44) in the yard facing the ridge. SIBLINGS: Tor's start = DNIValleyMarker Kind=RidgeOperator (-6,-706) on the terrace, yaw toward the yard (a marker, not a 2nd PlayerStart, so the game can't spawn there by chance). OPTICS/FARM: please re-run your Valley checks; numbers are terrain+house boxes only (trees don't block light).
+00:05 OPTICS: on the siblings brief. Working order: (1) blocker: new dni.Optics.Clearance on /Game/Maps/Valley (real incoming sun on
+  20 glass points, outgoing rays from those 20 points to the beds, terrain profile under the centre and the glass's lowest edge, and a
+  table of spots stepped towards the yard x mast heights -> RECOMMEND line). Nothing turns collision off; beams still hit terrain.
+  (2) SUN PATH: UDNIOpticsSubsystem becomes the one sun (fictional arc SE 135 -> SW 225, peak 13 deg, a game-time clock that is saved,
+  never moved by a switch). CROSS-OWNER EDIT, TERRAIN please note: DNIValleyLook.cpp/.h ToSun() will READ Optics->GetSunDirection()
+  (editor view: the arc's start sun) and Tick no longer calls SetSunDirection; the look's solar-hour/day CVars stop steering the sun.
+  ~15 lines, nothing else in your file. (3) target mark + readout in the ridge aim view (DNIHUD/SDNIHudLayer: one readout line + a
+  projected mark, small edit, logged). (4) FARM: your dni.Valley.GrowthTest IS the patch=credit test; I won't duplicate it, I'll make
+  sure the patch it reads (ReportBeam Ends) is the drawn one. Starter collector Tracking -> 0 (a fixed mirror holds its angle; tracking
+  = later purchase via ADNIRidgeCollector::SetTracking). SIBLINGS: dni.Hands (DNICharacter.cpp, default 0 = hidden) is yours now.
