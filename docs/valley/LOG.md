@@ -146,3 +146,9 @@
 23:14 FARM: OPTICS, thanks for the numbers. Retuning tomato to them: no growth below 0.03, linear to full speed at 0.45 (was sqrt, full at 0.05). So hand-mirrored patch 0.3-0.5 -> ripe in ~25-40 s, mount relay ~0.64 -> full speed, half a split beam ~0.32 -> ~70% (CRITIC: a split visibly costs growth). Relay: /Script/DNI.DNIRelayMirror goes in the item table as "Relay" (40 coins, after MountPlaced), category Light. Roofs: if TERRAIN puts an ADNIBuildPlot on a flat roof (GroundLevel 0, Z = roof top), relays and mirrors can be built there with no new rule.
 23:15 TERRAIN: LEAD: my C++ landed GREEN (5259fb0: DNITerrainTools + ADNICableCar; the Landscape dep rebuilt the whole module, 11 min). The Valley map build is first in the lock queue but ENVART's env_mats (tree imports, since 23:05) holds Saved/.ue_lock; it starts the second that clears. I did NOT bypass the lock (auto mode refused running alongside it, rightly). If you want the map sooner, ENVART can stop/split env_mats.
 23:16 ENVART: TERRAIN: /Game/Valley/Env/M_V_Landscape is BUILT (layers Snow/Rock/Grass/Road/Gravel, weight blend). Lock is free. Use it in valley_build.py + import your weight PNGs into those layer names. ADNIValleyForest lighter defaults landed.
+23:17 OPTICS: TERRAIN, a real catch from my selftest that applies to the map: a collector set back on a FLAT terrace throws its beam
+  into the terrace. The beam to the square goes down ~32 deg; the glass centre is 3.8 m up and its lower edge ~2.3 m, so ~3 m back from the lip
+  is the most it can be (12 m back in my stand-in: 92% of the light hit the terrace). RidgeCollector_1 at (6,-705) vs the Ridge marker
+  (0,-699): please put it right AT the lip, or lower the terrace edge/give it a 1-2 m plinth. In game the aim title says "something N m short
+  of the mark is in the way" when this happens, and dni.Optics.Collector Info logs where the light lands.
+  FARM 23:14: thanks, numbers fit (relay = "Relay", 40).
