@@ -19,6 +19,7 @@ Materials:
   M_V_Ground  auto landscape: snow on the level, rock on the steep, aerial scans far away. World-space, no UVs.
   M_V_Road    ploughed road (asphalt with packed snow)             M_V_Yard   trodden dirty snow (market yard, plots)
 """
+import math
 import os
 
 import unreal
@@ -60,6 +61,8 @@ SETS = {
     "granite_wall": (ph("granite_wall"), 1024),
     "brick_4": (ph("brick_4"), 1024),
     "rusty_painted_metal": (ph("rusty_painted_metal"), 1024),
+    "gravelly_sand": (ph("gravelly_sand"), 1024),
+    "aerial_grass_rock": (ph("aerial_grass_rock"), 2048),
     "brushed_concrete": (ph("brushed_concrete"), 1024),
     "fir_twig": ({"diff": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_diff_2k.png", "alpha": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_alpha_2k.png",
                   "norgl": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_nor_gl_2k.png", "rough": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_rough_2k.png"}, 1024),
@@ -408,6 +411,114 @@ def ground(t):
     g.finish()
 
 
+def landscape(t):
+    """M_V_Landscape: TERRAIN's weightmapped layers Snow, Rock, Grass, Road, Gravel (weight blend; tools/valley_weights.py).
+    Against visible repetition (LEAD/CRITIC): every layer mixes its scan at two unrelated sizes in metres (e.g. 2.3 m and 8.7 m, rotated
+    offsets) under a slow 180 m noise, has a 300 m macro brightness field, and swaps to aerial scans (50-80 m tiles) beyond ~100 m.
+    Rock is tri-planar at two sizes (no streaks or a grid on cliffs). Snow and grass give way to rock by themselves on very steep ground,
+    whatever the weights say. Calm look: weaker normals, less tonal noise."""
+    g = VG("M_V_Landscape", t["_mpc"])
+    depth = g.node(E.MaterialExpressionPixelDepth)
+    far = g.sat(g.mul(g.add(depth, g.const(-9000.0)), g.const(1.0 / 25000.0)))       # 90 m .. 340 m
+    nws = g.node(E.MaterialExpressionVertexNormalWS)
+    an = g.node(E.MaterialExpressionAbs, {"": nws})
+    w = g.mul(g.mul(an, an), g.mul(an, an))
+    w = g.node(E.MaterialExpressionDivide, {"A": w, "B": g.add(g.add(g.ch(w, "r"), g.ch(w, "g")), g.ch(w, "b"))})
+    wp = g.node(E.MaterialExpressionWorldPosition)
+
+    def plane(a, b, metres, off):
+        uv = g.node(E.MaterialExpressionAppendVector, {"A": g.ch(wp, a), "B": g.ch(wp, b)})
+        return g.add(g.mul(uv, g.const(1.0 / (metres * 100.0))), g.const(off))
+
+    def xy_rot(metres, off, turn):
+        """World XY in tiles of `metres`, turned by `turn` radians so two layers' grids never line up."""
+        xy = g.node(E.MaterialExpressionComponentMask, {"": wp}, r=True, g=True)
+        c, s_ = math.cos(turn), math.sin(turn)
+        u = g.add(g.mul(g.ch(xy, "r"), g.const(c)), g.mul(g.ch(xy, "g"), g.const(-s_)))
+        v = g.add(g.mul(g.ch(xy, "r"), g.const(s_)), g.mul(g.ch(xy, "g"), g.const(c)))
+        return g.add(g.mul(g.node(E.MaterialExpressionAppendVector, {"A": u, "B": v}), g.const(1.0 / (metres * 100.0))), g.const(off))
+
+    # one slow noise field (from a low mip of the aerial snow scan at 180 m) decides which of the two sizes shows where
+    field = g.ch(g.sample(t["snow_field_aerial", "arm"], xy_rot(180.0, 0.13, 0.7), "arm", 3), "g")
+    pick = g.sat(g.mul(g.add(field, g.const(-0.45)), g.const(3.0)))
+    macro = g.add(g.mul(g.ch(g.sample(t["aerial_rocks_02", "arm"], xy_rot(300.0, 0.41, 1.9), "arm", 4), "g"), g.by_look(0.22, 0.08)), g.by_look(0.89, 0.96))
+
+    def two(aid, m1, m2, kinds=("diff", "nor", "arm")):
+        a = {k: g.sample(t[aid, k], xy_rot(m1, 0.0, 0.0), k) for k in kinds}
+        b = {k: g.sample(t[aid, k], xy_rot(m2, 0.37, 2.3), k) for k in kinds}
+        return {k: g.mix(a[k], b[k], pick) for k in kinds}
+
+    def tri(aid, metres, off, kinds):
+        out = {}
+        for k in kinds:
+            sx = g.sample(t[aid, k], plane("g", "b", metres, off), k)
+            sy = g.sample(t[aid, k], plane("r", "b", metres, off + 0.31), k)
+            sz = g.sample(t[aid, k], plane("r", "g", metres, off + 0.57), k)
+            out[k] = g.add(g.add(g.mul(sx, g.ch(w, "r")), g.mul(sy, g.ch(w, "g"))), g.mul(sz, g.ch(w, "b")))
+        return out
+
+    def wintry(c, keep=0.25):
+        rgb = g.rgb(c)
+        return g.mul(g.mix(g.mul(g.lum(rgb), g.colour(1, 1, 1)), rgb, g.const(keep)), g.colour(0.95, 0.93, 0.92))
+
+    # ---- rock: tri-planar at 11 m and 43 m, aerial 60 m far away
+    r1, r2 = tri("aerial_rocks_02", 11.0, 0.21, ("diff", "nor")), tri("aerial_rocks_02", 43.0, 0.63, ("diff", "nor"))
+    rock_c = g.mix(g.mix(wintry(r1["diff"]), wintry(r2["diff"]), g.mul(pick, g.const(0.6))), wintry(r2["diff"]), far)
+    rock_n = g.mix(g.mix(r1["nor"], r2["nor"], g.mul(pick, g.const(0.6))), r2["nor"], far)
+    rock_r = g.const(0.78)
+    # ---- snow: 2.3 m / 8.7 m near, aerial 80 m far (contrast tamed)
+    sn = two("snow_02", 2.3, 8.7)
+    fs = g.sample(t["snow_field_aerial", "diff"], xy_rot(80.0, 0.53, 1.1), "diff")
+    snow_far = g.mul(g.colour(0.80, 0.82, 0.86), g.add(g.mul(g.lum(g.rgb(fs)), g.const(0.45)), g.const(0.62)))
+    snow_c = g.mix(g.rgb(sn["diff"]), snow_far, far)
+    snow_n = sn["nor"]
+    snow_r = g.add(g.mul(g.ch(sn["arm"], "g"), g.const(0.2)), g.const(0.55))
+    # ---- grass: dead winter grass and moss (aerial scan, 15 m and 37 m), browned, with a dusting of snow in its hollows
+    gr = two("aerial_grass_rock", 15.0, 37.0)
+    grass_c = g.mul(g.mix(g.mul(g.lum(g.rgb(gr["diff"])), g.colour(1, 1, 1)), g.rgb(gr["diff"]), g.const(0.35)), g.colour(0.95, 0.88, 0.74))
+    dust = g.sat(g.mul(g.add(g.ch(gr["arm"], "r"), g.const(-0.55)), g.const(2.5)))
+    grass_c = g.mix(grass_c, g.colour(0.72, 0.75, 0.80), g.mul(dust, g.const(0.6)))
+    grass_n = gr["nor"]
+    grass_r = g.const(0.85)
+    # ---- road: ploughed asphalt with packed snow, 2.0 m / 7.3 m
+    rd = two("asphalt_snow", 2.0, 7.3)
+    road_c, road_n = g.rgb(rd["diff"]), rd["nor"]
+    road_r = g.add(g.mul(g.ch(rd["arm"], "g"), g.const(0.25)), g.const(0.55))
+    # ---- gravel: frozen gravel paths and yards, 1.6 m / 5.9 m, greyed, frost in the hollows
+    gv = two("gravelly_sand", 1.6, 5.9)
+    gravel_c = g.mix(wintry(gv["diff"], 0.4), g.colour(0.62, 0.65, 0.70), g.mul(g.sat(g.mul(g.add(g.ch(gv["arm"], "r"), g.const(-0.6)), g.const(3.0))), g.const(0.5)))
+    gravel_n, gravel_r = gv["nor"], g.const(0.8)
+
+    # steep ground sheds snow and turf: rock shows through whatever the paint says
+    slope = g.sub(g.const(1.0), g.ch(nws, "b"))
+    steep = g.sat(g.mul(g.add(slope, g.const(-0.42)), g.const(6.0)))   # from ~55 deg
+    snow_c, snow_n = g.mix(snow_c, rock_c, steep), g.mix(snow_n, rock_n, steep)
+    grass_c, grass_n = g.mix(grass_c, rock_c, steep), g.mix(grass_n, rock_n, steep)
+
+    layers = [("Snow", snow_c, snow_n, snow_r), ("Rock", rock_c, rock_n, rock_r), ("Grass", grass_c, grass_n, grass_r),
+              ("Road", road_c, road_n, road_r), ("Gravel", gravel_c, gravel_n, gravel_r)]
+
+    def blend(index):
+        inputs = []
+        for name, *_ in layers:
+            li = unreal.LayerBlendInput()
+            li.set_editor_property("layer_name", name)
+            li.set_editor_property("blend_type", unreal.LandscapeLayerBlendType.LB_WEIGHT_BLEND)
+            inputs.append(li)
+        node = g.node(E.MaterialExpressionLandscapeLayerBlend, layers=inputs)
+        for name, *vals in layers:
+            if not edit.connect_material_expressions(vals[index], "", node, f"Layer {name}"):
+                raise RuntimeError(f"M_V_Landscape: Layer {name} pin")
+        return node
+
+    col = g.mul(blend(0), macro)
+    g.out(col, P.MP_BASE_COLOR)
+    g.out(g.flatten(blend(1), g.by_look(1.0, 0.5)), P.MP_NORMAL)
+    g.out(g.sat(blend(2)), P.MP_ROUGHNESS)
+    g.out(g.const(0.5), P.MP_SPECULAR)
+    g.finish()
+
+
 def worldscan(t, name, aid, metres, tint=(1, 1, 1), rough=(0.25, 0.6)):
     """Road / yard: a ground scan in world space (works on landscape, splines and plain meshes)."""
     g = VG(name, t["_mpc"])
@@ -480,6 +591,7 @@ def build_all():
     scanned(t, "M_V_Metal", "Metal038", 1.0, (3.2, 3.2, 3.3), rough=(0.4, 0.38), metallic=1.0, keep_colour=1.0, rough_src="rough")
     rubber(t)
     ground(t)
+    landscape(t)
     mirror(t)
     scanned(t, "M_V_RustPaint", "rusty_painted_metal", 1.0, (1.0, 1.0, 1.0), rough=(0.3, 0.5), keep_colour=0.8, metallic=0.0)
     scanned(t, "M_V_Concrete", "brushed_concrete", 2.5, (1.0, 1.0, 1.0), rough=(0.25, 0.65), keep_colour=0.5)

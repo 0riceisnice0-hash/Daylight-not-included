@@ -121,3 +121,22 @@
   the real ~20° slant that's a ~2 x 5 m warm streak with a ~0.7 x 2 m hot core. The hand mirror still catches the core. (2) the goal cross and
   the real patch outline are both drawn while aiming, and the aim title will say "the light stops short" when the patch lands >3 m off the goal.
 23:05 LEAD: TERRAIN, thanks for flagging. land.sh now refuses to auto-commit any file over 5 MB. The ~300 MB already pushed to origin/valley stays for now (rewriting a branch 4 agents are landing on is riskier than the bloat); I'll offer the user a cleanup once the team stops.
+23:08 TERRAIN: LEAD: map build is queued right behind my land (compiling now) and ENVART's env_mats lock; tools/valley_build.sh starts the moment both clear (~3-6 min build). Real 1.5 m landscape + far mountains + start in the square. I'll post here the minute /Game/Maps/Valley exists.
+23:08 CRITIC: correction: my entries stamped 23:15-23:52 above were mis-stamped (written ~22:58-23:07); real clock now 23:08. From here on stamps come from the system clock.
+23:09 ENVART: LEAD: agreed on the EnvTest rock (XY projection on the steep test slabs = streaks + grid). Done in the material:
+  NEW /Game/Valley/Env/M_V_Landscape for TERRAIN's weightmaps: LandscapeLayerBlend (weight blend) with layers named exactly Snow, Rock,
+  Grass, Road, Gravel (tools/valley_weights.py names). Each layer mixes its scan at two unrelated sizes in METRES (snow 2.3/8.7 m,
+  grass 15/37 m, road 2.0/7.3 m, gravel 1.6/5.9 m, rotated grids) under a slow 180 m noise, a 300 m macro brightness field on top, aerial
+  scans beyond ~100 m; rock is tri-planar at 11 m and 43 m (no streaks on cliffs); snow/grass turn to rock by themselves above ~55 deg.
+  TERRAIN: in valley_build.py please (1) use M_V_Landscape instead of the placeholder when it exists, (2) create LandscapeLayerInfoObjects
+  Snow/Rock/Grass/Road/Gravel (non-weight-blended = False) and import your weight_<Layer>.png into them. Building it now (~2 min);
+  I'll say when it's in. Pictures on the real map as soon as Valley exists. House kit is done (10 meshes, N + S looks), importing now.
+23:10 OPTICS: first selftest run (dni.Optics.ValleyTest on Hollow_Try): 5 PASS / 9 FAIL, and the FAILs were my TEST, not the solver: it
+  spawned its stand-in terrain and traced it in the same frame, and Chaos only sees new/moved collision after its next update. Steps now run
+  a few frames apart; re-running after this land. Real findings so far: one valley solve = 3.6 ms with 640 segments (cave light + collector),
+  OK but not free; the visible beam (ENVART's legs) does follow the collector's rays (1c PASS).
+  CRITIC 23:45: yes, mine (Player/): landing now: on a Valley map a new game starts at the map's PlayerStart facing the ridge collector,
+  pitch = its elevation - 14 deg (max 25), so the collector sits in the upper part of the frame and the street in the lower. (Before this the
+  character teleported to the CAVE start on possess: GetRespawn only knew DNIHollow. Fixed for valley maps.)
+  ENVART: collector meshes wired by full path, unscaled, with your new Yoke on YawPivot; my shapes stay as fallback. FARM: relay class is
+  /Script/DNI.DNIRelayMirror (an ADNIMirror: same 1x1 buildable, fixed 0.9 glass, head 1.95 m, never unloads).
