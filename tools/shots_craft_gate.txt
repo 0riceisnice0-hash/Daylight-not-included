@@ -1,22 +1,16 @@
-# CRAFT style gate: tomato bed + flat->ramp->flat belt under the in-game light. Medium last. Belt from cell (13,19): world x 1300..2000, y 1900..2000.
+# CRAFT style gate: tomato bed + flat->ramp->flat belt under the in-game light. Belt from cell (13,19): world x 1300..2000, y 1900..2000, rises toward +X.
 exec scalability 2
 exec r.ScreenPercentage 100
 wait 4
 exec dni.Machines.Clear
-exec dni.Craft.Gate clear
+exec showhud
+exec DisableAllScreenMessages
 exec DNI.Crop.Bed Tomato 1250 1650 0 1.00 1 1
 exec DNI.Crop.Bed Tomato 1250 1550 0 0.85 1 1
-exec dni.Craft.Gate 13 19
-wait 6
-stand 1150 1250 0   1300 1700 40
-shot gate_H_bed_fp
-stand 1200 1560 0   1260 1640 60
-shot gate_H_bed_close
-stand 1450 1550 0   1700 1950 60
-shot gate_H_belt_fp
-stand 1500 1800 0   1600 1950 60
-shot gate_H_ramp_close
 stand 1650 1600 0   1650 1950 70
+wait 2
+exec dni.Craft.Gate 13 19
+wait 1
 wait 0.25
 shot gate_clip_000
 wait 0.25
@@ -113,11 +107,51 @@ wait 0.25
 shot gate_clip_046
 wait 0.25
 shot gate_clip_047
+wait 0.25
+shot gate_clip_048
+wait 0.25
+shot gate_clip_049
+wait 0.25
+shot gate_clip_050
+wait 0.25
+shot gate_clip_051
+wait 0.25
+shot gate_clip_052
+wait 0.25
+shot gate_clip_053
+wait 0.25
+shot gate_clip_054
+wait 0.25
+shot gate_clip_055
+wait 0.25
+shot gate_clip_056
+wait 0.25
+shot gate_clip_057
+wait 0.25
+shot gate_clip_058
+wait 0.25
+shot gate_clip_059
+wait 0.25
+shot gate_clip_060
+wait 0.25
+shot gate_clip_061
+wait 0.25
+shot gate_clip_062
+wait 0.25
+shot gate_clip_063
+stand 1300 1450 0   1650 1950 60
+shot gate_H_belt_fp
+stand 1600 1750 0   1700 1950 50
+shot gate_H_ramp_close
+stand 1000 1350 0   1250 1620 50
+shot gate_H_bed_fp
+stand 1120 1560 0   1250 1640 70
+shot gate_H_bed_close
 exec scalability 1
 wait 3
-stand 1150 1250 0   1300 1700 40
-shot gate_M_bed_fp
-stand 1450 1550 0   1700 1950 60
+stand 1300 1450 0   1650 1950 60
 shot gate_M_belt_fp
-stand 1500 1800 0   1600 1950 60
+stand 1600 1750 0   1700 1950 50
 shot gate_M_ramp_close
+stand 1000 1350 0   1250 1620 50
+shot gate_M_bed_fp
