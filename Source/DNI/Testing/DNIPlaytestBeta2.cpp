@@ -12,9 +12,13 @@
 #include "Crops/DNICropPlant.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Factory/DNIGrid.h"
 #include "Factory/DNIPlacementComponent.h"
 #include "Factory/DNIProduceLift.h"
 #include "Kismet/GameplayStatics.h"
+#include "Machines/DNIHarvester.h"
+#include "Machines/DNISolarGenerator.h"
+#include "Optics/DNIBeamSplitter.h"
 #include "Optics/DNIMirror.h"
 #include "Optics/DNIOpticsSubsystem.h"
 #include "Player/DNICharacter.h"
@@ -50,6 +54,15 @@ void FDNIPlaytestRunner::DeclareBeta2Steps(TFunctionRef<void(const TCHAR*, doubl
 	Add(TEXT("look in at Village Trade (buy seeds and upgrades; nothing to place)"), 120.0, &FDNIPlaytestRunner::B2StepBuyMirror);
 	Add(TEXT("build the Mirror from B, paid on placement, in the green box"), 90.0, &FDNIPlaytestRunner::B2StepPlaceMirror);
 	Add(TEXT("aim mode: aim the Mirror at the beds"), 120.0, &FDNIPlaytestRunner::B2StepAim);
+	// Beta 3 (FLOW): the rest of the user's route. Reputation and coins are fast-forwarded by console (logged as FAST-FORWARD);
+	// everything after that is keys and mouse, and no fruit is ever put on a belt by hand.
+	Add(TEXT("FAST-FORWARD the village: reputation 3 and coins (console)"), 30.0, &FDNIPlaytestRunner::B2StepFastForward);
+	Add(TEXT("beam splitter upstream of the Mirror"), 120.0, &FDNIPlaytestRunner::B2StepSplitter);
+	Add(TEXT("solar generator beside the beam"), 120.0, &FDNIPlaytestRunner::B2StepGenerator);
+	Add(TEXT("aim the splitter's turned beam at the generator"), 120.0, &FDNIPlaytestRunner::B2StepAimSplitter);
+	Add(TEXT("harvester by the beds, a pylon to the generator"), 180.0, &FDNIPlaytestRunner::B2StepHarvester);
+	Add(TEXT("belt from the harvester to the sell chute"), 180.0, &FDNIPlaytestRunner::B2StepBelts);
+	Add(TEXT("a tomato grows, is picked by the harvester, rides the belt into the chute: paid"), 360.0, &FDNIPlaytestRunner::B2StepPaidByBelt);
 	// Next, as they land: splitter and more beds; belts to the chute; generator and harvester; diffuser on a scaffold; prism; upgrade.
 }
 
@@ -720,6 +733,380 @@ void FDNIPlaytestRunner::B2StepAim()
 				P ? P->GetReceivedIntensity() : 0.f, P ? P->GetFruitCount() : 0, P ? P->GetRipeFruitCount() : 0));
 	});
 	Shot(TEXT("farm_grows_on_its_own"));
+}
+
+// ---------------------------------------------------------------- Beta 3: automation, the user's route to "paid"
+
+void FDNIPlaytestRunner::B2TakeFromMenu(FName Item, const FString& Tab)
+{
+	Once(TEXT("get a ") + Item.ToString() + TEXT(" from the Build menu"), [this, Item, Tab]()
+	{
+		const UDNIPlacementComponent* Placement = Body->FindComponentByClass<UDNIPlacementComponent>();
+		if (Placement && Placement->IsPlacing() && Placement->GetChosen() == Item)
+		{
+			return;
+		}
+		const FDNIItemDef* Def = DNIItems::Find(Item);
+		if (!Def)
+		{
+			AbortStep(FString::Printf(TEXT("there is no item %s"), *Item.ToString()));
+			return;
+		}
+		PressKey(EKeys::B);
+		Wait(0.6);
+		Click(Tab);
+		Wait(0.3);
+		Click(Def->Name.ToString());
+		Do(TEXT("the build menu puts it in hand"), 4.0, [this, Item]()
+		{
+			const UDNIPlacementComponent* P = Body->FindComponentByClass<UDNIPlacementComponent>();
+			return P && P->GetChosen() == Item;
+		});
+	});
+}
+
+void FDNIPlaytestRunner::B2BuildAt(FName Item, const FString& Tab, const TArray<FIntPoint>& Cells, int32 Rot, const FString& Key)
+{
+	const TSharedRef<int32> Try = MakeShared<int32>(0);
+	const TSharedRef<TFunction<void()>> Attempt = MakeShared<TFunction<void()>>();
+	*Attempt = [this, Item, Tab, Cells, Rot, Key, Try, Attempt]()
+	{
+		if (!Cells.IsValidIndex(*Try))
+		{
+			AbortStep(FString::Printf(TEXT("none of %d cells would take the %s"), Cells.Num(), *Item.ToString()));
+			return;
+		}
+		const FIntPoint Cell = Cells[*Try];
+		const FVector Floor = DNIHollow::CellCentre(Cell, 0.f);
+		B2TakeFromMenu(Item, Tab);
+		Once(TEXT("stand near the cell"), [this, Floor]()
+		{
+			static const FVector2D Offsets[] = { { 0.0, -320.0 }, { -320.0, 0.0 }, { 320.0, 0.0 }, { 0.0, 320.0 }, { -260.0, -260.0 }, { 260.0, -260.0 }, { -260.0, 260.0 }, { 260.0, 260.0 } };
+			for (const FVector2D& Offset : Offsets)
+			{
+				FVector2D Free;
+				if (NearestFree(FVector2D(Floor) + Offset, 60.0, Free))
+				{
+					WalkTo(TEXT("near the cell"), Free, 30.0, true);
+					return;
+				}
+			}
+			AbortStep(TEXT("nowhere to stand near the cell"));
+		});
+		LookAt(TEXT("the cell"), [Floor]() { return Floor; }, 0.6);
+		Wait(0.5);
+		Once(TEXT("turn the ghost"), [this, Rot]()
+		{
+			const UDNIPlacementComponent* Placement = Body->FindComponentByClass<UDNIPlacementComponent>();
+			const int32 Have = Placement ? Placement->GetPlacement().Rot : 0;
+			const int32 Presses = Rot < 0 ? 0 : ((Rot - Have) % 4 + 4) % 4;
+			for (int32 i = 0; i < Presses; ++i)
+			{
+				PressKey(EKeys::R);
+				Wait(0.2);
+			}
+		});
+		Wait(0.3);
+		Once(TEXT("does it fit"), [this, Item, Cell, Key, Try, Attempt]()
+		{
+			const UDNIPlacementComponent* Placement = Body->FindComponentByClass<UDNIPlacementComponent>();
+			if (!Placement || !Placement->IsGhostValid())
+			{
+				Report.Note(FString::Printf(TEXT("%s will not go on (%d,%d): %s"), *Item.ToString(), Cell.X, Cell.Y, Placement ? *Placement->GetNote().ToString() : TEXT("no placement")));
+				++*Try;
+				(*Attempt)();
+				return;
+			}
+			const FIntVector Anchor = Placement->GetPlacement().Anchor;
+			Shot(TEXT("ghost_") + Key);
+			PressKey(EKeys::LeftMouseButton);
+			Wait(0.8);
+			Once(TEXT("placed"), [this, Item, Anchor, Key]()
+			{
+				const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(World.Get());
+				const bool bThere = Grid && Grid->GetAt(Anchor) != nullptr;
+				Report.Check(TEXT("placed_") + Key, bThere, FString::Printf(TEXT("%s at anchor (%d,%d)"), *Item.ToString(), Anchor.X, Anchor.Y));
+				B2Built.Add(Key, FIntPoint(Anchor.X, Anchor.Y));
+				Report.Value(TEXT("t_placed_") + Key, Now);
+				const UDNIPlacementComponent* P = Body->FindComponentByClass<UDNIPlacementComponent>();
+				if (P && P->IsPlacing())
+				{
+					PressKey(EKeys::Escape);
+				}
+			});
+		});
+	};
+	Once(TEXT("build ") + Key, [Attempt]() { (*Attempt)(); });
+}
+
+void FDNIPlaytestRunner::B2DragBelt(const FIntPoint& A, const FIntPoint& B)
+{
+	const FVector From = DNIHollow::CellCentre(A, 0.f);
+	const FVector To = DNIHollow::CellCentre(B, 0.f);
+	B2TakeFromMenu(DNIItems::Conveyor, TEXT("Belts"));
+	Once(TEXT("stand where both ends show"), [this, From, To]()
+	{
+		const FVector2D Mid = (FVector2D(From) + FVector2D(To)) * 0.5;
+		const FVector2D Along = (FVector2D(To) - FVector2D(From)).GetSafeNormal();
+		const FVector2D Side(-Along.Y, Along.X);
+		for (const double Away : { 320.0, -320.0, 450.0, -450.0 })
+		{
+			FVector2D Free;
+			if (NearestFree(Mid + Side * Away, 80.0, Free))
+			{
+				WalkTo(TEXT("beside the belt line"), Free, 30.0, true);
+				return;
+			}
+		}
+		AbortStep(TEXT("nowhere to stand beside the belt line"));
+	});
+	LookAt(TEXT("the first belt cell"), [From]() { return From; }, 0.5);
+	Wait(0.4);
+	Once(TEXT("press and hold"), [this]() { SetKey(EKeys::LeftMouseButton, true); });
+	Wait(0.3);
+	LookAt(TEXT("the last belt cell"), [To]() { return To; }, 0.5);
+	Wait(0.4);
+	Shot(TEXT("belt_drag"));
+	Once(TEXT("let go"), [this]() { SetKey(EKeys::LeftMouseButton, false); });
+	Wait(0.8);
+	Once(TEXT("count the belts"), [this, A, B]()
+	{
+		const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(World.Get());
+		int32 Laid = 0, Wanted = 0;
+		const FIntPoint Step(FMath::Sign(B.X - A.X), FMath::Sign(B.Y - A.Y));
+		for (FIntPoint C = A;; C += Step)
+		{
+			++Wanted;
+			Laid += Grid && Grid->GetAt(FIntVector(C.X, C.Y, 0)) ? 1 : 0;
+			if (C == B || Wanted > 40)
+			{
+				break;
+			}
+		}
+		Report.Check(FString::Printf(TEXT("belt_%d_%d_to_%d_%d"), A.X, A.Y, B.X, B.Y), Laid == Wanted, FString::Printf(TEXT("%d of %d cells have a belt"), Laid, Wanted));
+		const UDNIPlacementComponent* P = Body->FindComponentByClass<UDNIPlacementComponent>();
+		if (P && P->IsPlacing())
+		{
+			PressKey(EKeys::Escape);
+		}
+	});
+}
+
+void FDNIPlaytestRunner::B2StepFastForward()
+{
+	Once(TEXT("fast-forward"), [this]()
+	{
+		// Honest note: a person earns these over about ten minutes of orders. The run skips that so it can prove the machines.
+		B2AutoStart = Now;
+		PC->ConsoleCommand(TEXT("dni.Story Rep 24"), true);
+		PC->ConsoleCommand(TEXT("dni.Story Money 400"), true);
+		Report.Note(TEXT("FAST-FORWARD: console gave 24 reputation (level 3: generator, harvester, pylon) and 400 coins. Not earned by play in this run."));
+	});
+	Wait(0.6);
+	Once(TEXT("level"), [this]()
+	{
+		const UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(World.Get());
+		Report.Check(TEXT("fast_forward_rep3"), Story && Story->GetReputationLevel() >= 3, FString::Printf(TEXT("level %d, money %d"), Story ? Story->GetReputationLevel() : 0, Money()));
+	});
+}
+
+void FDNIPlaytestRunner::B2StepSplitter()
+{
+	// Upstream of the Mirror, in the Perfect Mirror's beam: half passes on to the Mirror (and the beds), half can be turned.
+	const FIntPoint M = UDNITutorial::GetSunspotCell();
+	B2BuildAt(DNIItems::Splitter, TEXT("Light"), { FIntPoint(M.X - 1, M.Y), FIntPoint(M.X - 2, M.Y), FIntPoint(M.X - 1, M.Y + 1), FIntPoint(M.X - 1, M.Y - 1) }, -1, TEXT("splitter"));
+	Wait(2.0);
+	Once(TEXT("light through the splitter"), [this]()
+	{
+		const ADNIBeamSplitter* Splitter = Cast<ADNIBeamSplitter>(FindByClass(TEXT("DNIBeamSplitter"), DNIHollow::SunspotCentre));
+		FVector In;
+		float Power = 0.f;
+		if (Splitter)
+		{
+			Optics()->GetIncoming(Splitter, nullptr, In, Power);
+		}
+		Report.Check(TEXT("splitter_catches_the_beam"), Power > 0.4f, FString::Printf(TEXT("%.2f of the beam on the splitter"), Power));
+		float MirrorPower = 0.f;
+		if (ADNIMirror* Mirror = B2Mirror())
+		{
+			Optics()->GetIncoming(Mirror, nullptr, In, MirrorPower);
+		}
+		const ADNICropPlant* P = B2Plant(1);
+		Report.Check(TEXT("beds_still_lit_after_the_split"), P && P->GetLightPercent() >= 99.f,
+			FString::Printf(TEXT("Mirror gets %.2f; middle plant %.3f = %.0f%%"), MirrorPower, P ? P->GetReceivedIntensity() : 0.f, P ? P->GetLightPercent() : 0.f));
+	});
+	Shot(TEXT("splitter_placed"));
+}
+
+void FDNIPlaytestRunner::B2StepGenerator()
+{
+	// Against the +Y wall beside the splitter, so its turned beam only has to go sideways and a little down.
+	const FIntPoint M = UDNITutorial::GetSunspotCell();
+	B2BuildAt(DNIItems::SolarGenerator, TEXT("Power"), { FIntPoint(M.X - 1, M.Y + 2), FIntPoint(M.X - 2, M.Y + 2), FIntPoint(M.X - 1, M.Y + 1), FIntPoint(M.X - 2, M.Y - 3) }, 0, TEXT("generator"));
+	Shot(TEXT("generator_placed"));
+}
+
+void FDNIPlaytestRunner::B2StepAimSplitter()
+{
+	const auto Splitter = [this]() { return Cast<ADNIBeamSplitter>(FindByClass(TEXT("DNIBeamSplitter"), DNIHollow::SunspotCentre)); };
+	const auto Generator = [this]() { return Cast<ADNISolarGenerator>(FindByClass(TEXT("DNISolarGenerator"), DNIHollow::SunspotCentre)); };
+	Once(TEXT("both there"), [this, Splitter, Generator]()
+	{
+		if (!Splitter() || !Generator())
+		{
+			AbortStep(TEXT("need a splitter and a generator"));
+		}
+	});
+	Once(TEXT("stand by the splitter"), [this, Splitter]()
+	{
+		const FVector At = Splitter() ? Splitter()->GetActorLocation() : DNIHollow::SunspotCentre;
+		for (const FVector2D& Offset : { FVector2D(0.0, -260.0), FVector2D(260.0, -200.0), FVector2D(-200.0, -260.0) })
+		{
+			FVector2D Free;
+			if (NearestFree(FVector2D(At) + Offset, 60.0, Free))
+			{
+				WalkTo(TEXT("the splitter"), Free, 30.0, true);
+				return;
+			}
+		}
+	});
+	LookAt(TEXT("the splitter"), [Splitter]() { return Splitter() ? Splitter()->GetHeadLocation(ADNIBeamSplitter::PassHead) : DNIHollow::SunspotCentre; }, 1.0);
+	Wait(0.3);
+	PressKey(EKeys::E);
+	Do(TEXT("E enters aim mode"), 3.0, [this]() { return PC->IsAdjusting(); });
+	Wait(1.0);
+	Shot(TEXT("splitter_aim_view"));
+	const TSharedRef<double> Best = MakeShared<double>(180.0);
+	Do(TEXT("turn the split-off beam onto the generator's panel"), 40.0, [this, Splitter, Generator, Best]()
+	{
+		const ADNIBeamSplitter* S = Splitter();
+		const ADNISolarGenerator* G = Generator();
+		if (!S || !G)
+		{
+			return true;
+		}
+		const FVector From = S->GetHeadLocation(ADNIBeamSplitter::TurnHead);
+		const FRotator Need = (G->GetPanelAt() - From).Rotation();
+		const FRotator Have = S->GetBeamDirection(ADNIBeamSplitter::TurnHead).Rotation();
+		const double Yaw = FMath::FindDeltaAngleDegrees(Have.Yaw, Need.Yaw);
+		const double Pitch = FMath::FindDeltaAngleDegrees(Have.Pitch, Need.Pitch);
+		*Best = FMath::Min(*Best, FMath::Abs(Yaw) + FMath::Abs(Pitch));
+		const bool bFine = FMath::Abs(Yaw) < 3.0 && FMath::Abs(Pitch) < 3.0;
+		SetKey(EKeys::RightMouseButton, bFine);
+		MoveMouse(CountsFor(Yaw, LookDegPerCount.X * (bFine ? 0.15 : 1.0), 0.3, 30.0), CountsFor(Pitch, LookDegPerCount.Y * (bFine ? 0.15 : 1.0), 0.3, 30.0));
+		// The turned beam is held square to the incoming light, so it may never point exactly at the panel: stop once the panel is lit.
+		const bool bLit = G->GetLight() > 0.15f;
+		SettledFor = (bLit || (FMath::Abs(Yaw) < 0.5 && FMath::Abs(Pitch) < 0.5)) ? SettledFor + Delta : 0.0;
+		return SettledFor > 1.0;
+	});
+	Once(TEXT("let go of precision"), [this, Best]() { SetKey(EKeys::RightMouseButton, false); Report.Value(TEXT("splitter_aim_best_error_deg"), *Best); });
+	Shot(TEXT("splitter_aimed_at_generator"));
+	PressKey(EKeys::E);
+	Do(TEXT("E confirms and flies back"), 3.0, [this]() { return !PC->IsAdjusting(); });
+	Wait(3.0);
+	Once(TEXT("power"), [this, Generator]()
+	{
+		const ADNISolarGenerator* G = Generator();
+		Report.Check(TEXT("generator_makes_power"), G && G->GetWatts() > 1.f, FString::Printf(TEXT("light %.2f, %.1f W"), G ? G->GetLight() : 0.f, G ? G->GetWatts() : 0.f));
+		Report.Value(TEXT("t_generator_powered"), Now);
+		const ADNICropPlant* P = B2Plant(1);
+		Report.Check(TEXT("beds_still_lit_after_aiming_the_split"), P && P->GetLightPercent() >= 99.f, FString::Printf(TEXT("middle plant %.0f%%"), P ? P->GetLightPercent() : 0.f));
+	});
+}
+
+void FDNIPlaytestRunner::B2StepHarvester()
+{
+	// Beside the middle bed, facing +X: its 8 neighbours hold all three tutorial beds, and its output cell is free floor.
+	const FIntPoint Mid = B2Cells.IsValidIndex(1) ? B2Cells[1] : FIntPoint(12, 15);
+	const TSharedRef<int32> RipeBefore = MakeShared<int32>(0);
+	Once(TEXT("note"), [this, RipeBefore]() { *RipeBefore = Farm() ? Farm()->GetCounter(TEXT("Ripe.Tomato")) : 0; Report.Value(TEXT("ripe_tomatoes_before_harvester"), static_cast<double>(*RipeBefore)); });
+	B2BuildAt(DNIItems::Harvester, TEXT("Power"), { FIntPoint(Mid.X + 1, Mid.Y), FIntPoint(Mid.X + 1, Mid.Y - 1), FIntPoint(Mid.X + 1, Mid.Y + 1) }, 0, TEXT("harvester"));
+	Once(TEXT("pylon between"), [this]()
+	{
+		const FIntPoint* H = B2Built.Find(TEXT("harvester"));
+		const FIntPoint* G = B2Built.Find(TEXT("generator"));
+		if (!H || !G)
+		{
+			AbortStep(TEXT("no harvester or generator to link"));
+			return;
+		}
+		// Within 8 cells of both, off the belt row (y 12) and off the harvester's output cell.
+		const FIntPoint M((H->X + G->X) / 2, (H->Y + G->Y) / 2);
+		TArray<FIntPoint> Cells = { FIntPoint(M.X + 2, M.Y), FIntPoint(M.X + 3, M.Y), FIntPoint(M.X + 2, M.Y - 1), FIntPoint(M.X + 3, M.Y + 1), FIntPoint(M.X + 4, M.Y) };
+		B2BuildAt(DNIItems::PowerPylon, TEXT("Power"), Cells, -1, TEXT("pylon"));
+	});
+	Wait(2.0);
+	Once(TEXT("linked"), [this]()
+	{
+		Report.Check(TEXT("first_power"), Farm() && Farm()->Has(DNIMilestones::FirstPower), TEXT("milestone FirstPower"));
+	});
+	Shot(TEXT("harvester_and_pylon"));
+}
+
+void FDNIPlaytestRunner::B2StepBelts()
+{
+	Once(TEXT("lay the belt"), [this]()
+	{
+		const FIntPoint* H = B2Built.Find(TEXT("harvester"));
+		if (!H)
+		{
+			AbortStep(TEXT("no harvester"));
+			return;
+		}
+		// Out of the harvester's face (+X), down to the chute's row, then +X into the chute's mouth.
+		const FIntPoint Out(H->X + 1, H->Y);
+		const FIntPoint End = DNIHollow::SellChuteCell;
+		if (Out.Y > End.Y + 1)
+		{
+			B2DragBelt(Out, FIntPoint(Out.X, End.Y + 1));
+		}
+		B2DragBelt(FIntPoint(Out.X, End.Y), End);
+	});
+	Shot(TEXT("belt_to_the_chute"));
+	Once(TEXT("belt done"), [this]() { Report.Value(TEXT("t_belt_laid"), Now); });
+}
+
+void FDNIPlaytestRunner::B2StepPaidByBelt()
+{
+	const TSharedRef<int32> Before = MakeShared<int32>(0);
+	const TSharedRef<int32> SoldBefore = MakeShared<int32>(0);
+	const TSharedRef<double> Start = MakeShared<double>(0.0);
+	Once(TEXT("note"), [this, Before, SoldBefore, Start]()
+	{
+		*Before = Money();
+		*SoldBefore = Farm() ? Farm()->GetCounter(TEXT("SoldByBelt.Tomato")) : 0;
+		*Start = Now;
+	});
+	// Stand back and watch, nothing in hand: the machines do it.
+	Hold(DNIItems::WateringCan);
+	Once(TEXT("watch from beside the chute"), [this]()
+	{
+		FVector2D Free;
+		if (NearestFree(FVector2D(DNIHollow::CellCentre(DNIHollow::SellChuteCell, 0.f)) + FVector2D(-200.0, 250.0), 120.0, Free))
+		{
+			WalkTo(TEXT("beside the belt"), Free, 40.0, false);
+		}
+	});
+	LookAt(TEXT("the belt line"), []() { return DNIHollow::CellCentre(DNIHollow::SellChuteCell, 0.f) + FVector(-400.0, 0.0, 40.0); }, 2.0);
+	const TSharedRef<bool> Picked = MakeShared<bool>(false);
+	Do(TEXT("harvester picks, belt carries, chute pays"), 330.0, [this, SoldBefore, Picked, Start]()
+	{
+		if (!*Picked && Farm() && Farm()->Has(DNIMilestones::FirstAutoHarvest))
+		{
+			*Picked = true;
+			Report.Value(TEXT("t_first_auto_harvest"), Now);
+			Report.Value(TEXT("seconds_to_first_auto_harvest"), Now - *Start);
+		}
+		return Farm() && Farm()->GetCounter(TEXT("SoldByBelt.Tomato")) > *SoldBefore;
+	});
+	Shot(TEXT("paid_by_belt"));
+	Once(TEXT("paid"), [this, Before, SoldBefore, Start]()
+	{
+		const int32 Sold = Farm() ? Farm()->GetCounter(TEXT("SoldByBelt.Tomato")) - *SoldBefore : 0;
+		Report.Check(TEXT("paid_by_the_belt"), Sold > 0 && Money() > *Before, FString::Printf(TEXT("%d sold by belt, money %d -> %d, %.0f s after the belt was laid"), Sold, *Before, Money(), Now - *Start));
+		Report.Value(TEXT("t_first_belt_sale"), Now);
+		Report.Value(TEXT("seconds_auto_route_total"), Now - B2AutoStart);
+	});
 }
 
 #endif
