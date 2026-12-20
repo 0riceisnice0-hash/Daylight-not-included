@@ -60,14 +60,28 @@ def rect_dist(x, y):
     return d
 
 
-def margin_h(V):
+def margin_h(V, flat=True):
     """Height of the floor (0 on the flat areas), and the distance to the flat areas."""
     x, y, z = V.T; d = rect_dist(x, y); n1, n2 = vnoise(V, 650, 61), vnoise(V, 170, 62)
     h = sstep(d, 0, 120) * (np.minimum(.5 * d, 135) * (.8 + .35 * n1) + 32 * np.clip(vnoise(V, 300, 63) - .2, 0, 1) * sstep(d, 100, 400) + 9 * n2 * sstep(d, 60, 300))
     stal = np.clip((vnoise(V, 420, 64) - .45) / .55, 0, 1) ** 1.5; rocks = np.clip(vnoise(V, 140, 65) - .3, 0, 1)                                       # stalagmites and loose rocks, only in the margin
     wd = np.minimum.reduce([x - X0, X1 - x, y - Y0, np.where(x < PORTALX, YW - y, 1e9)])                                                           # distance to the nearest wall
     h = h + 235 * stal * sstep(d, 180, 420) * sstep(wd, 250, 500) + 30 * rocks * sstep(d, 60, 200)
-    return np.clip(np.maximum(h, 0), 0, 260), d, n2
+    h = np.clip(np.maximum(h, 0), 0, 260)
+    if flat:                                                                                                       # Beta 3: level hollows where water lies, so no gap shows under it
+        for px, py, r, hs in WATER_SITES:
+            m = (1 - sstep(np.hypot(x - px, y - py), r, r + 120)) * sstep(d, 0, 30); h = h * (1 - m) + hs * m
+    return h, d, n2
+
+
+# Beta 3: where water lies in the rubble margin (x, y, radius). The pool is DNIMineCorner's (keep in step with DNIMineCorner.cpp);
+# the others get FACTORYART's puddles. Each is levelled at the height its middle had.
+POOL_SITE = (-6300., -2200.)
+_WS = [(*POOL_SITE, 140.), (-6330., 1050., 110.), (-6340., -450., 110.)]
+WATER_SITES = []
+
+
+def water_sites(): WATER_SITES[:] = [(px, py, r, float(margin_h(np.array([[px, py, 0.]]), False)[0][0]) - 4) for px, py, r in _WS]
 
 
 def floor_sculpt(V, T, col, pinned):
@@ -91,11 +105,13 @@ def margin_props():
         if any(np.hypot(px - a, py - b) < 210 for a, b in used) or rng.random() > .85: continue
         r = rng.random(); far = px < -4200 or (px > 700 and py > 1200)                                                                             # the far end and the ramp foot get the glowing clusters
         rg, hmax = slope(px, py); yaw = float(rng.uniform(0, 360))
-        if r < .16 and rg < 14: out.append(("SM_Rock_Puddle_" + "AB"[int(rng.integers(2))], px, py, hmax + .6, yaw, 1.0))
-        elif r < .56: out.append(("SM_Rock_Boulder_" + "ABCDE"[int(rng.integers(5))], px, py, float(h[i]) - 12, yaw, 1.0))
+        if any(math.hypot(px - a, py - b) < r_ + 200 for a, b, r_, _ in WATER_SITES): continue
+        if r < .56: out.append(("SM_Rock_Boulder_" + "ABCDE"[int(rng.integers(5))], px, py, float(h[i]) - 12, yaw, 1.0))
         elif r < .76: out.append(("SM_Rock_Stalagmites_" + "ABC"[int(rng.integers(3))], px, py, float(h[i]) - 8, yaw, 1.0))
         else: out.append(("SM_Rock_MushroomCluster" if (rng.random() < .5 or not far) else "SM_Rock_CrystalCluster", px, py, float(h[i]) - 6, yaw, 1.0))
         used.append((px, py))
+    for k, (px, py, r_, hs) in enumerate(WATER_SITES[1:]):
+        out.append(("SM_Rock_Puddle_" + "AB"[k % 2], px, py, hs + .8, float(rng.uniform(0, 180)), 1.0))
     write_json(dict(version=1, props=[dict(mesh=m, x=round(float(a), 1), y=round(float(b), 1), z=round(float(c), 1), yaw=round(e, 1), scale=s) for m, a, b, c, e, s in out]), "margin_props.json"); print("CHECK props", len(out))
 
 
@@ -258,7 +274,7 @@ def ramp_sculpt(V, T, col, pinned):
     n1, n2, n3 = vnoise(V, 700, 51), vnoise(V, 230, 52), vnoise(V, 330, 53)
     stones = 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3
     rib = 26 * np.clip(vnoise(V * [1, 2.2, 1], 260, 59) - .1, 0, 1) ** .8                                                      # rock ribs that cross the slope (natural, not treads)
-    talus = ((55 + 25 * n2) * sstep(y, 2290, 2390) + 35 * np.clip(vnoise(V, 160, 60), 0, 1) * sstep(y, 2280, 2380)) * (1 - sstep(y, 2400, 2450))    # broken rock heaped at the wall foot (meets the wall at the ramp line)
+    talus = ((55 + 25 * n2) * sstep(y, 2290, 2390) + 35 * np.clip(vnoise(V, 160, 60), 0, 1) * sstep(y, 2280, 2380)) * (1 - sstep(y, 2380, 2440)) * sstep(x, PORTALX - 300, PORTALX + 150)    # broken rock heaped at the wall foot (meets the wall at the ramp line)
     dz = fade * (12 * n1 + 6 * n2 + 4 * np.abs(vnoise(V, 90, 54)) + stones + rib) + sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * talus
     rocky = np.clip(stones / 35 + rib / 18 + talus / 60, 0, 1)
     dl = np.where(lip, (.45 + .55 * sstep(FOOTX - x, 0, 900)) * np.maximum(0, -15 + 45 * np.clip(vnoise(V, 700, 55) + .3, 0, 1.4) + 28 * vnoise(V, 220, 56) + 18 * np.abs(vnoise(V, 70, 57)) + 150 * np.clip(vnoise(V, 330, 58) - .3, 0, 1)), 0)
@@ -313,30 +329,14 @@ def plaza():
 
 
 def shaft():
-    P = Poly(); (x0, x1), (y0, y1), z0, z1 = SHAFT["x"], SHAFT["y"], SHAFT_Z0 - 2, SHAFT["top"]
-    P.add([(x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1)], (0, 1, 0), WALL); P.add([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], (0, -1, 0), WALL)
-    P.add([(x0, y0, z0), (x0, y1, z0), (x0, y1, z1), (x0, y0, z1)], (1, 0, 0), WALL); P.add([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], (-1, 0, 0), WALL)
-    # Beta 3: the collar is a rough rock neck that widens up into the roof (it used to be a grey box hanging from the ceiling).
-    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2; K = 6; NS = 20
-    def ring(k):
-        t = k / K; grow = 22 + 360 * t ** 1.7; z = z0 + 520 * t; out = []
-        for i in range(NS * 4):
-            side, f = divmod(i, NS); f /= NS
-            px, py = [(x0 + (x1 - x0) * f, y0), (x1, y0 + (y1 - y0) * f), (x1 - (x1 - x0) * f, y1), (x0, y1 - (y1 - y0) * f)][side]
-            dx, dy = px - cx, py - cy; L = max(abs(dx), abs(dy)) + 1e-6; g = grow * (1 + .35 * float(vnoise(np.array([[px, py, z]]), 140, 37)[0]))
-            out.append((px + dx / L * g, py + dy / L * g, z - 25 * t * (1 - t) * float(vnoise(np.array([[px, py, z]]), 90, 38)[0])))
-        return out
-    R = [ring(k) for k in range(K + 1)]; inner = ring(0)
-    inner = [(min(max(px, x0), x1), min(max(py, y0), y1), z0) for px, py, _ in inner]
-    n = len(R[0])
-    for k in range(K):
-        for i in range(n):
-            a, b, c, d = R[k][i], R[k][(i + 1) % n], R[k + 1][(i + 1) % n], R[k + 1][i]
-            mid = np.mean([a, b, c, d], 0); air = (mid[0] - cx, mid[1] - cy, -120.)
-            P.add([a, b, c], air, (.55, 0, .3, 0)); P.add([a, c, d], air, (.55, 0, .3, 0))
-    for i in range(n):                                                                                                       # the underside lip between the shaft wall and the neck
-        a, b, c, d = inner[i], inner[(i + 1) % n], R[0][(i + 1) % n], R[0][i]
-        P.add([a, b, c], (0, 0, -1), (.45, 0, .3, 0)); P.add([a, c, d], (0, 0, -1), (.45, 0, .3, 0))
+    """The lift shaft: four walls from the edge of the roof's hole straight up to the town. Beta 3: each wall's bottom edge follows the roof
+    exactly (the roof is not sculpted at the hole), so there is no collar box hanging below the ceiling any more."""
+    P = Poly(); (x0, x1), (y0, y1), z1 = SHAFT["x"], SHAFT["y"], SHAFT["top"]
+    def zb(x, y): return float(Hfield(np.array([float(x)]), np.array([float(y)]))[0]) - 3
+    for (ax, ay), (bx, by), air in (((x0, y0), (x1, y0), (0, 1, 0)), ((x0, y1), (x1, y1), (0, -1, 0)), ((x0, y0), (x0, y1), (1, 0, 0)), ((x1, y0), (x1, y1), (-1, 0, 0))):
+        for k in range(8):
+            f0, f1 = k / 8, (k + 1) / 8; p0 = (ax + (bx - ax) * f0, ay + (by - ay) * f0); p1 = (ax + (bx - ax) * f1, ay + (by - ay) * f1)
+            P.add([(*p0, zb(*p0)), (*p1, zb(*p1)), (*p1, z1), (*p0, z1)], air, WALL)
     return P
 
 
@@ -438,7 +438,7 @@ def lip_rocks():
     return np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
 
 
-COLUMNS = [(-6330., -1500., 150.), (-6320., 600., 140.), (-6350., -2800., 125.), (-4400., -3340., 100.), (-1300., -3350., 95.), (1600., -3340., 100.)]
+COLUMNS = [(-5600., -3340., 100.), (-6320., 600., 140.), (-6350., -2800., 125.), (-4400., -3340., 100.), (-1300., -3350., 95.), (1600., -3340., 100.)]
 
 
 def columns():
@@ -455,7 +455,7 @@ def columns():
 
 
 def main():
-    reset(); done = []
+    reset(); done = []; water_sites()
     for name, fn, note in (("SM_Hollow_Floor", floor, "Dead flat z=0. The buildable floor."), ("SM_Hollow_Hall", hall, "Hall walls, roof, portal face, ramp retaining face and parapet."),
                            ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), ("SM_Hollow_Plaza", plaza, "Walled court outside the tunnel mouth, where the Perfect Mirror stands."),
                            ("SM_Hollow_Shaft", shaft, "Carved lift shaft from the roof above the lift up to the town level.")):

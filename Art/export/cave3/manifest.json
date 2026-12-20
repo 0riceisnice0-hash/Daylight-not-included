@@ -147,15 +147,15 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 1123,
+   "tris": 64,
    "bounds_min": [
-    2307.4,
-    695.0,
-    898.5
+    2800.0,
+    1000.0,
+    905.5
    ],
    "bounds_max": [
-    3598.4,
-    1824.2,
+    3200.0,
+    1400.0,
     2200.0
    ],
    "note": "Carved lift shaft from the roof above the lift up to the town level.",

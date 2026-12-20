@@ -133,3 +133,36 @@ def facequad(m, pts, normal, material, uvs=None):
     idx = [0, 1, 2, 3] if n @ np.array(normal, float) < 0 else [3, 2, 1, 0]
     uvs = uvs or [(0, 0), (1, 0), (1, 1), (0, 1)]
     m.add([P_[i] for i in idx], [[0, 1, 2, 3]], material, [[uvs[i] for i in idx]])
+
+
+def hw(m):
+    """Unbevelled detail accumulator (bolts, caps, gears): cheap in triangles, joined after the bevel (same slot as the lettering)."""
+    if m.late is None: m.late = MB()
+    return m.late
+
+
+def gear(m, c, R, r_in, r_root, r_tip, n, thick, mat=None, col=None, a0=0., a1=360., phase=0.):
+    """Spur gear (or a sector of one, angles a0..a1 degrees) as one extruded toothed plate. Local plane = xy, axis = local z, centred on c, turned by R.
+    Chunky trapezoid teeth. Use R = rot(0, 0, 90) for an axis along Y with the angle measured in the x-z plane (from +x towards +z)."""
+    mat = mat or M; full = (a1 - a0) >= 359.9; p = 360. / n; prof = []
+    ph = phase if full else a0
+    for k in range(n + 1):
+        for fr, r in ((0, r_root), (.08, r_root), (.26, r_tip), (.60, r_tip), (.78, r_root)):
+            a = ph + (k + fr) * p
+            if full and a >= ph + 360 - 1e-6: continue
+            if not full and not (a0 - 1e-6 <= a <= a1 + 1e-6): continue
+            prof.append((a, r))
+    if not full: prof = [(a0, r_root)] + [q for q in prof if q[0] > a0 + 1e-6 and q[0] < a1 - 1e-6] + [(a1, r_root)]
+    N = len(prof); V = []
+    for z in (-thick / 2, thick / 2):
+        V += [[r * math.cos(math.radians(a)), r * math.sin(math.radians(a)), z] for a, r in prof]
+        V += [[r_in * math.cos(math.radians(a)), r_in * math.sin(math.radians(a)), z] for a, r in prof]
+    o = lambda zi, i: zi * 2 * N + i; ii = lambda zi, i: zi * 2 * N + N + i; F = []
+    for i in range(N if full else N - 1):
+        j = (i + 1) % N
+        for zi in (0, 1): F.append([ii(zi, i), o(zi, i), o(zi, j), ii(zi, j)])
+        F.append([o(0, i), o(0, j), o(1, j), o(1, i)]); F.append([ii(0, i), ii(0, j), ii(1, j), ii(1, i)])
+    if not full:
+        for i in (0, N - 1): F.append([o(0, i), ii(0, i), ii(1, i), o(1, i)])
+    V = np.array(V) @ np.array(R).T + np.array(c, float)
+    m.add(V, F, mat, [cell(col, 4)] * len(F) if mat == P else None)

@@ -45,10 +45,9 @@ def f(m):
 def f(m):
     PARTS["SM_Belt_Straight"]["fn"](m)
     for s in (-1, 1):
-        pb(m, (0, 33 * s, 37.2), (96, 7, 1.8), ORANGE)
-        for x in (-36, 0, 36): pb(m, (x, 40.6 * s, 22), (6, 1.6, 20), TEAL)
-    cyl(m, (-14, 36, 14), (-14, 52, 14), 9, P, 14, ("cell", ORANGE)); cyl(m, (-14, 52, 14), (-14, 54, 14), 6, M, 10)
-    for k in range(3): pb(m, (-14, 44, 14 + 5 * (k - 1) * 1.6), (14, 1.4, 1.6), CHAR)
+        pb(m, (0, 41 * s, 37.1), (96, 6, 1.4), GREY)
+    cyl(m, (-14, 46, 14), (-14, 56, 14), 9, P, 14, ("cell", NAVY)); cyl(m, (-14, 56, 14), (-14, 58, 14), 6, M, 10)
+    for k in range(3): pb(m, (-14, 46.5, 14 + 5 * (k - 1) * 1.6), (14, 1.4, 1.6), CHAR)
 
 
 @part("SM_Mac_HarvBase_T2", "machine", .7, note="Harvester tier 2 base: same size/sockets as SM_Mac_HarvBase, adds a second plinth step, orange strips, brass collar. Use the same arm parts (HarvHousing_T2 optional).", sockets={"turret": [0, 0, 26], "cable": [-34, 0, 14], "drop_cell_centre": [100, 0, 30]}, footprint="1x1x1")

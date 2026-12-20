@@ -12,7 +12,7 @@ args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 prefix = args[0] if args else "hut"
 CAMS = {"outside": ((-1050, -420, 165), (0, 0, 150), 70), "door": ((-560, -140, 165), (-262, 10, 110), 60),
         "inside": ((-130, 110, 165), (240, -160, 90), 80), "eave": ((-330, -470, 150), (-200, -330, 250), 60),
-        "base": ((-420, -470, 60), (-262, -330, 20), 55), "back": ((900, 650, 250), (0, 0, 150), 60), "roof": ((-300, -900, 700), (-250, -150, 300), 50)}
+        "base": ((-420, -470, 60), (-262, -330, 20), 55), "back": ((900, 650, 250), (0, 0, 150), 60), "roof": ((-300, -900, 700), (-250, -150, 300), 50), "spring": ((-1130, -860, 150), (-880, -700, 50), 55)}
 cams = args[1:] or list(CAMS)
 reset()
 def put(n, loc, yaw=0, s=1):
@@ -22,7 +22,7 @@ put("SM_Home_Deck", (-95, 0, -1)); put("SM_Home_Hut", (0, 0, 0)); put("SM_Home_B
 put("SM_Home_Shelves", (232, 0, 8)); put("SM_Home_Rug", (-20, 0, 8)); put("SM_Home_Workbench", (20, 285, 8), 90)
 for p in ((0, 0, 332), (-90, -150, 290), (-90, 150, 290)): put("SM_Home_Lantern", p)
 for y in (-250, 250): put("SM_Home_LanternPost", (-430, y, 0))
-put("SM_Home_Doormat", (-352, 0, 0)); put("SM_Home_Woodpile", (-60, -345, 0), -90); put("SM_Home_FernPot", (-330, -92, 0), 25)
+put("SM_Home_SpringBasin", (-900, -700, 0)); put("SM_Home_Doormat", (-352, 0, 0)); put("SM_Home_Woodpile", (-60, -345, 0), -90); put("SM_Home_FernPot", (-330, -92, 0), 25)
 import hut
 pw = hut.preview_wood()
 for me in bpy.data.meshes:

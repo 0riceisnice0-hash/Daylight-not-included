@@ -22,7 +22,7 @@ def feet(m, spots, h=8.):
     for sp in spots:
         x, y = sp[0], sp[1]; yaw = sp[2] if len(sp) > 2 else 0; hh = sp[3] if len(sp) > 3 and sp[3] else h; R = rot(yaw); pl = sp[4] if len(sp) > 4 else (16, 13)
         pb(m, (x, y, 1.2), (pl[0], pl[1], 2.4), CHAR, R)
-        pb(m, (x, y, 2.4 + (hh - 2.4) / 2), (7, 7, hh - 2.4), ORANGE, R)
+        pb(m, (x, y, 2.4 + (hh - 2.4) / 2), (7, 7, hh - 2.4), CHAR, R)
         for a, b in ((-5.6, -4), (5.6, 4)): bolt(hw(m), np.array([x, y, 2.4]) + R @ np.array([a, b, 0]), (0, 0, 1), 1.5, 1.1)
 
 
@@ -38,24 +38,24 @@ def chassis(m, x0, x1, dlo, dhi, plate_lo=True, plate_hi=True, take_up=True):
     idl = [(dlo + dhi) / 2] if k == 1 else list(np.linspace(dlo + 18, dhi - 18, k))
     ups = sorted(set([dlo, dhi] + idl))
     for s in (-1, 1):
-        pb(m, (cx, WEB_Y * s, 31.1), (L, 1.5, 6.2), YELLOW); pb(m, (cx, WEB_Y * s, 11.9), (L, 1.5, 4.2), YELLOW)           # web bands above and below the windows
-        for xu in ups: pb(m, (xu, WEB_Y * s, 21), (6, 1.5, 14), YELLOW)                                                      # web uprights (stiffeners) carry the bearings
-        pb(m, (cx, FL_C * s, 35.1), (L, 6, 1.8), YELLOW)                      # top flange
-        pb(m, (cx, FL_C * s, 8.9), (L, 6, 1.8), YELLOW)                       # bottom flange
+        pb(m, (cx, WEB_Y * s, 31.1), (L, 1.5, 6.2), GREY); pb(m, (cx, WEB_Y * s, 11.9), (L, 1.5, 4.2), GREY)           # web bands above and below the windows
+        for xu in ups: pb(m, (xu, WEB_Y * s, 21), (6, 1.5, 14), GREY)                                                      # web uprights (stiffeners) carry the bearings
+        pb(m, (cx, FL_C * s, 35.1), (L, 6, 1.8), GREY)                      # top flange
+        pb(m, (cx, FL_C * s, 8.9), (L, 6, 1.8), GREY)                       # bottom flange
         for xe in (x0 + 6, x1 - 6): mbx(m, (xe, FL_C * s, 36.3), (7, 6.2, .9))   # bare steel tread caps where feet and tools land
         for xp, on in ((x0, plate_lo), (x1, plate_hi)):                       # joint end plates, bolted face to face with the next piece
             if not on: continue
             e = 1 if xp == x1 else -1; xc = xp - e * 1.25
-            pb(m, (xc, 40.7 * s, 22.5), (2.5, 13.4, 29), ORANGE)
+            pb(m, (xc, 40.7 * s, 22.5), (2.5, 13.4, 29), GREY)
             for zb in (14, 31): bolt(h, (xp - e * 2.5, 45.6 * s, zb), (-e, 0, 0), 1.6, 1.2)
         for xd in (dlo, dhi):                                                 # bearing block + cap for each end drum
             if xd == dlo and take_up:
                 xp = xd + 2.0                                                 # slotted take-up bracket: plate, dark slot, bearing cap riding in it, adjusting screw
-                pb(m, (xp, 44.8 * s, 22), (14, 1.6, 12), YELLOW); pb(h, (xp, 45.75 * s, 22), (9.5, .4, 3.6), CHAR)
+                pb(m, (xp, 44.8 * s, 22), (14, 1.6, 12), GREY); pb(h, (xp, 45.75 * s, 22), (9.5, .4, 3.6), CHAR)
                 cyl(h, (xd, 45.5 * s, 22), (xd, 47.2 * s, 22), 3.0, M, 8)
                 cyl(h, (xd - 3, 46.2 * s, 22), (x0 + 2.6, 46.2 * s, 22), 1.0, M, 6); hexnut(h, (xd - 4.6, 46.2 * s, 22), (-1, 0, 0), 1.9, 1.6)
             else:
-                pb(h, (xd, 45.7 * s, 22), (6, 1.8, 6), CHAR); cyl(h, (xd, 46.5 * s, 22), (xd, 47.4 * s, 22), 3.0, M, 8); cyl(h, (xd, 47.4 * s, 22), (xd, 48 * s, 22), 1.3, M, 6)
+                pb(h, (xd, 45.7 * s, 22), (6, 1.8, 6), GREY); cyl(h, (xd, 46.5 * s, 22), (xd, 47.4 * s, 22), 3.0, M, 8); cyl(h, (xd, 47.4 * s, 22), (xd, 48 * s, 22), 1.3, M, 6)
         for xi in idl: pb(h, (xi, 45.7 * s, 24.6), (5.4, 1.8, 5.4), CHAR); cyl(h, (xi, 46.5 * s, 24.6), (xi, 47.4 * s, 24.6), 2.2, M, 8)
         for xi in ([(dlo + dhi) / 2] if span < 150 else [dlo + span * .3, dhi - span * .3]): pb(h, (xi, 45.7 * s, 11.8), (4.6, 1.8, 4.6), CHAR)
     for xd in (dlo, dhi):                                                     # end drums: axle, lagging discs just outside the belt edge
@@ -81,17 +81,17 @@ def f(m):
     c = np.array([50., -50.]); D = lambda a: np.array([math.cos(math.radians(a)), math.sin(math.radians(a)), 0.])
     for (ra, rb, fa, fb, nn) in ((93, 94.5, 88.5, 94.5, 14), (5.5, 7, 5.5, 11.5, 8)):      # outer rail, inner rail: web, then two flanges
         rm = (ra + rb) / 2                                                                  # web: bands above/below windows plus uprights where the idlers sit
-        ring(m, c, ra, rb, 28, 34.6, 90.2, 179.8, nn, P, YELLOW); ring(m, c, ra, rb, 9.4, 14, 90.2, 179.8, nn, P, YELLOW)
+        ring(m, c, ra, rb, 28, 34.6, 90.2, 179.8, nn, P, GREY); ring(m, c, ra, rb, 9.4, 14, 90.2, 179.8, nn, P, GREY)
         for au in (91.2, 106, 128, 150, 172, 178.8):
-            dd = math.degrees(2.6 / rm); ring(m, c, ra, rb, 13.5, 28.5, max(90.2, au - dd), min(179.8, au + dd), 1, P, YELLOW)
-        ring(m, c, fa, fb, 34.5, 36, 90.2, 179.8, nn, P, YELLOW); ring(m, c, fa, fb, 8, 9.5, 90.2, 179.8, nn, P, YELLOW)
+            dd = math.degrees(2.6 / rm); ring(m, c, ra, rb, 13.5, 28.5, max(90.2, au - dd), min(179.8, au + dd), 1, P, GREY)
+        ring(m, c, fa, fb, 34.5, 36, 90.2, 179.8, nn, P, GREY); ring(m, c, fa, fb, 8, 9.5, 90.2, 179.8, nn, P, GREY)
     for a, ra in ((96, 91.5), (176, 91.5)):                                                   # bare steel tread caps on the outer rail top
         R = rot(a); mbx(m, np.array([c[0], c[1], 36.3]) + D(a) * ra, (6.2, 7, .9), R)
     for a in (180, 90):                                                                       # bolted end plates at both ends of both rails
         e = -1 if a == 180 else 1
         for rc, ln, rb in ((92.5, 10, 95.8), (8.5, 11, 4.0)):
             aa = a + e * math.degrees(1.25 / rc)
-            pb(m, np.array([c[0], c[1], 22.5]) + D(aa) * rc, (ln, 2.5, 29), ORANGE, rot(aa))
+            pb(m, np.array([c[0], c[1], 22.5]) + D(aa) * rc, (ln, 2.5, 29), GREY, rot(aa))
             T = np.array([-math.sin(math.radians(a)), math.cos(math.radians(a)), 0]); inb = T * e
             for z in (14, 31): bolt(hw(m), np.array([c[0], c[1], z]) + D(a) * rb + inb * 2.5, inb, 1.6, 1.2)
     for a in (106, 128, 150, 172):                                                            # radial idlers with axle through both webs and bearing caps
@@ -119,20 +119,20 @@ def f(m):
 @part("SM_Belt_SupportTop", "belt", .7, note="Origin = TOP of the cross bar, hangs 40 cm down. Put at z = 100*level + 8 (under the belt chassis). Legs at y=+-47; a ground belt along X passes between them (clear 44 each side). Extend with SM_Belt_SupportLeg, end with SM_Belt_SupportFoot. Clip plates and bolts clamp the rail flange.",
       sockets={"leg_bottom": [0, 0, -40]}, footprint="1x1")
 def f(m):
-    pb(m, (0, 0, -6), (14, 100, 12), TEAL); pb(m, (0, 0, -.6), (16, 96, 1.2), CHAR)
+    pb(m, (0, 0, -6), (14, 100, 12), GREY); pb(m, (0, 0, -.6), (16, 96, 1.2), CHAR)
     for s in (-1, 1):
-        pb(m, (0, FL_C * s, 2.2), (15, 7, 1.4), ORANGE)                                        # clip plate lying on the rail's bottom flange
+        pb(m, (0, FL_C * s, 2.2), (15, 7, 1.4), GREY)                                        # clip plate lying on the rail's bottom flange
         for x in (-4.5, 4.5): bolt(hw(m), (x, FL_C * s, 2.9), (0, 0, 1), 1.6, 1.2); cyl(hw(m), (x, FL_C * s, -12), (x, FL_C * s, -14.4), 1.8, M, 6)
         leg(m, s, -12, -40)
-        for sg in (-1, 1): pt(m, [(sg * 3.5, 45 * s, -13), (sg * 3.5, 38.5 * s, -4)], 1.2, ORANGE, 4)       # gusset struts up to the bar
+        for sg in (-1, 1): pt(m, [(sg * 3.5, 45 * s, -13), (sg * 3.5, 38.5 * s, -4)], 1.2, GREY, 4)       # gusset struts up to the bar
         pb(m, (0, 47 * s, -40), (13, 10, 2), CHAR)
 
 
 def leg(m, s, ztop, zbot):
     """C-channel leg at y=47s, opening towards the belt centre, with bolts on the web face."""
     hgt = ztop - zbot; zc = (ztop + zbot) / 2
-    pb(m, (0, (47 + 2.2) * s, zc), (9, 1.6, hgt), ORANGE)
-    for sx in (-1, 1): pb(m, (3.7 * sx, 47 * s, zc), (1.6, 6, hgt), ORANGE)
+    pb(m, (0, (47 + 2.2) * s, zc), (9, 1.6, hgt), GREY)
+    for sx in (-1, 1): pb(m, (3.7 * sx, 47 * s, zc), (1.6, 6, hgt), GREY)
 
 
 @part("SM_Belt_SupportLeg", "belt", .6, note="Origin = top, hangs 100 down. Plain so it may be stacked or scaled in Z. Legs y=+-47 (C-channel, bolt plates at each end).", footprint="1x1")
@@ -147,9 +147,9 @@ def f(m):
 @part("SM_Belt_SupportFoot", "belt", .5, note="Origin = ground (z=0), 8 cm tall, one pair of foot plates under the legs.", footprint="1x1")
 def f(m):
     for s in (-1, 1):
-        pb(m, (0, 47 * s, 1.6), (24, 14, 3.2), CHAR); pb(m, (0, 47 * s, 5.6), (13, 10, 4.8), ORANGE)
+        pb(m, (0, 47 * s, 1.6), (24, 14, 3.2), CHAR); pb(m, (0, 47 * s, 5.6), (13, 10, 4.8), GREY)
         for sx in (-1, 1):
-            pb(m, (4.6 * sx, 47 * s, 5.2), (1.6, 6, 4), ORANGE, rot(0, 0, 0))
+            pb(m, (4.6 * sx, 47 * s, 5.2), (1.6, 6, 4), GREY, rot(0, 0, 0))
             for sy in (-1, 1): bolt(hw(m), (9.5 * sx, (47 + 5.2 * sy) * s, 3.2), (0, 0, 1), 1.6, 1.3)
 
 
@@ -218,10 +218,10 @@ def f(m):
     # hopper: a sloped throat in front, over the chute
     def q(x, y, z): return [(x, -y, z), (x, y, z), (x, y, z), (x, -y, z)]
     for s in (-1, 1):
-        hexa(m, [(14, 30 * s, 40), (14, 40 * s, 40), (50, 40 * s, 18), (50, 30 * s, 18)], [(14, 30 * s, 62), (14, 40 * s, 62), (50, 46 * s, 62), (50, 30 * s, 62)], YELLOW) if False else None
-        pb(m, (30, 44 * s, 42), (50, 7, 44), ORANGE, taper=1); pb(m, (30, 44 * s, 65.5), (52, 9, 4), YELLOW)
+        hexa(m, [(14, 30 * s, 40), (14, 40 * s, 40), (50, 40 * s, 18), (50, 30 * s, 18)], [(14, 30 * s, 62), (14, 40 * s, 62), (50, 46 * s, 62), (50, 30 * s, 62)], GREY) if False else None
+        pb(m, (30, 44 * s, 42), (50, 7, 44), GREY, taper=1); pb(m, (30, 44 * s, 65.5), (52, 9, 4), GREY)
         pb(m, (6, 46 * s, 26), (8, 8, 52), CHAR)
-    pb(m, (50, 0, 40), (6, 94, 52), ORANGE); pb(m, (50, 0, 66.5), (8, 98, 4), YELLOW)
+    pb(m, (50, 0, 40), (6, 94, 52), GREY); pb(m, (50, 0, 66.5), (8, 98, 4), GREY)
     pb(m, (30, 0, 20), (50, 80, 5), CHAR, rot(0, 12))                                       # the floor slopes down to the throat
     for k in range(5): pb(m, (10, -24 + 12 * k, 56), (1.4, 8, 22), RUBBER)                    # rubber flaps the fruit pushes through
     pb(m, (30, 0, 64), (46, 60, 3), CREAM) if False else None

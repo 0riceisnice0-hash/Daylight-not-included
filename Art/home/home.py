@@ -8,7 +8,7 @@ import common
 common.EXPORT = os.path.join(common.ART, "export", "home")
 HOME_TEX = os.path.join(common.EXPORT, "textures")
 common.FALLBACK.update({"M_Brass": (.78, .56, .2), "M_Canvas": (.86, .76, .56), "M_Moss": (.14, .34, .1), "M_Water": (.2, .52, .62),
-                        "M_Hollow_Glowcap": (.45, 1., .85), "M_Hollow_Crystal": (.5, .62, 1.), "M_Hollow_Lantern": (1., .78, .4), "M_DNI_Sun": (1., .95, .7), "M_CatFur": (.86, .5, .2), "M_HomeSky": (.5, .7, 1.)})
+                        "M_Hollow_Glowcap": (.45, 1., .85), "M_Hollow_Crystal": (.5, .62, 1.), "M_Hollow_Lantern": (1., .78, .4), "M_DNI_Sun": (1., .95, .7), "M_CatFur": (.86, .5, .2), "M_HomeSky": (.5, .7, 1.), "M_Hollow_Rock": (.32, .34, .38), "M_DNI_WaterFall": (.6, .75, .8)})
 _orig_mat = common.mat
 
 
@@ -415,27 +415,49 @@ def f(m):
 
 
 # ================================================================ SPRING
-@asset("SM_Home_SpringBasin", "basin centre on the floor. Wall behind at x=+95 (carved spout at z=118). Water surface at z=24, a flat disc r=58", bevel=.5,
-       note="Water, stream and drip use M_Water; if a nicer shader exists LOOK can swap the slot")
+@asset("SM_Home_SpringBasin", "basin centre on the floor. Rock outcrop behind at x=+60..+112; water seeps from a cleft at z~105 and falls over two ledges. Pool surface z=19, irregular, about 120 x 110", bevel=.4,
+       note="CRAFT Beta 3: a natural seep, not a tap. Pool slot M_Water (M_DNI_Water: ripples, depth), falling ribbon M_DNI_WaterFall (UV V runs downstream, panned). Rock is M_Hollow_Rock so it matches the cave")
 def f(m):
-    n = 14
-    for i in range(n):                                                                           # ring of stones
-        a = 2 * math.pi * i / n; d = np.array([math.cos(a), math.sin(a), 0])
-        blob(m, d * 70 + [0, 0, 14], (17 + (i % 3) * 2, 15, 14 + (i % 2) * 3), ROCK, None, 9, 5, rot(math.degrees(a)))
-    for i in range(n): blob(m, np.array([math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n), 0]) * 70 + [0, 0, 27], (11, 10, 5), MOSS, None, 8, 3) if i % 3 == 0 else None
-    lathe(m, [(.1, 10), (60, 10), (60, 24), (.1, 24)], WATER, 28) if False else None
-    cyl(m, (0, 0, 22), (0, 0, 24.2), 58, WATER, 28)
-    bx(m, (90, 0, 70), (24, 130, 140), ROCK)                                                     # carved back slab against the wall
-    bx(m, (82, 0, 134), (30, 80, 20), ROCK); bx(m, (76, 0, 118), (22, 16, 22), ROCK)
-    cyl(m, (62, 0, 116), (88, 0, 116), 5, BR, 10); cyl(m, (62, 0, 110), (62, 0, 116), 3.6, BR, 8)   # little brass spout
-    tube(m, [(62, 0, 110), (61, 0, 90), (60, 0, 50), (59.6, 0, 25)], [2, 1.5, 1.2, 1.2], WATER, 6)   # the trickle
-    for i in range(3): blob(m, (60, 0, 40 + 20 * i), (1.6, 1.6, 2.2), WATER, None, 6, 3)
-    for dx in (-12, 0, 12): pt(m, [(50 + dx, 30, 24), (50 + dx, 30, 40)], .8, GREEN, 5) if False else None
-    for i in range(3): blob(m, (88, -50 + 30 * i, 140 + (i % 2) * 2), (14, 18, 6), MOSS, None, 8, 4)
-    pb(m, (-72, 46, 6), (12, 8, 12), W if False else YELLOW) if False else None
-    cyl(m, (0, -92, 8), (0, -80, 8), 1, M, 4) if False else None
-    lathe(m, [(.1, 0), (9, 0), (10, 4), (10, 22), (8, 26), (8, 24), (.1, 24)], W, 14, c=(-30, -90, 0)) if False else None     # bucket
-    lathe(m, [(.1, 0), (11, 0), (13, 24), (11, 25), (.1, 24)], P, 14, c=(-18, -82, 0), uv=("cell", TEAL)); pt(m, arc((-18, -82, 24), (0, 1, 0), (0, 0, 1), 11, 0, 180, 9), .7, CHAR, 5)   # bucket by the basin
+    """A spring the cave made, not a plumber: layered rock with a wet cleft, a ribbon of water stepping down two ledges, a pool in a
+    rim of mismatched flat stones with a dark bowl under the water (no gaps to see under), and an overflow notch."""
+    HR, FALL = "M_Hollow_Rock", "M_DNI_WaterFall"
+    g = rnd(77)
+    for i, (x, y, z, rx, ry, rz) in enumerate([(94, -40, 16, 34, 50, 18), (98, 34, 20, 30, 46, 22), (92, 0, 12, 30, 36, 14), (100, -20, 44, 26, 58, 14),
+                                               (104, 26, 52, 24, 44, 16), (100, -6, 70, 24, 62, 10), (106, -34, 92, 20, 40, 14), (108, 28, 100, 20, 42, 16),
+                                               (110, -4, 118, 18, 58, 12), (112, 20, 138, 16, 44, 12), (112, -24, 146, 15, 38, 10), (84, -66, 10, 22, 22, 12)]):
+        blob(m, (x, y, z), (rx, ry, rz), HR, None, 12, 6, rot(g.uniform(-12, 12), g.uniform(-6, 6), g.uniform(-5, 5)))   # bedded rock, layer on layer
+    for i in range(5): blob(m, (84 + g.uniform(-4, 4), -6 + g.uniform(-14, 14), 96 + i * 9), (7, 10, 5), MOSS, None, 8, 4)       # moss in the wet cleft
+    # the seep: a ribbon from the cleft, over a ledge at z~70, down to the pool
+    path = [(84, -2, 104), (79, -1, 99), (76, 0, 88), (75, 1, 76), (73, 1, 71), (66, 2, 69), (61, 2, 62), (59, 3, 44), (58, 3, 30), (57, 3, 19.5)]
+    wid = [5, 6, 7, 7.5, 8, 9, 9, 8.5, 8, 9]
+    P = np.array(path, float); V, F, U = [], [], []; L = 0
+    for i, p in enumerate(P):
+        t = P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]; t /= np.linalg.norm(t); side = np.cross(t, (1, 0, 0)); side /= max(np.linalg.norm(side), 1e-6)
+        nrm = np.cross(side, t); off = nrm * 1.2
+        if i: L += np.linalg.norm(P[i] - P[i - 1])
+        for k, w in enumerate((-1, 0, 1)): V.append(p + side * w * wid[i] / 2 + off * (1 - abs(w)) * .6); U.append((k / 2, L / 40))
+    for i in range(len(P) - 1):
+        for k in range(2): F.append([i * 3 + k, i * 3 + k + 1, (i + 1) * 3 + k + 1, (i + 1) * 3 + k])
+    m.add(V, F, FALL, [[U[a_] for a_ in f_] for f_ in F], True)
+    m.add(V, [f_[::-1] for f_ in F], FALL, [[U[a_] for a_ in f_[::-1]] for f_ in F], True)          # both sides
+    # pool: an irregular surface, a dark bowl under it, a rim of mismatched flat stones
+    n = 26; R = [58 + 9 * math.sin(3 * a_ + 1) + 6 * math.sin(5 * a_ + 2) for a_ in np.linspace(0, 2 * math.pi, n, endpoint=False)]
+    ring = [np.array([r * math.cos(a_), r * math.sin(a_), 19.]) for r, a_ in zip(R, np.linspace(0, 2 * math.pi, n, endpoint=False))]
+    m.add([np.array([0, 0, 19.])] + ring, [[0, i + 1, (i + 1) % n + 1] for i in range(n)], WATER, [[(.5, .5), (.5 + .5 * math.cos(2 * math.pi * i / n), .5 + .5 * math.sin(2 * math.pi * i / n)), (.5 + .5 * math.cos(2 * math.pi * (i + 1) / n), .5 + .5 * math.sin(2 * math.pi * (i + 1) / n))] for i in range(n)], False)
+    rings = [(0.0, 4.), (.45, 6.), (.8, 11.), (1.0, 16.5), (1.12, 19.5)]                             # the dark bowl the water sits in (open at the top)
+    BV = [np.array([R[i] * f_ * math.cos(2 * math.pi * i / n), R[i] * f_ * math.sin(2 * math.pi * i / n), z]) for f_, z in rings for i in range(n)]
+    BF = [[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(rings) - 1) for i in range(n)]
+    m.add(BV, BF, HR, None, True)
+    for i in range(7): blob(m, (g.uniform(-30, 30), g.uniform(-30, 30), 8), (g.uniform(5, 9), g.uniform(4, 8), 3), HR, None, 7, 3)   # pebbles under the water
+    k = 0
+    for i in range(n):
+        a_ = 2 * math.pi * i / n
+        if 0.42 < a_ < 0.78: continue                                                                   # overflow notch
+        if g.random() < .35: continue
+        r = R[i] + g.uniform(4, 12); c = (r * math.cos(a_), r * math.sin(a_), 12 + g.uniform(-2, 5))
+        blob(m, c, (g.uniform(10, 20), g.uniform(9, 15), g.uniform(5, 10)), HR, None, 9, 5, rot(math.degrees(a_) + g.uniform(-30, 30), g.uniform(-10, 10), 0)); k += 1
+        if g.random() < .3: blob(m, (c[0], c[1], c[2] + 6), (8, 7, 3), MOSS, None, 7, 3)
+    lathe(m, [(.1, 0), (11, 0), (13, 24), (11, 25), (.1, 24)], P, 14, c=(-18, -92, 0), uv=("cell", TEAL)) if False else None
 
 
 # ================================================================ THE PERFECT MIRROR

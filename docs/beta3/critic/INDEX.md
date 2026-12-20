@@ -18,3 +18,4 @@
 017 | CRAFT | sick | Beam + landing read on Medium as well as High; dust in the light kept. (Not sick: pole beam, floating glow ball)
 018 | BODY | open | Picture for 007: looking down = two giant eyeballs with lash fringes
 019 | FLOW | open | Really? Auto-aim at the row centre so one aim lights all three: kills the payoff they liked (pre-emptive)
+020 | CRAFT | sick (preview) | Blender hut v3 is a real hut (sick). Belt geometry sick, yellow/orange paint = toy: brief says scuffed steel

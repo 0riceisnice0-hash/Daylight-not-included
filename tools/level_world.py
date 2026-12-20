@@ -57,7 +57,11 @@ def place(ctx):
     ctx.place_class("DNINoticeBoard", (2400, 1700, 0), ctx.turn(0), stand_in=(20, 120, 160))
     home = getattr(u, "DNIHome", None)
     if home is not None:
-        ctx.spawn(home, (L.HUT[0] + 40, L.HUT[1], 0), ctx.turn(0), "Home")
+        actor = ctx.spawn(home, (L.HUT[0] + 40, L.HUT[1], 0), ctx.turn(0), "Home")
+        # Beta 3 (CAVE): parked for now (user: "the sleepy cat looks horrible", "random fences you can walk through that do nothing").
+        for prop in ("b_spawn_cat", "b_build_fence"):
+            if actor is not None:
+                _try_set(actor, prop, False, ctx)
     else:
         ctx.problem("level_world: DNIHome class missing (editor needs a compile): the Hollow has no hut")
     for cls, pos in (("DNIPerfectMirror", tuple(L.MIRROR)), ("DNILiftHeadframe", (3000, 1200, 0))):
@@ -89,9 +93,7 @@ def _village(ctx):
     for name, (x, y), yaw in spots:
         if ctx.meshes.get(name):
             ctx.place_mesh(name, (x, y, Z), ctx.turn(yaw), 1.0, name[3:] + f"_{placed}"); placed += 1
-    if ctx.meshes.get("SM_Town_PicketFence"):                                                                               # a fence along the north edge of the lane, 100 cm per piece (runs on Y, so turn it 90)
-        for k in range(8):
-            ctx.place_mesh("SM_Town_PicketFence", (-4300 + 100 * k, 1750, Z), ctx.turn(90), 1.0, f"Fence_{k}")
+    # Beta 3 (CAVE): the picket fence that fenced nothing is parked.
     ctx.note(f"level_world: village placed ({placed} pieces)" if placed else "level_world: no town meshes in the build, village skipped")
 
 

@@ -225,8 +225,8 @@ def cladding(m):
         rows = int((PLATE[1] - 16) / EX) + 1
         studs = [s for s in np.arange(s0 + 46, s1 - 16, 58.)]
         for r in range(rows):
-            zb = 14 + r * EX; zt = zb + H
-            if zb > PLATE[1] + 2: break
+            zb = 14 + r * EX; zt = min(zb + H, PLATE[1] + 6); h = zt - zb
+            if h < 8: break
             cuts = [(a0, a1) for a0, a1, z0, z1 in OPENINGS[name] if zt > z0 + 1 and zb < z1 + 7]
             pieces, a = [], s0 - 2
             for a0, a1 in sorted(cuts): pieces.append((a, a0 - 1)); a = a1 + 1
@@ -236,7 +236,7 @@ def cladding(m):
                 proud = RNG.uniform(.4, 1.1) if RNG.random() < .18 else RNG.uniform(0, .25)
                 bow = RNG.uniform(.6, 1.6) if (RNG.random() < .14 and p1 - p0 > 120) else 0.
                 tone = PINE + RNG.uniform(-.24, .12)
-                sec = [(1.2 + proud, -H / 2), (4.6 + proud, -H / 2), (1.3 + proud, H / 2), (0, H / 2)]
+                sec = [(1.2 + proud, -h / 2), (4.6 + proud, -h / 2), (1.3 + proud, h / 2), (0, h / 2)]
                 base = o + al * 0 + [0, 0, (zb + zt) / 2 + RNG.uniform(-.3, .3)]
                 prism(m, base + al * p0, base + al * p1, sec, out, (0, 0, 1), tone, bow=bow, seg=4 if bow else 1, bow_dir=out, twist=RNG.uniform(-.004, .004))
                 for s in studs:

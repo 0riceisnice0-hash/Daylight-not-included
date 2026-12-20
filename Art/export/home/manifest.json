@@ -1034,27 +1034,26 @@
    "name": "SM_Home_SpringBasin",
    "file": "SM_Home_SpringBasin.fbx",
    "kind": "home",
-   "pivot": "basin centre on the floor. Wall behind at x=+95 (carved spout at z=118). Water surface at z=24, a flat disc r=58",
+   "pivot": "basin centre on the floor. Rock outcrop behind at x=+60..+112; water seeps from a cleft at z~105 and falls over two ledges. Pool surface z=19, irregular, about 120 x 110",
    "materials": [
-    "M_Rock",
+    "M_Hollow_Rock",
     "M_Moss",
-    "M_Water",
-    "M_Brass",
-    "M_MetalPainted"
+    "M_DNI_WaterFall",
+    "M_Water"
    ],
    "collision": "simple",
-   "tris": 5592,
+   "tris": 8260,
    "bounds_min": [
-    -88.1,
-    -94.7,
-    -3.0
+    -78.0,
+    -89.2,
+    -2.0
    ],
    "bounds_max": [
-    102.0,
-    85.9,
-    148.0
+    129.0,
+    79.6,
+    156.0
    ],
-   "note": "Water, stream and drip use M_Water; if a nicer shader exists LOOK can swap the slot"
+   "note": "CRAFT Beta 3: a natural seep, not a tap. Pool slot M_Water (M_DNI_Water: ripples, depth), falling ribbon M_DNI_WaterFall (UV V runs downstream, panned). Rock is M_Hollow_Rock so it matches the cave"
   },
   {
    "name": "SM_Home_Stove",

@@ -17,7 +17,8 @@ FOLDER = "/Game/Materials/Light"
 # Slot name -> material, for the importer. These replace its plain surface material.
 ROCK_SLOTS = {
     "M_Cavern": "/Game/Materials/Cave/M_Cavern",
-    "M_Water": "/Game/Materials/Cave/M_Water",
+    "M_Water": "/Game/Materials/Light/M_DNI_Water",          # CRAFT Beta 3: still water that moves (was the old cave river)
+    "M_DNI_WaterFall": "/Game/Materials/Light/M_DNI_WaterFall",
     "M_Glow": "/Game/Materials/Cave/M_Glow",
     # Beta 2, the Hollow. Name a mesh slot like this in Blender and the importer uses the material.
     "M_Hollow_Rock": "/Game/Materials/Hollow/M_Hollow_Rock",
@@ -553,15 +554,47 @@ Roughness = 0.03;
 return lerp(float3(0.012, 0.020, 0.020), float3(0.030, 0.040, 0.034), saturate(0.5 + 0.5 * sin(P.x * 0.03 + P.y * 0.021)));
 """
 
-# The Perfect Mirror's glass, seen from far up the tunnel: a blazing warm-white face with a slow sweep, not a reflection (reflections of a
-# sunlit sky and dark rock zebra-stripe). Unlit, so it stays the brightest thing in the hall's view.
+# The Perfect Mirror's glass (CRAFT, Beta 3): a MIRROR. Lit, metallic and smooth, so it reflects what Lumen / screen space / the sky give it;
+# the emissive is only a faint sky held in the glass (so it never reads as a dead grey slab on Medium) and the sun's own glint.
+# Beta 2's unlit blazing face read as a white light panel (critic 010).
 PERFECT_MIRROR_HLSL = r"""
 float2 P = UV * 2.0 - 1.0;
-float Edge = 1.0 - smoothstep(0.78, 1.0, max(abs(P.x), abs(P.y)));
-float Sweep = 0.5 + 0.5 * sin(P.x * 2.2 + P.y * 1.1 - Clock * 0.25);
-float3 Face = lerp(float3(1.0, 0.86, 0.60), float3(1.0, 0.97, 0.88), Sweep * 0.7 + 0.3 * Edge);
-float Glint = pow(saturate(1.0 - length(P - float2(0.2 * sin(Clock * 0.2), 0.1))), 3.0);
-return Strength * Face * (0.65 + 0.35 * Edge) + float3(1.0, 0.96, 0.85) * Glint * Strength * 0.5;
+float Sky = saturate(0.5 - 0.5 * P.y);
+float3 Held = lerp(float3(0.70, 0.78, 0.86), float3(0.36, 0.52, 0.74), Sky);
+float Sweep = 0.5 + 0.5 * sin(P.x * 1.6 + P.y * 0.9 - Clock * 0.18);
+float Glint = pow(saturate(1.0 - length((P - float2(0.18 * sin(Clock * 0.2), 0.05)) * float2(1.0, 1.6))), 6.0);
+return Strength * (Held * (0.05 + 0.02 * Sweep) + float3(1.0, 0.95, 0.82) * Glint * 0.6);
+"""
+
+# Spring pool (CRAFT, Beta 3): dark and deep in the middle, rings that move, small ripples near the camera only.
+WATER_POOL_HLSL = r"""
+float2 P = WorldPos.xy;
+float Near = 1.0 - smoothstep(400.0, 2200.0, length(CamPos - WorldPos));
+float2 Slope = 0;
+float2 K; float Ph;
+K = float2(0.071, 0.043); Ph = dot(P, K) - Clock * 1.9; Slope += K * cos(Ph) * 0.20;
+K = float2(-0.052, 0.088); Ph = dot(P, K) - Clock * 2.4; Slope += K * cos(Ph) * 0.16;
+K = float2(0.16, -0.13); Ph = dot(P, K) - Clock * 3.7; Slope += K * cos(Ph) * 0.07 * Near;
+K = float2(-0.27, -0.21); Ph = dot(P, K) - Clock * 5.3; Slope += K * cos(Ph) * 0.035 * Near;
+float2 C = P - Centre.xy; float R = length(C) + 0.01;
+Slope += (C / R) * cos(R * 0.32 - Clock * 6.0) * 0.06 * exp(-R * 0.012);
+Normal = normalize(float3(-Slope, 1.0));
+Roughness = 0.035;
+float Edge = saturate(length(P - Centre.xy) / 70.0);
+return lerp(float3(0.006, 0.014, 0.018), float3(0.040, 0.052, 0.046), Edge * Edge);
+"""
+
+# Falling water: UV V runs downstream (Art/home: SM_Home_SpringBasin). Streaks race down it, the edges thin, white water at the foot.
+WATERFALL_HLSL = r"""
+float V = UV.y - Clock * 1.6;
+float S = 0.5 + 0.5 * sin(UV.x * 21.0 + sin(V * 7.0) * 1.3) * sin(V * 19.0 + UV.x * 4.0);
+float Streak = 0.5 + 0.5 * sin(UV.x * 37.0 + V * 3.0);
+float Foam = smoothstep(2.8, 3.6, UV.y);
+float Edge = 1.0 - pow(abs(UV.x * 2.0 - 1.0), 3.0);
+Normal = normalize(float3((S - 0.5) * 0.6, (Streak - 0.5) * 0.3, 1.0));
+Roughness = lerp(0.06, 0.35, Foam);
+float3 Body = lerp(float3(0.10, 0.15, 0.17), float3(0.46, 0.55, 0.58), S * 0.6 + Streak * 0.25);
+return lerp(Body * (0.6 + 0.4 * Edge), float3(0.72, 0.78, 0.80), Foam * 0.7);
 """
 
 HOLLOW_FOLDER = "/Game/Materials/Hollow"
@@ -1276,15 +1309,48 @@ return lerp(Milk, Warm, saturate(Glow)) * (0.12 + Glow * 3.2 + Rim * 0.25);
 
     def build_perfect():
         mirror = open_material("M_DNI_PerfectMirror")
-        mirror.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+        mirror.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_DEFAULT_LIT)
         out = custom(mirror, "DNI perfect mirror", PERFECT_MIRROR_HLSL, [
             ("UV", node(mirror, unreal.MaterialExpressionTextureCoordinate, -800, 0), ""),
             ("Clock", node(mirror, unreal.MaterialExpressionTime, -800, 100), ""),
             ("Strength", scalar(mirror, "Strength", 5.0, 200), "")])
-        emit(out, mirror)
+        emit(out, mirror, P.MP_EMISSIVE_COLOR)
+        emit(node(mirror, unreal.MaterialExpressionConstant3Vector, -600, 300, constant=unreal.LinearColor(0.93, 0.94, 0.96, 1)), mirror, P.MP_BASE_COLOR)
+        emit(constant(mirror, 1.0, 400), mirror, P.MP_METALLIC)
+        emit(constant(mirror, 0.035, 500), mirror, P.MP_ROUGHNESS)
         finish(mirror)
 
+    def build_water():
+        water = open_material("M_DNI_Water")
+        water.set_editor_property("tangent_space_normal", False)
+        out = custom(water, "DNI pool", WATER_POOL_HLSL, [
+            ("WorldPos", kit["near_position"](water, unreal.MaterialExpressionWorldPosition, 0), ""),
+            ("CamPos", kit["near_position"](water, unreal.MaterialExpressionCameraPositionWS, 150), ""),
+            ("Centre", node(water, unreal.MaterialExpressionObjectPositionWS, -900, 450), ""),
+            ("Clock", node(water, unreal.MaterialExpressionTime, -900, 300), "")],
+            [("Normal", unreal.CustomMaterialOutputType.CMOT_FLOAT3), ("Roughness", unreal.CustomMaterialOutputType.CMOT_FLOAT1)])
+        emit(out, water, P.MP_BASE_COLOR, "return")
+        emit(out, water, P.MP_NORMAL, "Normal")
+        emit(out, water, P.MP_ROUGHNESS, "Roughness")
+        emit(constant(water, 0.8, 400), water, P.MP_SPECULAR)
+        finish(water)
+
+    def build_fall():
+        fall = open_material("M_DNI_WaterFall")
+        fall.set_editor_property("two_sided", True)
+        out = custom(fall, "DNI waterfall", WATERFALL_HLSL, [
+            ("UV", node(fall, unreal.MaterialExpressionTextureCoordinate, -800, 0), ""),
+            ("Clock", node(fall, unreal.MaterialExpressionTime, -800, 100), "")],
+            [("Normal", unreal.CustomMaterialOutputType.CMOT_FLOAT3), ("Roughness", unreal.CustomMaterialOutputType.CMOT_FLOAT1)])
+        emit(out, fall, P.MP_BASE_COLOR, "return")
+        emit(out, fall, P.MP_NORMAL, "Normal")
+        emit(out, fall, P.MP_ROUGHNESS, "Roughness")
+        emit(constant(fall, 0.7, 400), fall, P.MP_SPECULAR)
+        finish(fall)
+
     kit["attempt"]("perfect mirror", build_perfect)
+    kit["attempt"]("spring water", build_water)
+    kit["attempt"]("falling water", build_fall)
     kit["attempt"]("puddle", build_puddle)
     kit["attempt"]("beam tube", build_tube)
     kit["attempt"]("optic glass", build_glass)

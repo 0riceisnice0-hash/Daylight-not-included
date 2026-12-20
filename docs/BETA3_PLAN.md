@@ -58,3 +58,17 @@ fine if you write in the LOG what you changed and why.
 3. FLOW: tutorial and pacing, the shop split, menu.
 4. CRITIC: first full pass on the current build right away (the baseline), then reviews every green change and the area.
 5. Lead: merge train, integration, the final packaged build, the user's route walked in the packaged build, honest README.
+
+## STYLE GATE (user, 20 Dec ~00:10): binding. Words: docs/transcripts/2026-12-19/user_feedback_style_gate.md
+STOP making assets in the current style. No catalogue work until the gate passes.
+1. ONE SLICE, done properly, in game under the real in-game light: (a) a cave wall and floor junction with rocks that have broken faces,
+   uneven silhouettes and formations that JOIN the floor (no prefab islands, no cone-on-a-disc stalagmites, no same lump at sizes),
+   a puddle that has collected in a low spot (CAVE); (b) a tomato bed with real tomatoes (calyx, shape variation, soft skin highlight) (CRAFT);
+   (c) a short WORKING belt: flat → ramp → flat, surfaces meet, supports hold something up (CRAFT).
+2. Palette for hardware: dark rubber, galvanised steel, weathered timber, ONE muted paint colour on machinery. Yellow only where it
+   means something (pinch point). No orange/yellow/teal kit colours. Not all grey either: the hut stays warm. Colour comes from sunlight and crops.
+3. Proof: a first-person screenshot at normal playing distance, a close-up, and a CLIP (frames → mp4 with ffmpeg) of a tomato going
+   flat belt → up the ramp → flat belt at the top without jumping, clipping or vanishing. Into `Screenshots/07 - Beta 3/style_gate/`.
+4. CRITIC reviews the slice before anything rolls out. If it still looks like Roblox standing next to it: fix the slice, don't multiply it.
+5. Then the produce: chillies with uneven curves and a real stem, carrots with rough shoulders and feathery tops, glowcaps as a
+   believable mushroom with a faint glow (not a glowing white button).
