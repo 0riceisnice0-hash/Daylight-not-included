@@ -59,7 +59,7 @@ namespace
 		}
 		Out.Name = FName(*Right.TrimStartAndEnd());
 		if (Out.Kind == TEXT("wait") || Out.Kind == TEXT("bedsinbox") || Out.Kind == TEXT("bedsfed") || Out.Kind == TEXT("rep")
-			|| Out.Kind == TEXT("canwater") || Out.Kind == TEXT("handlight"))
+			|| Out.Kind == TEXT("canwater") || Out.Kind == TEXT("handlight") || Out.Kind == TEXT("infarm"))
 		{
 			// "wait:7" means seven; there is no name.
 			Out.AtLeast = FCString::Atoi(*Right);

@@ -44,7 +44,7 @@ using namespace DNIBeta2Run;
 void FDNIPlaytestRunner::DeclareBeta2Steps(TFunctionRef<void(const TCHAR*, double, void (FDNIPlaytestRunner::*)())> Add)
 {
 	Add(TEXT("main menu, new game"), 60.0, &FDNIPlaytestRunner::StepNewGame);
-	Add(TEXT("start at the foot of the slope, the Perfect Mirror in view"), 40.0, &FDNIPlaytestRunner::B2StepStart);
+	Add(TEXT("start at the top of the slope, walk down into the cave"), 100.0, &FDNIPlaytestRunner::B2StepStart);
 	Add(TEXT("place crop beds in the green box"), 120.0, &FDNIPlaytestRunner::B2StepBeds);
 	Add(TEXT("plant the seeds"), 90.0, &FDNIPlaytestRunner::B2StepPlant);
 	Add(TEXT("water the beds, refill at the spring"), 120.0, &FDNIPlaytestRunner::B2StepWater);
@@ -316,13 +316,13 @@ void FDNIPlaytestRunner::B2StepStart()
 	{
 		UDNITutorial::GetBedCells(B2Cells);
 		Report.Value(TEXT("start_feet"), Feet());
-		Report.Check(TEXT("starts_at_the_foot_of_the_slope"), FVector::Dist2D(Feet(), DNIHollow::PlayerStart) < 150.0,
+		Report.Check(TEXT("starts_at_the_top_of_the_slope"), FVector::Dist2D(Feet(), DNIHollow::PlayerStart) < 150.0 && Feet().Z > 1000.0,
 			FString::Printf(TEXT("%.0f cm from DNIHollow::PlayerStart"), FVector::Dist2D(Feet(), DNIHollow::PlayerStart)));
 		FVector Eye;
 		FRotator View;
 		PC->GetPlayerViewPoint(Eye, View);
 		Report.Value(TEXT("start_view"), FVector(View.Pitch, View.Yaw, 0.0));
-		Report.Check(TEXT("starts_facing_up_the_slope"), FMath::Abs(FMath::FindDeltaAngleDegrees(View.Yaw, DNIHollow::PlayerStartYaw)) < 30.0 && View.Pitch > 5.0,
+		Report.Check(TEXT("starts_facing_down_into_the_cave"), FMath::Abs(FMath::FindDeltaAngleDegrees(View.Yaw, DNIHollow::PlayerStartYaw)) < 30.0 && FMath::Abs(FMath::FindDeltaAngleDegrees(View.Yaw, 0.0)) < 45.0,
 			FString::Printf(TEXT("pitch %.0f yaw %.0f"), View.Pitch, View.Yaw));
 		Report.Check(TEXT("tutorial_box_has_cells"), B2Cells.Num() > 0, FString::Printf(TEXT("%d recommended bed cells"), B2Cells.Num()));
 		const UDNITutorial* Tutorial = UDNITutorial::Get(World.Get());
@@ -335,9 +335,36 @@ void FDNIPlaytestRunner::B2StepStart()
 		}
 	});
 	Shot(TEXT("first_view_untouched"));
+	// (Beta 3, lead decision) New games start at the top of the entrance slope: walk down it like the user, beside the beam, and look
+	// at the cave as it opens up. The route's grid only covers the hall floor, so the slope is walked by steering alone.
+	const auto WalkDown = [this](const FString& What, double UntilX, double Timeout)
+	{
+		Do(What, Timeout, [this, UntilX]()
+		{
+			const FVector F = Feet();
+			const FVector2D Goal(DNIHollow::RampFootX + 300.0, 2250.0);
+			const double Yaw = FMath::RadiansToDegrees(FMath::Atan2(Goal.Y - F.Y, Goal.X - F.X));
+			SteerView(FRotator(-8.0, Yaw, 0.0), 2.0, 200.0);
+			const bool bThere = F.X >= UntilX;
+			SetKey(EKeys::W, !bThere);
+			return bThere;
+		});
+	};
+	WalkDown(TEXT("walk down the slope to where the cave opens"), DNIHollow::RampTop.X + 200.0, 30.0);
+	Once(TEXT("stop"), [this]() { SetKey(EKeys::W, false); });
+	Wait(0.6);
+	Shot(TEXT("the_cave_opens_up"));
+	WalkDown(TEXT("walk on down to the floor"), DNIHollow::RampFootX + 250.0, 40.0);
+	Once(TEXT("on the floor"), [this]()
+	{
+		SetKey(EKeys::W, false);
+		Report.Check(TEXT("walked_down_the_slope"), Feet().Z < 60.0, FString::Printf(TEXT("feet at %s after %.0f s"), *Feet().ToCompactString(), Now));
+		const FName Step = TutorialStep(World.Get());
+		Report.Check(TEXT("tutorial_past_t01_after_the_walk_down"), Step != FName(TEXT("t01_look")), TEXT("tutorial step ") + Step.ToString());
+	});
 	LookAt(TEXT("the Perfect Mirror"), []() { return DNIHollow::PerfectMirror; }, 0.5);
 	Wait(0.5);
-	Shot(TEXT("perfect_mirror_from_the_start"));
+	Shot(TEXT("perfect_mirror_from_the_floor"));
 	LookAt(TEXT("the Sunspot"), []() { return DNIHollow::SunspotCentre; }, 1.0);
 	Wait(0.3);
 	Once(TEXT("is the Sunspot lit"), [this]()

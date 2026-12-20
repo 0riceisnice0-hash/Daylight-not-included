@@ -208,6 +208,11 @@ int32 UDNIStorySubsystem::TestValue(const FDNIStoryTest& Test) const
 	{
 		return Body ? FMath::RoundToInt(100.f * Body->GetWaterFraction()) : 0;
 	}
+	if (Test.Kind == TEXT("infarm"))
+	{
+		// Down the entrance slope and on the hall floor (new games start at the top of the slope).
+		return Body && Body->GetActorLocation().Z < 250.0 ? 1 : 0;
+	}
 	if (Test.Kind == TEXT("handlight"))
 	{
 		return Body && Body->GetHeldTool() == EDNIHeldTool::HandMirror ? FMath::RoundToInt(100.f * Body->GetHandMirrorLight()) : 0;
