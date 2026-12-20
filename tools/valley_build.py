@@ -15,7 +15,7 @@ import traceback
 import unreal
 
 ROOT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
-TERRAIN = os.path.join(ROOT, "Art", "valley", "terrain")
+TERRAIN = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Art", "valley", "terrain")  # the real project (ROOT is the run copy)
 MAP = "/Game/Maps/Valley"
 MAT_DIR = "/Game/Valley/Terrain"
 MAT = MAT_DIR + "/M_ValleyTerrain_Placeholder"
@@ -166,7 +166,7 @@ def main():
     if hasattr(unreal, "DNIValleyForest"):
         forest = spawn(unreal.DNIValleyForest, (7950, 4350, 0), 0, "ValleyForest")
         try:
-            boxes = [unreal.Box(min=unreal.Vector(*lo), max=unreal.Vector(*hi), is_valid=True) for lo, hi in layout.get("keep_clear_cm", [])]
+            boxes = [unreal.Box(unreal.Vector(*lo), unreal.Vector(*hi)) for lo, hi in layout.get("keep_clear_cm", [])]
             forest.set_editor_property("keep_clear", boxes)
         except Exception as error:  # noqa: BLE001
             problem("forest keep_clear: %s" % error)

@@ -511,10 +511,16 @@ def landscape(t):
                 raise RuntimeError(f"M_V_Landscape: Layer {name} pin")
         return node
 
-    col = g.mul(blend(0), macro)
+    # Where nothing is painted yet (weights missing or a hole), fall back to the automatic snow/rock rule instead of black.
+    total = None
+    for name, *_ in layers:
+        sample = g.node(E.MaterialExpressionLandscapeLayerSample, parameter_name=name, preview_weight=0.0)
+        total = sample if total is None else g.add(total, sample)
+    painted = g.sat(g.mul(total, g.const(4.0)))
+    col = g.mul(g.mix(snow_c, blend(0), painted), macro)
     g.out(col, P.MP_BASE_COLOR)
-    g.out(g.flatten(blend(1), g.by_look(1.0, 0.5)), P.MP_NORMAL)
-    g.out(g.sat(blend(2)), P.MP_ROUGHNESS)
+    g.out(g.flatten(g.mix(snow_n, blend(1), painted), g.by_look(1.0, 0.5)), P.MP_NORMAL)
+    g.out(g.sat(g.mix(snow_r, blend(2), painted)), P.MP_ROUGHNESS)
     g.out(g.const(0.5), P.MP_SPECULAR)
     g.finish()
 
