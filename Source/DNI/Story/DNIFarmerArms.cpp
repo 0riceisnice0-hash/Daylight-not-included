@@ -77,6 +77,8 @@ void UDNIFarmerArms::BuildArm(FArm& Arm, bool bRight)
 		Part->SetRelativeScale3D(FVector(1.f, Side, 1.f) * ArmScale);
 		// Lit by the cave like everything else, but the shadow of two loose arms would give the trick away.
 		Part->SetCastShadow(false);
+		// First-person arms float by the camera: any other camera (photo mode, a test view) would see a loose arm by the head.
+		Part->SetOnlyOwnerSee(true);
 		Part->SetVisibility(false);
 		Parts.Add(Part);
 		return Part;

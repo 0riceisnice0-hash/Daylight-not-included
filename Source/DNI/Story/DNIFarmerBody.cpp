@@ -77,6 +77,7 @@ void UDNIFarmerBody::Build()
 		Add(On(TEXT("BootTop")), TEXT("BootTop"));
 		BoneEye[Side] = Motion->Bone(On(TEXT("Eye")));
 		BoneArm[Side] = Motion->Bone(On(TEXT("UpperArm")));
+		BoneFore[Side] = Motion->Bone(On(TEXT("Forearm")));
 	}
 	HandPose[0] = HandPose[1] = 0;
 	BoneNeck = Motion->Bone(TEXT("Neck"));
@@ -191,6 +192,40 @@ bool UDNIFarmerBody::Freeze(FName Clip, float AtSeconds)
 	return true;
 }
 
+bool UDNIFarmerBody::LimitArmRaise()
+{
+	// Each upper arm may swing up to MaxArmRaise from hanging straight down; the elbow and hand keep their own bend.
+	bool bChanged = false;
+	const double CosMax = FMath::Cos(FMath::DegreesToRadians(MaxArmRaise));
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		const int32 Arm = BoneArm[Side];
+		const int32 Fore = BoneFore[Side];
+		if (Arm == INDEX_NONE || Fore == INDEX_NONE || BoneChest == INDEX_NONE)
+		{
+			continue;
+		}
+		const FVector Dir = (Placed[Fore].GetLocation() - Placed[Arm].GetLocation()).GetSafeNormal();
+		const double Cos = FVector::DotProduct(Dir, -FVector::UpVector);
+		if (Dir.IsNearlyZero() || Cos >= CosMax)
+		{
+			continue;
+		}
+		const FVector Axis = FVector::CrossProduct(Dir, -FVector::UpVector).GetSafeNormal();
+		if (Axis.IsNearlyZero())
+		{
+			continue;
+		}
+		const double Over = FMath::Acos(FMath::Clamp(Cos, -1.0, 1.0)) - FMath::DegreesToRadians(MaxArmRaise);
+		const FQuat Lower(Axis, Over);
+		// The upper arm hangs off the chest: put the lowered component-space turn back into the chest's space.
+		const FQuat Chest = Placed[BoneChest].GetRotation();
+		Local[Arm].SetRotation(Chest.Inverse() * Lower * Placed[Arm].GetRotation());
+		bChanged = true;
+	}
+	return bChanged;
+}
+
 void UDNIFarmerBody::SetLookTarget(const FVector& World, float Weight)
 {
 	LookTarget = World;
@@ -259,6 +294,10 @@ void UDNIFarmerBody::Pose(float DeltaTime)
 
 	// The head finds the target and the eyes get there first, both on top of whatever the clip does.
 	DNIFarmerMotion::ToComponent(*Motion, Local, Placed);
+	if (LimitArmRaise())
+	{
+		DNIFarmerMotion::ToComponent(*Motion, Local, Placed);
+	}
 	const bool bLooking = LookWeight > 0.f && !LookTarget.IsZero();
 	LookBlend = FMath::FInterpTo(LookBlend, bLooking ? LookWeight : 0.f, DeltaTime, 4.f);
 	FVector2D Aim = FVector2D::ZeroVector;

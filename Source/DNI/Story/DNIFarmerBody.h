@@ -89,4 +89,8 @@ private:
 	int32 BoneTorso = INDEX_NONE;
 	int32 BoneEye[2] = { INDEX_NONE, INDEX_NONE };
 	int32 BoneArm[2] = { INDEX_NONE, INDEX_NONE };
+	int32 BoneFore[2] = { INDEX_NONE, INDEX_NONE };
+	/** Rigid sculpts: past this the sleeve's top comes out of the shirt's shoulder ("his clothes go all wrong when he puts his hands up"). */
+	float MaxArmRaise = 78.f;
+	bool LimitArmRaise();
 };

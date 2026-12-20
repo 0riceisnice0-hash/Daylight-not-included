@@ -78,7 +78,11 @@ void DNIPuppet::Paint(UStaticMeshComponent* Part, const FDNIAppearance& Look)
 			{
 				if (UMaterialInstanceDynamic* Material = Part->CreateAndSetMaterialInstanceDynamic(Index))
 				{
-					Material->SetVectorParameterValue(TEXT("Tint"), Tint.Value);
+					// Beta 3 (the user: "the exposure is so high ... it looks so AI"): picked colours were used at full albedo on spotless
+					// clay. A little less albedo and a little more of Astra's own grime map reads as worn work clothes, not a render.
+					const bool bSkin = Slot.StartsWith(TEXT("M_Clay_Skin"));
+					Material->SetVectorParameterValue(TEXT("Tint"), Tint.Value * (bSkin ? 0.9f : 0.82f));
+					Material->SetScalarParameterValue(TEXT("Grime"), bSkin ? 0.6f : 0.85f);
 				}
 			}
 		}

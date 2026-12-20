@@ -68,7 +68,7 @@ namespace DNIBody
 	const FVector MirrorAt(60.0, 50.0, -28.0);
 	const FVector MirrorAtSteady(58.0, 52.0, -29.0);
 	/** Away from the light it hangs lower, out of the way of the view. It still catches light there, and comes up when it does. */
-	const FVector MirrorIdleShift(0.0, 4.0, -12.0);
+	const FVector MirrorIdleShift(0.0, -2.0, -4.0);
 	const FVector MirrorGripAt(-6.0, -13.0, -2.0);
 	const FVector CanAt(58.0, 28.0, -17.0);
 	const FVector CanAtPouring(58.0, 20.0, -9.0);
@@ -136,6 +136,8 @@ ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
 		Made->SetupAttachment(Parent);
 		Made->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Made->SetCastShadow(false);
+		// Held in first person, by the camera: other cameras see the body instead.
+		Made->SetOnlyOwnerSee(true);
 		Made->SetVisibility(false);
 		return Made;
 	};
@@ -792,7 +794,9 @@ void ADNICharacter::UpdateBody()
 	}
 	Body->SetBodyHiddenFromOwner(!bShow);
 	// Feet at the bottom of the capsule, a little behind the eye so the chest does not fill the view.
-	Body->SetRelativeLocation(FVector(-BodyBack, 0.0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+	// Looking further down, the body slides back under the eye so the chest stops filling the view and the boots show.
+	const double Down = FMath::GetMappedRangeValueClamped(FVector2D(BodyShowPitch, -85.0), FVector2D(0.0, 1.0), Pitch);
+	Body->SetRelativeLocation(FVector(-BodyBack - 14.0 * Down, 0.0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
 }
 
 void ADNICharacter::UpdateCanWater()
