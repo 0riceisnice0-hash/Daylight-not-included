@@ -5,7 +5,10 @@
 cd "$(dirname "$0")/.." || exit 1
 . tools/lock.sh
 . tools/user_playing.sh; wait_for_user
-take_lock playtest
+take_run_slot playtest   # (lead, 20 Dec) a game run, not exclusive: pictures and lands keep going
+# one playtest at a time (they share report files)
+until mkdir Saved/.playtest_only 2>/dev/null; do _o=$(cat Saved/.playtest_only/pid 2>/dev/null); [ -n "$_o" ] && ! kill -0 "$_o" 2>/dev/null && rm -rf Saved/.playtest_only; sleep 3; done
+echo $$ > Saved/.playtest_only/pid; trap "rm -rf Saved/.playtest_only '$_slot'" EXIT INT TERM
 extra=""; [ "$DNI_PLAYTEST" = b2 ] && extra=" -DNIBeta2"
 saved=Saved
 if [ -n "$1" ]; then
