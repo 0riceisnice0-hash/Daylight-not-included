@@ -207,9 +207,9 @@ namespace
 			T.Block(FVector(0.0, 160000.0, -500.0), FVector(50000.0, 40000.0, 500.0), true);
 			T.Collector = T.Spawn<ADNIRidgeCollector>(FVector(0.0, -300.0, 45000.0), 90.0);   // 3 m from the lip: set further back, a beam going down 22 deg hits the terrace itself
 			T.Collector->Tracking = 1.f;
-			T.TargetA = Base + FVector(0.0, 110000.0, 50.0);
-			// 4 x 8 m: the whole patch, core and halo, at its slant.
-			T.RecA = T.Receiver(FVector(0.0, 110000.0, 50.0), FVector(200.0, 400.0, 50.0));
+			T.TargetA = Base + FVector(0.0, 110000.0, 10.0);
+			// 4 x 8 m, 10 cm deep: the whole patch, core and halo, at its slant. Aimed at the middle of its top.
+			T.RecA = T.Receiver(FVector(0.0, 110000.0, 5.0), FVector(200.0, 400.0, 5.0));
 			T.Collector->SetTarget(T.TargetA, true);
 		});
 
@@ -310,7 +310,8 @@ namespace
 				FString::Printf(TEXT("wall in the way: %.4f; wall gone: %.3f"), T.Numbers[0], Back));
 			// Next: a placed mirror in town (tin tier, 1.15 m glass) and a 1 x 1 m receiver 8 m to the east of it.
 			T.Temp = T.Spawn<ADNIMirror>(FVector(0.0, 109600.0, 0.0), 0.0);
-			T.Temp2 = T.Receiver(FVector(800.0, 109600.0, 5.0), FVector(50.0, 50.0, 5.0));
+			// A row of beds: 3 m along the beam (a low beam from a 1.5 m mirror stretches ~6x on flat ground), 1 m across.
+			T.Temp2 = T.Receiver(FVector(800.0, 109600.0, 5.0), FVector(150.0, 50.0, 5.0));
 		});
 
 		// ---------------------------------------------------------------- 2 a placed mirror redirects precisely
@@ -330,7 +331,7 @@ namespace
 			const FDNIBeamReport R = T.Optics->ReportBeam(Mirror, 0);
 			const float CreditB = T.Credit(T.Temp2);
 			T.Check(TEXT("2 a mirror in town redirects the ridge beam precisely"), CreditB > 0.45f && FVector::Dist2D(R.Landing, TargetB) < 30.0,
-				FString::Printf(TEXT("ridge beam arriving %.3f; the mirror sends %.3f; lands %.0f cm from the aim point 8 m away; the 1 x 1 m receiver gets %.3f"),
+				FString::Printf(TEXT("ridge beam arriving %.3f; the mirror sends %.3f; lands %.0f cm from the aim point 8 m away; the 3 x 1 m bed row gets %.3f"),
 					T.Optics->ReportBeam(T.Collector, 0).Arriving, R.Leaving, FVector::Dist2D(R.Landing, TargetB), CreditB));
 			T.Remove(T.Temp);
 			T.Remove(T.Temp2);

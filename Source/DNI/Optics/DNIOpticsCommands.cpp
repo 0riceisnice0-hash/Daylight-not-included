@@ -7,6 +7,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "HAL/IConsoleManager.h"
+#include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
 #include "Factory/DNIStructures.h"
 #include "Optics/DNIAimModeComponent.h"
@@ -188,6 +189,25 @@ namespace
 				}
 			}
 			Solver->SolveNow();
+		}));
+
+	/** dni.Optics.Bench [N]: time N solves (default 30) on this map and log ms per solve and segments. */
+	FAutoConsoleCommandWithWorldAndArgs Bench(TEXT("dni.Optics.Bench"), TEXT("dni.Optics.Bench [N]: time N solves, log ms per solve."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNIOpticsSubsystem* Solver = UDNIOpticsSubsystem::Get(World);
+			if (!Solver)
+			{
+				return;
+			}
+			const int32 Count = FMath::Clamp(static_cast<int32>(Arg(Args, 0, 30.0)), 1, 1000);
+			const double Start = FPlatformTime::Seconds();
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				Solver->SolveNow();
+			}
+			UE_LOG(LogDNI, Display, TEXT("dni.Optics.Bench: %.2f ms per solve, %d segments, valley scale %d"),
+				(FPlatformTime::Seconds() - Start) * 1000.0 / Count, Solver->GetLastSegments().Num(), Solver->IsValleyScale());
 		}));
 
 	/** dni.Optics.Clear: remove every placed optic. */

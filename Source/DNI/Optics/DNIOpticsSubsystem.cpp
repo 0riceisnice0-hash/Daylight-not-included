@@ -653,7 +653,7 @@ void UDNIOpticsSubsystem::Tick(float DeltaTime)
 	{
 		return;
 	}
-	if (bSolveRequested || TimeSinceSolve * IdleSolveRate >= 1.f)
+	if (bSolveRequested || TimeSinceSolve * (bValleyScale ? ValleyIdleSolveRate : IdleSolveRate) >= 1.f)
 	{
 		SolveNow();
 	}

@@ -225,6 +225,8 @@ public:
 	// ---- valley scale (used while a long-range source such as ADNIRidgeCollector is registered)
 	/** 6 km: ridge to town and well beyond. */
 	UPROPERTY(Config) double ValleyMaxRayLength = 600000.0;
+	/** Valley: kilometre traces cost more, and nothing drifts in a few hundred ms. Anything that moves still asks for a solve at once. */
+	UPROPERTY(Config) float ValleyIdleSolveRate = 4.f;
 	/** Open air: 0.01% per metre, so 1.5 km keeps ~86% (before the beam clarity upgrade). */
 	UPROPERTY(Config) float ValleyLossPerMetre = 0.0001f;
 	/** Fallback sun (no ADNIValleyLook): compass bearing the sun stands in (180 = south) and its height, degrees. +X east, +Y south. */
