@@ -61,6 +61,15 @@ cp "$list" "$pick/inbox/$name.tmp" && mv "$pick/inbox/$name.tmp" "$pick/inbox/$n
 rmdir "$P/.client" 2>/dev/null
 t=0
 until [ -f "$pick/out/$name/DONE" ]; do
+	# Still waiting in a queue while the other game is idle? Move there (work stealing).
+	if [ -f "$pick/inbox/$name.txt" ] && [ $((t % 2)) -eq 0 ]; then
+		for S in $P/A $P/B; do
+			[ "$S" = "$pick" ] && continue
+			if alive "$S" && idle "$S" && { [ -z "$SNAP_FRESH" ] || fresh "$S"; } && mv "$pick/inbox/$name.txt" "$S/inbox/$name.txt" 2>/dev/null; then
+				pick=$S; trap 'rm -f "$pick/inbox/$name.txt"' EXIT INT TERM; break
+			fi
+		done
+	fi
 	alive "$pick" || { echo "picture server $(basename "$pick") died (see $pick/server.log and Saved/Logs/DaylightNotIncluded.log)"; exit 1; }
 	sleep 1; t=$((t+1)); [ $t -gt ${SNAP_TIMEOUT:-600} ] && { echo "timed out after $t s"; exit 1; }
 done

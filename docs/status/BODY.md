@@ -75,3 +75,17 @@ Worktree D:/DNI_wt/BODY is clean, with nothing uncommitted. All BODY PRs are mer
 - Run move_run.sh (now with DNI_MAP=Hollow_Try) on current main and parse it with parse_after.py.
 - Follow up with FLOW on the menu Key light, then re-shoot b16–b19.
 - If the scratchpad has been wiped, the scripts are easy to rebuild: look at Testing/DNIShotRunner.cpp commands and tools/run_game.ps1.
+
+## 20 Dec evening (PROCESS_V5), fresh BODY
+Landed GREEN: 99650ea (surface footsteps, hammer strike), 1a0e1d4 (viewmodel shoulder, true-scale arms, hammer in view, skin palette),
+2c351d7 (skin softer, mustard duller, mirror spot), 6cd872f (resting mirror smaller), e649c5e (glide guard on real height change + wedge escape).
+SEEN (pictures read): Screenshots/_agents/BODY/r3 (baseline on main), r4, r5.
+- CRITIC 028 j9 was NOT fixed by #103 (r3/b06, c02: giant sleeve while pouring). Root cause: FP shoulder by the ear could not reach a can
+  58 cm out and got dragged into the lens. Fixed with a viewmodel shoulder below the screen edge: r4/b06 and r4/c02 show forearm + hand only.
+- Hammer held up in view with the hand on it: r4/b09. Customise: r5/b16 (skin natural, mustard duller). Menu shows the farmer: r3/m01.
+- Footsteps: Step.Wood/Soil/Grass/Stone by floor names (sounds existed, only Stone was ever played). NOT heard/verified in game.
+Movement (headless -nullrhi, scripted key input, Hollow_Try, Saved/body_move_v5.log): every jump on level, ramp, chute, plateau lands in
+0.67-0.70 s (longer only when falling off a ledge) and stops within ~1 s of letting go. FOUND: at the slope parapet stand spot the capsule
+was pinned "falling" 7 s with growing -Z velocity and the guard never fired (it trusted velocity). Fix e649c5e; re-run v6 pending.
+Still wrong / open: resting hand mirror shows its dark timber back (optics decide its angle); customise/menu wall is a checkerboard
+placeholder texture (CRAFT/FLOW); the can reads near-black in the cave light.

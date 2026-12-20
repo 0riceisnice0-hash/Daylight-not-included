@@ -1,0 +1,15 @@
+wait 2
+view v00_spawn -2350 2330 2217 -1350 2330 2041
+view v01_top_of_slope -2450 2200 2274 900 1700 300
+view v03_reveal_home -250 2200 1004 2900 1300 150
+view v05_farm_from_hut 2250 1500 165 -3000 -600 300
+view v06_slice_junction 1500 950 165 650 1800 80
+view v09_south_wall 0 -1500 165 -500 -4000 400
+view v12_lip_from_hall -600 800 165 -600 1900 300
+view v13_overview -5000 -2500 1200 1500 1500 0
+exec viewmode unlit
+wait 1
+view u03_reveal_home -250 2200 1004 2900 1300 150
+view u05_farm_from_hut 2250 1500 165 -3000 -600 300
+view u13_overview -5000 -2500 1200 1500 1500 0
+exec viewmode lit
