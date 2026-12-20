@@ -412,7 +412,10 @@ void ADNICharacter::Tick(float DeltaSeconds)
 	Camera->SetFieldOfView(UDNIGameUserSettings::GetFieldOfView());
 	const float WantedEye = bIsCrouched ? CrouchEyeHeight : EyeHeight;
 	EyeNow += (WantedEye - EyeNow) * (1.f - FMath::Exp(-DeltaSeconds / 0.07f));
-	Camera->SetRelativeLocation(FVector(0.f, 0.f, SmoothedBodyZ + EyeNow - BodyZ));
+	// Landing: the knees take it. A few cm down and back up in ~0.25 s; nothing on a step or a hop.
+	LandDip = FMath::Max(0.f, LandDip - DeltaSeconds * 28.f);
+	const float Dip = LandDip * FMath::Sin(FMath::Min(LandDip / 7.f, 1.f) * UE_HALF_PI);
+	Camera->SetRelativeLocation(FVector(0.f, 0.f, SmoothedBodyZ + EyeNow - BodyZ - Dip));
 
 	if (bOnGround)
 	{
@@ -504,6 +507,8 @@ void ADNICharacter::OnJumped_Implementation()
 void ADNICharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
+	// Measured before the landing zeroes it: a normal jump lands at ~-430 cm/s (3 cm), a ledge drop at ~-900 (7 cm, the cap).
+	LandDip = FMath::Clamp((-static_cast<float>(GetCharacterMovement()->Velocity.Z) - 250.f) / 90.f, 0.f, 7.f);
 	const double Now = GetWorld()->GetTimeSeconds();
 	UE_LOG(LogDNI, Display, TEXT("[Move] Land at %s after %.2f s in the air (from %s) on %s"), *GetActorLocation().ToCompactString(),
 		AirSince >= 0.0 ? Now - AirSince : 0.0, *AirFrom.ToCompactString(), *GetNameSafe(Hit.GetActor()));

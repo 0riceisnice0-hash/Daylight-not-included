@@ -177,6 +177,8 @@ private:
 	/** Height last frame and how long we have been stuck in the air in total (velocity can say falling while the capsule is pinned). */
 	double GuardLastZ = 0.0;
 	float StuckTotal = 0.f;
+	/** A small eye dip on landing, by how hard we came down (cm), easing back out. */
+	float LandDip = 0.f;
 	double AirSince = -1.0;
 	FVector AirFrom = FVector::ZeroVector;
 	float MoveLogClock = 0.f;
