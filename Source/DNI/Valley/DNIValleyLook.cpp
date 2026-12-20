@@ -12,6 +12,7 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Optics/DNIBeamVisuals.h"
+#include "Optics/DNIOpticsSubsystem.h"
 
 static TAutoConsoleVariable<int32> CVarLookStyle(
 	TEXT("dni.Look.Style"), -1, TEXT("Valley look: 0 = naturalistic, 1 = calm surfaces and simplified shapes. -1 = the map's own choice."));
@@ -170,6 +171,11 @@ void ADNIValleyLook::Tick(float DeltaTime)
 		UpdateSun();
 	}
 	UpdateGlare(Step);
+	// One sun: the solver's rays, the shadows and the sky all use this direction.
+	if (UDNIOpticsSubsystem* Optics = UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld()))
+	{
+		Optics->SetSunDirection(GetSunDirection());
+	}
 	if (Beams.IsValid())
 	{
 		Beams->SetOutdoorScales(BeamPatchScale, BeamShaftScale);

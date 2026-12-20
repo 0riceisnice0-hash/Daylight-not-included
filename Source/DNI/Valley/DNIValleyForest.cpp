@@ -125,8 +125,8 @@ int32 ADNIValleyForest::Grow()
 			{
 				continue;
 			}
-			// Only on the ground itself: never on a roof, a road mesh or a machine.
-			if (!Hit.GetActor() || !Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")))
+			// Only on the ground itself (landscape, or a mesh tagged DNIGround): never on a roof, a road mesh or a machine.
+			if (!Hit.GetActor() || !(Hit.GetActor()->GetClass()->GetName().Contains(TEXT("Landscape")) || Hit.GetActor()->ActorHasTag(TEXT("DNIGround"))))
 			{
 				continue;
 			}
