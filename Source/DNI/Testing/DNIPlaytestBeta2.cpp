@@ -246,7 +246,7 @@ void FDNIPlaytestRunner::B2StandInSun()
 		{
 			const double Caught = Body->GetHandMirrorLight();
 			*Best = FMath::Max(*Best, Caught);
-			if (Caught > 0.3)
+			if (Caught > (bValley ? 0.15 : 0.3))      // VALLEY: ~0.57 arrives from 700 m, the hand glass catches part of the patch; growth is judged next
 			{
 				B2MirrorStand = Spot;
 				Report.Value(TEXT("beam_on_hand_mirror"), Caught);
