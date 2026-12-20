@@ -76,3 +76,37 @@ Up to 8 optics in a chain; rays below 0.00002 are dropped.
   of what is drawn, and a log line "N of M ray ends outside the drawn beam" (target 0).
 - `dni.Beam.Debug 1`: every ray, brightness = power. `dni.Beam.Debug 2`: plus light volumes (white, red if opaque), lit cells (orange squares) with
   their power, every receiver's credit as a number, and each optic's glass, normal and output directions.
+
+## Valley (20 Dec 2026, OPTICS). Applies while a long-range source (ADNIRidgeCollector) is registered; cave maps are unchanged.
+- **Range and loss**: rays up to `ValleyMaxRayLength` 6 km. Open-air loss `ValleyLossPerMetre` 0.0001 (1 km keeps 90%, 1.5 km 86%), times the beam
+  clarity upgrade. Doubles everywhere (UE5 large coordinates), so km rays land to the centimetre.
+- **Sun**: `UDNIOpticsSubsystem::GetSunDirection()` = ENVART's ADNIValleyLook sun once it calls `SetSunDirection` each frame (so the visible sun,
+  shadows and the solver agree). Before that: fallback sun from Config (`SunBearing` 180 = south, `SunElevation` 7, drifting
+  `SunDriftDegPerMinute` 0.25 = real speed). Axes: +X east, +Y south, +Z up.
+- **Ridge collector** (`ADNIRidgeCollector`, Optics/DNIRidgeCollector.h): a heliostat. It is a light *source* to the solver: it emits the
+  reflected sunlight from its own 4 x 3 m glass (320 rays), power = Reflectivity 0.9 x cos(incidence) x share of the glass in sun. Five sun
+  checks per solve from the glass towards the sun (30 km, loaded collision AND the heightfield): ridge in shadow = no light and the aim title says so.
+  - You aim the **patch**, not the angle: `SetTarget(point)`; the motor slews to it (max 4 deg/s, eases in). Glass normal = normalize(out - sun).
+  - Slightly concave: the bundle shrinks from the glass to `SpotRadius` 35 cm at the aim distance (patch ~70 x 52 cm across the beam,
+    longer where it lands at a slant). Real Rjukan mirrors make a 10 m+ patch (sun disc blur ~0.93 cm/m); we don't model that blur, on purpose:
+    the patch must fit the hand mirror.
+  - `Tracking` (clock drive) 0.95 on the rusty one: the patch creeps by 5% of the sun's movement (real sun speed: ~15 cm a minute at 1 km).
+    1.0 = perfect hold (an upgrade). Re-aiming resets the drift.
+  - Not spatially loaded, and a World Partition streaming source: it never streams out from under its own beam.
+  - Saved by name when placed in the map (goal + the sun it was aimed under).
+- **Yard control** (`ADNICollectorControl`): a post with a box and a hand wheel. E = aim its collector (or the nearest) from where you stand.
+- **Remote aim** (aim mode for any `IDNIAimable::AimsAtPoint()` optic): the camera stays at your eye; the crosshair point is where the patch should
+  go (only after you move the mouse, so pressing E never throws it at the box). Sky = no change. A cross marks the goal while the motor slews;
+  the patch outline is drawn thicker the further away you are. RMB fine, wheel zoom, Q snap to a bed row, E/LMB confirm, Esc cancel (goal goes back).
+- **Streaming / heightfield** (`FDNIValleyHeightfield`, Optics/DNIValleyHeightfield.h): every valley ray is also marched over a coarse terrain
+  heightfield that never unloads; it blocks where the ray runs more than `HeightfieldMargin` 1.5 m below it, never within `HeightfieldSkip` 40 m
+  of either end of a ray (the loaded collision is exact there). Source, in order: `Content/Valley/Data/valley_height.r32` (baked), else on a
+  World Partition map it samples whatever terrain is loaded (400 traces a frame, re-scans every 20 s). Terrain = any Landscape, or anything
+  tagged `DNITerrain`. File: "DNIH", int32 1, int32 SizeX, int32 SizeY, double OriginX, OriginY, Spacing (cm), then SizeX*SizeY float32 world Z (cm),
+  row-major, NaN = unknown.
+- **Volumes at valley scale**: indexed on 4 m tiles, and each ray only walks the part of its length inside the bounds of all volumes, so a 1.5 km
+  ray costs no more than a 15 m one.
+- **Tests**: `dni.Optics.ValleyTest` (any map, builds a stand-in 450 m ridge + town 0.6-1.6 km away far from everything, removes it after),
+  `sh tools/optics_selftest.sh` (no rendering), result `Saved/optics_valley_selftest.txt`. Checks: ridge->receiver, ray/report/credit/visible-beam
+  agreement, mirror and hand-mirror redirect, obstacle, heightfield clear/blocks/streamed-out, ridge streamed out, moving sun x 3 drives,
+  shadowed ridge, splitter, cost per solve.
