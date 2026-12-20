@@ -35,6 +35,8 @@ public:
 	void SetHeadHiddenFromOwner(bool bHide);
 	/** For the player's own pawn: the whole body is not drawn for the owner, but still casts its shadow. */
 	void SetBodyHiddenFromOwner(bool bHide);
+	/** Hide one forearm and hand from the owner while a first-person arm stands in for it (no third hand looking down). */
+	void SetArmHiddenFromOwner(bool bRight, bool bHide);
 	/** 1 solid, 0 gone, dithered between. */
 	void SetFade(float Fade);
 
@@ -57,6 +59,9 @@ private:
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> HeadParts;
 	bool bHeadHiddenFromOwner = false;
 	bool bBodyHiddenFromOwner = false;
+	// Also held in Parts (a UPROPERTY), so plain pointers are safe here; UHT does not take arrays of containers.
+	TArray<UStaticMeshComponent*> ArmParts[2];
+	bool bArmHiddenFromOwner[2] = { false, false };
 	void ApplyOwnerNoSee();
 
 	/** Bone and mirroring of each part, same order as Parts. */

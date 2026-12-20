@@ -793,6 +793,8 @@ void ADNICharacter::UpdateBody()
 		Body->SetVisibility(bThere, true);
 	}
 	Body->SetBodyHiddenFromOwner(!bShow);
+	Body->SetArmHiddenFromOwner(true, Arms && Arms->IsArmInView(true));
+	Body->SetArmHiddenFromOwner(false, Arms && Arms->IsArmInView(false));
 	// Feet at the bottom of the capsule, a little behind the eye so the chest does not fill the view.
 	// Looking further down, the body slides back under the eye so the chest stops filling the view and the boots show.
 	const double Down = FMath::GetMappedRangeValueClamped(FVector2D(BodyShowPitch, -85.0), FVector2D(0.0, 1.0), Pitch);

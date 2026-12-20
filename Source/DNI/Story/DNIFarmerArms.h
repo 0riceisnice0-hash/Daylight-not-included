@@ -33,6 +33,8 @@ public:
 	void SetRight(bool bShow, EDNIHandPose Pose = EDNIHandPose::Relaxed, USceneComponent* Grip = nullptr);
 	void SetLeft(bool bShow, EDNIHandPose Pose = EDNIHandPose::Relaxed, USceneComponent* Grip = nullptr);
 	void PlayMotion(EDNIHandMotion Motion);
+	/** True while that first-person arm is at all in view (raised or on its way). */
+	bool IsArmInView(bool bRight) const { return (bRight ? Right : Left).Raise > 0.f; }
 
 	/** Attach small hand-carried things here (a seed packet, a blueprint); +X along the fingers. */
 	USceneComponent* GetPalm(bool bRight) const { return bRight ? RightPalm : LeftPalm; }

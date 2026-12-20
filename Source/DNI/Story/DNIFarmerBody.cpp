@@ -47,6 +47,10 @@ UStaticMeshComponent* UDNIFarmerBody::Add(FName Bone, const TCHAR* Mesh)
 	{
 		HeadParts.Add(Part);
 	}
+	if (Name.StartsWith(TEXT("Forearm")) || Name.StartsWith(TEXT("Hand")) || Name.StartsWith(TEXT("Socket")))
+	{
+		ArmParts[Name.EndsWith(TEXT("_R")) ? 1 : 0].Add(Part);
+	}
 	// Hidden from the owner still means a shadow on the floor.
 	Part->bCastHiddenShadow = true;
 	return Part;
@@ -108,13 +112,23 @@ void UDNIFarmerBody::SetBodyHiddenFromOwner(bool bHide)
 	}
 }
 
+void UDNIFarmerBody::SetArmHiddenFromOwner(bool bRight, bool bHide)
+{
+	if (bArmHiddenFromOwner[bRight ? 1 : 0] != bHide)
+	{
+		bArmHiddenFromOwner[bRight ? 1 : 0] = bHide;
+		ApplyOwnerNoSee();
+	}
+}
+
 void UDNIFarmerBody::ApplyOwnerNoSee()
 {
 	for (UStaticMeshComponent* Part : Parts)
 	{
 		if (Part)
 		{
-			Part->SetOwnerNoSee(bBodyHiddenFromOwner || (bHeadHiddenFromOwner && HeadParts.Contains(Part)));
+			const bool bArm = (bArmHiddenFromOwner[0] && ArmParts[0].Contains(Part)) || (bArmHiddenFromOwner[1] && ArmParts[1].Contains(Part));
+			Part->SetOwnerNoSee(bBodyHiddenFromOwner || bArm || (bHeadHiddenFromOwner && HeadParts.Contains(Part)));
 		}
 	}
 }

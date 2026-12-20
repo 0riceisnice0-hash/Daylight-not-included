@@ -184,11 +184,15 @@ void UDNIFarmerArms::PoseArm(FArm& Arm, bool bRight, float DeltaTime)
 	}
 	Arm.Raise = FMath::FInterpConstantTo(Arm.Raise, Arm.bShown || bBorrowed ? 1.f : 0.f, DeltaTime, bBorrowed ? 9.f : 5.f);
 	const bool bInView = Arm.Raise > 0.f;
+	// The shoulder rides with the camera, so looking down it swings up beside the lens and the sleeve fills half the screen
+	// (CRITIC 028, j9). The forearm and hand still read; the body's own shoulder is there below.
+	const bool bUpperInView = bInView && GetComponentRotation().Pitch > -38.f;
 	for (UStaticMeshComponent* Part : { Arm.Upper, Arm.Fore, Arm.Hand })
 	{
-		if (Part->GetVisibleFlag() != bInView)
+		const bool bWant = Part == Arm.Upper ? bUpperInView : bInView;
+		if (Part->GetVisibleFlag() != bWant)
 		{
-			Part->SetVisibility(bInView);
+			Part->SetVisibility(bWant);
 		}
 	}
 	if (!bInView)
