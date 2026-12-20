@@ -173,13 +173,17 @@ void ADNIHome::BeginPlay()
 {
 	Super::BeginPlay();
 	LoadMeshes();
-	// A map saved before the light set changed can carry stale (null) entries: drop them instead of crashing (CAVE, 20 Dec).
-	for (int32 i = Lights.Num() - 1; i >= 0; --i)
+	// A map saved before the light set changed carries a stale Lights list (null slots crashed every start, 20 Dec 22:10; CAVE
+	// found it). Rebuild it and the base intensities from the lights this actor really has, so the two lists always match.
 	{
-		if (!Lights[i])
+		TArray<UPointLightComponent*> Have;
+		GetComponents<UPointLightComponent>(Have);
+		Lights.Reset();
+		LightBase.Reset();
+		for (UPointLightComponent* L : Have)
 		{
-			Lights.RemoveAt(i);
-			if (LightBase.IsValidIndex(i)) LightBase.RemoveAt(i);
+			Lights.Add(L);
+			LightBase.Add(L->Intensity);
 		}
 	}
 	for (UPointLightComponent* L : Lights)
