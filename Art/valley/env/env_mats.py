@@ -59,6 +59,12 @@ SETS = {
     "aerial_rocks_02": (ph("aerial_rocks_02"), 2048),
     "granite_wall": (ph("granite_wall"), 1024),
     "brick_4": (ph("brick_4"), 1024),
+    "rusty_painted_metal": (ph("rusty_painted_metal"), 1024),
+    "brushed_concrete": (ph("brushed_concrete"), 1024),
+    "fir_twig": ({"diff": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_diff_2k.png", "alpha": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_alpha_2k.png",
+                  "norgl": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_nor_gl_2k.png", "rough": f"{PH}/fir_tree_01/textures/fir_tree_01_twig_rough_2k.png"}, 1024),
+    "fir_bark": ({"diff": f"{PH}/fir_tree_01/textures/fir_tree_01_bark_diff_2k.png", "norgl": f"{PH}/fir_tree_01/textures/fir_tree_01_bark_nor_gl_2k.png",
+                  "rough": f"{PH}/fir_tree_01/textures/fir_tree_01_bark_rough_2k.png"}, 1024),
     "Metal038": ({"diff": "ambientcg/Metal038/Metal038_2K-JPG_Color.jpg", "nor": "ambientcg/Metal038/Metal038_2K-JPG_NormalDX.jpg",
                   "rough": "ambientcg/Metal038/Metal038_2K-JPG_Roughness.jpg"}, 1024),
 }
@@ -94,12 +100,12 @@ def textures():
                     raise RuntimeError(f"{name}: {rel} did not import")
                 tex.set_editor_property("srgb", kind == "diff")
                 tex.set_editor_property("compression_settings", {
-                    "nor": unreal.TextureCompressionSettings.TC_NORMALMAP,
+                    "nor": unreal.TextureCompressionSettings.TC_NORMALMAP, "norgl": unreal.TextureCompressionSettings.TC_NORMALMAP,
                     "diff": unreal.TextureCompressionSettings.TC_DEFAULT}.get(kind, unreal.TextureCompressionSettings.TC_MASKS))
-                if kind == "nor":
-                    tex.set_editor_property("flip_green_channel", False)
+                if kind in ("nor", "norgl"):
+                    tex.set_editor_property("flip_green_channel", kind == "norgl")
                 NOTES.append(f"imported {name}")
-            group = {"nor": unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, "diff": unreal.TextureGroup.TEXTUREGROUP_WORLD}.get(
+            group = {"nor": unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, "norgl": unreal.TextureGroup.TEXTUREGROUP_WORLD_NORMAL_MAP, "diff": unreal.TextureGroup.TEXTUREGROUP_WORLD}.get(
                 kind, unreal.TextureGroup.TEXTUREGROUP_WORLD_SPECULAR)
             if tex.get_editor_property("max_texture_size") != cap or tex.get_editor_property("lod_group") != group:
                 tex.set_editor_property("max_texture_size", cap)
@@ -217,7 +223,7 @@ class VG:
 
     def sample(self, tex, uv, kind, mip_bias=None):
         k = unreal.MaterialSamplerType
-        st = {"diff": k.SAMPLERTYPE_COLOR, "nor": k.SAMPLERTYPE_NORMAL}.get(kind, k.SAMPLERTYPE_MASKS)
+        st = {"diff": k.SAMPLERTYPE_COLOR, "nor": k.SAMPLERTYPE_NORMAL, "norgl": k.SAMPLERTYPE_NORMAL}.get(kind, k.SAMPLERTYPE_MASKS)
         props = dict(texture=tex, sampler_type=st, sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
         if mip_bias is not None:
             props.update(mip_value_mode=unreal.TextureMipValueMode.TMVM_MIP_BIAS, const_mip_value=mip_bias)
@@ -400,6 +406,50 @@ def worldscan(t, name, aid, metres, tint=(1, 1, 1), rough=(0.25, 0.6)):
     g.finish()
 
 
+def mirror(t):
+    """M_V_Mirror: the collector's glass. A real second-surface mirror: very smooth, bright metal, a faint film of dust and drying
+    streaks (from the concrete scan's roughness) so it reads as glass outdoors and not a chrome hole. Vertex R (1 clean .. 0 grimy) at the
+    facet edges."""
+    g = VG("M_V_Mirror", t["_mpc"])
+    rg = g.sample(t["brushed_concrete", "arm"], g.uv(1.3), "arm")
+    vc = g.node(E.MaterialExpressionVertexColor)
+    dust = g.sat(g.add(g.mul(g.ch(rg, "g"), g.const(0.35)), g.mul(g.sub(g.const(1.0), g.ch(vc, "r")), g.const(0.6))))
+    g.out(g.mix(g.colour(0.92, 0.93, 0.94), g.colour(0.35, 0.33, 0.30), g.mul(dust, g.const(0.5))), P.MP_BASE_COLOR)
+    g.out(g.mix(g.const(1.0), g.const(0.3), dust), P.MP_METALLIC)
+    g.out(g.sat(g.add(g.mul(dust, g.const(0.35)), g.const(0.03))), P.MP_ROUGHNESS)
+    g.finish()
+
+
+def bark(t):
+    g = VG("M_VT_Bark", t["_mpc"])
+    c, n, r = (g.sample(t["fir_bark", k], None, k) for k in ("diff", "norgl", "rough"))
+    g.out(g.mul(g.rgb(c), g.const(0.9)), P.MP_BASE_COLOR)
+    g.out(n, P.MP_NORMAL)
+    g.out(g.sat(g.add(g.mul(g.ch(r, "r"), g.const(0.3)), g.const(0.6))), P.MP_ROUGHNESS)
+    g.finish()
+
+
+def twig(t):
+    """M_VT_Twig: spruce needles on cards (masked, two-sided foliage). Winter: snow sits on the up-facing needles (world normal),
+    darker, bluer green than the summer scan."""
+    g = VG("M_VT_Twig", t["_mpc"])
+    m = g.m
+    m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    m.set_editor_property("two_sided", True)
+    m.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    c, a, n, r = (g.sample(t["fir_twig", k], None, k) for k in ("diff", "alpha", "norgl", "rough"))
+    green = g.mul(g.rgb(c), g.colour(0.62, 0.72, 0.78))
+    up = g.ch(g.node(E.MaterialExpressionVertexNormalWS), "b")
+    snow = g.sat(g.mul(g.add(up, g.const(-0.45)), g.const(2.2)))
+    snow = g.mul(snow, g.const(0.85))
+    g.out(g.mix(green, g.colour(0.78, 0.80, 0.84), snow), P.MP_BASE_COLOR)
+    g.out(n, P.MP_NORMAL)
+    g.out(g.ch(a, "r"), P.MP_OPACITY_MASK)
+    g.out(g.sat(g.add(g.mul(g.ch(r, "r"), g.const(0.3)), g.const(0.55))), P.MP_ROUGHNESS)
+    g.out(g.mul(g.mul(green, g.const(0.5)), g.sub(g.const(1.0), snow)), P.MP_SUBSURFACE_COLOR)
+    g.finish()
+
+
 def build_all():
     t = textures()
     t["_mpc"] = collection()
@@ -414,6 +464,11 @@ def build_all():
     scanned(t, "M_V_Metal", "Metal038", 1.0, (3.2, 3.2, 3.3), rough=(0.4, 0.38), metallic=1.0, keep_colour=1.0, rough_src="rough")
     rubber(t)
     ground(t)
+    mirror(t)
+    scanned(t, "M_V_RustPaint", "rusty_painted_metal", 1.0, (1.0, 1.0, 1.0), rough=(0.3, 0.5), keep_colour=0.8, metallic=0.0)
+    scanned(t, "M_V_Concrete", "brushed_concrete", 2.5, (1.0, 1.0, 1.0), rough=(0.25, 0.65), keep_colour=0.5)
+    bark(t)
+    twig(t)
     worldscan(t, "M_V_Road", "asphalt_snow", 2.0)
     worldscan(t, "M_V_Yard", "snow_03", 2.0, tint=(0.95, 0.95, 0.97), rough=(0.2, 0.6))
     unreal.log("env_mats: " + "; ".join(NOTES))

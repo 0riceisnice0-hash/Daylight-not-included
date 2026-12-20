@@ -1,0 +1,64 @@
+{
+ "assets": [
+  {
+   "name": "SM_VH_HouseA_N",
+   "file": "SM_VH_HouseA_N.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 12568,
+   "bounds_min": [
+    -505.0,
+    -482.8,
+    -120.0
+   ],
+   "bounds_max": [
+    435.6,
+    482.8,
+    972.7
+   ],
+   "note": "Detached 2-storey villa, footprint 750(X) x 900(Y), front faces -X, main door on the front at y=+60 (3 steps down to ground), eave 560, ridge ~867 (+cap/snow), roof 38 deg, ridge along Y. Plinth to z=-120. Naturalistic variant."
+  },
+  {
+   "name": "SM_VH_HouseA_S",
+   "file": "SM_VH_HouseA_S.fbx",
+   "kind": "env_building",
+   "pivot": "footprint centre at ground z=0, front/door faces -X",
+   "materials": [
+    "M_V_Paint",
+    "M_V_Trim",
+    "M_V_Roof",
+    "M_V_Snow",
+    "M_V_Glass",
+    "M_V_Stone",
+    "M_V_Brick",
+    "M_V_Wood",
+    "M_V_Metal"
+   ],
+   "collision": "simple",
+   "tris": 3042,
+   "bounds_min": [
+    -505.0,
+    -482.8,
+    -120.0
+   ],
+   "bounds_max": [
+    434.6,
+    484.5,
+    971.7
+   ],
+   "note": "Detached 2-storey villa, footprint 750(X) x 900(Y), front faces -X, main door on the front at y=+60 (3 steps down to ground), eave 560, ridge ~867 (+cap/snow), roof 38 deg, ridge along Y. Plinth to z=-120. Simplified variant, same footprint/silhouette."
+  }
+ ]
+}

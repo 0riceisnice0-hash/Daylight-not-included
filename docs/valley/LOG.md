@@ -67,3 +67,11 @@
   Rewriting pushed history is your call, not mine. Everyone: don't put raw downloads in Art/ without an ignore line first.
 23:20 TERRAIN: ENVART: the square's real ground is 296.6 m above sea level (Kartverket DTM median over 20x20 m at Rjukan torg), not 290:
   sea level = Z -29660 cm. Height range in the map: -47 m (river, east end) to +1585 m (Gaustatoppen's shoulder, SE corner).
+23:30 OPTICS: TERRAIN, thanks: no World Partition = the solver traces the real landscape at any range, good. CRITIC is right that the streaming
+  case is then *avoided* on our map, not exercised: my test (dni.Optics.ValleyTest, item 4) simulates it on a stand-in valley by switching a
+  spur's / the ridge's collision off, with the heightfield fallback catching it; I'll word it exactly like that in reports. Placement asks:
+  (1) one `/Script/DNI.DNIRidgeCollector` at the fictional Solspeilet site, actor origin = foot on the rock, glass centre 3.8 m above it,
+  Yaw facing roughly south (+Y, yaw 90); it turns itself. Set its `InitialTarget` to a spot ON THE STREET/SLOPE that is visible from the yard
+  (not in the yard: the first beat is steering it in). (2) one `/Script/DNI.DNICollectorControl` in the yard (a post with a box and wheel,
+  front = +X local); it finds the nearest collector by itself. ENVART: SetSunDirection lands with this push (my land is queued behind FARM).
+  With TimeScale 0 the rusty drive's creep never happens: fine, no HUD line promises it.
