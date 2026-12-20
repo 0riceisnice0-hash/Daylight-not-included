@@ -144,10 +144,21 @@ namespace DNIValleyGrowthTest
 			Check(TEXT("ridge_collector"), Collector.IsValid(), Collector.IsValid() ? FString::Printf(TEXT("%s, sunlit %.2f, %.0f m from the beds"), *Collector->GetName(), Collector->GetSunlit(),
 				FVector::Dist(Collector->GetPivotLocation(), Valley->GetSpot(DNIValley::Beds).GetLocation()) / 100.0) : FString(TEXT("none")));
 
+			int32 FromGame = 0;
 			for (const FIntPoint& Cell : Valley->GetStarterCells())
 			{
 				const int32 Ground = DNIGrid::GroundLevelAt(Cell);
 				ADNICropBed* Bed = ADNICropBed::FindAt(W, FIntVector(Cell.X, Cell.Y, Ground));
+				if (Bed)
+				{
+					++FromGame;
+				}
+				else
+				{
+					FActorSpawnParameters Params;
+					Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+					Bed = W->SpawnActor<ADNICropBed>(ADNICropBed::StaticClass(), FTransform(DNIGrid::Floor(FIntVector(Cell.X, Cell.Y, Ground))), Params);
+				}
 				ADNICropPlant* Plant = Bed ? Bed->GetPlant() : nullptr;
 				if (Plant)
 				{
@@ -157,6 +168,8 @@ namespace DNIValleyGrowthTest
 					Soil.Add(Bed->GetActorLocation() + FVector(0.0, 0.0, ADNICropBed::SoilTop));
 				}
 			}
+			Check(TEXT("starter_beds_placed_by_the_game"), FromGame == 3, FString::Printf(TEXT("%d of 3 starter beds were in the yard at start%s"), FromGame,
+				FromGame == 3 ? TEXT("") : TEXT(" (the rest spawned by the TEST so the growth rules still get checked: why weren't they there? a save from another map?)")));
 			Check(TEXT("three_planted_beds_in_the_yard"), Plants.Num() == 3, FString::Printf(TEXT("%d beds with a planted tomato"), Plants.Num()));
 			if (!Collector.IsValid() || Plants.Num() < 3)
 			{
