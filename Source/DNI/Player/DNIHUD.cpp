@@ -795,8 +795,8 @@ void ADNIHUD::DrawLightMeters()
 	if (bHandMirror && !Aim.bActive && Near.Num() > 0)	// nothing planted in view: say nothing (it nagged on the first view)
 	{
 		const float Caught = Body->GetHandMirrorLight();
-		const bool bCaught = Caught > 0.2f;
-		Text(Under, bCaught ? FText::Format(LOCTEXT("GlassSun", "Sun on your mirror: {0}"), FText::AsPercent(FMath::Min(Caught / 0.8f, 1.f)))
+		const bool bCaught = Caught > 0.1f;
+		Text(Under, bCaught ? FText::Format(LOCTEXT("GlassSun", "Sun on your mirror: {0}"), FText::AsPercent(FMath::Min(Caught / 0.4f, 1.f)))	// 0.40 is all the glass can catch standing in the green box (route runs): that reads 100%, not 49%
 			: LOCTEXT("GlassNoSun", "No sun on your mirror: step into the light"), bCaught ? Full : Part, 2.0f, true);
 		Under.Y += 40.f * Scale;
 	}
