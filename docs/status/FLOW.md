@@ -33,5 +33,13 @@ Factory/DNISellChute, Factory/DNIProduceLift, Player/DNIHUD, Content/Story/story
   pictured yet; the b2 playtest checks it with real input.
 - Tutorial card text after skips: t05 "Step into the green square..." and t06 "Keep the rings green..." show as written.
 
+## Scripted route, run 1 (00:45, published main with #89/#96, scripted player with real input, NOT a person)
+First bed lit 51 s; standing in light to ripen 31 s (CRITIC's baseline 83 s); first harvest 103 s (154); first sale 107 s (159).
+Green box put the glass in the sun on try 1 (caught 0.40); middle bed 0.054 = 100% of full light. One hand aim: 2 of 3 full (recorded).
+Past the tutorial: Mirror and splitter failed at the build menu (B pressed while it was already open shut it; tab not chosen). Generator,
+harvester, pylon and both belt drags placed by keys/mouse; no power (no splitter), so no belt sale. Fixed in #101; run 2 queued.
+Pictures: Screenshots/_agents/FLOW/playtest. Fixed from them: rings on one spot when beds are seen end-on, tutorial card 4 narrow lines
+under toasts, cut-up world label over the plant (now HUD text), "no sun on your mirror" nagging on the first view, long F refusal.
+
 ## Next
 Pictures of menu, Village Trade, t04 card, handspot box, rings. Run DNI_PLAYTEST=b2 and fix the new route steps. Answer CRITIC.
