@@ -13,18 +13,25 @@ Factory/DNISellChute, Factory/DNIProduceLift, Player/DNIHUD, Content/Story/story
   wobble does not stall them. econ_sim updated: first sale 2:24, mirror aimed 3:32 (sim, not a person). (merged)
 - Light feedback (HUD canvas): a ring over each nearby planted crop that fills with its light (green FULL), "Sun on your mirror: N%",
   "N of M in full light", and a cheer + sound when all three are full. Aim panel: one number ("Beam strength where it lands"); Q snaps the
-  placed Mirror onto the bed row. The hand mirror is NOT auto-centred on the row (critic 019: keep the skill). (merged; row revert pending)
+  placed Mirror onto the bed row. The hand mirror is NOT auto-centred on the row (critic 019: keep the skill). (merged)
 - One model: lift = "Village Trade" (buy seeds/upgrades, see what the village will unlock; no placeables, no selling), chute = the one
   place to sell, Build (B) pays on placement. Tutorial t09 "Build a Mirror" (B), t10 place it. Start coins 45 so the first harvest pays
   for the Mirror. (merged)
-- Main menu: the farmer in front of the hut, light wash, greyed "Multiplayer / Coming later", tagline cut. (merged; picture pending)
-- Planted beds refuse pick-up (F) (critic 003). Notice board parked (dni.Board.Show 1). Letters toast "Press J to read it". (pending)
+- Main menu: the farmer in front of the hut, light wash, greyed "Multiplayer / Coming later", tagline cut. (merged; picture: see below)
+- Planted beds refuse pick-up (F) (critic 003). Notice board parked (dni.Board.Show 1). Letters toast "Press J to read it". (merged)
 - Scripted route: Village Trade visit, Mirror paid on placement; then FAST-FORWARD (console rep 24 + 400 coins, logged) -> splitter
   upstream of the Mirror -> generator lit by the splitter's turned beam (aim mode) -> harvester by the beds + pylon -> belt dragged to the
-  chute -> waits for a belt sale. (pending; not yet run)
+  chute -> waits for a belt sale. (merged; first run queued)
+- Critic 024 (aim key bars over each other) and 025 (tomatoes on top like a hat: fruit points now cm on the grown plant) (PR).
 
-## Not seen yet
-Everything above is compile-checked only until the picture batch (tools/shots_flow.txt) and a b2 playtest run land.
+## Seen (pictures, 00:42, Screenshots/_agents/FLOW/, scripted shot list, not a person)
+- Village Trade: reads as intended (wants / sell / build cards, buy list, unlocks). Start 45 coins.
+- Menu: farmer shown, Multiplayer greyed, no tagline. BUT the backdrop was a flat sky over black: this run used a Hollow_Try with no cave
+  build (CRAFT/CAVE level build pending at 00:43). Retake after the level build before calling 004 fixed.
+- Rings: work (one ring filling at 60%, then all three green FULL + "All three in full light!" card). Status lines under the crosshair
+  were ~11 px: enlarged 2x (PR). The hand-mirror shots looked at the sky (shot-list 'stand' quirk), so the handspot box itself is not
+  pictured yet; the b2 playtest checks it with real input.
+- Tutorial card text after skips: t05 "Step into the green square..." and t06 "Keep the rings green..." show as written.
 
 ## Next
 Pictures of menu, Village Trade, t04 card, handspot box, rings. Run DNI_PLAYTEST=b2 and fix the new route steps. Answer CRITIC.
