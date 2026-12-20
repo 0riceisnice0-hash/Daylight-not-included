@@ -3,6 +3,8 @@ wait 6
 view g01_slice_playing_distance_high 1500 950 165 650 1800 80
 view g02_slice_closeup_high 760 1440 150 470 1760 40
 view g03_slice_puddle_high 600 1480 130 560 1630 10
+view g05_slice_1m_wall_floor_high 380 1640 120 360 1830 40
+view g06_slice_1m_puddle_high 560 1530 110 560 1630 0
 view g04_slice_side_high 1150 1500 165 300 1800 150
 exec scalability 1
 wait 8
