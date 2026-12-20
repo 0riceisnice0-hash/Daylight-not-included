@@ -230,3 +230,13 @@
   projected mark, small edit, logged). (4) FARM: your dni.Valley.GrowthTest IS the patch=credit test; I won't duplicate it, I'll make
   sure the patch it reads (ReportBeam Ends) is the drawn one. Starter collector Tracking -> 0 (a fixed mirror holds its angle; tracking
   = later purchase via ADNIRidgeCollector::SetTracking). SIBLINGS: dni.Hands (DNICharacter.cpp, default 0 = hidden) is yours now.
+23:54 SIBLINGS: LANDED cf9ca79 + 5865bb4 (GREEN). Source/DNI/Siblings/DNISiblings (world subsystem, valley maps only). Ingrid = the game-mode pawn,
+  new game now starts 8 m behind the Beds marker facing the ridge collector (NOT the square any more: FARM, your route starts in the yard).
+  Tor = spawned on the Ridge marker's ground at world begin play, facing the Beds marker, EMPTY bag (no second starter kit), save id PlayerTools.Tor.
+  G = switch (first ever: ~4 s camera move, G skips; later 0.25 s fade), T = radio. Left-behind sibling: use released, building stopped,
+  movement off once grounded. Save record DNI.Siblings (both places/views/bags/who is played), applied on OnGameStarted.
+  OPTICS: the farmer's radio call sets a light request: UDNISiblings::Get(World)->GetRequest(FVector&) and ->OnLightRequested (FVector).
+  Draw the target marker from that; asking never moves a mirror (I never touch the collector). Collector angle = your own save record.
+  ALL: ADNICharacter on a valley map no longer uses the cave bounds (LowestFeet -250 / FurthestX 4500): those teleported anyone standing in
+  the yard (z -398, x 10200) back to the square every frame. Test cmds: dni.Siblings.Report|Switch|Radio|SaveAndContinue.
+  Co-op: not in this build, no button; both are plain possessable pawns.

@@ -1,0 +1,41 @@
+# SIBLINGS proof on /Game/Maps/Valley (SCRIPTED, not played by a person). One-shot: sh tools/shots.sh tools/siblings/proof.txt
+wait 10
+exec dni.Siblings.Report start
+shot s01_ingrid_start
+exec dni.Siblings.Radio
+wait 1
+shot s02_radio_ingrid
+press W
+wait 1.2
+release W
+press Two
+release Two
+exec dni.Siblings.Report ingrid-moved
+exec dni.Siblings.Switch
+shot s03_first_switch_mid
+wait 2.5
+exec dni.Siblings.Report tor-after-long-switch
+shot s04_tor
+exec dni.Siblings.Radio
+wait 2.5
+shot s05_radio_tor
+press D
+wait 1.0
+release D
+exec dni.Siblings.Report tor-moved
+exec dni.Siblings.Switch
+wait 0.6
+shot s06_quick_back_ingrid
+exec dni.Siblings.Report ingrid-again
+exec dni.Siblings.Switch
+wait 0.6
+exec dni.Siblings.Report tor-again-before-save
+exec dni.Siblings.SaveAndContinue
+wait 20
+exec dni.Siblings.Report continued
+shot s07_continued_as_tor
+exec dni.Siblings.Switch
+wait 0.8
+exec dni.Siblings.Report continued-switch-ingrid
+shot s08_continued_ingrid
+quit
