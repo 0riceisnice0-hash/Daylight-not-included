@@ -44,6 +44,16 @@ FIntVector ADNICropBed::GetCell() const
 	return UDNICropSubsystem::CellOf(GetActorLocation());
 }
 
+bool ADNICropBed::CanPickUp(FText& Why) const
+{
+	if (Plant && Plant->IsPlanted())
+	{
+		Why = NSLOCTEXT("DNICropBed", "GrowingHere", "Something is growing here. Pick it (E), or hold E to dig it up, then pick up the bed.");
+		return false;
+	}
+	return Super::CanPickUp(Why);
+}
+
 FVector ADNICropBed::GetRowLightTarget(const ADNICropBed* Bed)
 {
 	if (!Bed)

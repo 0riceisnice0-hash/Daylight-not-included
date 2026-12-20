@@ -81,6 +81,8 @@ public:
 	virtual FText GetInteractHint(const APawn* Player, const UPrimitiveComponent* Part) const override;
 	virtual void Interact(APawn* Player, UPrimitiveComponent* Part) override;
 	virtual void GetContents(TArray<FDNIStack>& Out) const override;
+	/** Beta 3 (critic 003): F next to E must never bin a growing crop. A planted bed cannot be picked up; pick or dig the plant first. */
+	virtual bool CanPickUp(FText& Why) const override;
 	virtual void ClearContents() override;
 #if DNI_CROPS_SAVECONTENTS
 	virtual void SaveContents(FArchive& Ar) override { SaveBed(Ar); }

@@ -47,8 +47,8 @@ void FDNIPlaytestRunner::DeclareBeta2Steps(TFunctionRef<void(const TCHAR*, doubl
 	Add(TEXT("light the beds with the hand mirror until ripe"), 480.0, &FDNIPlaytestRunner::B2StepHandMirror);
 	Add(TEXT("pick the ripe crops"), 120.0, &FDNIPlaytestRunner::B2StepHarvest);
 	Add(TEXT("sell at the chute"), 90.0, &FDNIPlaytestRunner::B2StepSell);
-	Add(TEXT("buy the Mirror at the lift"), 120.0, &FDNIPlaytestRunner::B2StepBuyMirror);
-	Add(TEXT("place the Mirror in the Sunspot"), 90.0, &FDNIPlaytestRunner::B2StepPlaceMirror);
+	Add(TEXT("look in at Village Trade (buy seeds and upgrades; nothing to place)"), 120.0, &FDNIPlaytestRunner::B2StepBuyMirror);
+	Add(TEXT("build the Mirror from B, paid on placement, in the green box"), 90.0, &FDNIPlaytestRunner::B2StepPlaceMirror);
 	Add(TEXT("aim mode: aim the Mirror at the beds"), 120.0, &FDNIPlaytestRunner::B2StepAim);
 	// Next, as they land: splitter and more beds; belts to the chute; generator and harvester; diffuser on a scaffold; prism; upgrade.
 }
@@ -563,11 +563,9 @@ void FDNIPlaytestRunner::B2StepSell()
 
 void FDNIPlaytestRunner::B2StepBuyMirror()
 {
-	const TSharedRef<int32> Before = MakeShared<int32>(0);
-	Once(TEXT("count"), [this, Before]() { *Before = Money(); });
+	// Beta 3 (FLOW): the lift is Village Trade: seeds and upgrades only. Mirrors are built from B and paid for on placement.
 	Once(TEXT("find room in front of the lift"), [this]()
 	{
-		// (-300, 0) had no standing room at 22:13; try round the car, nearest first, all within reach (260) of its front.
 		static const FVector2D Offsets[] = { {-300.0, 0.0}, {-280.0, -200.0}, {-280.0, 200.0}, {-120.0, -320.0}, {-120.0, 320.0}, {-380.0, 0.0} };
 		for (const FVector2D& Offset : Offsets)
 		{
@@ -578,66 +576,34 @@ void FDNIPlaytestRunner::B2StepBuyMirror()
 				return;
 			}
 		}
-		// Say what the walking grid saw there (height of the ground found, free after the connected-to-player pass).
-		FString Seen;
-		for (const FVector2D& Offset : Offsets)
-		{
-			FIntPoint C;
-			const FVector2D At = FVector2D(DNIHollow::LiftPos) + Offset;
-			if (CellOf(At, C))
-			{
-				const int32 i = C.Y * GridSize.X + C.X;
-				Seen += FString::Printf(TEXT(" (%.0f,%.0f): z %.0f free %d;"), At.X, At.Y, GridHeight[i], GridFree[i]);
-			}
-		}
-		AbortStep(TEXT("no standing room anywhere in front of the lift (DNIHollow::LiftPos):") + Seen);
+		AbortStep(TEXT("no standing room anywhere in front of the lift (DNIHollow::LiftPos)"));
 	});
 	LookAt(TEXT("the lift"), []() { return DNIHollow::LiftPos + FVector(0.0, 0.0, 110.0); }, 2.0);
 	Wait(0.3);
+	Once(TEXT("what the lift says"), [this]()
+	{
+		const ADNIProduceLift* Lift = Cast<ADNIProduceLift>(FindByClass(TEXT("DNIProduceLift"), DNIHollow::LiftPos));
+		const FString Hint = Lift ? Lift->GetInteractHint(Body.Get(), nullptr).ToString() : FString(TEXT("no lift"));
+		Report.Check(TEXT("lift_is_village_trade"), Hint.StartsWith(TEXT("Village Trade")), TEXT("hint: ") + Hint);
+	});
 	PressKey(EKeys::E);
 	Wait(1.0);
-	Shot(TEXT("shop"));
-	// The Mirror row's own Buy button (UI tags it Buy.<item>). A bare "Buy" is the first row's: tomato seeds (seen 23:0x).
-	Click(TEXT("#Buy.") + DNIItems::Mirror.ToString());
-	Wait(0.5);
-	Once(TEXT("paid"), [this, Before]()
-	{
-		const FDNIItemDef* Mirror = DNIItems::Find(DNIItems::Mirror);
-		const int32 Price = Mirror ? Mirror->Price : -1;
-		Report.Check(TEXT("paid_the_price"), Money() == *Before - Price, FString::Printf(TEXT("%d before, %d after, price %d"), *Before, Money(), Price));
-	});
+	Shot(TEXT("village_trade"));
 	PressKeyInMenu(EKeys::Escape);
-	// Stock arrives by the lift. E before the cage is back opens the shop again (seen 23:1x), so wait for "Take the delivery" first.
-	Do(TEXT("the cage brings the delivery down"), 90.0, [this]()
-	{
-		if (Carried(DNIItems::Mirror) > 0)
-		{
-			return true;
-		}
-		const ADNIProduceLift* Lift = Cast<ADNIProduceLift>(FindByClass(TEXT("DNIProduceLift"), DNIHollow::LiftPos));
-		return Lift && Lift->GetPhase() == EDNILiftPhase::Waiting && Lift->GetInteractHint(Body.Get(), nullptr).ToString() == TEXT("Take the delivery");
-	});
-	Once(TEXT("take it"), [this]()
-	{
-		if (Carried(DNIItems::Mirror) == 0)
-		{
-			LookAt(TEXT("the cage"), []() { return DNIHollow::LiftPos + FVector(0.0, 0.0, 110.0); }, 2.0);
-			PressKey(EKeys::E);
-		}
-	});
-	Do(TEXT("the Mirror is in the bag"), 10.0, [this]() { return Carried(DNIItems::Mirror) > 0; });
-	Shot(TEXT("mirror_bought"));
-	Once(TEXT("tutorial moves on"), [this]()
+	Wait(0.5);
+	Once(TEXT("tutorial asks for the Mirror from B"), [this]()
 	{
 		const FName Step = TutorialStep(World.Get());
 		Report.Value(TEXT("tutorial_step"), Step.ToString());
-		Report.Check(TEXT("tutorial_past_t09_buy"), Step != FName(TEXT("t09_buy")), TEXT("tutorial step now ") + Step.ToString() + TEXT(" (expected t10_place or later)"));
+		Report.Check(TEXT("tutorial_at_build_mirror"), Step == FName(TEXT("t09_buy")) || Step == FName(TEXT("t10_place")), TEXT("tutorial step ") + Step.ToString());
 	});
 }
 
 void FDNIPlaytestRunner::B2StepPlaceMirror()
 {
 	const FVector Spot = DNIHollow::CellCentre(UDNITutorial::GetSunspotCell(), 0.f);
+	const TSharedRef<int32> Before = MakeShared<int32>(0);
+	Once(TEXT("count"), [this, Before]() { *Before = Money(); Report.Value(TEXT("money_before_mirror"), static_cast<double>(*Before)); });
 	TakeBuildable(DNIItems::Mirror);
 	WalkTo(TEXT("beside the Sunspot"), FVector2D(Spot) + FVector2D(0.0, -240.0), 20.0, true);
 	LookAt(TEXT("the Sunspot cell"), [Spot]() { return Spot; }, 0.6);
@@ -670,7 +636,7 @@ void FDNIPlaytestRunner::B2StepPlaceMirror()
 		}
 	});
 	Wait(2.0);	// let the solver see the new mirror
-	Once(TEXT("how much light"), [this]()
+	Once(TEXT("how much light"), [this, Before]()
 	{
 		ADNIMirror* Mirror = B2Mirror();
 		FVector In;
@@ -681,6 +647,8 @@ void FDNIPlaytestRunner::B2StepPlaceMirror()
 			Report.Value(TEXT("auto_aim_direction"), Mirror->GetBeamDirection(0));
 		}
 		Report.Check(TEXT("beam_hits_the_glass"), Power > 0.5f, FString::Printf(TEXT("%.2f of the beam"), Power));
+		const FDNIItemDef* Def = DNIItems::Find(DNIItems::Mirror);
+		Report.Check(TEXT("mirror_paid_on_placement"), Def && Money() == *Before - Def->Price, FString::Printf(TEXT("%d before, %d after, price %d"), *Before, Money(), Def ? Def->Price : -1));
 		Report.Check(TEXT("not_paused"), !UGameplayStatics::IsGamePaused(World.Get()), TEXT("the game is running after placing"));
 	});
 	Shot(TEXT("mirror_placed"));

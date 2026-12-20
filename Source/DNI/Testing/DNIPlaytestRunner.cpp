@@ -1614,8 +1614,8 @@ void FDNIPlaytestRunner::StepNewGame()
 			const double FromStart = FVector::Dist2D(At, DNICavern::PlayerStart);
 			Report.Check(TEXT("at_player_start"), FromStart < 60.0, FString::Printf(TEXT("%.0f cm from the contract's start"), FromStart));
 		}
-		// Beta 2 starts with 30 coins (DNIStorySubsystem StartCoins); Beta 1 with none.
-		Report.Check(TEXT("starting_kit"), Carried(DNIItems::HandMirror) == 1 && Carried(DNIItems::WateringCan) == 1 && Carried(DNIItems::TomatoSeed) == 3 && Money() == (bBeta2 ? 30 : 0),
+		// Beta 2 starts with 45 coins (Beta 3) (DNIStorySubsystem StartCoins); Beta 1 with none.
+		Report.Check(TEXT("starting_kit"), Carried(DNIItems::HandMirror) == 1 && Carried(DNIItems::WateringCan) == 1 && Carried(DNIItems::TomatoSeed) == 3 && Money() == (bBeta2 ? 45 : 0),
 			FString::Printf(TEXT("mirror %d, can %d, seeds %d, money %d"), Carried(DNIItems::HandMirror), Carried(DNIItems::WateringCan), Carried(DNIItems::TomatoSeed), Money()));
 		Report.Check(TEXT("can_is_full"), Body->GetWaterFraction() > 0.99f, FString::Printf(TEXT("%.2f"), Body->GetWaterFraction()));
 	});
