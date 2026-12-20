@@ -36,7 +36,7 @@ static TAutoConsoleVariable<float> CVarSunGlare(
 static TAutoConsoleVariable<float> CVarLookEV(
 	TEXT("dni.Look.EV"), -99.f, TEXT("Fixed exposure in EV100 (higher = darker). -99 = the rig's own FixedExposureEV."));
 static TAutoConsoleVariable<float> CVarBeamTube(
-	TEXT("dni.Look.BeamTube"), 1.f, TEXT("Brightness of the plain golden sun shaft the rig draws along the solver's segments. 0 = off."));
+	TEXT("dni.Look.BeamTube"), 0.f, TEXT("Brightness of the plain golden sun shaft the rig draws along the solver's segments. 0 = off (Beta 3: it read as a solid pole; the dusty shaft is the beam)."));
 static TAutoConsoleVariable<int32> CVarFireflies(
 	TEXT("dni.Fireflies"), 24, TEXT("Most fireflies drifting round home. 0 = none."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarLanternShadows(
@@ -165,10 +165,11 @@ ADNILightingRig::ADNILightingRig()
 	RimSun->OuterConeAngle = 36.f;
 
 	// Cool blue-green shade over the farm hall (x runs away from home towards -X), a little weaker towards the dark far end.
-	const FLinearColor Shade(0.56f, 0.66f, 0.66f), Teal(0.42f, 0.64f, 0.60f), Blue(0.50f, 0.60f, 0.76f), Moss(0.46f, 0.66f, 0.50f);
+	// CRAFT (Beta 3): cooler and weaker, so shadows stay shadows and the rock reads blue-grey against warm sun and lamplight.
+	const FLinearColor Shade(0.46f, 0.56f, 0.70f), Teal(0.40f, 0.58f, 0.62f), Blue(0.44f, 0.54f, 0.78f), Moss(0.44f, 0.60f, 0.52f);
 	Pools = {
-		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.55f, Shade),
-		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 1.35f, Shade),
+		MakePool(FVector(-600.0, -300.0, 1800.0), 3600.f, 1.0f, Shade),
+		MakePool(FVector(-3200.0, -300.0, 1800.0), 3600.f, 0.9f, Shade),
 		MakePool(FVector(-5600.0, -1800.0, 1600.0), 3000.f, 0.8f, Teal),
 		MakePool(FVector(-2200.0, -2500.0, 1900.0), 3000.f, 0.9f, Moss),
 		MakePool(FVector(-5200.0, 1000.0, 1900.0), 3000.f, 0.7f, Blue),
@@ -176,17 +177,17 @@ ADNILightingRig::ADNILightingRig()
 		MakePool(FVector(-1500.0, 1800.0, 2300.0), 2600.f, 0.9f, FLinearColor(0.60f, 0.70f, 0.80f), true),
 		MakePool(FVector(-6000.0, -500.0, 900.0), 2600.f, 0.45f, Blue),
 		// Warm bounce low over the farm floor, as if lantern light and sandstone were throwing it back.
-		MakePool(FVector(-1800.0, -500.0, 350.0), 3400.f, 0.5f, FLinearColor(1.f, 0.74f, 0.48f)),
-		MakePool(FVector(-4300.0, -500.0, 350.0), 3200.f, 0.4f, FLinearColor(1.f, 0.74f, 0.48f)) };
+		MakePool(FVector(-1800.0, -500.0, 350.0), 3400.f, 0.3f, FLinearColor(1.f, 0.74f, 0.48f)),
+		MakePool(FVector(-4300.0, -500.0, 350.0), 3200.f, 0.25f, FLinearColor(1.f, 0.74f, 0.48f)) };
 	// Home: honey light low and close, a bigger softer warm fill, and wall lanterns that show where home is from the far end of the hall.
 	// ADNIHome carries its own six warm lanterns (HOME, bOwnLights). The rig adds only what the hut cannot: a broad honey fill that lets home
 	// glow into the hall, and two wall lanterns that show from the far end where home is.
 	Lanterns = {
-		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1300.f, 0.4f, false, FLinearColor(1.f, 0.66f, 0.34f)),
+		MakeLantern(FVector(2650.0, 1650.0, 380.0), 1100.f, 0.15f, false, FLinearColor(1.f, 0.66f, 0.34f)),
 		MakeLantern(FVector(2300.0, 700.0, 240.0), 800.f, 0.9f),
 		MakeLantern(FVector(1700.0, 2300.0, 260.0), 700.f, 0.8f),
 		// The beam's bounce: the Sunspot throws warm light round the hall, the brightest of the fills.
-		MakeLantern(DNIHollow::SunspotCentre + FVector(0.0, 0.0, 160.0), 2800.f, 1.8f, false, FLinearColor(1.f, 0.84f, 0.52f)),
+		MakeLantern(DNIHollow::SunspotCentre + FVector(0.0, 0.0, 160.0), 2000.f, 0.8f, false, FLinearColor(1.f, 0.80f, 0.50f)),
 		// Warm lanterns on the hall walls, so the far side reads as a place and not a void.
 		MakeLantern(FVector(-1500.0, -3300.0, 260.0), 1500.f, 1.3f),
 		MakeLantern(FVector(-4000.0, -3300.0, 260.0), 1500.f, 1.2f),

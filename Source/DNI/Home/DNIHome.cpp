@@ -43,9 +43,9 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("Mailbox"), TEXT("SM_Home_Mailbox"), FVector(-300.f, 395.f, 0.f));
 	AddPart(TEXT("LanternPostL"), TEXT("SM_Home_LanternPost"), FVector(-430.f, -250.f, 0.f), 0.f, false);
 	AddPart(TEXT("LanternPostR"), TEXT("SM_Home_LanternPost"), FVector(-430.f, 250.f, 0.f), 0.f, false);
-	AddPart(TEXT("LampRidge"), TEXT("SM_Home_Lantern"), FVector(0.f, 0.f, 332.f), 0.f, false);
-	AddPart(TEXT("LampFrontL"), TEXT("SM_Home_Lantern"), FVector(-90.f, -150.f, 290.f), 0.f, false);
-	AddPart(TEXT("LampFrontR"), TEXT("SM_Home_Lantern"), FVector(-90.f, 150.f, 290.f), 0.f, false);
+	AddPart(TEXT("LampRidge"), TEXT("SM_Home_Lantern"), FVector(0.f, 0.f, 346.f), 0.f, false);   // hangs from the ridge beam
+	AddPart(TEXT("LampFrontL"), TEXT("SM_Home_Lantern"), FVector(-90.f, -150.f, 235.f), 0.f, false);  // under the tie beam
+	AddPart(TEXT("LampFrontR"), TEXT("SM_Home_Lantern"), FVector(-90.f, 150.f, 235.f), 0.f, false);
 	// Cozy touches: a woodpile against the side wall, a washing line, a doormat and a fern by the door.
 	AddPart(TEXT("Woodpile"), TEXT("SM_Home_Woodpile"), FVector(-60.f, -345.f, 0.f), -90.f);
 	AddPart(TEXT("WashingLine"), TEXT("SM_Home_WashingLine"), FVector(0.f, 405.f, 0.f), 90.f, false);
@@ -66,9 +66,9 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("Armchair"), TEXT("SM_Decor_Armchair"), FVector(90.f, 120.f, 8.f), 218.f, false);
 	AddPart(TEXT("Kettle"), TEXT("SM_Decor_Kettle"), FVector(150.f, 262.f, 8.f), 0.f, false);
 	AddPart(TEXT("Radio"), TEXT("SM_Decor_Radio"), FVector(20.f, 285.f, 98.f), 90.f, false);
-	AddPart(TEXT("HerbBundle"), TEXT("SM_Decor_HerbBundle"), FVector(205.f, 140.f, 245.f), 0.f, false);
+	AddPart(TEXT("HerbBundle"), TEXT("SM_Decor_HerbBundle"), FVector(80.f, 170.f, 236.f), 0.f, false);
 	AddPart(TEXT("WindowBox"), TEXT("SM_Decor_WindowBox"), FVector(-385.f, -110.f, 0.f), 0.f, false);
-	AddPart(TEXT("WindChimes"), TEXT("SM_Decor_WindChimes"), FVector(-390.f, 70.f, 285.f), 0.f, false);
+	AddPart(TEXT("WindChimes"), TEXT("SM_Decor_WindChimes"), FVector(-396.f, 70.f, 234.f), 0.f, false);
 	AddPart(TEXT("VillageMailbox"), TEXT("SM_Decor_VillageMailbox"), FVector(-560.f, -380.f, 0.f), 180.f, false);
 
 	BedBox = CreateDefaultSubobject<UBoxComponent>(TEXT("BedBox"));
@@ -85,12 +85,15 @@ ADNIHome::ADNIHome()
 	Fence->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Fence->SetMobility(EComponentMobility::Movable);
 
-	Lights.Add(AddLight(TEXT("LightRidge"), FVector(0.f, 0.f, 300.f), 300.f, 520.f, FLinearColor(1.f, 0.58f, 0.26f), true));
-	Lights.Add(AddLight(TEXT("LightFrontL"), FVector(-90.f, -150.f, 262.f), 150.f, 420.f, FLinearColor(1.f, 0.56f, 0.24f), false));
-	Lights.Add(AddLight(TEXT("LightFrontR"), FVector(-90.f, 150.f, 262.f), 150.f, 420.f, FLinearColor(1.f, 0.56f, 0.24f), false));
-	Lights.Add(AddLight(TEXT("LightPostL"), FVector(-430.f, -250.f, 160.f), 170.f, 450.f, FLinearColor(1.f, 0.56f, 0.24f), false));
-	Lights.Add(AddLight(TEXT("LightPostR"), FVector(-430.f, 250.f, 160.f), 170.f, 450.f, FLinearColor(1.f, 0.56f, 0.24f), false));
-	StoveGlow = AddLight(TEXT("StoveGlow"), StoveAt + FVector(-12.f, -14.f, 34.f), 130.f, 300.f, FLinearColor(1.f, 0.4f, 0.12f), false);
+	// CRAFT (Beta 3): practical light, not floodlights. The old values (300/150/170/130 cd) blew the hut out to one lemon yellow.
+	// The lamps sit where the lantern meshes hang (timber hut: ridge beam and tie beams), and the ridge and the two front lamps cast
+	// shadows so the framing draws itself on the boards.
+	Lights.Add(AddLight(TEXT("LightRidge"), FVector(0.f, 0.f, 322.f), 60.f, 560.f, FLinearColor(1.f, 0.60f, 0.30f), true));
+	Lights.Add(AddLight(TEXT("LightFrontL"), FVector(-90.f, -150.f, 214.f), 26.f, 460.f, FLinearColor(1.f, 0.58f, 0.27f), true));
+	Lights.Add(AddLight(TEXT("LightFrontR"), FVector(-90.f, 150.f, 214.f), 26.f, 460.f, FLinearColor(1.f, 0.58f, 0.27f), true));
+	Lights.Add(AddLight(TEXT("LightPostL"), FVector(-430.f, -250.f, 160.f), 30.f, 480.f, FLinearColor(1.f, 0.58f, 0.27f), false));
+	Lights.Add(AddLight(TEXT("LightPostR"), FVector(-430.f, 250.f, 160.f), 30.f, 480.f, FLinearColor(1.f, 0.58f, 0.27f), false));
+	StoveGlow = AddLight(TEXT("StoveGlow"), StoveAt + FVector(-12.f, -14.f, 34.f), 28.f, 320.f, FLinearColor(1.f, 0.42f, 0.14f), false);
 	Lights.Add(StoveGlow);
 	for (int32 i = 0; i < Lights.Num(); ++i)
 	{
@@ -123,7 +126,8 @@ UPointLightComponent* ADNIHome::AddLight(const TCHAR* Name, FVector Loc, float I
 	L->SetIntensity(Intensity);
 	L->SetAttenuationRadius(Radius);
 	L->SetLightColor(Colour);
-	L->SetSourceRadius(6.f);
+	L->SetSourceRadius(9.f);
+	L->SetSoftSourceRadius(20.f);
 	L->SetCastShadows(bShadow);
 	L->SetMobility(EComponentMobility::Movable);
 	return L;

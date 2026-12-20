@@ -29,6 +29,8 @@ static TAutoConsoleVariable<int32> CVarShadowLights(TEXT("dni.Beam.ShadowLights"
 static TAutoConsoleVariable<float> CVarFogScale(TEXT("dni.Beam.FogScale"), 1.f, TEXT("Multiplies the beam's glow in volumetric fog."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarFillScale(TEXT("dni.Beam.FillScale"), 1.f, TEXT("Multiplies the warm light around landing points."), ECVF_Scalability);
 static TAutoConsoleVariable<int32> CVarShowRays(TEXT("dni.Beam.ShowRays"), 0, TEXT("1 = draw the solver's rays over the beam and log any ray end the drawing misses."));
+static TAutoConsoleVariable<int32> CVarLandingGlow(TEXT("dni.Beam.LandingGlow"), 0,
+	TEXT("1 = also draw a glow sprite just off each landing (Beta 2). Off: the landing is the light on the surface itself, with a readable edge."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarGlowScale(TEXT("dni.Beam.GlowScale"), 1.f, TEXT("Multiplies the glow at the opening, mirror and landing points."), ECVF_Scalability);
 
 namespace
@@ -729,7 +731,8 @@ void ADNIBeamVisuals::DrawLandings(TConstArrayView<FDNIBeamSegment> Segments)
 	for (int32 Index = 0; Index < FMath::Min(Landings.Num(), MaxLandingFills); ++Index)
 	{
 		const FLanding& Landing = Landings[Index];
-		Wanted.Add(FFill{ Landing.OffSurface(45.0), FillColour * (Landing.Power / Landing.Weight), Fill * Landing.Weight });
+		// Well off the surface and soft: a little warmth thrown back into the stone around, never a hot spot that blurs the footprint's edge.
+		Wanted.Add(FFill{ Landing.OffSurface(110.0), FillColour * (Landing.Power / Landing.Weight), Fill * Landing.Weight });
 	}
 	// Dust in a beam lights the rock beside it. The two strongest beams are enough to sell it.
 	for (const FLeg& Leg : Legs)
@@ -774,7 +777,7 @@ void ADNIBeamVisuals::DrawLandings(TConstArrayView<FDNIBeamSegment> Segments)
 	}
 	for (const FLanding& Landing : Landings)
 	{
-		if (GlowSprites.Num() < MaxGlows)
+		if (CVarLandingGlow.GetValueOnGameThread() > 0 && GlowSprites.Num() < MaxGlows)
 		{
 			GlowSprites.Add(FSprite{ Landing.OffSurface(14.0), 190.f, Landing.Weight * GlowScale });
 		}
