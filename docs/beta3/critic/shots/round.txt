@@ -1,0 +1,50 @@
+# CRITIC round list: one batch, waits <=3 s. Same spots every round (baseline pairs). Sets up its own beds/machines.
+exec scalability 3
+stand -2350 2330 2052   1500 2330 1700
+wait 2
+shot r00_spawn
+stand -2550 2150 2190   1500 1800 0
+wait 1
+shot r01_reveal_top
+stand -1300 2150 1460   1500 1600 0
+wait 1
+shot r02_reveal_mid
+stand 1600 1700 0   2950 1950 150
+wait 1
+shot r06_hut_approach
+stand 2150 2100 0   2450 2380 0
+wait 1
+shot r09_spring
+stand 1100 1000 0   -5800 -500 300
+wait 1
+shot r12_hall_from_farm
+stand -1000 -1000 0   2900 1500 300
+wait 1
+shot r13_hall_back_home
+exec dni.Machines.Clear
+exec DNI.Crop.Bed Tomato 1250 1650 0 1.00 1 1
+exec DNI.Crop.Bed Tomato 1250 1550 0 0.85 1 1
+exec DNI.Crop.Bed Tomato 1250 1450 0 0.50 1 1
+exec dni.Craft.Gate 13 19
+exec dni.Machines.Demo beam
+wait 3
+stand 900 1300 0   1250 1550 0
+wait 1
+shot r20_beds_fp
+stand 1650 1600 0   1650 1950 70
+wait 1
+shot r21_belt_fp
+stand 1450 1750 0   1750 1950 90
+wait 1
+shot r22_belt_ramp
+stand 400 900 0   1700 1600 100
+wait 1
+shot r23_farm_wide
+exec scalability 1
+wait 3
+stand -2550 2150 2190   1500 1800 0
+wait 2
+shot m01_reveal_top
+stand 400 900 0   1700 1600 100
+wait 2
+shot m23_farm_wide

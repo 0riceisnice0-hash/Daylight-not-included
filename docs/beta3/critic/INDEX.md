@@ -2,7 +2,7 @@
 001 | BODY | fixed | Jump = glide: 46 s in the air on level ground, 5 s on the slope (user's own log)
 002 | FLOW | open | Tutorial says fill the can when it's already full
 003 | FLOW | open | F one-tap picks up a planted bed and bins the crop: the user lost all 3 beds this way, never sold
-004 | FLOW | open | Menu: murky background, no player, tagline. HALF DONE in FLOW pics: farmer shown + tagline cut + Multiplayer greyed (sick); background is a black void
+004 | FLOW | fixed (BODY r6/m01_menu: farmer on the scanned hut porch, sick) | Menu: murky background, no player, tagline. HALF DONE in FLOW pics: farmer shown + tagline cut + Multiplayer greyed (sick); background is a black void
 005 | CAVE+FLOW (LEAD) | open | Really? You spawn at the BOTTOM of the slope, so nobody sees the entrance reveal
 006 | FLOW | open | Sell / Trade / Build / Board: four names, two shops for placeables, board "by the lift" is by the hut
 007 | BODY | fixed | Own eyes/lids/brows/mouth visible in first person: SetHeadHiddenFromOwner skips them (code)
