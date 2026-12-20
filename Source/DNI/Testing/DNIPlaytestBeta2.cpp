@@ -1097,6 +1097,11 @@ void FDNIPlaytestRunner::B2StepPaidByBelt()
 	const TSharedRef<double> Start = MakeShared<double>(0.0);
 	Once(TEXT("note"), [this, Before, SoldBefore, Start]()
 	{
+		if (!Farm() || !Farm()->Has(DNIMilestones::FirstPower) || !B2Built.Contains(TEXT("harvester")))
+		{
+			AbortStep(TEXT("no powered harvester, so nothing can be picked: not waiting"));
+			return;
+		}
 		*Before = Money();
 		*SoldBefore = Farm() ? Farm()->GetCounter(TEXT("SoldByBelt.Tomato")) : 0;
 		*Start = Now;
