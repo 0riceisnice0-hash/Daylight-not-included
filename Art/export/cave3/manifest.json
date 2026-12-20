@@ -18,7 +18,7 @@
    "bounds_max": [
     3300.0,
     2450.0,
-    862.3
+    159.9
    ],
    "note": "Dead flat z=0. The buildable floor.",
    "nanite": false
@@ -116,6 +116,29 @@
    "nanite": false
   },
   {
+   "name": "SM_Hollow_SliceRocks",
+   "file": "SM_Hollow_SliceRocks.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Hollow_Rock"
+   ],
+   "collision": "complex",
+   "tris": 242,
+   "bounds_min": [
+    -13.1,
+    1613.6,
+    -60.5
+   ],
+   "bounds_max": [
+    809.7,
+    1967.1,
+    476.5
+   ],
+   "note": "Beta 3 style gate: broken rock clumps and strata at the foot of the ramp face, sunk into the soil.",
+   "nanite": false
+  },
+  {
    "name": "SM_Hollow_SliceWater",
    "file": "SM_Hollow_SliceWater.fbx",
    "kind": "room",
@@ -126,14 +149,14 @@
    "collision": "none",
    "tris": 48,
    "bounds_min": [
-    482.4,
-    1573.0,
-    18.0
+    503.6,
+    1570.0,
+    16.0
    ],
    "bounds_max": [
-    613.0,
-    1661.6,
-    18.0
+    641.0,
+    1658.6,
+    16.0
    ],
    "note": "Beta 3 style gate: the puddle's water, level, in a real dip.",
    "nanite": false

@@ -99,57 +99,87 @@ def floor_sculpt(V, T, col, pinned):
 # hard-won facets and an uneven outline, and soil banks up round its foot. Stalagmites are tall narrow blocks on a flowstone skirt.
 # The puddle is a real dip in the ground; the water surface (SM_Hollow_SliceWater) sits below the rim and tucks under the bank.
 SLICE = (-100., 900., 1500., 1850.)
-_rng = np.random.default_rng(77)
-def _block(cx, cy, H, slope, n=6, stretch=(1., 1.), tilt=0.):
-    a0 = _rng.uniform(0, 2 * math.pi); dirs = []
-    for k in range(n):
-        a = a0 + 2 * math.pi * k / n + _rng.uniform(-.35, .35); dirs.append((math.cos(a) / stretch[0], math.sin(a) / stretch[1], slope * _rng.uniform(.6, 1.6)))
-    return dict(c=(cx, cy), H=H, dirs=dirs, tilt=tilt, cap=H * _rng.uniform(.78, .95))
-FEATURES = [
-    _block(330., 1790., 175., 1.6, 7, (1.7, 1.), .10),   # outcrop shoved against the face
-    _block(520., 1805., 120., 2.2, 6, (1.3, 1.)),
-    _block(150., 1760., 85., 1.3, 6, (1.4, 1.)),
-    _block(420., 1640., 34., .9, 5, (1.6, 1.)),          # a slab half buried in the soil
-    _block(250., 1600., 22., .7, 5),
-    _block(690., 1725., 245., 6.5, 5, (1., 1.), .06),    # stalagmite, leaning a little
-    _block(690., 1725., 55., 1.1, 7),                    # ... on its flowstone skirt
-    _block(770., 1770., 150., 5.0, 5),                   # a shorter one beside it
-    _block(615., 1785., 95., 4.2, 5),
+PUDDLE = dict(c=(560., 1615.), r=(78., 46.), depth=10.)
+# Rocks: each is the convex hull of a handful of random points in a squashed, tilted box, so it has a few big flat broken faces and an
+# outline that is never round. Two or three overlap in a clump. Strata slabs poke out of the soil at an angle. Chunks sit half sunk in the
+# retaining face. All flat shaded and pushed well below the ground: there is no base to see; soil heaps round their feet instead.
+ROCKS = [   # centre x, y, z (above the soil), size x, y, z, yaw, pitch, roll, points
+    (330., 1790., 40., 210., 120., 190., 15., 8., -6., 16), (250., 1745., 10., 140., 90., 110., -30., -12., 5., 12),
+    (420., 1815., 70., 150., 80., 160., 60., 4., 10., 13), (520., 1800., 20., 110., 80., 120., 5., -8., 0., 11),
+    (150., 1700., -18., 260., 60., 75., 28., -24., 4., 12), (60., 1650., -22., 190., 50., 60., 34., -26., 0., 10),     # tilted strata slabs
+    (445., 1665., -10., 130., 70., 58., -15., 10., 18., 11), (705., 1730., 10., 120., 95., 140., 40., 3., -4., 13),
+    (760., 1790., 50., 100., 80., 150., -20., 0., 6., 11), (640., 1770., -5., 70., 60., 70., 0., 0., 0., 9),
+    (300., 1862., 260., 120., 60., 200., 10., 0., 30., 12), (600., 1866., 190., 160., 60., 120., -10., 0., -20., 12),        # chunks in the face
+    (80., 1866., 420., 140., 60., 160., 20., 0., 10., 12), (720., 1862., 70., 110., 50., 90., 0., 0., 0., 10),
 ]
-PUDDLE = dict(c=(530., 1620.), r=(78., 46.), depth=10.)
+_SLICE_TOP = None   # (xs, ys, rock top z grid) set by slice_rocks()
 def slice_soil(x, y):
     return 2 + .30 * np.clip(y - 1530, 0, None) + 6 * vnoise(np.c_[x, y, 0 * x], 90, 71)
-def slice_rock(x, y):
-    """Height of the rock blocks above z 0 (or -inf where none)."""
-    out = np.full(len(x), -1e9)
-    for f in FEATURES:
-        cx, cy = f["c"]; dx, dy = x - cx, y - cy; z = np.full(len(x), f["H"])
-        for ux, uy, sl in f["dirs"]: z = np.minimum(z, f["H"] - sl * np.maximum(ux * dx + uy * dy, 0) * 1.0 - 0 * dx)
-        z = np.minimum(z, f["cap"] + f["tilt"] * dx) + slice_soil(np.array([cx]), np.array([cy]))[0] - 6
-        out = np.maximum(out, z)
-    return out
 def puddle_dip(x, y):
     cx, cy = PUDDLE["c"]; rx, ry = PUDDLE["r"]; a = np.arctan2(y - cy, x - cx)
     rr = np.hypot((x - cx) / rx, (y - cy) / ry) / (1 + .18 * np.sin(3 * a + 1) + .1 * np.sin(5 * a + 2))
     return PUDDLE["depth"] * (1 - sstep(rr, .45, 1.15)), rr
+def slice_rocks():
+    """Builds the clump meshes (Unreal cm arrays), and a 12.5 cm grid of how high rock stands at each point, for the soil banks."""
+    global _SLICE_TOP
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Euler
+    rng = np.random.default_rng(31); Vs, Ts, Cs = [], [], []; o = 0
+    for cx, cy, cz, sx, sy, sz, yaw, pitch, roll, n in ROCKS:
+        base = float(slice_soil(np.array([cx]), np.array([cy]))[0]) if cy < 1850 else 0.
+        P = rng.uniform(-.5, .5, (n * 3, 3)); P = P[np.linalg.norm(P * [1, 1, 1.2], axis=1) < .62][:n]                       # inside a rounded box
+        P = np.r_[P, [[0, 0, -.9], [.3, .2, -.9], [-.3, -.2, -.9]]] * [sx, sy, sz]                                         # keel deep in the ground
+        R = np.array(Euler((math.radians(roll), math.radians(pitch), math.radians(yaw)), "XYZ").to_matrix()); P = P @ R.T + [cx, cy, cz + base]
+        bm = bmesh.new()
+        for p in P: bm.verts.new(p)
+        bmesh.ops.convex_hull(bm, input=bm.verts[:]); bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4), verts=bm.verts[:], edges=bm.edges[:])
+        bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.verts.index_update()
+        V = np.array([v.co[:] for v in bm.verts]); T = np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free()
+        c0 = V.mean(0); FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); flip = (FN * (V[T].mean(1) - c0)).sum(1) < 0; T[flip] = T[flip][:, ::-1]
+        V = V[T].reshape(-1, 3); T = np.arange(len(V)).reshape(-1, 3)                                                       # flat shaded: no shared vertices
+        FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); FN /= np.linalg.norm(FN, axis=1, keepdims=True) + 1e-9; up = np.repeat(FN[:, 2], 3)
+        zt = np.clip((V[:, 2] - V[:, 2].min()) / max(1., np.ptp(V[:, 2])), 0, 1)
+        C = np.c_[.45 + .5 * zt, .05 + 0 * zt, np.clip(.15 + .55 * (up > .55) * (zt < .7), 0, 1), .15 + .5 * (up < .2)]
+        Vs.append(V); Ts.append(T + o); Cs.append(C); o += len(V)
+    V, T, C = np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
+    tree = BVHTree.FromPolygons(V.tolist(), T.tolist())
+    xs = np.arange(SLICE[0] - 100, SLICE[1] + 100.1, 12.5); ys = np.arange(SLICE[2] - 50, 1950.1, 12.5); top = np.full((len(xs), len(ys)), -1e9)
+    for i, x in enumerate(xs):
+        for j, y in enumerate(ys):
+            h = tree.ray_cast(Vector((x, y, 2000.)), Vector((0, 0, -1)), 4000)
+            if h[0] is not None: top[i, j] = h[0][2]
+    _SLICE_TOP = (xs, ys, top); print("CHECK slice rocks", len(ROCKS), "tris", len(T))
+    return V, T, C
+def _bank(x, y, soil):
+    """Soil heaps up against the rocks: up to half the rock's height above the soil at its foot, falling away over about 70 cm."""
+    xs, ys, top = _SLICE_TOP; i = np.clip(np.round((x - xs[0]) / 12.5).astype(int), 0, len(xs) - 1); j = np.clip(np.round((y - ys[0]) / 12.5).astype(int), 0, len(ys) - 1)
+    out = soil.copy()
+    for di in range(-6, 7):
+        for dj in range(-6, 7):
+            dist = 12.5 * math.hypot(di, dj)
+            if dist > 78: continue
+            t = top[np.clip(i + di, 0, len(xs) - 1), np.clip(j + dj, 0, len(ys) - 1)]
+            out = np.maximum(out, soil + np.clip(t - soil, 0, 120) * .5 - dist * .55 - 4)
+    return out, top[i, j]
 def slice_z(x, y):
     soil = slice_soil(x, y) * sstep(y, SLICE[2], SLICE[2] + 40)
     cxp, cyp = PUDDLE["c"]; flat = 1 - sstep(np.hypot((x - cxp) / 1.5, y - cyp), 60, 140); soil = soil * (1 - flat) + float(slice_soil(np.array([cxp]), np.array([cyp]))[0]) * flat
     dip, rr = puddle_dip(x, y); soil = soil - dip
-    rock = slice_rock(x, y)
-    k = 14.; bank = np.where(rock > soil - k, soil + np.maximum(rock - soil + k, 0) ** 2 / (4 * k), soil)          # soil banks up round each rock's foot
-    return np.maximum(bank, rock), rock, bank, dip, rr
+    bank, rock = _bank(x, y, soil)
+    bank = np.where(rr < 1.25, soil, bank)                                                                                 # the puddle keeps its dip
+    return bank, rock, bank, dip, rr
 def slice_floor(V, D, c, d):
     x, y = V[:, 0], V[:, 1]
     m = sstep(x, SLICE[0], SLICE[0] + 150) * (1 - sstep(x, SLICE[1] - 150, SLICE[1])) * (y >= SLICE[2])
     if not m.any(): return D, c
     z, rock, bank, dip, rr = slice_z(x, y)
     D = D.copy(); D[:, 2] = D[:, 2] * (1 - m) + z * m
-    rockness = sstep(rock - bank, -2, 8)
+    rockness = 0 * x + 0.                                                                                                  # the rock itself is SM_Hollow_SliceRocks
     cc = c.copy()
     cc[:, 3] = cc[:, 3] * (1 - m) + rockness * m                                                                          # A: bare broken rock
-    cc[:, 2] = cc[:, 2] * (1 - m) + np.clip(.25 + .5 * sstep(rr, 1.6, .9) + .35 * (rockness * (1 - sstep(rock - bank, 0, 60))), 0, 1) * m   # B: damp round the puddle and at rock feet
-    cc[:, 0] = cc[:, 0] * (1 - m) + np.clip(.95 - .45 * np.exp(-((rock - bank) / 10.) ** 2) - .35 * dip / 10, .35, 1) * m        # R: dark in the contact creases
+    cc[:, 2] = cc[:, 2] * (1 - m) + np.clip(.25 + .5 * sstep(rr, 1.6, .9) + .35 * ((rock > -1e8) * (1 - sstep(rock - bank, 0, 60))), 0, 1) * m   # B: damp round the puddle and at rock feet
+    cc[:, 0] = cc[:, 0] * (1 - m) + np.clip(.95 - .45 * np.exp(-((rock - bank) / 12.) ** 2) * (rock > -1e8) - .35 * dip / 10, .35, 1) * m        # R: dark in the contact creases
     cc[:, 1] = cc[:, 1] * (1 - m) + (1 - rockness) * .8 * m
     return D, cc
 
@@ -321,17 +351,7 @@ def sculpt(V, T, col, pinned):
     mag = (55 * (vnoise(V, 500, 16) * .4 + .6) + 56 * np.clip(vnoise(V, 420, 32) - .3, 0, 1)) * (1 - sstep(z, 0, 170)) * sstep(z, 0.5, 40)                       # rocky skirting with boulders, only in the 100 cm margin beside the buildable floor
     dc = np.hypot(x - X0, y - Y0); cin = 55 * sstep(700 - dc, 0, 500) * (1 - sstep(z, 1200, 3500)) * sstep(z, 0.5, 40)   # far corners are rounded off by a rock column
     toe = -np.minimum(mag + cin, 95) * (1 - (x > 2250) * sstep(y, 600, 900)) * (~((np.abs(y - RAMPY[1]) < 1) | (np.abs(y - RAMPY[0]) < 1)))
-    # Beta 3 style gate: the retaining face over the slice breaks into flat faces that stand out from the wall (planes, not bumps).
-    face = ramp & (np.abs(y - RAMPY[0]) < 1) & (x > SLICE[0]) & (x < SLICE[1]); rel = np.zeros(len(x))
-    if face.any():
-        fx, fz = x[face], z[face]; best = np.zeros(len(fx)); rg = np.random.default_rng(5)
-        for k in range(16):
-            cx, cz, Hh = rg.uniform(SLICE[0], SLICE[1]), rg.uniform(60, 700), rg.uniform(25, 70); a0 = rg.uniform(0, 6.3); hv = np.full(len(fx), Hh)
-            for j in range(5):
-                a = a0 + 1.257 * j + rg.uniform(-.3, .3); hv = np.minimum(hv, Hh - rg.uniform(.25, .7) * np.maximum(math.cos(a) * (fx - cx) + math.sin(a) * (fz - cz), 0))
-            best = np.maximum(best, hv)
-        rel[face] = -best * sstep(fz, 20, 80) * sstep(zf(fx) - fz, 0, 40)
-    d = np.where(pinned, 0, d + flute + toe + rel); D = V - N * d[:, None]
+    d = np.where(pinned, 0, d + flute + toe); D = V - N * d[:, None]
     ao = np.clip(.92 - .5 * (np.maximum(d, 0) / 300) - .3 * np.clip(1 - z / 260, 0, 1) - .12 * roofness, .2, 1) * (1 - .4 * sstep(-x, 1500, 6600))      # darker towards the far end
     warm = sstep(x, -3000, 2600); far = sstep(-x, 2500, 6600)                                                                # warmer earth near home, cooler and greener far off
     moss = np.clip((650 - z) / 650, 0, 1) * np.clip(.35 + .5 * far + .6 * vnoise(V, 520, 10), 0, 1) + .3 * (ledge > .55) * (.4 + .6 * far) * np.clip(1 - z / 1800, 0, 1); earth = np.clip(1 - z / 220, 0, 1) * .5 + .5 * warm * np.clip(vnoise(V, 900, 17) + .6, 0, 1)
@@ -441,6 +461,13 @@ def make_mesh(name, V, T, col, material="M_Hollow_Rock"):
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); me.materials.append(mat(material)); return ob
 
 
+def make_flat(name, V, T, col, material="M_Hollow_Rock"):
+    """Like make_mesh, but flat shaded (every triangle keeps its own vertices): broken faces stay broken."""
+    ob = make_mesh(name, V, T, col, material); me = ob.data; me.polygons.foreach_set("use_smooth", [False] * len(me.polygons))
+    FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); FN /= np.linalg.norm(FN, axis=1, keepdims=True) + 1e-9
+    me.normals_split_custom_set((np.repeat(FN, 3, axis=0) * [1, -1, 1]).tolist()); return ob
+
+
 def lathe(centre, z0, z1, radius, sides, rings, seed, bend=(0., 0.)):
     """A rough rock spindle round a vertical axis: radius(t) for t 0 (z0) .. 1 (z1). Returns V, T and the t of each vertex. Caps both ends."""
     V, T, TT = [], [], []
@@ -544,7 +571,7 @@ def columns():
 
 
 def main():
-    reset(); done = []; water_sites()
+    reset(); done = []; water_sites(); _rocks = slice_rocks()
     for name, fn, note in (("SM_Hollow_Floor", floor, "Dead flat z=0. The buildable floor."), ("SM_Hollow_Hall", hall, "Hall walls, roof, portal face, ramp retaining face and parapet."),
                            ("SM_Hollow_Ramp", ramp, "The natural downhill way in: lumpy earth and rock on the 30 degree plane, with a rough rock lip."), ("SM_Hollow_Slope", slope, "Ramp and 30 degree tunnel, one floor plane up to the plaza."), ("SM_Hollow_Plaza", plaza, "Walled court outside the tunnel mouth, where the Perfect Mirror stands."),
                            ("SM_Hollow_Shaft", shaft, "Carved lift shaft from the roof above the lift up to the town level.")):
@@ -559,6 +586,7 @@ def main():
         update_manifest([], remove=("SM_Hollow_Stalactites", "SM_Hollow_LipRocks", "SM_Hollow_Columns"))
         for f in ("SM_Hollow_Stalactites", "SM_Hollow_LipRocks", "SM_Hollow_Columns"):
             if os.path.exists(os.path.join(common.EXPORT, f + ".fbx")): os.remove(os.path.join(common.EXPORT, f + ".fbx"))
+    ob = make_flat("SM_Hollow_SliceRocks", *_rocks); export(ob, "room", "world origin", "complex", "Beta 3 style gate: broken rock clumps and strata at the foot of the ramp face, sunk into the soil.", nanite=False); done.append(ob.name)
     ob = make_mesh("SM_Hollow_SliceWater", *slice_water(), material="M_Water"); export(ob, "room", "world origin", "none", "Beta 3 style gate: the puddle's water, level, in a real dip.", nanite=False); done.append(ob.name)
     margin_props()
     write_json(dict(version=1, tunnel_mouth_x=MOUTHX, ceiling_end_x=CEILX, foot_x=FOOTX, mirror=MIRROR.round(1).tolist()), "layout_notes.json"); print("CHECK built", done)
