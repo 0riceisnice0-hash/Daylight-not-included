@@ -13,7 +13,7 @@ P=Saved/ShotServer; mkdir -p "$P"
 alive() { local p; p=$(cat "$1/wrapper.pid" 2>/dev/null); [ -n "$p" ] && kill -0 "$p" 2>/dev/null; }
 fresh() {
 	[ -f "$1/started" ] || return 1
-	for f in Binaries/Win64/UnrealEditor-DNI.dll Content/Maps/Hollow_Try.umap; do [ "$f" -nt "$1/started" ] && return 1; done
+	for f in Binaries/Win64/UnrealEditor-DNI.dll Content/Maps/*.umap; do [ "$f" -nt "$1/started" ] && return 1; done
 	return 0
 }
 idle() { [ -f "$1/ready" ] && [ ! -f "$1/busy" ] && [ -z "$(ls "$1/inbox" 2>/dev/null)" ]; }

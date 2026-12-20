@@ -7,8 +7,10 @@
 MAIN="/c/Users/zacpl/Desktop/Daylight Not Included"
 export GIT_TERMINAL_PROMPT=0
 b=$(git rev-parse --abbrev-ref HEAD)
-{ [ "$b" = main ] || [ "$b" = HEAD ]; } && { echo "run this in your own worktree D:/DNI_wt/<NAME>, not on $b"; exit 1; }
+{ [ "$b" = main ] || [ "$b" = valley ] || [ "$b" = HEAD ]; } && { echo "run this in your own worktree D:/DNI_wt/<NAME>, not on $b"; exit 1; }
 wt=$(pwd); t0=$(date +%s)
+# (lead) Land onto whatever branch the main project has checked out (valley from 20 Dec 22:50).
+TGT=$(git -C "$MAIN" rev-parse --abbrev-ref HEAD)
 git add -A
 git diff --cached --quiet || git commit -q -m "${1:-$b: work in progress}"
 cd "$MAIN" || exit 1
@@ -28,7 +30,7 @@ done
 # Main-folder edits (tools, docs, art scripts) go in first so nobody's work is lost in a merge.
 git add -A -- tools docs Art CLAUDE.md 2>/dev/null
 git diff --cached --quiet || git commit -q -m "Main-folder edits $(date +%H:%M)"
-cd "$wt" && { git rebase -q main || { git rebase --abort; echo "CONFLICT rebasing $b on main: run 'git rebase main' here, fix, run land.sh again"; exit 5; }; }
+cd "$wt" && { git rebase -q "$TGT" || { git rebase --abort; echo "CONFLICT rebasing $b on main: run 'git rebase $TGT' here, fix, run land.sh again"; exit 5; }; }
 cd "$MAIN"
 before=$(git rev-parse HEAD)
 git merge -q --ff-only "$b" 2>/dev/null || git merge -q --no-edit "$b" || { git merge --abort; echo "CONFLICT merging $b"; exit 5; }
@@ -42,5 +44,5 @@ if [ $? -ne 0 ] || ! grep -q "Result: Succeeded" Saved/land_compile.log; then
 	exit 6
 fi
 echo "$(date +%H:%M:%S) GREEN $b $(git rev-parse --short HEAD) $(( $(date +%s)-t0 ))s" >> Saved/land_history.txt
-( git push -q origin main > /dev/null 2>&1 & )
+( git push -q origin "$TGT" > /dev/null 2>&1 & )
 echo "GREEN: $b landed as $(git rev-parse --short HEAD) in $(( $(date +%s)-t0 )) s. To see it: SNAP_FRESH=1 bash tools/snap.sh <list>"

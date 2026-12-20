@@ -1,5 +1,9 @@
 # Daylight Not Included: start here
 
+> **20 Dec 2026: THE GAME PIVOTED TO A REAL NORWEGIAN VALLEY (Rjukan terrain, ridge mirrors beaming daylight into a shaded town).**
+> The cave is RETIRED: do not polish it. Read `docs/VALLEY_PLAN.md` and the user's brief `docs/transcripts/2026-12-20/user_brief_valley.md`
+> first. Work happens on branch `valley`, map `/Game/Maps/Valley`, own save folder. The cave text below is history.
+
 A stylised first-person cave-farming and factory game for Steam, in Unreal Engine 5.9 (C++). You farm tomatoes under a village using
 sunlight from one crack, bounced with mirrors, then automate with solar-powered belts. The user is the game's owner and director.
 
