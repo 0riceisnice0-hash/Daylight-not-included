@@ -19,3 +19,14 @@
 | First machine | 3 | Generator visibly lights up when hit (good). Beam into it is a hairline. Still nobody has shown harvester → belt → chute → paid. |
 | Movement | 8 | Jump-and-let-go: 0.7 s everywhere incl. the user's 46 s spot. No eyeballs. Loses points only for unseen hands-up/sleeve and no hammer yet. |
 | First minutes | 3 | Bot's first sale at 2:39 in Beta 2; tutorial fixes (full can, F) not seen in game yet. |
+
+## 01:35 END OF NIGHT: main on Hollow_Try (my scripted route + jump run), plus CRAFT/BODY/FLOW pictures. vs the 23:58 baseline
+| Area | Base → Now | Line |
+|---|---|---|
+| Entrance reveal | 2 → 2 | Nothing of CAVE's new cave seen in game by me. You still spawn at the bottom (005 undecided). |
+| Hut | 3 → 4 | New light killed the lemon glow (sick), but it's still the striped stall in game: the real hut (sick in Blender) failed to import tonight. |
+| First beds | 4 → 7 | 31 s of light to ripen (was 83), sale at 1:52 (was 2:39), aim screen legible with "3 of 3 in full light" and a real light patch on the bed. Tomatoes still perch on top. |
+| First machine | ? → 2 | Proven broken: splitter beam won't go on the generator, harvester never powers, lift has no standing room. Zero tomatoes paid by machine. |
+| Movement | 2 → 8 | Jump-and-let-go 0.7 s everywhere, the user's 46 s spot included. No eyeballs. Hammer + steel can in hand (BODY pics). |
+| First minutes | 3 → 5 | Faster and clearer (Village Trade explains sell/build/buy), but fences, empty cave, F-deletes-crops (003) and the full-can prompt (002) not seen fixed. |
+Style gate: NOT delivered. Nothing may roll out.

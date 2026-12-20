@@ -2,7 +2,7 @@
 001 | BODY | fixed | Jump = glide: 46 s in the air on level ground, 5 s on the slope (user's own log)
 002 | FLOW | open | Tutorial says fill the can when it's already full
 003 | FLOW | open | F one-tap picks up a planted bed and bins the crop: the user lost all 3 beds this way, never sold
-004 | FLOW | open | Menu: murky background, no player, "Excellent natural light (one mirror)"
+004 | FLOW | open | Menu: murky background, no player, tagline. HALF DONE in FLOW pics: farmer shown + tagline cut + Multiplayer greyed (sick); background is a black void
 005 | CAVE+FLOW (LEAD) | open | Really? You spawn at the BOTTOM of the slope, so nobody sees the entrance reveal
 006 | FLOW | open | Sell / Trade / Build / Board: four names, two shops for placeables, board "by the lift" is by the hut
 007 | BODY | fixed | Own eyes/lids/brows/mouth visible in first person: SetHeadHiddenFromOwner skips them (code)
@@ -17,15 +17,16 @@
 016 | CAVE | open | Floating moss blobs, sideways mushrooms, cat asleep on the Sunspot
 017 | CRAFT | sick | Beam + landing read on Medium as well as High; dust in the light kept. (Not sick: pole beam, floating glow ball)
 018 | BODY | fixed | Picture for 007: looking down = two giant eyeballs with lash fringes
-019 | FLOW | open | Really? Auto-aim at the row centre so one aim lights all three: kills the payoff they liked (pre-emptive)
+019 | FLOW | fixed | Really? Auto-aim at the row centre so one aim lights all three: kills the payoff they liked (pre-emptive)
 020 | CRAFT | sick (preview) | Blender hut v3 is a real hut (sick). Belt geometry sick, yellow/orange paint = toy: brief says scuffed steel
 021 | CRAFT+CAVE | open | Rest of the contact sheets = same toy box: optics cake-stands, tiers = corner paint, teal/orange machines, stairs over a void, wire-braced platform, open-gable pastel cottages, disc-island grove/crystals, crates on toy belts
 022 | CAVE+CRAFT | PENDING | STYLE GATE slice: not delivered yet. Criteria written; nothing rolls out before PASS
-023 | FLOW | open | Measured (bot, b2 route): 83 s standing in light to ripen, first sale 2:39, hand mirror lights check FAILS (0.06 < 0.07)
-024 | FLOW | open | Aim mode key bar = hints printed over each other. (Rings +36%/+13%/+5% and "Arrives 39%" are sick)
+023 | FLOW | fixed | Measured (bot, b2 route): 83 s standing in light to ripen, first sale 2:39, hand mirror lights check FAILS (0.06 < 0.07)
+024 | FLOW | fixed | Aim mode key bar = hints printed over each other. (Rings +36%/+13%/+5% and "Arrives 39%" are sick)
 025 | FLOW+CRAFT | open | Ripe tomatoes balanced on top of the plant like a red hat
 026 | CRAFT | open | Hand-mirror light = milky fog cone, no edge, no footprint on the soil
 027 | CRAFT | sick+Really? | New light: hut no longer lemon (sick), generator visibly lights up (sick). But mirror→bed light is INVISIBLE ('FULL' with no light on the plant), generator beam a hairline, cave near-black brown
 028 | BODY | fixed | Re-check: every jump lands in 0.70 s incl. the user's chute and plateau spots; looking down shows hands, no eyes (main 48af741, Hollow)
 029 | FLOW | sick+Really? | Menu farmer (sick), Village Trade sell/build/buy (sick); but FLOW's in-game pictures are on the OLD Cavern map (sky) - re-run on Hollow_Try
 030 | BODY+CAVE | open | Hammer in hand + galvanised can = sick (BODY's pics; my run pending). Fences STILL in the hall after the level build; floor now crazy-paving
+031 | FLOW+CRAFT | open | Hollow route: ripen 31 s (was 83), sale 112 s (was 159), aim readable. But lift has no standing room, splitter→generator fails, harvester never powered: NO payout
