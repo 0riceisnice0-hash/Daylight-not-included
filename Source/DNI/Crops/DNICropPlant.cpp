@@ -1052,7 +1052,10 @@ void ADNICropPlant::UpdateFruit(float DeltaSeconds)
 			const float Swell = Ramp(Late, Late + FruitSwellEnd, Fruit.Phase);
 			const float Red = Ramp(FruitRedStart + Late, 0.78f + Late, Fruit.Phase);
 			Mesh->SetVisibility(bPlanted && Swell > 0.01f);
-			Mesh->SetRelativeLocation(Def->FruitPoints[i] * FullPlantScale - FVector(0.f, 0.f, bGreybox ? GreyFruitRadius * Swell : 0.f));
+			// Beta 3 (FLOW, critic 025): fruit points are centimetres on the grown plant (Def->Height tall), not units of whatever mesh was
+			// exported. Scaling by the mesh's own stretch put tomatoes above a short mesh's leaves, like a hat.
+			const float Grown = Def->Height > 1.f ? CurrentHeight / Def->Height : 1.f;
+			Mesh->SetRelativeLocation(Def->FruitPoints[i] * Grown - FVector(0.f, 0.f, bGreybox ? GreyFruitRadius * Swell : 0.f));
 			Mesh->SetRelativeScale3D(FVector(UnitScale * FMath::Max(Swell, 0.01f)));
 			if (UMaterialInstanceDynamic* Skin = FruitMaterials[i])
 			{
