@@ -170,9 +170,9 @@ void FDNIPlaytestRunner::VStepWater()
 		int32 Wet = 0;
 		for (int32 Index = 0; Index < B2Cells.Num(); ++Index)
 		{
-			Wet += B2Plant(Index) && B2Plant(Index)->IsWet() ? 1 : 0;
+			Wet += B2Plant(Index) && B2Plant(Index)->GetMoisture() >= 0.8f ? 1 : 0;
 		}
-		Report.Check(TEXT("beds_watered"), Wet >= 3, FString::Printf(TEXT("%d wet"), Wet));
+		Report.Check(TEXT("beds_watered"), Wet >= 3, FString::Printf(TEXT("%d soaked (moisture >= 0.8; a tap that only just counts as wet dries in ~30 s)"), Wet));
 	});
 	B2Refill();
 	Once(TEXT("full"), [this]() { Report.Check(TEXT("trough_refills_the_can"), Body->GetWaterFraction() > 0.95f, FString::Printf(TEXT("can %.2f"), Body->GetWaterFraction())); });

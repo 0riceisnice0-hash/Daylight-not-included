@@ -200,7 +200,7 @@ void FDNIPlaytestRunner::B2WaterAll()
 		Once(TEXT("water a bed"), [this, Index]()
 		{
 			const ADNICropPlant* P = B2Plant(Index);
-			if (!P || !P->IsPlanted() || P->IsWet())
+			if (!P || !P->IsPlanted() || P->GetMoisture() >= 0.9f)
 			{
 				return;
 			}
@@ -211,8 +211,11 @@ void FDNIPlaytestRunner::B2WaterAll()
 			WalkTo(TEXT("beside the bed"), B2StandBeside(Index, BesideBeds), 20.0, true);
 			LookAt(TEXT("the soil"), [this, Index]() { return B2CellFloor(Index) + FVector(0.0, 0.0, ADNICropBed::SoilTop); }, 1.5);
 			Wait(0.2);
-			PressKey(EKeys::LeftMouseButton);
-			Do(TEXT("the soil gets wet"), 4.0, [this, Index]() { return B2Plant(Index) && B2Plant(Index)->IsWet(); });
+			// Hold the pour like a person does until the soil is soaked (a tap only wets it to ~0.1, which dries in half a minute:
+			// the 23:30 "needs water" after a passed watering step).
+			Once(TEXT("press and hold"), [this]() { SetKey(EKeys::LeftMouseButton, true); });
+			Do(TEXT("the soil is soaked"), 10.0, [this, Index]() { return B2Plant(Index) && B2Plant(Index)->GetMoisture() >= 0.9f; });
+			Once(TEXT("let go"), [this]() { SetKey(EKeys::LeftMouseButton, false); });
 		});
 	}
 }

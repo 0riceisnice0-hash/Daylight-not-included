@@ -1,0 +1,4 @@
+# FARM: milestone-1 growth rules with the REAL ridge collector (dni.Valley.GrowthTest). Run: sh tools/valley_growthtest.sh
+wait 5
+exec dni.Valley.GrowthTest
+wait 330
