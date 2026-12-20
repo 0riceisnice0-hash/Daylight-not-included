@@ -21,7 +21,7 @@ public:
 	/** Half-size (cm) of the area to fill, centred on the actor, in X and Y. */
 	UPROPERTY(EditAnywhere, Category = "Forest") FVector2D Extent = FVector2D(380000.0, 310000.0);
 	/** Mean distance between trees (cm). A jittered grid: no rows. */
-	UPROPERTY(EditAnywhere, Category = "Forest", meta = (ClampMin = 300)) float Spacing = 1100.f;
+	UPROPERTY(EditAnywhere, Category = "Forest", meta = (ClampMin = 300)) float Spacing = 1400.f;
 	/** Bare where steeper than this (cliffs, scree). */
 	UPROPERTY(EditAnywhere, Category = "Forest") float MaxSlopeDeg = 42.f;
 	/** Treeline, world Z (cm). Rjukan's spruce gives out around 850-900 m above sea level (square = 0 = 296.6 m). */
@@ -36,10 +36,10 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Forest") FName KeepClearTag = TEXT("DNIKeepClear");
 	UPROPERTY(EditAnywhere, Category = "Forest") float KeepClearMargin = 1500.f;
 	/** Trees are drawn up to this far (cm). Beyond it the snow/rock ground carries the slope. */
-	UPROPERTY(EditAnywhere, Category = "Forest") float DrawDistance = 400000.f;
+	UPROPERTY(EditAnywhere, Category = "Forest") float DrawDistance = 250000.f;
 	UPROPERTY(EditAnywhere, Category = "Forest") int32 Seed = 1912;
 	/** Tree meshes by name in /Game/Valley/Env/Trees (missing ones are skipped). */
-	UPROPERTY(EditAnywhere, Category = "Forest") TArray<FName> TreeMeshes = { TEXT("SM_VT_Fir01c"), TEXT("SM_VT_Fir01c"), TEXT("SM_VT_Fir01b") };
+	UPROPERTY(EditAnywhere, Category = "Forest") TArray<FName> TreeMeshes = { TEXT("SM_VT_Fir01c") };
 	/** dni.Forest.Density (0..1) thins it on lower settings. */
 
 	UFUNCTION(BlueprintCallable, Category = "Forest") int32 Grow();
