@@ -2,22 +2,6 @@
  "source": "polyhaven fir_tree_01 (CC0)",
  "assets": [
   {
-   "name": "SM_VT_Fir01b",
-   "file": "SM_VT_Fir01b.fbx",
-   "tris": 2300624,
-   "dims_m": [
-    5.61,
-    6.06,
-    14.06
-   ],
-   "materials": [
-    "M_VT_Bark",
-    "M_VT_Twig",
-    "M_VT_Bark",
-    "M_VT_Bark"
-   ]
-  },
-  {
    "name": "SM_VT_Fir01c",
    "file": "SM_VT_Fir01c.fbx",
    "tris": 505494,
@@ -33,5 +17,6 @@
     "M_VT_Bark"
    ]
   }
- ]
+ ],
+ "note": "Fir01b (2.3M tris) dropped: too heavy for the 8 GB card (LEAD 23:15). Only Fir01c (0.5M) is imported."
 }

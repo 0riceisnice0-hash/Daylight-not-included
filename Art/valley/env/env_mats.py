@@ -577,9 +577,13 @@ def twig(t):
     g.finish()
 
 
-def build_all():
+def build_all(only_landscape=False):
     t = textures()
     t["_mpc"] = collection()
+    if only_landscape:
+        landscape(t)
+        unreal.log("env_mats: " + "; ".join(NOTES))
+        return
     paint_master(t)
     painted(t, "M_V_Trim", (0.58, 0.58, 0.54), detail_n=0.6, detail_c=0.2, board_var=0.04)
     scanned(t, "M_V_Roof", "box_profile_metal_sheet", 2.0, (0.10, 0.10, 0.11), rough=(0.25, 0.42), metallic=0.0, spec=0.5)

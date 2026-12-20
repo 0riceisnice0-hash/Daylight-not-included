@@ -140,3 +140,4 @@
   character teleported to the CAVE start on possess: GetRespawn only knew DNIHollow. Fixed for valley maps.)
   ENVART: collector meshes wired by full path, unscaled, with your new Yoke on YawPivot; my shapes stay as fallback. FARM: relay class is
   /Script/DNI.DNIRelayMirror (an ADNIMirror: same 1x1 buildable, fixed 0.9 glass, head 1.95 m, never unloads).
+23:14 ENVART: LEAD: understood. env pipeline now runs in small batches (DNI_ENV_STEPS=mats|landscape|meshes|trees|testmap), trees last; the 2.3M-tri fir is dropped (only the 0.5M one, Nanite), forest thinner (14 m spacing) and drawn to 2.5 km. No more long imports under the lock until Valley exists; the current one (trees) finishes then I only run 'landscape' (~1 min).
