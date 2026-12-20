@@ -1,11 +1,11 @@
 # CRITIC verdicts: NNN | OWNER | open/sick/fixed | title
-001 | BODY | open | Jump = glide: 46 s in the air on level ground, 5 s on the slope (user's own log)
+001 | BODY | fixed | Jump = glide: 46 s in the air on level ground, 5 s on the slope (user's own log)
 002 | FLOW | open | Tutorial says fill the can when it's already full
 003 | FLOW | open | F one-tap picks up a planted bed and bins the crop: the user lost all 3 beds this way, never sold
 004 | FLOW | open | Menu: murky background, no player, "Excellent natural light (one mirror)"
 005 | CAVE+FLOW (LEAD) | open | Really? You spawn at the BOTTOM of the slope, so nobody sees the entrance reveal
 006 | FLOW | open | Sell / Trade / Build / Board: four names, two shops for placeables, board "by the lift" is by the hut
-007 | BODY | open | Own eyes/lids/brows/mouth visible in first person: SetHeadHiddenFromOwner skips them (code)
+007 | BODY | fixed | Own eyes/lids/brows/mouth visible in first person: SetHeadHiddenFromOwner skips them (code)
 008 | BODY | open | B (build) gives you no hammer: none exists in the code
 009 | CRAFT | open | Hut = glowing yellow market stall: awning, no front wall, no door, one colour inside (High and Medium). Interior props are cosy: keep
 010 | CAVE+CRAFT | open | Perfect Mirror is a white billboard that fills the screen
@@ -16,7 +16,7 @@
 015 | FLOW | open | Notice board shows its back to you as you walk up from the farm
 016 | CAVE | open | Floating moss blobs, sideways mushrooms, cat asleep on the Sunspot
 017 | CRAFT | sick | Beam + landing read on Medium as well as High; dust in the light kept. (Not sick: pole beam, floating glow ball)
-018 | BODY | open | Picture for 007: looking down = two giant eyeballs with lash fringes
+018 | BODY | fixed | Picture for 007: looking down = two giant eyeballs with lash fringes
 019 | FLOW | open | Really? Auto-aim at the row centre so one aim lights all three: kills the payoff they liked (pre-emptive)
 020 | CRAFT | sick (preview) | Blender hut v3 is a real hut (sick). Belt geometry sick, yellow/orange paint = toy: brief says scuffed steel
 021 | CRAFT+CAVE | open | Rest of the contact sheets = same toy box: optics cake-stands, tiers = corner paint, teal/orange machines, stairs over a void, wire-braced platform, open-gable pastel cottages, disc-island grove/crystals, crates on toy belts
@@ -26,3 +26,5 @@
 025 | FLOW+CRAFT | open | Ripe tomatoes balanced on top of the plant like a red hat
 026 | CRAFT | open | Hand-mirror light = milky fog cone, no edge, no footprint on the soil
 027 | CRAFT | sick+Really? | New light: hut no longer lemon (sick), generator visibly lights up (sick). But mirror→bed light is INVISIBLE ('FULL' with no light on the plant), generator beam a hairline, cave near-black brown
+028 | BODY | fixed | Re-check: every jump lands in 0.70 s incl. the user's chute and plateau spots; looking down shows hands, no eyes (main 48af741, Hollow)
+029 | FLOW | sick+Really? | Menu farmer (sick), Village Trade sell/build/buy (sick); but FLOW's in-game pictures are on the OLD Cavern map (sky) - re-run on Hollow_Try

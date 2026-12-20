@@ -16,5 +16,5 @@ else
 	powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIShots=\"$(cygpath -m "$PWD/$list")\" -DNIPlay -DNITestSaves" -Minutes 12 -Width 1920 -Height 1080
 fi
 mkdir -p "Screenshots/_agents/CRITIC/$label"; cp "$saved"/Shots/*.png "Screenshots/_agents/CRITIC/$label/" 2>/dev/null
-grep -hE "\[Shots\]|Error" "$saved/Logs/DaylightNotIncluded.log" | grep -v LogD3D | tail -40 > "Screenshots/_agents/CRITIC/$label/shots.log"
+cp "$saved/Logs/DaylightNotIncluded.log" "Screenshots/_agents/CRITIC/$label/run.log"
 ls "Screenshots/_agents/CRITIC/$label"
