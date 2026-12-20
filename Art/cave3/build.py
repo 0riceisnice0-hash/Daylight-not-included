@@ -400,10 +400,10 @@ def ramp():
             P.add([(a, c, zf(a)), (b, c, zf(b)), (b, d, zf(b)), (a, d, zf(a))], (0, 0, 1), G, True)
     tk = ticks(XT, PORTALX, FOOTX)
     for a, b in zip(tk[:-1], tk[1:]):
-        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 62), (1890., zf(x) + 88), (1935., zf(x) + 70), (1935., zf(x) - 6)]       # Beta 3: a knee-to-waist rock lip, so the hall opens up beside you on the way down
+        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 66), (1892., zf(x) + 112), (1935., zf(x) + 78), (1935., zf(x) - 6)]       # Beta 3: a knee-to-waist rock lip, so the hall opens up beside you on the way down
         nrm = [(0, -1, 0), (0, -.3, 1), (0, .3, 1), (0, 1, 0)]
         for k in range(4): P.add([(a, *sec(a)[k]), (b, *sec(b)[k]), (b, *sec(b)[k + 1]), (a, *sec(a)[k + 1])], nrm[k], (.9, .5, 0, 0), True)
-    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 62), (1890., zf(x) + 88), (1935., zf(x) + 70), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
+    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 66), (1892., zf(x) + 112), (1935., zf(x) + 78), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
     return P
 
 
@@ -412,7 +412,7 @@ def ramp_sculpt(V, T, col, pinned):
     fade = sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * sstep(y, 1935, 2030) * sstep(2450 - y, 0, 100)
     side = sstep(np.abs(y - 2150), 150, 280)                                                                                   # stones only beside the beam's corridor
     n1, n2, n3 = vnoise(V, 700, 51), vnoise(V, 230, 52), vnoise(V, 330, 53)
-    stones = 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3
+    stones = 70 * side * np.clip(n3 - .05, 0, 1) ** 1.3 * sstep(y, 2150, 2200)                                         # Beta 3: none by the low lip (nothing to climb it by)
     rib = 26 * np.clip(vnoise(V * [1, 2.2, 1], 260, 59) - .1, 0, 1) ** .8                                                      # rock ribs that cross the slope (natural, not treads)
     talus = ((55 + 25 * n2) * sstep(y, 2290, 2390) + 35 * np.clip(vnoise(V, 160, 60), 0, 1) * sstep(y, 2280, 2380)) * (1 - sstep(y, 2380, 2440)) * sstep(x, PORTALX - 300, PORTALX + 150)    # broken rock heaped at the wall foot (meets the wall at the ramp line)
     dz = fade * (12 * n1 + 6 * n2 + 4 * np.abs(vnoise(V, 90, 54)) + stones + rib) + sstep(FOOTX - x, 0, 150) * sstep(x - MOUTHX, 0, 150) * talus

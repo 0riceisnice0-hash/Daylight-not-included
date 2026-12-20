@@ -1,11 +1,11 @@
 CHECK slice rocks tris 710
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Floor.fbx'
-export finished in 0.2656 sec.
+export finished in 0.4688 sec.
 EXPORT SM_Hollow_Floor: 63030 tris  [-6600.0, -3400.0, -0.8] .. [3300.0, 2450.0, 159.9]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Hall.fbx'
-export finished in 0.2969 sec.
+export finished in 0.5156 sec.
 EXPORT SM_Hollow_Hall: 42494 tris  [-6971.9, -3636.0, 0.0] .. [3589.8, 2798.9, 2904.0]
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_Ramp.fbx'
@@ -30,7 +30,7 @@ EXPORT SM_Hollow_SliceRocks: 710 tris  [-178.7, 1589.7, -118.9] .. [810.3, 1985.
 CHECK puddle level 16.0 rim 81.0
 
 FBX export starting... 'C:\\Users\\zacpl\\Desktop\\Daylight Not Included\\Art\\export\\cave3\\.tmp\\SM_Hollow_SliceWater.fbx'
-export finished in 0.0000 sec.
+export finished in 0.0156 sec.
 EXPORT SM_Hollow_SliceWater: 48 tris  [503.6, 1570.0, 16.0] .. [641.0, 1658.6, 16.0]
 CHECK props 41
 CHECK built ['SM_Hollow_Floor', 'SM_Hollow_Hall', 'SM_Hollow_Ramp', 'SM_Hollow_Slope', 'SM_Hollow_Plaza', 'SM_Hollow_Shaft', 'SM_Hollow_SliceRocks', 'SM_Hollow_SliceWater']

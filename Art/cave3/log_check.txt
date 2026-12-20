@@ -18,10 +18,10 @@ CHECK sunspot_on_buildable_floor {'margin_to_ramp_foot_cm': 256}
 CHECK sun_ray_length {'distance_cm': 5346, 'mirror': [-3080.0, 2150.0, 2673.1]}
 CHECK mirror_visible_from_start {'blocked_by': None}
 RAMPDBG (-5142.7, 3257.3, 2200.0)
-CHECK walk_area {'cells': 23938, 'x': [-6593, 3257], 'y': [-3394, 3306], 'z': [0, 2200]}
+CHECK walk_area {'cells': 23852, 'x': [-6593, 3257], 'y': [-3394, 3306], 'z': [0, 2200]}
 FAIL  walk_headroom_190 {'bad': 1, 'examples': [(607, 1806, 137)]}
-FAIL  walk_no_ledges {'drop_cells': 10, 'examples': [(-43, 1806, 790), (107, 1806, 710), (207, 1806, 644), (257, 1806, 617), (307, 1806, 599), (357, 1806, 577)]}
-CHECK sunspot_visible_from_farm_side {'blocked_from': []}
+CHECK walk_no_ledges {'drop_cells': 0, 'examples': []}
+FAIL  sunspot_visible_from_farm_side {'blocked_from': [(900, 1700)]}
 CHECK sunspot_cell_and_neighbours_open {'bad': []}
 CHECK key_places_reachable {'missing': []}
 CHECK walkers_stay_in_bounds {'outside': [], 'plaza_walls_closed': True}
@@ -71,5 +71,5 @@ CHECK no_holes_no_leaks {'rays': 27000, 'out_via_tunnel': 100, 'bad': 0, 'exampl
 CHECK lift_shaft_open_to_town {'top_z': None, 'shaft_x': (2800.0, 3200.0), 'shaft_y': (1000.0, 1400.0), 'open_top': True}
 CHECK slope_is_30 {'tunnel_height_cm': 550}
 CHECK slope_is_short {'slope_length_m': 44.0}
-CHECK failures ['walk_headroom_190', 'walk_no_ledges']
+CHECK failures ['walk_headroom_190', 'sunspot_visible_from_farm_side']
 Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)

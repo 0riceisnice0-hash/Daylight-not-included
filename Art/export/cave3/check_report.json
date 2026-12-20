@@ -1,7 +1,7 @@
 {
  "failed": [
   "walk_headroom_190",
-  "walk_no_ledges"
+  "sunspot_visible_from_farm_side"
  ],
  "results": {
   "bounds": {
@@ -109,7 +109,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23938,
+   "cells": 23852,
    "x": [
     -6593,
     3257
@@ -135,44 +135,18 @@
    ]
   },
   "walk_no_ledges": {
-   "ok": false,
-   "drop_cells": 10,
-   "examples": [
-    [
-     -43,
-     1806,
-     790
-    ],
-    [
-     107,
-     1806,
-     710
-    ],
-    [
-     207,
-     1806,
-     644
-    ],
-    [
-     257,
-     1806,
-     617
-    ],
-    [
-     307,
-     1806,
-     599
-    ],
-    [
-     357,
-     1806,
-     577
-    ]
-   ]
+   "ok": true,
+   "drop_cells": 0,
+   "examples": []
   },
   "sunspot_visible_from_farm_side": {
-   "ok": true,
-   "blocked_from": []
+   "ok": false,
+   "blocked_from": [
+    [
+     900,
+     1700
+    ]
+   ]
   },
   "sunspot_cell_and_neighbours_open": {
    "ok": true,
