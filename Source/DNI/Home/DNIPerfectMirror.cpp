@@ -66,7 +66,11 @@ void ADNIPerfectMirror::Layout()
 	const float Down = GetActorLocation().Z - GroundZ;                // glass centre above the plateau
 	const float StandScale = FMath::Max(0.6f, (Down > 100.f ? Down : PivotZ) / PivotZ);
 	Stand->SetRelativeLocation(FVector(0.f, 0.f, -PivotZ * StandScale));
-	Stand->SetRelativeScale3D(FVector(1.f, 1.f, StandScale));
+	// Beta 3 (CAVE): the user found it "fucking massive" (9 m of glass filling the daylight mouth). The glass is now about 4 m across,
+	// so the mouth and the sky round it still read; the stand narrows with it. The beam's start (the sun source) does not move.
+	const float Size = 0.45f;
+	Stand->SetRelativeScale3D(FVector(1.f, Size, StandScale));
+	Panel->SetRelativeScale3D(FVector(1.f, Size, Size));
 	// The glass normal bisects "back towards the sun" and "along the beam".
 	const FVector Normal = (OutDirection.GetSafeNormal() - SunTravel.GetSafeNormal()).GetSafeNormal();
 	Panel->SetRelativeRotation(Normal.Rotation());
@@ -75,7 +79,7 @@ void ADNIPerfectMirror::Layout()
 	Ground->SetVisibility(false); // WORLD builds the plaza at SurfaceZ
 	Mound->SetVisibility(false);   // the real village (FACTORYART's town pieces) is built at the surface now: no stand-in roofs
 	Town->SetVisibility(false);
-	Sky->SetVisibility(bPortal);
+	Sky->SetVisibility(false);     // Beta 3 (CAVE): the painted dome's cream blobs were the "random clouds way off"; the sky atmosphere shows instead
 	// The plateau reaches back (-X) from the tunnel mouth; the stand sits on it. A grassy rise behind carries the village roofs into view.
 	// The plateau's +X edge stops 70 cm short of the tunnel mouth so the mouth stays open.
 	const float GroundX = DNIHollow::TunnelMouthX - 70.f - 1300.f - GetActorLocation().X;
