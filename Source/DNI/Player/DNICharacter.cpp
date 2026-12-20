@@ -14,6 +14,7 @@
 #include "Core/DNITypes.h"
 #include "Crops/DNICropBed.h"
 #include "Player/DNIPlayerController.h"
+#include "Player/DNIHUD.h"
 #include "Crops/DNICropDefs.h"
 #include "Crops/DNICropPlant.h"
 #include "Engine/HitResult.h"
@@ -43,6 +44,16 @@ namespace DNIMoveDebug
 	int32 LogEvery = 0;
 	static FAutoConsoleVariableRef CVar(TEXT("dni.MoveLog"), LogEvery,
 		TEXT("Movement log for the jump-glide repro: 0 off, N = a line every N/10 s with position, velocity and mode (Jump/Land lines are always logged)."));
+#if !UE_BUILD_SHIPPING
+	// Repro on a real farm: copy a player's FarmN.dni into Saved/SaveGames/Test and run with -DNITestSaves, then "DNI.LoadFarm 0".
+	static FAutoConsoleCommandWithWorldAndArgs CmdLoadFarm(TEXT("DNI.LoadFarm"), TEXT("DNI.LoadFarm <slot 0..>: loads that farm (tests)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			UDNISaveSubsystem* Save = World ? UDNISaveSubsystem::Get(World) : nullptr;
+			const int32 Slot = Args.Num() > 0 ? FCString::Atoi(*Args[0]) : 0;
+			UE_LOG(LogDNI, Display, TEXT("[Move] DNI.LoadFarm %d: %s"), Slot, Save && Save->LoadGame(Slot) ? TEXT("loading") : TEXT("failed"));
+		}));
+#endif
 }
 
 namespace DNIBody
@@ -64,6 +75,10 @@ namespace DNIBody
 	constexpr double CanHandleHeight = 35.0;
 	const FVector CanRoseAt(34.0, 0.0, 31.0);
 	constexpr double LoweredBy = 46.0;
+	/** Hammer: pivot is the middle of the head; the hand holds the handle this far below it. */
+	const FVector HammerAt(56.0, 26.0, -12.0);
+	constexpr double HammerGripDown = 24.0;
+	constexpr double HammerHandleLength = 32.0;
 
 	constexpr int32 StreamDrops = 30;
 	constexpr int32 SplashDrops = 8;
@@ -161,6 +176,14 @@ ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
 	Stream->SetVisibility(false);
 
 	PalmMesh = MakeMesh(TEXT("PalmMesh"), Camera);
+
+	HammerPivot = CreateDefaultSubobject<USceneComponent>(TEXT("HammerPivot"));
+	HammerPivot->SetupAttachment(Camera);
+	HammerHandle = MakeMesh(TEXT("HammerHandle"), HammerPivot);
+	HammerHead = MakeMesh(TEXT("HammerHead"), HammerPivot);
+	HammerClaw = MakeMesh(TEXT("HammerClaw"), HammerPivot);
+	// Fingers wrap forward round the handle, back of the hand to the right: the handle runs up through the fist.
+	HammerGrip = MakeGrip(TEXT("HammerGrip"), HammerPivot, FVector(0.0, 0.0, -DNIBody::HammerGripDown), FVector::ForwardVector, FVector::RightVector);
 }
 
 void ADNICharacter::BeginPlay()
@@ -204,6 +227,35 @@ void ADNICharacter::BeginPlay()
 		DNIArt::SetMesh(CanMesh, DNIArt::Shape(TEXT("Cone")));
 		CanMesh->SetRelativeScale3D(FVector(0.24));
 		CanMesh->SetRelativeLocation(FVector(0.0, 0.0, -22.0));
+	}
+	if (UStaticMesh* Art = DNIArt::Mesh(TEXT("SM_Tool_Hammer")))
+	{
+		// The real mesh (Art/tools): origin at the middle of the head, handle down -Z.
+		DNIArt::SetMesh(HammerHead, Art);
+	}
+	else
+	{
+		// Stand-in until SM_Tool_Hammer is imported: an ash handle, a steel head with a flat face forward and a split claw behind.
+		DNIArt::SetMesh(HammerHandle, DNIArt::Shape(TEXT("Cylinder")));
+		HammerHandle->SetRelativeScale3D(FVector(0.026, 0.032, DNIBody::HammerHandleLength / 100.0));
+		HammerHandle->SetRelativeLocation(FVector(0.0, 0.0, -DNIBody::HammerHandleLength * 0.5 + 1.5));
+		DNIArt::SetMesh(HammerHead, DNIArt::Shape(TEXT("Cylinder")));
+		HammerHead->SetRelativeRotation(FRotator(90.0, 0.0, 0.0));
+		HammerHead->SetRelativeScale3D(FVector(0.045, 0.045, 0.09));
+		HammerHead->SetRelativeLocation(FVector(3.0, 0.0, 0.0));
+		DNIArt::SetMesh(HammerClaw, DNIArt::Shape(TEXT("Cube")));
+		HammerClaw->SetRelativeRotation(FRotator(-28.0, 0.0, 0.0));
+		HammerClaw->SetRelativeScale3D(FVector(0.10, 0.034, 0.025));
+		HammerClaw->SetRelativeLocation(FVector(-5.5, 0.0, -1.6));
+		if (UMaterialInterface* Wood = DNIArt::Material(TEXT("M_Wood")))
+		{
+			HammerHandle->SetMaterial(0, Wood);
+		}
+		if (UMaterialInterface* Steel = DNIArt::Material(TEXT("M_Metal")))
+		{
+			HammerHead->SetMaterial(0, Steel);
+			HammerClaw->SetMaterial(0, Steel);
+		}
 	}
 	DNIArt::SetMesh(CanWater, DNIArt::Shape(TEXT("Cylinder")));
 	if (UMaterialInterface* WaterMat = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
@@ -416,7 +468,7 @@ bool ADNICharacter::PressUse()
 		const bool bPlaced = Placement->PressPlace();
 		if (bPlaced)
 		{
-			PlayHandMotion(EDNIHandMotion::Place);
+			HammerSwing = 1.f;
 		}
 		return bPlaced;
 	}
@@ -563,6 +615,8 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 	TargetDistance = 600.0;
 	MirrorMesh->SetVisibility(Tool == EDNIHeldTool::HandMirror);
 	CanMesh->SetVisibility(Tool == EDNIHeldTool::WateringCan);
+	HammerPivot->SetVisibility(Tool == EDNIHeldTool::Buildable, true);
+	HammerSwing = 0.f;
 
 	const bool bInPalm = Tool == EDNIHeldTool::Seed || Tool == EDNIHeldTool::Produce;
 	PalmMesh->SetVisibility(bInPalm);
@@ -631,6 +685,7 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 	{
 	case EDNIHeldTool::HandMirror: Arms->SetRight(true, EDNIHandPose::Grip, MirrorGrip); break;
 	case EDNIHeldTool::WateringCan: Arms->SetRight(true, EDNIHandPose::Grip, CanGrip); break;
+	case EDNIHeldTool::Buildable: Arms->SetRight(true, EDNIHandPose::Grip, HammerGrip); break;
 	case EDNIHeldTool::Seed: Arms->SetRight(true, EDNIHandPose::Pinch); break;
 	case EDNIHeldTool::Produce: Arms->SetRight(true, EDNIHandPose::Flat); break;
 	default: Arms->SetRight(false); break;
@@ -641,7 +696,7 @@ void ADNICharacter::ShowTool(EDNIHeldTool NewTool)
 void ADNICharacter::UpdateTool(float DeltaSeconds)
 {
 	// Something chosen in the build menu is in the hands whatever the hotbar holds.
-	const EDNIHeldTool Wanted = bHandsBusy ? EDNIHeldTool::Nothing : Placement->IsPlacing() ? EDNIHeldTool::Buildable : ToolFor(Inventory->GetHeld());
+	const EDNIHeldTool Wanted = bHandsBusy ? EDNIHeldTool::Nothing : IsInBuildMode() ? EDNIHeldTool::Buildable : ToolFor(Inventory->GetHeld());
 	const FName HeldItem = Inventory->GetHeld().Item;
 	if (Wanted != Tool || ((Wanted == EDNIHeldTool::Produce || Wanted == EDNIHeldTool::Seed) && HeldItem != ShownItem))
 	{
@@ -657,6 +712,31 @@ void ADNICharacter::UpdateTool(float DeltaSeconds)
 	}
 	UpdatePouring(DeltaSeconds);
 	UpdateCanWater();
+	UpdateHammer(DeltaSeconds);
+}
+
+bool ADNICharacter::IsInBuildMode() const
+{
+	// The user: "I click B. Why don't I have a hammer in my hand?" The menu open counts, not only an item chosen from it.
+	const ADNIHUD* HUD = ADNIHUD::Get(this);
+	return Placement->IsPlacing() || (HUD && HUD->IsBuildMenuOpen());
+}
+
+void ADNICharacter::UpdateHammer(float DeltaSeconds)
+{
+	if (Tool != EDNIHeldTool::Buildable)
+	{
+		return;
+	}
+	HammerSwing = FMath::Max(0.f, HammerSwing - DeltaSeconds / 0.32f);
+	// A strike: quick down and forward, slower back up.
+	const double Strike = FMath::Sin(FMath::Clamp(1.0 - HammerSwing, 0.0, 1.0) * UE_DOUBLE_PI) * (HammerSwing > 0.f ? 1.0 : 0.0);
+	const double Ease = Raised * Raised * (3.0 - 2.0 * Raised);
+	FVector At = DNIBody::HammerAt + HeldBob(1.0);
+	At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
+	At += FVector(6.0, -2.0, -7.0) * Strike;
+	// Held up and a little forward, head tipped towards the crosshair; a strike tips it right over.
+	HammerPivot->SetRelativeLocationAndRotation(At, FRotator(-18.0 - 55.0 * Strike, -14.0, -8.0));
 }
 
 void ADNICharacter::UpdateBody()
