@@ -150,9 +150,15 @@ void FDNIPlaytestRunner::TakeBuildable(FName Item)
 			AbortStep(FString::Printf(TEXT("there is no item %s"), *Item.ToString()));
 			return;
 		}
-		PressKey(EKeys::B);
-		Wait(0.6);
+		if (!FindText(TEXT("Beds")))
+		{
+			PressKey(EKeys::B);
+			Wait(0.6);
+		}
 		Shot(TEXT("build_menu"));
+		// The menu opens on one tab; Click finds only visible words, so pick the item's tab first, as a person would.
+		Click(Item == DNIItems::CropBed ? TEXT("Beds") : TEXT("Light"));
+		Wait(0.3);
 		Click(Def->Name.ToString());
 		Do(TEXT("the build menu puts it in hand"), 4.0, [this, Item]()
 		{
@@ -482,12 +488,18 @@ void FDNIPlaytestRunner::B2StepHandMirror()
 		const float Light = B2Plant(1) ? B2Plant(1)->GetReceivedIntensity() : 0.f;
 		const ADNICropPlant* P = B2Plant(1);
 		Report.Check(TEXT("hand_mirror_lights_a_bed"), P && P->GetLightPercent() >= 99.f, FString::Printf(TEXT("middle plant gets %.3f = %.0f%% of full light"), Light, P ? P->GetLightPercent() : 0.f));
+		// Not a pass/fail: the hand mirror aims at the bed you look at (critic 019), so all three in full light is a skill for the placed
+		// Mirror, not a given. Record how close one hand aim gets.
 		int32 Full = 0;
+		FString Each;
 		for (int32 Index = 0; Index < B2Cells.Num(); ++Index)
 		{
-			Full += B2Plant(Index) && B2Plant(Index)->GetLightPercent() >= 99.f ? 1 : 0;
+			const float Pct = B2Plant(Index) ? B2Plant(Index)->GetLightPercent() : 0.f;
+			Full += Pct >= 99.f ? 1 : 0;
+			Each += FString::Printf(TEXT(" %.0f%%"), Pct);
 		}
-		Report.Check(TEXT("one_aim_lights_all_three"), Full >= 3, FString::Printf(TEXT("%d of %d beds in full light from one aim at the middle bed"), Full, B2Cells.Num()));
+		Report.Value(TEXT("hand_aim_beds_in_full_light"), static_cast<double>(Full));
+		Report.Note(FString::Printf(TEXT("one hand aim at the middle bed: %d of %d in full light (%s)"), Full, B2Cells.Num(), *Each.TrimStart()));
 		Report.Value(TEXT("t_first_bed_lit"), Now);
 	});
 	Shot(TEXT("hand_mirror_lights_the_bed"));
@@ -752,8 +764,11 @@ void FDNIPlaytestRunner::B2TakeFromMenu(FName Item, const FString& Tab)
 			AbortStep(FString::Printf(TEXT("there is no item %s"), *Item.ToString()));
 			return;
 		}
-		PressKey(EKeys::B);
-		Wait(0.6);
+		if (!FindText(Tab))
+		{
+			PressKey(EKeys::B);	// B toggles: only press it when the menu is not already up
+			Wait(0.6);
+		}
 		Click(Tab);
 		Wait(0.3);
 		Click(Def->Name.ToString());
@@ -1030,9 +1045,17 @@ void FDNIPlaytestRunner::B2StepHarvester()
 			AbortStep(TEXT("no harvester or generator to link"));
 			return;
 		}
-		// Within 8 cells of both, off the belt row (y 12) and off the harvester's output cell.
-		const FIntPoint M((H->X + G->X) / 2, (H->Y + G->Y) / 2);
-		TArray<FIntPoint> Cells = { FIntPoint(M.X + 2, M.Y), FIntPoint(M.X + 3, M.Y), FIntPoint(M.X + 2, M.Y - 1), FIntPoint(M.X + 3, M.Y + 1), FIntPoint(M.X + 4, M.Y) };
+		// The generator links to things within 3 cells, a pylon reaches 8: so the pylon goes within 3 of the generator, towards the
+		// harvester, off the belt and the harvester's output cell.
+		const int32 Toward = H->Y < G->Y ? -1 : 1;
+		TArray<FIntPoint> Cells;
+		for (const int32 Along : { 3, 2 })
+		{
+			for (const int32 Side : { 1, 2, 0, -1 })
+			{
+				Cells.Add(FIntPoint(G->X + Side, G->Y + Toward * Along));
+			}
+		}
 		B2BuildAt(DNIItems::PowerPylon, TEXT("Power"), Cells, -1, TEXT("pylon"));
 	});
 	Wait(2.0);

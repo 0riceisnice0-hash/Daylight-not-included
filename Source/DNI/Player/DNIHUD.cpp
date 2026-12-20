@@ -732,33 +732,57 @@ void ADNIHUD::DrawLightMeters()
 	const FLinearColor Part(1.f, 0.78f, 0.30f, 1.f);
 	const FLinearColor Dim(0.f, 0.f, 0.f, 0.45f);
 	int32 InFull = 0;
+	struct FRing { const ADNICropPlant* Plant; FVector2D Pos; float R; float Light; };
+	TArray<FRing> Rings;
 	for (const FMeter& M : Near)
 	{
 		const float Light = FMath::Clamp(M.Plant->GetLightPercent() / 100.f, 0.f, 1.f);
-		const bool bFull = Light >= 0.99f;
-		InFull += bFull ? 1 : 0;
+		InFull += Light >= 0.99f ? 1 : 0;
 		FVector2D Pos;
-		if (!PC->ProjectWorldLocationToScreen(M.Plant->GetActorLocation() + FVector(0.0, 0.0, 110.0), Pos, false))
+		if (PC->ProjectWorldLocationToScreen(M.Plant->GetActorLocation() + FVector(0.0, 0.0, 110.0), Pos, false))
 		{
-			continue;
+			// Nearer rings are bigger, so a row reads as a row.
+			Rings.Add({ M.Plant, Pos, Scale * FMath::Clamp(static_cast<float>(2600.0 / FMath::Max(M.Dist, 1.0)) * 9.f, 12.f, 30.f), Light });
 		}
-		// Nearer rings are bigger, so a row reads as a row.
-		const float R = Scale * FMath::Clamp(static_cast<float>(2600.0 / FMath::Max(M.Dist, 1.0)) * 9.f, 12.f, 30.f);
+	}
+	// A row of beds seen end-on puts every ring on the same spot (pictures: "FULL78%"). Lay overlapping rings out side by side, left to
+	// right in screen order, each joined to its plant by a thin line.
+	Rings.Sort([](const FRing& A, const FRing& B) { return A.Pos.X < B.Pos.X; });
+	TArray<FVector2D> Shown;
+	for (int32 i = 0; i < Rings.Num(); ++i)
+	{
+		FVector2D At = Rings[i].Pos;
+		for (int32 j = 0; j < i; ++j)
+		{
+			const float Need = Rings[i].R + Rings[j].R + 26.f * Scale;
+			if (FMath::Abs(At.Y - Shown[j].Y) < Need && At.X < Shown[j].X + Need)
+			{
+				At.X = Shown[j].X + Need;
+			}
+		}
+		Shown.Add(At);
+	}
+	for (int32 i = 0; i < Rings.Num(); ++i)
+	{
+		const FRing& G = Rings[i];
+		const FVector2D Pos = Shown[i];
+		const float R = G.R;
+		const bool bFull = G.Light >= 0.99f;
+		if (!Pos.Equals(G.Pos, 1.f))
+		{
+			Line(G.Pos, Pos + (G.Pos - Pos).GetSafeNormal() * R, FLinearColor(1.f, 1.f, 1.f, 0.35f), 1.5f * Scale);
+		}
 		Arc(Pos, R, 0.f, 1.f, Dim, 5.f * Scale);
-		if (Light > 0.f)
+		if (G.Light > 0.f)
 		{
-			Arc(Pos, R, 0.f, Light, bFull ? Full : Part, 4.f * Scale);
+			Arc(Pos, R, 0.f, G.Light, bFull ? Full : Part, 4.f * Scale);
 		}
-		else if (M.Plant->GetStoredSun() > 0.f)
+		else if (G.Plant->GetStoredSun() > 0.f)
 		{
 			// Out of the light but still growing on stored sun: a thin arc that runs down.
-			Arc(Pos, R - 4.f * Scale, 0.f, M.Plant->GetStoredSun(), FLinearColor(1.f, 0.78f, 0.30f, 0.6f), 2.f * Scale);
+			Arc(Pos, R - 4.f * Scale, 0.f, G.Plant->GetStoredSun(), FLinearColor(1.f, 0.78f, 0.30f, 0.6f), 2.f * Scale);
 		}
-		if (bFull)
-		{
-			DrawDot(*Canvas, FMath::Max(3.f, 5.f * Scale), Full);
-		}
-		const FText Label = bFull ? LOCTEXT("MeterFull", "FULL") : Light > 0.f ? FText::AsPercent(Light) : FText::GetEmpty();
+		const FText Label = bFull ? LOCTEXT("MeterFull", "FULL") : G.Light > 0.f ? FText::AsPercent(G.Light) : FText::GetEmpty();
 		if (!Label.IsEmpty())
 		{
 			Text(Pos + FVector2D(0.f, R + 4.f * Scale), Label, bFull ? Full : Part, 1.5f, true);

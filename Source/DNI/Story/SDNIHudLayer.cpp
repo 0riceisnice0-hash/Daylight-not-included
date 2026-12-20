@@ -228,10 +228,9 @@ TSharedRef<SWidget> SDNIHudLayer::BuildTutorialCard()
 			]
 			+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center)
 			[
-				SNew(SBox).MaxDesiredWidth(640.f)
-				[
-					SNew(STextBlock).Font(Bold(26.f)).ColorAndOpacity(Cream).AutoWrapText(true).Text_Lambda(Prompt)
-				]
+				// Wrap at a fixed width: AutoWrapText inside an auto-width slot wrapped at last frame's width, so cards grew narrow and four
+				// lines tall and ran under the toasts (pictures, 00:50).
+				SNew(STextBlock).Font(Bold(26.f)).ColorAndOpacity(Cream).WrapTextAt(620.f).Text_Lambda(Prompt)
 			]
 		];
 }
