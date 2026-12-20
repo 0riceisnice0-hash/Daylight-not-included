@@ -36,6 +36,14 @@
 #include "Save/DNISaveSubsystem.h"
 #include "Settings/DNIGameUserSettings.h"
 #include "Sound/SoundBase.h"
+#include "HAL/IConsoleManager.h"
+
+namespace DNIMoveDebug
+{
+	int32 LogEvery = 0;
+	static FAutoConsoleVariableRef CVar(TEXT("dni.MoveLog"), LogEvery,
+		TEXT("Movement log for the jump-glide repro: 0 off, N = a line every N/10 s with position, velocity and mode (Jump/Land lines are always logged)."));
+}
 
 namespace DNIBody
 {
@@ -95,6 +103,14 @@ ADNICharacter::ADNICharacter(const FObjectInitializer& ObjectInitializer)
 	Move->JumpZVelocity = 430.f;
 	Move->GravityScale = 1.25f;
 	Move->AirControl = 0.35f;
+	// Beta 2 bug (the user's log: 46 s "in the air" drifting 15 m): in the air nothing slowed you, so any landing the movement did not
+	// accept (a rim, a tread edge, a rock) kept you "falling" at full speed forever. Now letting go in the air stops you within ~0.4 s,
+	// edges count as floor (flat base), and GuardAgainstGlide catches anything left.
+	Move->BrakingDecelerationFalling = 1200.f;
+	Move->FallingLateralFriction = 0.f;
+	Move->bUseFlatBaseForFloorChecks = true;
+	Move->PerchRadiusThreshold = 6.f;
+	Move->PerchAdditionalHeight = 30.f;
 
 	Inventory = CreateDefaultSubobject<UDNIInventoryComponent>(TEXT("Inventory"));
 	Placement = CreateDefaultSubobject<UDNIPlacementComponent>(TEXT("Placement"));
@@ -203,7 +219,7 @@ void ADNICharacter::BeginPlay()
 		Body->SetAppearance(Story->GetAppearance());
 	}
 	Body->SetHeadHiddenFromOwner(true);
-	Body->SetVisibility(false, true);
+	Body->SetBodyHiddenFromOwner(true);
 	DNIArt::SetMesh(Stream, DNIArt::Shape(TEXT("Sphere")));
 	if (UMaterialInterface* Drop = DNIArt::Material(TEXT("M_DNI_Water"), TEXT("Tools/")))
 	{
@@ -332,6 +348,9 @@ void ADNICharacter::Tick(float DeltaSeconds)
 		ReturnToTerrace();
 	}
 
+	GuardAgainstGlide(DeltaSeconds);
+	LogMovement(DeltaSeconds);
+
 	// SmoothedBodyZ follows the feet: steps are eased, and crouching drops the eye by its own smooth dip.
 	const float FeetZ = static_cast<float>(GetActorLocation().Z) - GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
 	const float BodyZ = static_cast<float>(GetActorLocation().Z);
@@ -427,12 +446,82 @@ void ADNICharacter::OnJumped_Implementation()
 {
 	Super::OnJumped_Implementation();
 	UDNIAudioSubsystem::Sfx(this, TEXT("Player.Jump"), GetActorLocation());
+	UE_LOG(LogDNI, Display, TEXT("[Move] Jump at %s"), *GetActorLocation().ToCompactString());
 }
 
 void ADNICharacter::Landed(const FHitResult& Hit)
 {
 	Super::Landed(Hit);
+	const double Now = GetWorld()->GetTimeSeconds();
+	UE_LOG(LogDNI, Display, TEXT("[Move] Land at %s after %.2f s in the air (from %s) on %s"), *GetActorLocation().ToCompactString(),
+		AirSince >= 0.0 ? Now - AirSince : 0.0, *AirFrom.ToCompactString(), *GetNameSafe(Hit.GetActor()));
+	AirSince = -1.0;
 	UDNIAudioSubsystem::Sfx(this, TEXT("Player.Land"), GetActorLocation() - FVector(0.f, 0.f, DNIBody::CapsuleHalfHeight));
+}
+
+void ADNICharacter::GuardAgainstGlide(float DeltaSeconds)
+{
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (!Move->IsFalling())
+	{
+		StuckFalling = 0.f;
+		AirSince = -1.0;
+		return;
+	}
+	if (AirSince < 0.0)
+	{
+		AirSince = GetWorld()->GetTimeSeconds();
+		AirFrom = GetActorLocation();
+	}
+	// A real fall or jump changes height quickly except for a moment at the top of the arc. Resting on something while "falling" does not.
+	if (FMath::Abs(Move->Velocity.Z) > 60.0)
+	{
+		StuckFalling = 0.f;
+		return;
+	}
+	StuckFalling += DeltaSeconds;
+	if (StuckFalling < 0.25f)
+	{
+		return;
+	}
+	StuckFalling = 0.f;
+	FFindFloorResult Floor;
+	Move->FindFloor(GetCapsuleComponent()->GetComponentLocation(), Floor, false);
+	if (!Floor.bBlockingHit)
+	{
+		return;
+	}
+	if (Floor.IsWalkableFloor())
+	{
+		UE_LOG(LogDNI, Display, TEXT("[Move] Guard: stuck falling on walkable %s at %s, now walking"), *GetNameSafe(Floor.HitResult.GetActor()), *GetActorLocation().ToCompactString());
+		Move->SetMovementMode(MOVE_Walking);
+		return;
+	}
+	// On something too steep or too thin to stand on: step off it, downhill, instead of hovering there.
+	FVector Away = Floor.HitResult.ImpactNormal.GetSafeNormal2D();
+	if (Away.IsNearlyZero())
+	{
+		Away = (GetActorLocation() - Floor.HitResult.ImpactPoint).GetSafeNormal2D();
+	}
+	UE_LOG(LogDNI, Display, TEXT("[Move] Guard: resting on unwalkable %s at %s, stepping off"), *GetNameSafe(Floor.HitResult.GetActor()), *GetActorLocation().ToCompactString());
+	Move->Velocity = Away * 220.0 + FVector(0.0, 0.0, -120.0);
+}
+
+void ADNICharacter::LogMovement(float DeltaSeconds)
+{
+	if (DNIMoveDebug::LogEvery <= 0)
+	{
+		return;
+	}
+	MoveLogClock += DeltaSeconds;
+	if (MoveLogClock < DNIMoveDebug::LogEvery * 0.1f)
+	{
+		return;
+	}
+	MoveLogClock = 0.f;
+	const UCharacterMovementComponent* Move = GetCharacterMovement();
+	UE_LOG(LogDNI, Display, TEXT("[Move] t=%.2f pos=%s vel=%s speed2d=%.1f mode=%s input=%s"), GetWorld()->GetTimeSeconds(), *GetActorLocation().ToCompactString(),
+		*Move->Velocity.ToCompactString(), Move->Velocity.Size2D(), *Move->GetMovementName(), *Move->GetCurrentAcceleration().ToCompactString());
 }
 
 void ADNICharacter::SetCrouchHeld(bool bHeld)
@@ -577,7 +666,9 @@ void ADNICharacter::UpdateBody()
 		return;
 	}
 	const float Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
-	const bool bShow = Pitch < BodyShowPitch && !bHandsBusy;
+	// Drawn for the player's eye only when looking down; always there for its shadow (and for other cameras: photo mode, mirrors).
+	const bool bShow = Pitch < BodyShowPitch;
+	const bool bThere = !bHandsBusy;
 	// The farmer's own clips follow what the player does: jog, crouch, crouch-walk. Unknown clips leave the idle as it was.
 	const bool bMoving = GetVelocity().Size2D() > 40.0;
 	const FName Clip = bIsCrouched ? (bMoving ? FName(TEXT("Crouch_Jog")) : FName(TEXT("Crouch_Idle"))) : (bMoving ? FName(TEXT("Jog")) : FName(TEXT("Idle")));
@@ -592,10 +683,11 @@ void ADNICharacter::UpdateBody()
 			Body->Play(bIsCrouched ? TEXT("Crouch_Down") : TEXT("Crouch_Up"));
 		}
 	}
-	if (Body->IsVisible() != bShow)
+	if (Body->IsVisible() != bThere)
 	{
-		Body->SetVisibility(bShow, true);
+		Body->SetVisibility(bThere, true);
 	}
+	Body->SetBodyHiddenFromOwner(!bShow);
 	// Feet at the bottom of the capsule, a little behind the eye so the chest does not fill the view.
 	Body->SetRelativeLocation(FVector(-BodyBack, 0.0, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
 }

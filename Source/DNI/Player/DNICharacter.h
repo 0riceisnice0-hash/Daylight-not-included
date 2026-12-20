@@ -158,6 +158,13 @@ private:
 	bool bHandsBusy = false;
 
 	float SmoothedBodyZ = 0.f;
+	/** Jump-glide guard (Beta 3): time spent "falling" while not actually going down, and air time for the log. */
+	void GuardAgainstGlide(float DeltaSeconds);
+	void LogMovement(float DeltaSeconds);
+	float StuckFalling = 0.f;
+	double AirSince = -1.0;
+	FVector AirFrom = FVector::ZeroVector;
+	float MoveLogClock = 0.f;
 	float EyeNow = 158.f;
 	bool bLeftFoot = false;
 	FName ShownItem;
