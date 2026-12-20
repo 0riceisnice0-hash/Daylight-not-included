@@ -761,23 +761,23 @@ void ADNIHUD::DrawLightMeters()
 		const FText Label = bFull ? LOCTEXT("MeterFull", "FULL") : Light > 0.f ? FText::AsPercent(Light) : FText::GetEmpty();
 		if (!Label.IsEmpty())
 		{
-			Text(Pos + FVector2D(0.f, R + 4.f * Scale), Label, bFull ? Full : Part, 0.9f, true);
+			Text(Pos + FVector2D(0.f, R + 4.f * Scale), Label, bFull ? Full : Part, 1.5f, true);
 		}
 	}
 
 	// Lines under the screen centre: how much sun the glass holds, then how many beds are in full light.
-	FVector2D Under(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f + 70.f * Scale);
+	FVector2D Under(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f + 90.f * Scale);	// readable at a glance (pictures: 1.1x was ~11 px)
 	if (bHandMirror && !Aim.bActive)
 	{
 		const float Caught = Body->GetHandMirrorLight();
 		const bool bCaught = Caught > 0.2f;
 		Text(Under, bCaught ? FText::Format(LOCTEXT("GlassSun", "Sun on your mirror: {0}"), FText::AsPercent(FMath::Min(Caught / 0.8f, 1.f)))
-			: LOCTEXT("GlassNoSun", "No sun on your mirror: step into the light"), bCaught ? Full : Part, 1.1f, true);
-		Under.Y += 30.f * Scale;
+			: LOCTEXT("GlassNoSun", "No sun on your mirror: step into the light"), bCaught ? Full : Part, 2.0f, true);
+		Under.Y += 40.f * Scale;
 	}
 	if (Near.Num() > 0)
 	{
-		Text(Under, FText::Format(LOCTEXT("InFull", "{0} of {1} in full light"), InFull, Near.Num()), InFull == Near.Num() ? Full : FLinearColor(1.f, 0.93f, 0.8f, 0.95f), 1.1f, true);
+		Text(Under, FText::Format(LOCTEXT("InFull", "{0} of {1} in full light"), InFull, Near.Num()), InFull == Near.Num() ? Full : FLinearColor(1.f, 0.93f, 0.8f, 0.95f), 2.0f, true);
 	}
 
 	// The moment every bed is lit at once is the best feeling of the first minutes: mark it, but not over and over.
