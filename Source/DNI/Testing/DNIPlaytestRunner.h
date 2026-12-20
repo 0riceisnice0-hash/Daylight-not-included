@@ -172,6 +172,49 @@ private:
 	FVector2D B2MirrorStand = FVector2D::ZeroVector;
 	bool bBeta2 = false;
 
+	// VALLEY (FARM, 20 Dec): the first loop on the valley map, -DNIPlaytest -DNIValleyRun; DNIPlaytestValley.cpp. Uses the B2 helpers
+	// above (they read bValley for the yard's cells, trough, patch and mount). No console money or reputation anywhere in it.
+	void DeclareValleySteps(TFunctionRef<void(const TCHAR*, double, void (FDNIPlaytestRunner::*)())> Add);
+	void VStepStart();
+	void VStepWater();
+	void VStepCollector();
+	void VStepHandMirror();
+	void VStepSell();
+	void VStepMount();
+	void VStepAimCollectorAtMount();
+	void VStepEarn();
+	void VStepGenerator();
+	void VStepHarvester();
+	void VStepBelts();
+	void VStepPaidByBelt();
+	void VStepBlockGenerator();
+	void VStepSaveContinue();
+	void VStepJump();
+	/** E on the yard control post (or the collector), point the crosshair at Point, confirm, wait for the motor. */
+	void VAimCollector(const FString& What, TFunction<FVector()> Point);
+	/** Walk to the market chute and sell everything carried by hand (E). */
+	void VSellByHand();
+	/** Pick everything ripe and sell it until Money() >= Want (or Limit s). Plants grow under the mount meanwhile. */
+	void VEarnUntil(int32 Want, double Limit);
+	/** Refill the can at the yard's trough (valley) or the spring (cave). */
+	void B2Refill();
+	/** Floor centre of a grid cell on its plot's ground (valley) or the Hollow floor. */
+	FVector B2Floor(const FIntPoint& Cell) const;
+	AActor* VCollector() const;
+	AActor* VControl() const;
+	bool bValley = false;
+	FVector VTrough = FVector::ZeroVector;
+	/** Where the collector's patch is sent for the hand mirror (on the ground), and the beam's travel direction once it is there. */
+	FVector VPatch = FVector::ZeroVector;
+	FVector VBeamDir = FVector(0.0, 0.0, -1.0);
+	FIntVector VChuteCell = FIntVector::ZeroValue;
+	FIntPoint VChuteFacing = FIntPoint(1, 0);
+	int32 VHandSoldBeforeAuto = 0;
+	/** Reference point the B2 helpers stand on the near side of a bed row from. */
+	FVector2D B2SideRef = FVector2D(1700.0, 1950.0);
+	/** B2Mirror() takes the mount nearest this. */
+	FVector B2MirrorNear = FVector::ZeroVector;
+	double GridBottom = -120.0;
 	/** Second start, -DNIAfterClose: Continue must bring back what was there when the first one's window was closed. */
 	void StepAfterClose();
 	/** Leaves by the pause menu's button to the desktop. The start after that, -DNILastStart, compares once more. */

@@ -32,8 +32,8 @@ namespace DNIValley
 	inline const FName Water(TEXT("Water"));
 	inline const FName Ridge(TEXT("Ridge"));
 
-	/** Starter plot: beds in a 2 x 2 block. */
-	inline constexpr int32 StarterBeds = 4;
+	/** Starter plot: a row of three beds (the three seeds of the starting kit; a harvester beside the middle one reaches all three). */
+	inline constexpr int32 StarterBeds = 3;
 }
 
 /** A named spot in the valley map. Its location is the spot on the ground; its yaw is the way the thing there faces. */

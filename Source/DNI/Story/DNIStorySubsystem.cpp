@@ -12,6 +12,7 @@
 #include "Factory/DNIPlacementComponent.h"
 #include "Player/DNICharacter.h"
 #include "Story/DNITutorial.h"
+#include "Story/DNIValley.h"
 #include "Story/DNIUpgrades.h"
 
 #define LOCTEXT_NAMESPACE "DNIStory"
@@ -582,7 +583,8 @@ void UDNIStorySubsystem::GrantStart()
 	if (State && State->GetCounter(DNICounters::StartGranted) == 0)
 	{
 		State->Count(DNICounters::StartGranted);
-		State->AddMoney(StartCoins);
+		// VALLEY: the starter beds are already down, so no starting coins: the first coin is the first tomato sold.
+		State->AddMoney(DNIValley::IsValley(this) ? 0 : StartCoins);
 	}
 }
 

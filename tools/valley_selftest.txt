@@ -1,0 +1,4 @@
+# FARM: the valley yard factory self-test (dni.Valley.SelfTest), headless. Run: sh tools/valley_selftest.sh
+wait 3
+exec dni.Valley.SelfTest
+wait 150

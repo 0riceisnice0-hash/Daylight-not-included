@@ -306,7 +306,7 @@ void UDNIValleyFarm::PlaceStarterPlot()
 	StarterCells.Reset();
 	const FVector Corner = GetSpot(DNIValley::Beds).GetLocation();
 	const FIntVector First = DNIGrid::ToGrid(Corner + FVector(0.0, 0.0, 5.0));
-	// A row of four along the marker's axis (X or Y, whichever its yaw is nearer).
+	// A row of three along the marker's axis (X or Y, whichever its yaw is nearer).
 	const FIntPoint Step = DNIGrid::Step(DNIGrid::RotOf(GetSpot(DNIValley::Beds).Rotator().Yaw) + 1);
 	for (int32 i = 0; i < DNIValley::StarterBeds; ++i)
 	{
