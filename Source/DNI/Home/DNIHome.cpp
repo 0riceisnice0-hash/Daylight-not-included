@@ -54,7 +54,6 @@ ADNIHome::ADNIHome()
 	// Crates and barrels, so the yard looks lived in: by the chute, the lift and the spring.
 	AddPart(TEXT("CrateA"), TEXT("SM_Home_Crate"), FVector(-610.f, -540.f, 0.f), 12.f);
 	AddPart(TEXT("CrateB"), TEXT("SM_Home_Crate"), FVector(-560.f, -480.f, 0.f), -20.f);
-	AddPart(TEXT("CrateC"), TEXT("SM_Home_Crate"), FVector(-585.f, -515.f, 60.f), 35.f);
 	AddPart(TEXT("BarrelA"), TEXT("SM_Home_Barrel"), FVector(-640.f, -450.f, 0.f));
 	AddPart(TEXT("BarrelB"), TEXT("SM_Home_Barrel"), FVector(-430.f, 330.f, 0.f));
 	AddPart(TEXT("BarrelC"), TEXT("SM_Home_Barrel"), FVector(-300.f, -470.f, 0.f));
@@ -69,7 +68,10 @@ ADNIHome::ADNIHome()
 	AddPart(TEXT("Radio"), TEXT("SM_Decor_Radio"), FVector(20.f, 285.f, 98.f), 90.f, false);
 	AddPart(TEXT("HerbBundle"), TEXT("SM_Decor_HerbBundle"), FVector(80.f, 170.f, 236.f), 0.f, false);
 	AddPart(TEXT("WindowBox"), TEXT("SM_Decor_WindowBox"), FVector(-385.f, -110.f, 0.f), 0.f, false);
-	AddPart(TEXT("VillageMailbox"), TEXT("SM_Decor_VillageMailbox"), FVector(-560.f, -380.f, 0.f), 180.f, false);
+	// CRAFT (V5): scanned Poly Haven props (CC0), sparingly: a steel toolbox on the workbench, a jerrycan by the porch post.
+	// (A second mailbox and a crate balanced on a crate are gone: clutter.)
+	AddPart(TEXT("Toolbox"), TEXT("SM_PH_metal_toolbox"), FVector(-45.f, 288.f, 98.f), 100.f, false);
+	AddPart(TEXT("Jerrycan"), TEXT("SM_PH_metal_jerrycan"), FVector(-375.f, 300.f, 0.f), 70.f, false);
 
 	BedBox = CreateDefaultSubobject<UBoxComponent>(TEXT("BedBox"));
 	BedBox->SetupAttachment(Root);
@@ -155,7 +157,7 @@ void ADNIHome::LoadMeshes()
 		if (!Part.Key->GetStaticMesh())
 		{
 			UStaticMesh* M = DNIArt::Mesh(Part.Value);
-			if (!M && FCString::Strncmp(Part.Value, TEXT("SM_PH_"), 6) == 0)
+			if (!M && FCString::Strncmp(Part.Value, TEXT("SM_PH_hanging"), 13) == 0)
 			{
 				M = DNIArt::Mesh(TEXT("SM_Home_Lantern"));  // scanned prop not imported yet (Art/home/craft_mats.py)
 			}
