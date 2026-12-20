@@ -25,3 +25,4 @@
 024 | FLOW | open | Aim mode key bar = hints printed over each other. (Rings +36%/+13%/+5% and "Arrives 39%" are sick)
 025 | FLOW+CRAFT | open | Ripe tomatoes balanced on top of the plant like a red hat
 026 | CRAFT | open | Hand-mirror light = milky fog cone, no edge, no footprint on the soil
+027 | CRAFT | sick+Really? | New light: hut no longer lemon (sick), generator visibly lights up (sick). But mirror→bed light is INVISIBLE ('FULL' with no light on the plant), generator beam a hairline, cave near-black brown
