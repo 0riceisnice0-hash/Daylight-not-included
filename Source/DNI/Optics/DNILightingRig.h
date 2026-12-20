@@ -85,11 +85,11 @@ public:
 	/** The first one or two sit over the farm, the rest mark out the far side. Change the count only in the defaults: components are made once. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") TArray<FDNICavePool> Pools;
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarmFill = 1.f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarPools = 2.2f;
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float FarPools = 3.0f;   // CRAFT V5: was 2.2; the hall went black beyond ~5 m with the scanned rock
 
 	/** Barely-there light over everything, from above and weaker from below, so dark rock keeps its shape. */
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 0.65f;
-	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.64f, 0.66f, 0.72f);
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient", meta = (ClampMin = 0)) float ShapeLight = 1.5f;   // CRAFT V5: was 0.65. Unshadowed cool key from above: rock keeps form across the hall
+	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor ShapeColour = FLinearColor(0.56f, 0.64f, 0.80f);   // cooler: blue-grey rock, warmth comes from sun and lamps
 
 	/** Soft sky glow falling in through the opening. Gives the rock a lit side and a dark side. */
 	UPROPERTY(EditAnywhere, Category = "Rig|Ambient") FLinearColor SkySpillColour = FLinearColor(0.42f, 0.60f, 0.86f);
