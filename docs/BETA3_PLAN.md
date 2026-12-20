@@ -26,7 +26,7 @@ Do NOT switch engines or rebuild the gameplay. Movement and camera get fixed fir
 Anything not listed: ask the lead in `docs/beta3/LOG.md` before touching another owner's files. Small fixes in someone else's file are
 fine if you write in the LOG what you changed and why.
 
-## How we work: PROCESS_V4 (read `docs/PROCESS_V4.md`), plus:
+## How we work: **PROCESS_V5 (read `docs/PROCESS_V5.md`: snap.sh, land.sh, fetch_asset.py)**. Where the lines below say pr.sh, the train or the shared lock for pictures, V5 wins. Plus:
 - C++ and Config only in your worktree; ship with `bash tools/pr.sh "msg" --wait` small and often. The merge train compiles and
   merges. If its status says "waiting: close the Unreal Editor", the user has the editor open: keep working, it catches up.
 - Art scripts, tools, docs: in the main project folder (the train commits them). New scripts: write a new file, then `mv` over.

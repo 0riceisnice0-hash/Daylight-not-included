@@ -6,8 +6,8 @@ class _L:
     """Plain copy of Source/DNI/Core/DNILayout3.h (UE's python has no numpy, so Art/cave3/layout.py cannot be imported here). Art/cave3/check.py compares the header with layout.py."""
     MIRROR = (-3080.0, 2150.0, 2673.2)
     SUNSPOT = (1550.0, 2150.0, 0.0)
-    START = (1700.0, 1950.0, 0.0)
-    START_YAW, START_PITCH = 177.6, 27.0
+    START = (-2350.0, 2330.0, 2052.0)   # Beta 3 LEAD decision: top of the entrance slope, looking down into the cave
+    START_YAW, START_PITCH = 0.0, -10.0
     HUT = (2950.0, 1950.0, 0.0)
 
 
@@ -49,7 +49,7 @@ def place(ctx):
         _try_set(sun, "beam_radius", 45.0, ctx)
         sun.set_actor_label("SunSource_PerfectMirror")
 
-    # the player: by the Sunspot at the ramp foot, looking up the slope at the mirror
+    # the player: at the top of the entrance slope, looking down into the cave (the reveal)
     ctx.spawn(u.PlayerStart, (L.START[0], L.START[1], L.START[2] + 100), ctx.turn(L.START_YAW, L.START_PITCH, 0), "PlayerStart")
 
     # home zone: real classes where they exist, grey stand-ins until they do (HOME's actors: docs/design/HOME.md)

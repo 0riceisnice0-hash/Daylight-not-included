@@ -1,0 +1,15 @@
+{
+ "source": "https://polyhaven.com/a/metal_toolbox",
+ "licence": "CC0 1.0 (public domain)",
+ "authors": {
+  "Mateusz Sadek": "All"
+ },
+ "name": "Metal Toolbox",
+ "resolution": "1k",
+ "fetched": "2026-12-20",
+ "dimensions_mm": [
+  400.0099003314972,
+  292.32875257730484,
+  347.10586071014404
+ ]
+}

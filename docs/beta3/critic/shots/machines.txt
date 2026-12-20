@@ -1,0 +1,28 @@
+# CRITIC: beds, generator, harvester, belt, chute at player height (shared snap server: sets up its own stuff).
+exec scalability 3
+wait 2
+exec dni.Machines.Clear
+exec DNI.Crop.Bed Tomato 1250 1650 0 1.00 1 1
+exec DNI.Crop.Bed Tomato 1250 1550 0 0.85 1 1
+exec DNI.Crop.Bed Tomato 1250 1450 0 0.50 1 1
+exec dni.Craft.Gate 13 19
+exec dni.Machines.Demo beam
+wait 4
+stand 900 1300 0   1250 1550 0
+wait 1
+shot k01_beds_fp
+stand 1150 1450 0   1250 1600 -10
+wait 1
+shot k02_bed_close
+stand 1650 1600 0   1650 1950 70
+wait 1
+shot k03_belt_fp
+stand 1450 1750 0   1750 1950 90
+wait 1
+shot k04_belt_ramp_close
+stand 400 900 0   1700 1600 100
+wait 1
+shot k05_farm_wide
+stand 2000 1000 0   1200 1500 50
+wait 1
+shot k06_farm_back

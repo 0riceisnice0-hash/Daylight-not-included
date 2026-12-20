@@ -1,0 +1,10 @@
+# CAVE v5 views (same spots for before/after)
+wait 2
+view v01_top_of_slope -2450 2200 2274 900 1700 300
+view v02_mid_slope -1000 2150 1437 -1500 -1200 600
+view v03_reveal_home -250 2200 1004 2900 1300 150
+view v04_ramp_foot_hut 1350 2050 165 2950 1950 150
+view v05_farm_from_hut 2250 1500 165 -3000 -600 300
+view v06_slice_junction 1500 950 165 650 1800 80
+view v07_beds 1300 600 200 1700 1700 60
+view v08_hut_floor 2400 1300 170 2900 1900 0

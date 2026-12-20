@@ -3,7 +3,7 @@
 A stylised first-person cave-farming and factory game for Steam, in Unreal Engine 5.9 (C++). You farm tomatoes under a village using
 sunlight from one crack, bounced with mirrors, then automate with solar-powered belts. The user is the game's owner and director.
 
-**A new session must first read `docs/HANDOVER.md`** (end of day 2), then `docs/PROCESS_V4.md`, then `docs/status/<NAME>.md` for each area.
+**A new session must first read `docs/HANDOVER.md`** (end of day 2), then `docs/PROCESS_V5.md` (fast loop: snap.sh, land.sh, fetch_asset.py; the merge train is retired), then `docs/status/<NAME>.md` for each area.
 Day 1 background: `docs/HANDOVER_DAY1.md`, `docs/FEEDBACK_BETA1.md`, `docs/PLAN_BETA2.md`.
 `docs/transcripts/2026-12-14/conversation_readable.md` has everything the user said on day 1 in their own words.
 
