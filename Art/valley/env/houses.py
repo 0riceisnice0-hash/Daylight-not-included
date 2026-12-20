@@ -225,10 +225,8 @@ def canopy(g, wl, ac, ztop, w=160, d=88):
     zf = ztop - d * sl
     prof = [(-2, ztop), (d, zf), (d, zf + t), (-2, ztop + t)]
     a0, a1 = ac - w / 2, ac + w / 2
-    wprof(g, wl, prof, a0, a1, ROOF, wear=.3, matfn=lambda h: WOOD if h[2] < -.3 else ROOF) if False else \
-        extrude(g, prof, wl.pt(a0, 0, 0), wl.N, Z_, wl.A, a1 - a0, ROOF, wear=.3, matfn=lambda h: WOOD if h[2] < -.3 else ROOF)
+    extrude(g, prof, wl.pt(a0, 0, 0), wl.N, Z_, wl.A, a1 - a0, ROOF, wear=.3, matfn=lambda h: WOOD if h[2] < -.3 else ROOF)
     wbox(g, wl, a0 - 1.5, a1 + 1.5, zf - 9, zf + t + .5, d, d + (2.6 if N else 4), TRIM, [-wl.N], .6)           # front board
-    wbox(g, wl, a0 - 1.5, a0 + 1, ztop - 6, ztop + t + 6, -2, d + (2.6 if N else 4), TRIM, [-wl.N], .5) if False else None
     for a in (a0 + 14, a1 - 14):
         beam(g, wl.pt(a, ztop - 34, 0), wl.pt(a, zf - 2, d - 6), 5.5, 5.5, WOOD, up=(0, 0, 1), skip=[], wear=.5)
         wbox(g, wl, a - 2.7, a + 2.7, ztop - 40, ztop - 28, -.5, 4, WOOD, [-wl.N], .5)
@@ -431,8 +429,6 @@ def chimney(g, c, r, x, y, size, mat):
     box(g, (x, y, (z0 + zt - 14) / 2), (size, size, zt - 14 - z0), mat, wear=.3)
     if N:
         box(g, (x, y, zt - 11), (size + 6, size + 6, 4), STONE, wear=.8); box(g, (x, y, zt - 7), (size + 11, size + 11, 6), STONE, wear=.9)
-        ho = size * .5 / 2
-        for sx in (-1, 1): box(g, (x + sx * (h + 5.5 + ho) / 2 * 1.0 + 0, y, zt - 2), (( (size + 11) / 2 - ho), size + 11, 4), STONE, wear=.9) if False else None
         wd = (size + 11 - size * .5) / 2
         box(g, (x - (size + 11) / 2 + wd / 2, y, zt - 2), (wd, size + 11, 4), STONE, wear=.9); box(g, (x + (size + 11) / 2 - wd / 2, y, zt - 2), (wd, size + 11, 4), STONE, wear=.9)
         box(g, (x, y - (size + 11) / 2 + wd / 2, zt - 2), (size * .5, wd, 4), STONE, wear=.9); box(g, (x, y + (size + 11) / 2 - wd / 2, zt - 2), (size * .5, wd, 4), STONE, wear=.9)
@@ -458,8 +454,6 @@ def corners(g, c, r):
     for sx in (-1, 1):
         for sy in (-1, 1):
             ztop = (r["zsof"][sx] if c.get("soffit", True) else zU(sx * S / 2) - 6)
-            box(g, (sx * (S / 2 + pr / 2 - wd / 2 + (wd - wd) / 2 * 0 + (-wd / 2 + pr / 2) * 0), sy * (L / 2 + pr / 2 - wd / 2 + 0), (Zp + ztop) / 2) if False else (0, 0, 0),
-                (0, 0, 0), TRIM) if False else None
             # board on the eave wall (front/back face) wrapping the corner
             y_out, y_in = sy * (L / 2 + pr), sy * (L / 2 - wd)
             x_in, x_out = sx * S / 2, sx * (S / 2 + pr)
@@ -485,7 +479,7 @@ def house(g, c):
         if name == "front":
             for o in ops:
                 if o["kind"] == "door":
-                    stoop(g, fr, o["a"]); canopy(g, fr, o["a"], o["z1"] + 38, 165 if c["S"] < 780 else 160)
+                    if not c.get("porch"): stoop(g, fr, o["a"]); canopy(g, fr, o["a"], o["z1"] + 38, 165 if c["S"] < 780 else 160)
                 elif o["kind"] == "win" and not N and o["z0"] < Zp + 120 and c.get("wbox"): window_box(g, fr, o)
         if name == "back":
             for o in ops:
@@ -520,8 +514,7 @@ def porch(g, c, r, wl, p):
         wbox(g, wl, sa0, sa1, -120, z, o0 - .5, o0 + 28, STONE, [-wl.N], .6)
     zb = Zp + 222
     for a in (a0 + 12, a1 - 12):                                                                        # posts
-        beam(g, wl.pt(a, zdeck, D - 14), wl.pt(a, zb, D - 14), pw, pw, TRIM, up=wl.N, skip=[], wear=.8) if False else \
-            extrude(g, [(-pw / 2 + 2, -pw / 2), (pw / 2 - 2, -pw / 2), (pw / 2, -pw / 2 + 2), (pw / 2, pw / 2 - 2), (pw / 2 - 2, pw / 2), (-pw / 2 + 2, pw / 2), (-pw / 2, pw / 2 - 2), (-pw / 2, -pw / 2 + 2)],
+        extrude(g, [(-pw / 2 + 2, -pw / 2), (pw / 2 - 2, -pw / 2), (pw / 2, -pw / 2 + 2), (pw / 2, pw / 2 - 2), (pw / 2 - 2, pw / 2), (-pw / 2 + 2, pw / 2), (-pw / 2, pw / 2 - 2), (-pw / 2, -pw / 2 + 2)],
                     wl.pt(a, zdeck, D - 14), wl.A, wl.N, Z_, zb - zdeck, TRIM, wear=.8)
         wbox(g, wl, a - 9, a + 9, zdeck, zdeck + 7, D - 22, D - 6, TRIM, [], .8) if N else None
     wbox(g, wl, a0 + 2, a1 - 2, zb, zb + 18, D - 20, D - 8, TRIM, [], .7)                                  # front beam
@@ -554,11 +547,6 @@ def porch(g, c, r, wl, p):
         prof = [(ac, zur), (ac + sg * hw, zue), (ac + sg * hw, zue + tvp), (ac, zur + tvp)]
         wprof(g, wl, prof, -2, D2, ROOF, wear=.3, matfn=lambda h: WOOD if h[2] < -.3 else ROOF)
         # tiles / ribs
-        for ob in range(int(D2 / (50 if N else 1e9)) if False else 0): pass
-        if N:
-            k = 0
-            while k < 8:
-                pass; k += 1
         # barge board at the front face
         wprof(g, wl, [(ac, zur + tvp + 2), (ac + sg * (hw + 1), zue + tvp + 2), (ac + sg * (hw + 1), zue + tvp + 2 - 17), (ac, zur + tvp + 2 - 17)], D2, D2 + 2.8, TRIM, wear=.7)
     # ridge cap
@@ -573,8 +561,6 @@ def porch(g, c, r, wl, p):
             if hz > zb + 28: wbox(g, wl, aa - 2.3, aa + 2.3, zb + 18, hz, D2 - 3, D2 - .8, PAINT, [-wl.N, Z_, -Z_], .6, hsh(k, 4.4))
     # porch roof snow
     snow_porch(g, wl, ac, hw, zue, zur, tvp, D2, tp, cs)
-    # porch ceiling (underside of roof is wood already)
-    extrude(g, [(a0 + 2, zb + 18), (a1 - 2, zb + 18), (a1 - 2, zb + 18.1), (a0 + 2, zb + 18.1)], wl.pt(0, 0, 0), wl.A, Z_, wl.N, D - 8, WOOD, [], .2) if False else None
 
 
 def snow_porch(g, wl, ac, hw, zue, zur, tvp, D2, tp, cs):
@@ -664,7 +650,7 @@ def shed(g, c=None):
         for py in (-L / 2 + 12, -L / 6, L / 6, L / 2 - 12):
             if px == 0 and abs(py) > L / 3: continue
             j = rng.uniform(-2, 2, 3)
-            box(g, (px + j[0], py + j[1], -30), (30 + j[2] * 2, 30 - j[2] * 2, 100 + (rng.uniform(0, 8))), STONE, wear=.7, rnd=rng.random())
+            box(g, (px + j[0], py + j[1], -50), (30 + j[2] * 2, 30 - j[2] * 2, 140 + (rng.uniform(0, 8))), STONE, wear=.7, rnd=rng.random())
     box(g, (0, 0, (Zp + 22) / 2), (S + 2, L + 2, Zp - 22), WOOD, wear=.4)
     fr = Wl((-S / 2, 0, 0), Y_, -X_); bk = Wl((S / 2, 0, 0), -Y_, X_); lf = Wl((0, -L / 2, 0), -X_, -Y_); rt = Wl((0, L / 2, 0), X_, Y_)
     topE = lambda a: c["Hp"] + 14
@@ -682,8 +668,6 @@ def shed(g, c=None):
     for zz in (z0 + 24, z1 - 24): wbox(g, fr, a0 - 2, a0 + 46, zz - 2.5, zz + 2.5, -1.4, -.2, METAL, [-fr.N], .5)
     wbox(g, fr, a1 - 22, a1 - 8, z0 + 86, z0 + 102, -1.4, 1.5, METAL, [-fr.N], .5)
     box(g, (-S / 2 - 24, -60, 16), (50, 110, 32), STONE, wear=.7)                                      # step slab
-    for sx, nm in ((-1, "front"),):
-        pass
     corners(g, c, r)
     roof(g, c, r, rng)
     # stove pipe through the roof, rear half
@@ -705,13 +689,12 @@ def market(g, c=None):
     # deck on stone pads
     for px in (-130, 0, 130):
         for py in (-170, 0, 170):
-            j = rng.uniform(-2, 2, 3); box(g, (px + j[0], py + j[1], -25), (34 + j[2], 34 - j[2], 100), STONE, wear=.7, rnd=rng.random())
+            j = rng.uniform(-2, 2, 3); box(g, (px + j[0], py + j[1], -47), (34 + j[2], 34 - j[2], 144), STONE, wear=.7, rnd=rng.random())
     box(g, (-8, 0, Zp - 11), (330, 410, 10), WOOD, wear=.3)
     n = 28
     for i in range(n if N else 1):
         y0 = -208 + i * 416 / n if N else -208; y1 = y0 + (416 / n if N else 416)
         box(g, (-8, (y0 + y1) / 2, Zp - 3), (336, (y1 - y0) - (.8 if N else 0), 6), WOOD, wear=.8, rnd=hsh(i, 1.1))
-    box(g, (-190, 140, 3), (44, 100, 9 + 2), STONE, wear=.7) if False else None
     box(g, (-182, 142, 4 + Zp * 0), (34, 92, Zp - 4 - 2 if False else 18), STONE, wear=.7)               # entrance step
     # back wall and side half-walls
     bk = Wl((S / 2, 0, 0), -Y_, X_); lf = Wl((0, -L / 2, 0), -X_, -Y_); rt = Wl((0, L / 2, 0), X_, Y_)
@@ -740,7 +723,6 @@ def market(g, c=None):
     cw = Wl((-S / 2 + 2, 0, 0), Y_, -X_)
     build_wall(g, cw, -188, 96, Zp, lambda a: Zp + 94, [], (), (), 25.)
     wbox(g, cw, -196, 104, Zp + 94, Zp + 100, -14, 22, WOOD, [], .9)
-    wbox(g, cw, 96, 104, Zp, Zp + 94, -14, 1, PAINT, [], .1) if False else None
     wbox(g, cw, 90, 96, Zp, Zp + 94, -42, 0, TRIM, [], .7)
     wbox(g, cw, -188, 96, Zp + 40, Zp + 44, -42, -2, WOOD, [], .5)                                      # under-shelf
     # back shelving and peg rail
@@ -763,7 +745,6 @@ def crate(g, x, y, z, sx, sy, sz):
     box(g, (x, y, z + t / 2), (sx, sy, t), WOOD, wear=.7)
     for dx in (-1, 1): box(g, (x + dx * (sx / 2 - t / 2), y, z + sz / 2), (t, sy, sz), WOOD, wear=.8, rnd=.2)
     for dy in (-1, 1): box(g, (x, y + dy * (sy / 2 - t / 2), z + sz / 2), (sx - 2 * t, t, sz), WOOD, wear=.8, rnd=.7)
-    for dx in (-1, 1): box(g, (x + dx * (sx / 2 - 3), y, z + sz + .01), (4, sy + .4, 1.4), WOOD, wear=.9) if False else None
 
 
 def corners_market(g, c, r):

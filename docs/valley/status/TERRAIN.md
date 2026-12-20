@@ -1,4 +1,4 @@
-# TERRAIN status (updated 23:40, 20 Dec)
+# TERRAIN status (updated 23:03, 20 Dec)
 
 ## Done and seen
 - Data: Kartverket NHM DTM 1 m (CC BY 4.0, commercial OK, "© Kartverket") + OSM roads/river (ODbL, "© OpenStreetMap contributors").

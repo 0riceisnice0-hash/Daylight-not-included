@@ -1,0 +1,27 @@
+{
+ "vertices": [
+  694,
+  568
+ ],
+ "components": [
+  11,
+  9
+ ],
+ "sections_per_component": 1,
+ "quads_per_section": 63,
+ "scale": [
+  3000.0,
+  3000.0,
+  512.0
+ ],
+ "center_ue_cm": [
+  7950,
+  4350,
+  70000.0
+ ],
+ "range_m": [
+  -103.9,
+  1572.7
+ ],
+ "source": "far10_131000_6646000_153000_6664000.tif"
+}

@@ -154,6 +154,12 @@ def main():
     # ---- Cable car: bottom station at the slope foot, top station beside the ridge terrace -------------------------------------
     put("DNICableCar", -45.0, -140.0, low_z, 0.0, "CableCar", TopStation=cm(-16.0, -697.0, ridge_z))
 
+    # Boxes ENVART's forest keeps clear (UE cm, min/max): the cable line (+ 15 m each side), the ridge benches, the town floor street block.
+    layout["keep_clear_cm"] = [
+        [cm(-75.0, -715.0, -50.0), cm(15.0, -120.0, 700.0)],
+        [cm(-120.0, -740.0, 350.0), cm(125.0, -680.0, 520.0)],
+        [cm(-200.0, -60.0, -40.0), cm(250.0, 80.0, 60.0)],
+    ]
     layout["edits"] = edits
     layout["ridge_terrace_z_m"] = round(ridge_z, 1)
     layout["start_to_ridge"] = {"distance_m": round(math.hypot(sx, 703 + sy), 1), "rise_m": round(ridge_z - ground(sx, sy), 1),

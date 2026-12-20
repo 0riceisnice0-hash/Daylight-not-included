@@ -77,7 +77,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 11182,
+   "tris": 11070,
    "bounds_min": [
     -591.0,
     -407.8,
@@ -107,7 +107,7 @@
     "M_V_Metal"
    ],
    "collision": "simple",
-   "tris": 3174,
+   "tris": 3062,
    "bounds_min": [
     -591.0,
     -407.8,
@@ -141,7 +141,7 @@
    "bounds_min": [
     -248.5,
     -232.8,
-    -75.0
+    -119.0
    ],
    "bounds_max": [
     198.5,
@@ -171,7 +171,7 @@
    "bounds_min": [
     -243.0,
     -232.8,
-    -75.0
+    -119.0
    ],
    "bounds_max": [
     193.0,
@@ -201,7 +201,7 @@
    "bounds_min": [
     -189.0,
     -202.8,
-    -83.8
+    -123.8
    ],
    "bounds_max": [
     183.5,
@@ -231,7 +231,7 @@
    "bounds_min": [
     -189.0,
     -202.8,
-    -83.8
+    -123.8
    ],
    "bounds_max": [
     178.0,
@@ -299,6 +299,99 @@
     969.2
    ],
    "note": "3-unit workers' terrace 800(X) x 1800(Y), doors at y=-790,-190,+410 on the front (-X), small canopies, eave 560, ridge ~800, ridge along Y. Simplified variant, same footprint/silhouette."
+  },
+  {
+   "name": "SM_VR_CollFrame",
+   "file": "SM_VR_CollFrame.fbx",
+   "kind": "prop",
+   "pivot": "see note",
+   "materials": [
+    "M_V_RustPaint"
+   ],
+   "collision": "complex",
+   "tris": 1608,
+   "bounds_min": [
+    -39.0,
+    -212.0,
+    -148.0
+   ],
+   "bounds_max": [
+    -3.0,
+    212.0,
+    148.0
+   ],
+   "note": "origin: PitchPivot (glass centre); tube 30 cm behind the glass"
+  },
+  {
+   "name": "SM_VR_CollGlass",
+   "file": "SM_VR_CollGlass.fbx",
+   "kind": "prop",
+   "pivot": "see note",
+   "materials": [
+    "M_V_Mirror",
+    "M_V_Metal",
+    "M_V_RustPaint"
+   ],
+   "collision": "complex",
+   "tris": 864,
+   "bounds_min": [
+    -2.8,
+    -200.8,
+    -150.8
+   ],
+   "bounds_max": [
+    0.3,
+    200.8,
+    150.8
+   ],
+   "note": "origin: PitchPivot; reflecting face at x=0 facing +X; 4 x 3 m"
+  },
+  {
+   "name": "SM_VR_CollPost",
+   "file": "SM_VR_CollPost.fbx",
+   "kind": "prop",
+   "pivot": "see note",
+   "materials": [
+    "M_V_Concrete",
+    "M_V_RustPaint",
+    "M_V_Metal"
+   ],
+   "collision": "complex",
+   "tris": 3272,
+   "bounds_min": [
+    -85.0,
+    -85.0,
+    -60.0
+   ],
+   "bounds_max": [
+    85.0,
+    85.0,
+    345.0
+   ],
+   "note": "origin: actor root on the ground; footing to z=-60; drive top z=345"
+  },
+  {
+   "name": "SM_VR_CollYoke",
+   "file": "SM_VR_CollYoke.fbx",
+   "kind": "prop",
+   "pivot": "see note",
+   "materials": [
+    "M_V_RustPaint",
+    "M_V_Metal"
+   ],
+   "collision": "complex",
+   "tris": 892,
+   "bounds_min": [
+    -61.0,
+    -39.0,
+    -35.0
+   ],
+   "bounds_max": [
+    36.0,
+    52.0,
+    17.0
+   ],
+   "note": "origin: YawPivot (actor z=380)"
   }
  ]
 }

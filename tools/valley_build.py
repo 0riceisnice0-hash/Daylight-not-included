@@ -131,8 +131,20 @@ def main():
     landscape.set_actor_label("Valley_Terrain_Kartverket_DTM")
     note("landscape resolution %s after %.0f s" % (land.get_landscape_resolution(landscape), time.time() - t0))
     land.import_heightmap_from_file(landscape, unreal.Name("Layer"), os.path.join(TERRAIN, "valley_height.png").replace("\\", "/"))
-    flushed = unreal.DNITerrainTools.flush_landscape(landscape)
+    flushed = unreal.DNITerrainTools.flush_landscape(landscape) if hasattr(unreal, "DNITerrainTools") else "no DNITerrainTools"
     note("heightmap imported, flushed=%s, %.0f s" % (flushed, time.time() - t0))
+
+    far_json = os.path.join(TERRAIN, "valley_far.json")
+    if os.path.exists(far_json):
+        far = json.load(open(far_json, encoding="utf-8"))
+        fc, fs, fk = far["center_ue_cm"], far["scale"], far["components"]
+        backdrop = land.create_landscape(unreal.Vector(fc[0], fc[1], fc[2]), unreal.Rotator(0, 0, 0), unreal.Vector(fs[0], fs[1], fs[2]),
+                                         unreal.IntPoint(fk[0], fk[1]), far["sections_per_component"], far["quads_per_section"], material)
+        backdrop.set_actor_label("Valley_FarMountains_Kartverket_DTM10")
+        land.import_heightmap_from_file(backdrop, unreal.Name("Layer"), os.path.join(TERRAIN, "valley_far_height.png").replace("\\", "/"))
+        if hasattr(unreal, "DNITerrainTools"):
+            unreal.DNITerrainTools.flush_landscape(backdrop)
+        note("far mountains landscape %s, %.0f s" % (land.get_landscape_resolution(backdrop), time.time() - t0))
 
     for row in layout["actors"]:
         cls = getattr(unreal, row["class"], None)
@@ -144,7 +156,19 @@ def main():
             problem("spawn failed: " + row["label"])
             continue
         apply_props(actor, row.get("props", {}))
+        if row["class"] in ("DNIBuildPlot", "DNICableCar", "DNIValleyHouse", "DNIRidgeCollector", "DNICollectorControl", "DNIValleyMarker"):
+            actor.tags = list(actor.tags) + [unreal.Name("DNIKeepClear")]
         report["placed"][row["class"]] = report["placed"].get(row["class"], 0) + 1
+
+    # ENVART's forest (procedural spruce on the slopes): kept off the cable line, the ridge benches, the plots and the town street.
+    if hasattr(unreal, "DNIValleyForest"):
+        forest = spawn(unreal.DNIValleyForest, (7950, 4350, 0), 0, "ValleyForest")
+        try:
+            boxes = [unreal.Box(min=unreal.Vector(*lo), max=unreal.Vector(*hi), is_valid=True) for lo, hi in layout.get("keep_clear_cm", [])]
+            forest.set_editor_property("keep_clear", boxes)
+        except Exception as error:  # noqa: BLE001
+            problem("forest keep_clear: %s" % error)
+        report["placed"]["DNIValleyForest"] = 1
 
     # ENVART's sun/sky authority (one per map). Without it the map has no light: fall back to a plain sun + sky so it is never black.
     if hasattr(unreal, "DNIValleyLook"):

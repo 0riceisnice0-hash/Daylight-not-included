@@ -1,5 +1,5 @@
 """TERRAIN: the far mountains around the Valley landscape (Gaustatoppen, the plateaus), from the same Kartverket DTM served at 10 m
-(docs/valley/DATA_SOURCES.md), as a SECOND, coarse landscape (30 m quads, ~22.7 x 18.9 km) in the same coordinates, 1:1.
+(docs/valley/DATA_SOURCES.md), as a SECOND, coarse landscape (30 m quads, ~20.8 x 17.0 km) in the same coordinates, 1:1.
 Inside the detailed landscape's box it sinks 6 m so the detailed one always wins; at the box edge it meets it at the real height.
 It has collision, so far peaks also block light and cast the valley's real shadow.
 
@@ -21,7 +21,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SRC = os.path.join(ROOT, "Art", "valley", "source_data", "kartverket_nhm_dtm")
 OUT = os.path.join(ROOT, "Art", "valley", "terrain")
 QUAD = 30.0
-COMPS = (12, 10)          # x 63 quads, 1 section: 757 x 631 vertices
+COMPS = (11, 9)           # x 63 quads, 1 section: 694 x 568 vertices (20.8 x 17.0 km)
 LOC_Z_CM, SCALE_Z = 70000.0, 512.0
 
 

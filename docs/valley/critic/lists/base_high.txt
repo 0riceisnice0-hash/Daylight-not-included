@@ -9,5 +9,5 @@ view H06_yard_beds         8600 4200 -233    9600 2200 -398
 view H07_ridge_down        600 -69000 44315  3000 3000 0
 view H08_ridge_along_E     600 -69000 44315  300000 -60000 30000
 view H09_ridge_along_W     600 -69000 44315  -300000 -60000 30000
-view H10_cable_foot        -4500 -12000 165  600 -70500 44150
+view H10_cable_foot        -4500 -14500 1320  600 -70500 44150
 shot H11_player

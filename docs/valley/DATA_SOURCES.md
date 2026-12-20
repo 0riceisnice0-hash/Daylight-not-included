@@ -38,3 +38,10 @@ was committed or built into the map. Raw downloads live in `Art/valley/source_da
 
 ## In the shipped game
 Credits / README must carry both attribution lines above (lead: put them in the Valley Preview README and the in-game credits).
+
+## How the data is used in the map (for the README)
+- `/Game/Maps/Valley` is ONE always-loaded level (no World Partition): the 1.5 m landscape (7.56 x 6.05 km) and the 30 m far-mountain
+  landscape (20.8 x 17.0 km) are both resident all the time. So the brief's "ridge outside the nearest streamed area" case is avoided by
+  design, not tested; if the map ever moves to World Partition that test has to be run for real (OPTICS has a resident heightfield for it).
+- Everything the game changed from the real terrain is listed with its maximum height change in `Art/valley/terrain/valley_layout.json`
+  ("edits": terraces and pads, 0.038 km2 of 45.7 km2). Every building is fictional.

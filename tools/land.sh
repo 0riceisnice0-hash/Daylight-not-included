@@ -29,6 +29,10 @@ while [ -d Saved/.ue_lock ] && grep -qE "package" Saved/.ue_lock/who 2>/dev/null
 done
 # Main-folder edits (tools, docs, art scripts) go in first so nobody's work is lost in a merge.
 git add -A -- tools docs Art CLAUDE.md 2>/dev/null
+# (lead, 20 Dec 23:05) Never sweep big files (raw downloads, heightmaps) into git: unstage anything over 5 MB and say so.
+git diff --cached --name-only --diff-filter=AM | while read -r f; do
+	[ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 5242880 ] && { git reset -q -- "$f"; echo "land.sh: NOT committed (over 5 MB, add an ignore line): $f"; }
+done
 git diff --cached --quiet || git commit -q -m "Main-folder edits $(date +%H:%M)"
 cd "$wt" && { git rebase -q "$TGT" || { git rebase --abort; echo "CONFLICT rebasing $b on main: run 'git rebase $TGT' here, fix, run land.sh again"; exit 5; }; }
 cd "$MAIN"

@@ -26,7 +26,7 @@ def setup():
     for d in pr.devices: d.use = d.type == "OPTIX"
     cy = sc.cycles; cy.device = "GPU"; cy.samples = opt("--s", 48); cy.use_denoising = True; cy.max_bounces = 6
     w = opt("--w", 1280); sc.render.resolution_x = w; sc.render.resolution_y = w * 9 // 16
-    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Base Contrast"; sc.view_settings.exposure = 0
+    sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Base Contrast"; sc.view_settings.exposure = -0.7
     wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True; nt = wd.node_tree; bg = nt.nodes["Background"]
     sk = nt.nodes.new("ShaderNodeTexSky"); sk.sky_type = "NISHITA"; sk.sun_disc = False; sk.sun_elevation = math.radians(14); sk.sun_rotation = math.radians(250); sk.air_density = 1.0; sk.dust_density = 1.0
     nt.links.new(sk.outputs[0], bg.inputs[0]); bg.inputs[1].default_value = .35
