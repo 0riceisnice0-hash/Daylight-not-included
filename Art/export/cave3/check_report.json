@@ -1,7 +1,6 @@
 {
  "failed": [
-  "walk_headroom_190",
-  "sunspot_visible_from_farm_side"
+  "walk_headroom_190"
  ],
  "results": {
   "bounds": {
@@ -140,13 +139,8 @@
    "examples": []
   },
   "sunspot_visible_from_farm_side": {
-   "ok": false,
-   "blocked_from": [
-    [
-     900,
-     1700
-    ]
-   ]
+   "ok": true,
+   "blocked_from": []
   },
   "sunspot_cell_and_neighbours_open": {
    "ok": true,

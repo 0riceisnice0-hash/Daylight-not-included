@@ -390,6 +390,9 @@ def sculpt(V, T, col, pinned):
     return D, c, vertex_normals(D, T)
 
 
+def _tp(x): return 1 - .5 * float(sstep(np.array(x, float), 750, 1150))          # the lip drops towards the foot so the Sunspot shows from the farm
+
+
 def ramp():
     """The natural way in: a lumpy earth-and-rock slope on the 30 degree plane from the hall floor to the daylight mouth, plus a rough rock lip along its open edge."""
     P = Poly(); G = (1, 1, 0, 0)
@@ -400,10 +403,10 @@ def ramp():
             P.add([(a, c, zf(a)), (b, c, zf(b)), (b, d, zf(b)), (a, d, zf(a))], (0, 0, 1), G, True)
     tk = ticks(XT, PORTALX, FOOTX)
     for a, b in zip(tk[:-1], tk[1:]):
-        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 66), (1892., zf(x) + 112), (1935., zf(x) + 78), (1935., zf(x) - 6)]       # Beta 3: a knee-to-waist rock lip, so the hall opens up beside you on the way down
+        sec = lambda x: [(1850., zf(x) + 8), (1850., zf(x) + 66 * _tp(x)), (1892., zf(x) + 112 * _tp(x)), (1935., zf(x) + 78 * _tp(x)), (1935., zf(x) - 6)]       # Beta 3: a knee-to-waist rock lip, so the hall opens up beside you on the way down
         nrm = [(0, -1, 0), (0, -.3, 1), (0, .3, 1), (0, 1, 0)]
         for k in range(4): P.add([(a, *sec(a)[k]), (b, *sec(b)[k]), (b, *sec(b)[k + 1]), (a, *sec(a)[k + 1])], nrm[k], (.9, .5, 0, 0), True)
-    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 66), (1892., zf(x) + 112), (1935., zf(x) + 78), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
+    for x, n in ((FOOTX, (1, 0, 0)), (PORTALX, (-1, 0, 0))): P.add([(x, *q) for q in [(1850., zf(x) + 8), (1850., zf(x) + 66 * _tp(x)), (1892., zf(x) + 112 * _tp(x)), (1935., zf(x) + 78 * _tp(x)), (1935., zf(x) - 6)]], n, (.9, .5, 0, 0), True)
     return P
 
 
