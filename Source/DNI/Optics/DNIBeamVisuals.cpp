@@ -967,6 +967,10 @@ void ADNIBeamVisuals::Animate(float DeltaTime)
 	// The disc fills a tenth of the plane, the rest is for its rays.
 	const double Plane = 2.0 * SunDistance * FMath::Tan(FMath::DegreesToRadians(SunSize * 0.5)) * 10.0;
 	SunDisc->SetWorldTransform(FTransform(FRotationMatrix::MakeFromZ(-ToSun).ToQuat(), Eye + ToSun * SunDistance, FVector(Plane / 100.0)));
+	if (bOutdoor && SunDisc->IsVisible())
+	{
+		SunDisc->SetVisibility(false);
+	}
 }
 
 bool ADNIBeamVisuals::IsInBeam(const FVector& Point) const

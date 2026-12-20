@@ -129,12 +129,17 @@ FVector ADNIValleyLook::ToSun() const
 
 FVector ADNIValleyLook::GetSunDirection() const
 {
+	// (siblings plan) OPTICS owns the sun path; the look follows it so the sky, shadows and the solver's rays are one sun.
+	if (const UDNIOpticsSubsystem* Optics = GetWorld() ? UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld()) : nullptr)
+	{
+		return Optics->GetSunDirection();
+	}
 	return -ToSun();
 }
 
 float ADNIValleyLook::GetSunElevation() const
 {
-	return FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(ToSun().Z, -1.0, 1.0)));
+	return FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-GetSunDirection().Z, -1.0, 1.0)));
 }
 
 void ADNIValleyLook::SetSolarHour(float Hour)
@@ -183,11 +188,8 @@ void ADNIValleyLook::Tick(float DeltaTime)
 		UpdateSun();
 	}
 	UpdateGlare(Step);
-	// One sun: the solver's rays, the shadows and the sky all use this direction.
-	if (UDNIOpticsSubsystem* Optics = UWorld::GetSubsystem<UDNIOpticsSubsystem>(GetWorld()))
-	{
-		Optics->SetSunDirection(GetSunDirection());
-	}
+	// One sun: OPTICS' path is the authority (GetSunDirection reads it); the light and the sky follow it every frame.
+	UpdateSun();
 	if (Beams.IsValid())
 	{
 		Beams->SetOutdoorScales(BeamPatchScale, BeamShaftScale);
@@ -217,7 +219,7 @@ void ADNIValleyLook::WriteCollection()
 		return;
 	}
 	Instance->SetScalarParameterValue(TEXT("Calm"), static_cast<float>(GetStyle()));
-	Instance->SetVectorParameterValue(TEXT("ToSun"), FLinearColor(ToSun()));
+	Instance->SetVectorParameterValue(TEXT("ToSun"), FLinearColor(-GetSunDirection()));
 }
 
 void ADNIValleyLook::UpdateGlare(float DeltaTime)
@@ -232,7 +234,8 @@ void ADNIValleyLook::UpdateGlare(float DeltaTime)
 		}
 	}
 	const IConsoleVariable* GlareVar = IConsoleManager::Get().FindConsoleVariable(TEXT("dni.SunGlare"));
-	const float Wanted = FMath::Clamp((GlareVar ? GlareVar->GetFloat() : 70.f) / 100.f, 0.f, 1.f);
+	// (siblings brief: "the sunlit ridge should be brighter, not a white glare disc") no glare overlay outdoors unless asked for.
+	const float Wanted = bGlare ? FMath::Clamp((GlareVar ? GlareVar->GetFloat() : 70.f) / 100.f, 0.f, 1.f) : 0.f;
 	float Light = 0.f;
 	if (Player && Beams.IsValid() && Wanted > 0.f)
 	{

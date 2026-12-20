@@ -50,6 +50,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun", meta = (ClampMin = 0, ClampMax = 24)) float SolarHour = 12.3f;
 	/** Solar hours per real second. 0 = the sun stands still (OPTICS drives it with SetSolarHour when the day moves). */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun") float TimeScale = 0.f;
+	/** The cave's view-glare overlay (dni.SunGlare). Off in the valley: it drew a white disc through the mountains. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Look") bool bGlare = false;
 	/** World yaw (degrees) that points to geographic north. UE georeferencing: +X east, +Y south, so north = -90. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun") float NorthYaw = -90.f;
 
@@ -60,11 +62,12 @@ public:
 	// ---- Sky ----
 	/** World Z of sea level (cm). The atmosphere starts there, so the square (296.6 m, Kartverket) gets the right thinner air. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky") float SeaLevelZ = -29660.f;
-	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float SkyLightIntensity = 1.0f;
-	/** Cold bounce off the snow below the horizon. */
-	UPROPERTY(EditAnywhere, Category = "Valley|Sky") FLinearColor GroundBounce = FLinearColor(0.10f, 0.12f, 0.15f);
-	/** Clear, dry winter air: little haze from the atmosphere itself. */
-	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float MieScale = 0.35f;
+	/** (summer, TERRAIN) a bit more sky: the town is in deep mountain SHADE in daylight, not night (siblings brief). */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float SkyLightIntensity = 1.4f;
+	/** Bounce off green summer ground below the horizon. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky") FLinearColor GroundBounce = FLinearColor(0.09f, 0.11f, 0.07f);
+	/** Summer air: a little more haze than the old winter look, so 2-5 km reads as distance. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float MieScale = 0.55f;
 	/** How strongly the atmosphere tints distance (aerial perspective). 1 = physical. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float AerialPerspective = 1.0f;
 
@@ -77,7 +80,7 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogFalloff = 0.09f;
 	/** World height (cm) where the haze is at FogDensity: the valley floor. Thins above it. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog") float FogBaseHeight = 0.f;
-	UPROPERTY(EditAnywhere, Category = "Valley|Fog") FLinearColor FogColour = FLinearColor(0.20f, 0.27f, 0.38f);
+	UPROPERTY(EditAnywhere, Category = "Valley|Fog") FLinearColor FogColour = FLinearColor(0.30f, 0.36f, 0.44f);
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogStart = 15000.f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0, ClampMax = 1)) float FogMaxOpacity = 0.4f;
 
@@ -85,7 +88,7 @@ public:
 	/** Auto exposure range, EV100. The town in shade sets the exposure; the sunlit ridge is allowed to sit bright. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Camera") float MinExposureEV = 0.5f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Camera") float MaxExposureEV = 3.0f;
-	UPROPERTY(EditAnywhere, Category = "Valley|Camera") float ExposureCompensation = 0.3f;
+	UPROPERTY(EditAnywhere, Category = "Valley|Camera") float ExposureCompensation = 0.5f;
 	/** Local exposure: keeps the bright ridge from burning out while the street stays readable. 1 = off. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Camera", meta = (ClampMin = 0, ClampMax = 1)) float HighlightContrast = 0.75f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Camera", meta = (ClampMin = 0, ClampMax = 1)) float ShadowContrast = 0.9f;

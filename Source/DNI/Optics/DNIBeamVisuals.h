@@ -57,7 +57,7 @@ public:
 	float GetGlare(const FVector& Eye, const FVector& Look, FVector& OutSource) const;
 
 	/** Outdoor maps (ADNIValleyLook) rescale the cave-tuned beam: lit patch brightness and dusty shaft. 1 = the cave's. */
-	void SetOutdoorScales(float InPatch, float InShaft) { OutdoorPatch = InPatch; OutdoorShaft = InShaft; }
+	void SetOutdoorScales(float InPatch, float InShaft) { OutdoorPatch = InPatch; OutdoorShaft = InShaft; bOutdoor = true; }
 
 	/** True when Point is inside a drawn beam with light in it. */
 	bool IsInBeam(const FVector& Point) const;
@@ -171,6 +171,9 @@ private:
 	float Clock = 0.f;
 	float OutdoorPatch = 1.f;
 	float OutdoorShaft = 1.f;
+	/** (TERRAIN, siblings brief) Outdoors the sky atmosphere draws the real sun disk behind the terrain; the cave's billboard sun drew a white
+	 *  disc THROUGH the mountains (CRITIC H03/H07), so it is hidden on outdoor maps. */
+	bool bOutdoor = false;
 	int32 MotesUsed = 0;
 	int32 GlowsUsed = 0;
 };
