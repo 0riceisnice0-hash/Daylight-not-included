@@ -98,10 +98,15 @@ bool FDNIShotRunner::Tick(float)
 	{
 		if (!ServerDir.IsEmpty())
 		{
+			if (Request.IsEmpty() && !IFileManager::Get().FileExists(*(ServerDir / TEXT("ready"))))
+			{
+				FFileHelper::SaveStringToFile(TEXT("ready"), *(ServerDir / TEXT("ready")));   // warmed up: snap.sh may prefer it
+			}
 			if (!Request.IsEmpty())
 			{
 				FFileHelper::SaveStringToFile(TEXT("done"), *(OutDir / TEXT("DONE")));
 				UE_LOG(LogDNI, Display, TEXT("[Shots] server: %s done"), *Request);
+				IFileManager::Get().Delete(*(ServerDir / TEXT("busy")), false, true, true);
 				Request.Reset();
 			}
 			if (Now < NextPoll || !NextRequest(Now))
@@ -231,6 +236,7 @@ bool FDNIShotRunner::NextRequest(double Now)
 	Lines = MoveTemp(NewLines);
 	Next = 0;
 	WaitUntil = Now;
+	FFileHelper::SaveStringToFile(Request, *(ServerDir / TEXT("busy")));   // tools/snap.sh sends new work to an idle server
 	UE_LOG(LogDNI, Display, TEXT("[Shots] server: %s (%d lines)"), *Request, Lines.Num());
 	return true;
 }
