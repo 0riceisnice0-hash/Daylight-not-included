@@ -32,6 +32,9 @@ take_lock() {
 	trap 'rm -rf Saved/.ue_lock' EXIT INT TERM
 	# (lead, 20 Dec) Exclusive work (level build, DLL copy, package, perf) also waits for picture runs already going to finish.
 	_w=0
+	# The picture server (tools/snap.sh) holds a slot for hours: ask it to close; snap.sh starts it again when next needed.
+	_sp=$(cat Saved/ShotServer/wrapper.pid 2>/dev/null)
+	if [ -n "$_sp" ] && kill -0 "$_sp" 2>/dev/null; then mkdir -p Saved/ShotServer/inbox; echo quit > Saved/ShotServer/inbox/000_quit.txt; fi
 	while ls -d Saved/.ue_run/slot* >/dev/null 2>&1; do
 		for s in Saved/.ue_run/slot*; do
 			[ -d "$s" ] || continue
