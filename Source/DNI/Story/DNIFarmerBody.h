@@ -31,6 +31,8 @@ public:
 	void SetLookTarget(const FVector& World, float Weight = 1.f);
 	/** For the player's own pawn: head, hair, whiskers and hat are not drawn for the owner (still in mirrors and for others). */
 	void SetHeadHiddenFromOwner(bool bHide);
+	/** For the player's own pawn: the whole body is not drawn for the owner, but still casts its shadow. */
+	void SetBodyHiddenFromOwner(bool bHide);
 	/** 1 solid, 0 gone, dithered between. */
 	void SetFade(float Fade);
 
@@ -49,6 +51,11 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Hat;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Pelvis;
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Hands[2];
+	/** Everything on the head (face, eyes, lids and lashes, brows, mouth, hair, hat, whiskers): what the owner's camera must never see. */
+	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> HeadParts;
+	bool bHeadHiddenFromOwner = false;
+	bool bBodyHiddenFromOwner = false;
+	void ApplyOwnerNoSee();
 
 	/** Bone and mirroring of each part, same order as Parts. */
 	TArray<int32> PartBone;

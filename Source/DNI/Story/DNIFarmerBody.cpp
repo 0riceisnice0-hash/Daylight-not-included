@@ -27,6 +27,7 @@ void UDNIFarmerBody::BeginPlay()
 	{
 		Idle = Motion->Find(TEXT("Idle"));
 		Build();
+		ApplyOwnerNoSee();
 		SetAppearance(Appearance);
 		Pose(0.f);
 	}
@@ -41,6 +42,13 @@ UStaticMeshComponent* UDNIFarmerBody::Add(FName Bone, const TCHAR* Mesh)
 	// Left limbs are the right sculpts reflected. Each eye is its own, and so is the mended left thigh.
 	const FString Name = Bone.ToString();
 	PartMirrored.Add(Name.EndsWith(TEXT("_L")) && !Name.StartsWith(TEXT("Eye")) && !Name.StartsWith(TEXT("Lid")));
+	// Beta 2: only head/hair/hat/whiskers were hidden from the player's own camera, so looking down showed both eyes and a stack of lashes.
+	if (Name == TEXT("Neck") || Name.StartsWith(TEXT("Eye")) || Name.StartsWith(TEXT("Lid")) || Name.StartsWith(TEXT("Brow")))
+	{
+		HeadParts.Add(Part);
+	}
+	// Hidden from the owner still means a shadow on the floor.
+	Part->bCastHiddenShadow = true;
 	return Part;
 }
 
@@ -86,11 +94,26 @@ void UDNIFarmerBody::Build()
 
 void UDNIFarmerBody::SetHeadHiddenFromOwner(bool bHide)
 {
-	for (UStaticMeshComponent* Part : { Head.Get(), Hair.Get(), Whiskers.Get(), Hat.Get() })
+	bHeadHiddenFromOwner = bHide;
+	ApplyOwnerNoSee();
+}
+
+void UDNIFarmerBody::SetBodyHiddenFromOwner(bool bHide)
+{
+	if (bBodyHiddenFromOwner != bHide)
+	{
+		bBodyHiddenFromOwner = bHide;
+		ApplyOwnerNoSee();
+	}
+}
+
+void UDNIFarmerBody::ApplyOwnerNoSee()
+{
+	for (UStaticMeshComponent* Part : Parts)
 	{
 		if (Part)
 		{
-			Part->SetOwnerNoSee(bHide);
+			Part->SetOwnerNoSee(bBodyHiddenFromOwner || (bHeadHiddenFromOwner && HeadParts.Contains(Part)));
 		}
 	}
 }
