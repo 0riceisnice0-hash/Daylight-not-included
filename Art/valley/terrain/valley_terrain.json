@@ -1,0 +1,45 @@
+{
+ "dataset": "Kartverket NHM DTM 1 m (nhm_dtm_topo_25833), CC BY 4.0, retrieved 2026-12-20; see docs/valley/DATA_SOURCES.md",
+ "crs": "EPSG:25833",
+ "origin_utm": [
+  141722.0,
+  6655269.0
+ ],
+ "square_elevation_m": 296.62,
+ "axes": "UE +X = east, +Y = south, +Z = up, cm; Z 0 = square ground",
+ "vertices": [
+  5041,
+  4033
+ ],
+ "quad_m": 1.5,
+ "components": [
+  40,
+  32
+ ],
+ "sections_per_component": 2,
+ "quads_per_section": 63,
+ "nw_corner_utm": [
+  138021.5,
+  6658249.5
+ ],
+ "min_corner_ue_cm": [
+  -370050,
+  -298050
+ ],
+ "center_ue_cm": [
+  7950,
+  4350,
+  70000.0
+ ],
+ "scale": [
+  150.0,
+  150.0,
+  512.0
+ ],
+ "height_png": "Art/valley/terrain/valley_height.png",
+ "relative_range_m": [
+  -46.9,
+  1585.3
+ ],
+ "edits": []
+}

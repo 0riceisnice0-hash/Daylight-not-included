@@ -1,0 +1,159 @@
+{
+ "_how": [
+  "VALLEY route (FARM, 20 Dec 2026). Loaded instead of story.json when the map is a Valley map or the game runs with -DNIValley (DNIValley::IsValleyRun).",
+  "Same format as story.json (see its _how). No green boxes (no 'guide'), no lift, no Hollow letters or orders yet: the first loop is plot -> light -> pick -> sell -> mount -> power -> belt.",
+  "Tutorial steps run strictly in order; 'skip' lets a step pass if the player already did it another way. Conditions read farm counters and milestones only."
+ ],
+ "people": [
+  {
+   "id": "crumb",
+   "name": "Bernadette Crumb",
+   "role": "Baker, Mill Lane",
+   "hand": "neat",
+   "ink": "6B3F1D"
+  }
+ ],
+ "notes": [],
+ "orders": [],
+ "achievements": [],
+ "lines": {
+  "tagline": "",
+  "charity": "",
+  "noorder": "No orders yet. The market buys whatever you bring.",
+  "done": "The yard runs itself. The valley is next.",
+  "notrecommended": "",
+  "repup": "The village thinks better of you.",
+  "orderdone": "Order done!",
+  "rushdone": "In time! Bonus paid.",
+  "charitybang": ""
+ },
+ "goals": [
+  {
+   "id": "v01_plant",
+   "tutorial": true,
+   "text": "Plant the tomato seeds",
+   "done": "count:Planted>=4",
+   "key": "3",
+   "icon": "TomatoSeed",
+   "prompt": "The town gets no sun all winter. Up on the ridge it is bright. Start small: press 3 for the seeds and click each bed in the yard.",
+   "alts": [
+    {
+     "when": "holding:Seed",
+     "prompt": "Click each bed to plant a seed.",
+     "key": "LMB"
+    }
+   ]
+  },
+  {
+   "id": "v02_water",
+   "tutorial": true,
+   "text": "Water the beds",
+   "done": "count:Watered>=4",
+   "key": "2",
+   "icon": "WateringCan",
+   "prompt": "Press 2 for the can. Fill it at the trough (E), then hold the left button over each bed.",
+   "alts": [
+    {
+     "when": "holding:WateringCan",
+     "prompt": "Hold the left button over each bed. Fill up at the trough with E when it runs dry.",
+     "key": "LMB"
+    }
+   ]
+  },
+  {
+   "id": "v03_light",
+   "tutorial": true,
+   "text": "Bring the sunlight down onto the tomatoes",
+   "done": "count:Lit>=1",
+   "key": "1",
+   "icon": "Sun",
+   "prompt": "Look up: the ridge collector is in the sun. Use its yard control to land its patch of light in the yard, then press 1, stand in the patch and point the hand mirror at the beds.",
+   "alts": [
+    {
+     "when": "holding:HandMirror",
+     "prompt": "Stand in the patch of sunlight and point the mirror at the beds. Hold the right button for a steady aim.",
+     "key": "RMB"
+    }
+   ]
+  },
+  {
+   "id": "v04_ripe",
+   "tutorial": true,
+   "text": "Keep the light on them until they ripen",
+   "done": "count:Ripe>=1",
+   "icon": "Tomato",
+   "prompt": "Lit and wet, they grow while you watch. About half a minute of good light and they are red."
+  },
+  {
+   "id": "v05_pick",
+   "tutorial": true,
+   "text": "Pick the ripe tomatoes",
+   "done": "count:Harvested>=1",
+   "key": "E",
+   "icon": "Tomato",
+   "prompt": "Look at a ripe plant and press E. They grow back after picking."
+  },
+  {
+   "id": "v06_sell",
+   "tutorial": true,
+   "text": "Sell them at the market chute",
+   "done": "milestone:FirstSale",
+   "key": "E",
+   "icon": "Coin",
+   "prompt": "Take them to the market chute and press E to sell."
+  },
+  {
+   "id": "v07_mount",
+   "tutorial": true,
+   "text": "Build a mirror mount in the sunlight",
+   "done": "milestone:MountPlaced",
+   "key": "B",
+   "icon": "MirrorMount",
+   "prompt": "A mount holds the light for you. Press B, choose Mirror and put it down in the patch of sunlight.",
+   "alts": [
+    {
+     "when": "choosing:MirrorMount",
+     "prompt": "Put it down where the sunlight lands in the yard.",
+     "key": "LMB"
+    }
+   ]
+  },
+  {
+   "id": "v08_aim",
+   "tutorial": true,
+   "text": "Aim the mount at the beds",
+   "done": "milestone:FirstAim",
+   "key": "E",
+   "icon": "MirrorMount",
+   "prompt": "Press E on the mount and aim it at the beds. Now you can let go: it keeps the light on them."
+  },
+  {
+   "id": "g_split",
+   "text": "Split the beam with a beam splitter",
+   "when": "milestone:TutorialDone",
+   "done": "count:Placed.Splitter>=1",
+   "icon": "Splitter"
+  },
+  {
+   "id": "g_generator",
+   "text": "Put a solar generator in the split beam",
+   "when": "milestone:TutorialDone",
+   "done": "milestone:FirstPower",
+   "icon": "SolarGenerator"
+  },
+  {
+   "id": "g_harvester",
+   "text": "Build a harvester beside the beds",
+   "when": "milestone:FirstPower",
+   "done": "milestone:FirstAutoHarvest",
+   "icon": "Harvester"
+  },
+  {
+   "id": "g_belt",
+   "text": "Run a belt from the harvester to the market chute",
+   "when": "count:Placed.Harvester>=1",
+   "done": "count:SoldByBelt.Tomato>=1",
+   "icon": "Conveyor"
+  }
+ ]
+}
