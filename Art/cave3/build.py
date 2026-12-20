@@ -169,7 +169,7 @@ def slice_rocks():
         base = float(slice_soil(np.array([cx]), np.array([cy]))[0])
         P = np.c_[rng.uniform(-.5, .5, 16), rng.uniform(-.5, .5, 16), rng.choice([-.5, .5], 16) + rng.uniform(-.08, .08, 16)] * [sx, sy, sz]
         R = np.array(Euler((math.radians(tilt), math.radians(rng.uniform(-8, 8)), math.radians(yaw)), "XYZ").to_matrix())
-        hull(P @ R.T + [cx, cy, base + sz * .1])
+        hull(P @ R.T + [cx, cy, base - sz * .12])
     V, T, C = np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
     tree = BVHTree.FromPolygons(V.tolist(), T.tolist())
     xs = np.arange(SLICE[0] - 100, SLICE[1] + 100.1, 12.5); ys = np.arange(SLICE[2] - 50, 1950.1, 12.5); top = np.full((len(xs), len(ys)), -1e9)

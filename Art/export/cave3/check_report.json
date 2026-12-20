@@ -1,13 +1,14 @@
 {
  "failed": [
   "floor_flat",
+  "walk_headroom_190",
   "walk_no_ledges"
  ],
  "results": {
   "bounds": {
    "ok": true,
    "worst_cm": 0.049,
-   "assets": 7
+   "assets": 8
   },
   "header_matches": {
    "ok": true,
@@ -30,7 +31,7 @@
   "floor_flat": {
    "ok": false,
    "samples": 17108,
-   "max_abs_z_cm": 0.099,
+   "max_abs_z_cm": 0.016,
    "clear_3m": 17104,
    "area_m2": 4277.0
   },
@@ -109,7 +110,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23921,
+   "cells": 23928,
    "x": [
     -6593,
     3257
@@ -124,43 +125,59 @@
    ]
   },
   "walk_headroom_190": {
-   "ok": true,
-   "bad": 0,
-   "examples": []
-  },
-  "walk_no_ledges": {
    "ok": false,
-   "drop_cells": 10,
+   "bad": 3,
    "examples": [
     [
-     207,
-     1806,
-     644
-    ],
-    [
-     257,
-     1806,
-     617
-    ],
-    [
      357,
-     1806,
-     577
-    ],
-    [
-     357,
-     1806,
-     484
-    ],
-    [
-     257,
-     1806,
-     484
+     1756,
+     124
     ],
     [
      307,
      1756,
-     484
+     122
+    ],
+    [
+     -143,
+     1756,
+     120
+    ]
+   ]
+  },
+  "walk_no_ledges": {
+   "ok": false,
+   "drop_cells": 16,
+   "examples": [
+    [
+     607,
+     1706,
+     106
+    ],
+    [
+     557,
+     1706,
+     110
+    ],
+    [
+     -43,
+     1806,
+     790
+    ],
+    [
+     7,
+     1806,
+     763
+    ],
+    [
+     57,
+     1806,
+     734
+    ],
+    [
+     107,
+     1806,
+     710
     ]
    ]
   },
