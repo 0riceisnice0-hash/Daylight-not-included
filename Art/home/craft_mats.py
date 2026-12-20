@@ -128,7 +128,7 @@ def hut_timber(t):
     nm = g.sample(t["rough_wood", "nor"], uv, "nor")
     arm = g.sample(t["rough_wood", "arm"], uv, "arm")
     vc = g.node(E.MaterialExpressionVertexColor)
-    stock = g.ch(vc, "b")
+    stock = (vc, "B")
     # Stock tints over the scan's own colour (scan average ~0.145/0.122/0.095 linear). Shingle: silver-grey; frame: dark stain; boards: warm pine.
     shingle, frame, pine = g.colour(0.80, 0.84, 0.92), g.colour(0.62, 0.43, 0.30), g.colour(1.75, 1.30, 0.86)
     low = g.mix(shingle, frame, g.sat(g.mul(stock, g.const(2.8))))
@@ -139,11 +139,11 @@ def hut_timber(t):
     rings = g.node(E.MaterialExpressionSine, {"": g.mul(g.node(E.MaterialExpressionDistance, {
         "A": g.node(E.MaterialExpressionTextureCoordinate), "B": g.node(E.MaterialExpressionConstant2Vector, r=50.0, g=50.0)}), g.const(7.0))})
     endcol = g.mul(g.mul(col, g.colour(0.62, 0.50, 0.40)), g.add(g.const(0.9), g.mul(rings, g.const(0.12))))
-    end = g.ch(vc, "a")
+    end = (vc, "A")
     col = g.mix(col, endcol, end)
-    damp = g.ch(vc, "r")  # 1 dry .. 0 soaked
+    damp = (vc, "R")  # 1 dry .. 0 soaked
     col = g.mul(col, g.mix(g.const(0.42), g.const(1.0), damp))
-    wear = g.ch(vc, "g")
+    wear = (vc, "G")
     col = g.mix(col, g.add(g.mul(col, g.const(1.32)), g.colour(0.03, 0.022, 0.014)), g.mul(wear, g.const(0.7)))
     g.out(col, P.MP_BASE_COLOR)
     g.out(nm, P.MP_NORMAL, "RGB")
@@ -162,7 +162,7 @@ def galv_parts(g, t, scale):
     rg = g.sample(t["Metal038", "rough"], uv, "rough")
     rgb = g.node(E.MaterialExpressionComponentMask, {"": bc}, r=True, g=True, b=True, a=False)
     col = g.mul(rgb, g.const(3.4))                     # scan average ~0.12 -> zinc ~0.4
-    rough = g.add(g.mul(g.ch(rg, "r"), g.const(0.55)), g.const(0.22))
+    rough = g.add(g.mul(g.ch(rg, "r"), g.const(0.40)), g.const(0.42))   # dull, so it catches the cave's soft light instead of mirroring black
     return col, nm, rough
 
 
@@ -174,8 +174,8 @@ def galv(t, name="M_Craft_Galv", dark=1.0, wear_colours=True):
         col = g.mul(col, g.const(dark))
     if wear_colours:
         vc = g.node(E.MaterialExpressionVertexColor)
-        col = g.mul(col, g.add(g.mul(g.ch(vc, "r"), g.const(0.6)), g.const(0.4)))      # grime low down
-        wear = g.ch(vc, "g")
+        col = g.mul(col, g.add(g.mul((vc, "R"), g.const(0.6)), g.const(0.4)))      # grime low down
+        wear = (vc, "G")
         col = g.mix(col, g.mul(col, g.const(1.45)), wear)                                  # rubbed edges: brighter, polished
         rough = g.mix(rough, g.mul(rough, g.const(0.55)), wear)
     g.out(col, P.MP_BASE_COLOR)
@@ -194,17 +194,17 @@ def paint(t, name="M_Craft_Paint", wear_colours=True):
     arm = g.sample(t["green_metal_rust", "arm"], uv, "arm")
     rgb = g.node(E.MaterialExpressionComponentMask, {"": bc}, r=True, g=True, b=True, a=False)
     grey = g.lum(rgb)
-    col = g.mul(g.mix(rgb, grey, g.const(0.38)), g.const(1.35))      # muted, a touch lighter so it reads in the cave
+    col = g.mul(g.mix(rgb, grey, g.const(0.38)), g.const(2.3))       # muted, lighter so it reads in the cave
     col = g.mul(col, g.macro(t["rough_wood", "arm"], 1.7, 0.80, 1.10))
-    rough = g.add(g.mul(g.ch(arm, "g"), g.const(0.5)), g.const(0.32))
+    rough = g.add(g.mul(g.ch(arm, "g"), g.const(0.35)), g.const(0.45))
     metal = g.ch(arm, "b")
     normal = nm
     if wear_colours:
         vc = g.node(E.MaterialExpressionVertexColor)
-        col = g.mul(col, g.add(g.mul(g.ch(vc, "r"), g.const(0.55)), g.const(0.45)))
+        col = g.mul(col, g.add(g.mul((vc, "R"), g.const(0.55)), g.const(0.45)))
         scol, snm, srough = galv_parts(g, t, 1.3)
         # Paint goes where the edge wear is strong; break the edge up with the scan's own rust/height so it is ragged, not a stripe.
-        chip = g.sat(g.mul(g.add(g.ch(vc, "g"), g.mul(g.add(g.ch(arm, "g"), g.const(-0.5)), g.const(0.8))), g.const(2.2)))
+        chip = g.sat(g.mul(g.add((vc, "G"), g.mul(g.add(g.ch(arm, "g"), g.const(-0.5)), g.const(0.8))), g.const(2.2)))
         col = g.mix(col, g.mul(scol, g.const(1.2)), chip)
         rough = g.mix(rough, g.mul(srough, g.const(0.6)), chip)
         metal = g.mix(metal, g.const(1.0), chip)
