@@ -144,7 +144,11 @@ int32 ADNIValleyForest::Grow()
 			// Smaller near the treeline, a natural spread of ages elsewhere.
 			const float Scale = (0.55f + 0.6f * Hash01(IX, IY, Seed + 5)) * (0.6f + 0.4f * Line);
 			const FRotator Rot(0.f, Hash01(IX, IY, Seed + 6) * 360.f, 0.f);
-			Placed[Kind].Add(FTransform(Rot, FVector(X, Y, Z - 40.0), FVector(Scale)));
+			// Planted, not floating (CRITIC): on a slope the downhill side of the trunk is lower than the hit point, so sink the base by
+			// the drop across the root flare (~1.6 m wide at full scale) plus 40 cm.
+			const double Tan = FMath::Sqrt(FMath::Max(0.0, 1.0 - Hit.ImpactNormal.Z * Hit.ImpactNormal.Z)) / FMath::Max(0.2, static_cast<double>(Hit.ImpactNormal.Z));
+			const double Sink = 40.0 + 80.0 * Scale * Tan + 25.0 * Scale;
+			Placed[Kind].Add(FTransform(Rot, FVector(X, Y, Z - Sink), FVector(Scale)));
 		}
 	}
 	for (int32 Kind = 0; Kind < Kinds.Num(); ++Kind)

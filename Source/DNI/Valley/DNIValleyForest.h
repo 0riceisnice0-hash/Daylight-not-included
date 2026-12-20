@@ -35,11 +35,11 @@ public:
 	/** Actors with this tag are kept clear too (their bounds grown by KeepClearMargin). */
 	UPROPERTY(EditAnywhere, Category = "Forest") FName KeepClearTag = TEXT("DNIKeepClear");
 	UPROPERTY(EditAnywhere, Category = "Forest") float KeepClearMargin = 1500.f;
-	/** Trees are drawn up to this far (cm). Beyond it the snow/rock ground carries the slope. */
+	/** Trees are drawn up to this far (cm). Beyond it the grass/rock ground carries the slope. */
 	UPROPERTY(EditAnywhere, Category = "Forest") float DrawDistance = 250000.f;
 	UPROPERTY(EditAnywhere, Category = "Forest") int32 Seed = 1912;
 	/** Tree meshes by name in /Game/Valley/Env/Trees (missing ones are skipped). */
-	UPROPERTY(EditAnywhere, Category = "Forest") TArray<FName> TreeMeshes = { TEXT("SM_VT_Fir01c") };
+	UPROPERTY(EditAnywhere, Category = "Forest") TArray<FName> TreeMeshes = { TEXT("SM_VT_Fir01c"), TEXT("SM_VT_Fir01b") };
 	/** dni.Forest.Density (0..1) thins it on lower settings. */
 
 	UFUNCTION(BlueprintCallable, Category = "Forest") int32 Grow();
