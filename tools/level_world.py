@@ -77,6 +77,13 @@ def place(ctx):
     _village(ctx)
     # STYLE GATE (user, 20 Dec): the prefab margin rocks, stalagmites and puddles are 'little prefab islands'. Parked until the slice passes.
     # _margin_props(ctx)
+    # CAVE v5: scanned rock models (Poly Haven CC0) sunk into the walls and floor: Art/cave3/scan_placements.json
+    try:
+        here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(here), "Art", "cave3"))
+        import scan_assets
+        ctx.note(f"level_world: {scan_assets.place()} scanned rocks placed")
+    except Exception as exc:
+        ctx.problem(f"level_world: scanned rocks failed: {exc}")
     ctx.note("level_world: Hollow actors placed (sun, PlayerStart, lift, board, home, spring, chute, village)")
 
 

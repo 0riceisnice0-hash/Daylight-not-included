@@ -52,7 +52,7 @@ take_lock() {
 	done
 }
 
-# (lead, 20 Dec) Game runs that only READ the project (pictures, playtests) share it: up to DNI_RUN_SLOTS (default 3: the picture server + 2) at once.
+# (lead, 20 Dec) Game runs that only READ the project (pictures, playtests) share it: up to DNI_RUN_SLOTS (default 3; the two picture games do not count) at once.
 # They still wait for any exclusive holder or waiter (level build, train DLL copy, package). Released when the script exits.
 take_run_slot() {
 	[ -n "$DNI_LOCK_HELD" ] && [ -d Saved/.ue_lock ] && return 0

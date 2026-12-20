@@ -1,5 +1,22 @@
 # CAVE status (Beta 3, 20 Dec 2026)
 
+## V5 (20 Dec evening): real scanned material (Poly Haven CC0, sources in Art/sourced/polyhaven/<id>/SOURCE.json)
+- SPAWN: new games start at the TOP of the entrance slope (-2350, 2330, 2052) facing +X down into the cave, pitch -10 (DNILayout3.h
+  PlayerStart; respawn without a bed goes there too). Landed green. FLOW's route checks for the old foot-of-slope start must change.
+- FAST PATCH (no full level build): `sh tools/cave_patch.sh` (~2-3 min) runs Art/cave3/scan_patch.py in UnrealEditor-Cmd:
+  scan_assets.import_all() (textures + models into /Game/Sourced/<id>, materials M_ScanRock / M_ScanRockProp / M_ScanFloor in
+  /Game/Materials/HollowScan), re-points SM_Hollow_* slots, re-places scanned rocks (labels Scan_*) in Hollow_Try, saves the map.
+- Materials: Art/cave3/scan_hlsl.py (fxc test: python Art/cave3/scan_hlsl.py). Rock = rock_face_03 tri-planar at 4.2 m + same at 14.5 m
+  (macro light/dark) + cliff_side strata drifting in over 24 m, desaturated to cool blue-grey, ochre only in bands; seeps/damp floor foot =
+  wet (dark, glossy); ramp/tunnel floor = rocky_trail. Floor = rock_ground at two scales/angles blended by noise, rocky_trail on the
+  walked paths with boot prints, wet margins; grid/home-zone/Sunspot overlays kept. Crazy-paving cracks and Voronoi clods removed.
+  Scanned models use M_ScanRockProp: same world-space stone + their own normal map and cavities, so they match the shell.
+- Placement: Art/cave3/scan_placements.json written by Blender `cd Art/cave3; sh bl.sh scan_place.py` (ray-casts the exported shell:
+  cliffs/rock faces sunk into hall + tunnel walls and below the floor, higher ledges, boulders half-buried at the wall foot, rock faces
+  on the ramp lip's hall side; keeps out of buildable floor, hut, lift, spring, chute, slice, beam axis, spawn).
+- TODO for the full level build: Art/cave3/ue_import.py (SLOTS -> scanned materials) + level_world.py placing Scan_* (else a level build
+  undoes the patch). See LOG.
+
 Owner of: cave shape, entrance slope and reveal, town, sky, clipping, water placement, rock and ground surfaces. Files: `Art/cave3/*`
 (build.py, check.py, render_cave.py, shots_cave_*.txt), `tools/cave_surfaces.py` (rock + ground HLSL, imported by CRAFT's
 materials_light.py), `tools/level_world.py`, `Home/DNIWallDresser`, `Home/DNIMineCorner`, `Home/DNIPerfectMirror` (size/placement).

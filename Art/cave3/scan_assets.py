@@ -171,7 +171,11 @@ def _scalar(m, name, v, y):
 def _finish(m, nanite=True):
     if nanite:
         edit.set_base_material_usage(m, unreal.MaterialUsage.MATUSAGE_NANITE)
-    edit.set_base_material_usage(m, unreal.MaterialUsage.MATUSAGE_STATIC_LIGHTING)
+    for flag in ("used_with_instanced_static_meshes", "used_with_nanite"):
+        try:
+            m.set_editor_property(flag, True)
+        except Exception:
+            pass
     edit.recompile_material(m)
     assets.save_loaded_asset(m, False)
     log(f"built {m.get_path_name()}")

@@ -1,0 +1,11 @@
+wait 1
+exec viewmode unlit
+wait 1
+view u03_reveal_home -250 2200 1004 2900 1300 150
+view u05_farm_from_hut 2250 1500 165 -3000 -600 300
+view u09_south_wall 0 -1500 165 -500 -4000 400
+view u10_west_far -3000 -500 165 -7000 -500 500
+view u11_hut_wall_corner 1800 1300 165 3300 2600 300
+view u12_lip_from_hall -600 800 165 -600 1900 300
+view u13_overview -5000 -2500 1200 1500 1500 0
+exec viewmode lit

@@ -26,7 +26,9 @@ start_server() {
 	nohup bash -c '
 		cd "$1"; S=$2
 		. tools/lock.sh; . tools/user_playing.sh; wait_for_user
-		take_run_slot "shotserver_$(basename "$S")"
+		# The two picture games are the lead-managed pool: they do not use test run slots (those stay free for playtests and
+		# one-shot pictures). They only stand aside for work that needs the machine quiet (perf, packaging).
+		while [ -f Saved/.ue_lock/stop_games ]; do sleep 3; done
 		powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_game.ps1 -GameArgs "-DNIShots=\"$(cygpath -m "$PWD/$S/warm.txt")\" -DNIShotServer=\"$(cygpath -m "$PWD/$S")\" -DNIPlay -DNITestSaves" -Minutes 300 -Width 1920 -Height 1080 > "$S/server.log" 2>&1
 		rm -f "$S/wrapper.pid" "$S/ready" "$S/busy"
 	' _ "$PWD" "$S" > /dev/null 2>&1 &
