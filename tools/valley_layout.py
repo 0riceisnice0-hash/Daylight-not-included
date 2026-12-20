@@ -108,7 +108,7 @@ def main():
     put("PlayerStart", sx, sy, ground(sx, sy) + 1.0, yaw, "PlayerStart_Yard", look_pitch=round(pitch, 1), PlayerStartTag="Yard")
     # The ridge sibling (Tor) starts on the terrace behind the collector, looking down at the yard (a marker, so the game never spawns the
     # first player there by picking a random PlayerStart).
-    put("DNIValleyMarker", -6.0, -706.0, ridge_z, math.degrees(math.atan2(28 + 706, 102 - -6)), "Marker_RidgeOperator", Kind="RidgeOperator")
+    put("DNIValleyMarker", -4.0, -703.6, ridge_z, math.degrees(math.atan2(28 + 703.6, 102 - -4)), "Marker_RidgeOperator", Kind="RidgeOperator")
 
     # ---- FARM's markers (Story/DNIValley.h): Yard, Beds, Water, Market, Ridge -------------------------------------------------
     put("DNIValleyMarker", 102.0, 36.0, yard_z, -90.0, "Marker_Yard", Kind="Yard", PlotExtent=[3000.0, 2200.0])
@@ -163,6 +163,49 @@ def main():
 
     # ---- Cable car: bottom station at the slope foot, top station beside the ridge terrace -------------------------------------
     put("DNICableCar", -45.0, -140.0, low_z, 0.0, "CableCar", TopStation=cm(-16.0, -697.0, ridge_z))
+
+    # ---- The two finished places (siblings brief): dressing. Meshes: Art/valley/env/sites.py (SM_VS_*) and Poly Haven CC0 props
+    # (SM_VP_*, docs/valley/ENV_ASSETS.md). Static, kept at the edges of the build plots so they never block FARM's grid.
+    VS, VP = "/Game/Valley/Env/Meshes/", "/Game/Valley/Env/Props/"
+    def prop(mesh, x, y, z=None, yaw=0.0, label="", pitch=0.0, roll=0.0):
+        put("StaticMesh", x, y, z, yaw, label, Mesh=mesh, Pitch=pitch, Roll=roll)
+    # Yard fence: post-and-rail on all four sides just outside the plot, a 4 m gate gap on the street (north) side by the beds.
+    def fence_run(x0, y0, x1, y1, gap=None, tag="F"):
+        length = math.hypot(x1 - x0, y1 - y0)
+        n = int(round(length / 4.0))
+        yaw_f = math.degrees(math.atan2(y1 - y0, x1 - x0))
+        for i in range(n):
+            t0 = i / n
+            x, y = x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0
+            if gap and gap[0] <= (x if abs(x1 - x0) > abs(y1 - y0) else y) < gap[1]:
+                continue
+            prop(VS + "SM_VS_Fence", x, y, None, yaw_f, "Fence_%s%02d" % (tag, i))
+    fence_run(70.0, 5.0, 134.0, 5.0, gap=(98.0, 106.0), tag="N")
+    fence_run(134.0, 5.0, 134.0, 51.0, tag="E")
+    fence_run(134.0, 51.0, 70.0, 51.0, tag="S")
+    fence_run(70.0, 51.0, 70.0, 5.0, tag="W")
+    prop(VS + "SM_VS_Trough", 119.5, 45.5, yard_z, 0.0, "Yard_Trough")
+    prop(VP + "SM_VP_wooden_bucket_01", 117.6, 46.6, yard_z, 30.0, "Yard_Bucket")
+    prop(VP + "SM_VP_barrel_03", 82.4, 21.0, yard_z, 0.0, "Yard_RainBarrel")
+    prop(VP + "SM_VP_rusted_spade_01", 83.3, 20.2, yard_z, 200.0, "Yard_Spade", roll=14.0)
+    prop(VP + "SM_VP_painted_wooden_bench", 82.6, 30.5, yard_z, 90.0, "Yard_Bench")
+    prop(VP + "SM_VP_rubber_boots", 82.4, 23.6, yard_z, 95.0, "Yard_Boots")
+    prop(VP + "SM_VP_wooden_ladder", 83.0, 33.6, yard_z, 15.0, "Yard_Ladder")
+    prop(VP + "SM_VP_watering_can_metal_01", 95.2, 37.0, yard_z, 60.0, "Yard_WateringCan")
+    prop(VP + "SM_VP_compost_bags", 94.0, 21.5, yard_z, 90.0, "Yard_CompostBags")
+    prop(VP + "SM_VP_WoodenTable_01", 125.6, 20.0, yard_z, 90.0, "Yard_SellTable")
+    prop(VP + "SM_VP_wooden_crate_02", 126.2, 24.6, yard_z, 4.0, "Yard_Crate1")
+    prop(VP + "SM_VP_wooden_crate_02", 126.3, 24.7, yard_z + 0.45, -3.0, "Yard_Crate2")
+    prop(VP + "SM_VP_wooden_crate_01", 126.6, 33.2, yard_z, 80.0, "Yard_Crate3")
+    # Mirror station: the operator's platform on the terrace beside the collector (front to the valley), the spotting scope on its
+    # front rail aimed at the yard, and a few things by the shed. Clear of the cable-car top station (-16,-697) and the beam (goes +x,+y).
+    prop(VS + "SM_VS_Platform", -4.0, -700.0, ridge_z, 90.0, "Ridge_Platform")
+    scope_yaw = math.degrees(math.atan2(30.0 - -698.7, 100.0 - -4.0))
+    prop(VS + "SM_VS_Scope", -4.0, -698.7, ridge_z + 0.6, scope_yaw, "Ridge_Scope")
+    layout["scope_to_beds_pitch_deg"] = round(math.degrees(math.atan2(ridge_z + 1.5 - yard_z, math.hypot(104.0, 728.7))), 1)
+    prop(VP + "SM_VP_wooden_crate_01", -14.0, -703.6, ridge_z, 10.0, "Ridge_Crate")
+    prop(VP + "SM_VP_barrel_03", -20.6, -704.4, ridge_z, 0.0, "Ridge_Barrel")
+    prop(VP + "SM_VP_wooden_ladder", -13.8, -709.5, ridge_z, 100.0, "Ridge_Ladder")
 
     # Boxes ENVART's forest keeps clear (UE cm, min/max): the cable line (+ 15 m each side), the ridge benches, the town floor street block.
     layout["keep_clear_cm"] = [

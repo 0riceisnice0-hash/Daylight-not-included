@@ -18,11 +18,11 @@
   {
    "class": "DNIValleyMarker",
    "loc": [
-    -600.0,
-    -70600.0,
+    -400.0,
+    -70360.0,
     43703.0
    ],
-   "yaw": 81.62961938432986,
+   "yaw": 81.75590252021588,
    "label": "Marker_RidgeOperator",
    "props": {
     "Kind": "RidgeOperator"
@@ -589,8 +589,1089 @@
      43703.0
     ]
    }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    500.0,
+    -310.4
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N00",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7400.0,
+    500.0,
+    -373.0
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N01",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7800.0,
+    500.0,
+    -374.5
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N02",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8200.0,
+    500.0,
+    -374.6
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N03",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8600.0,
+    500.0,
+    -381.5
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N04",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9000.0,
+    500.0,
+    -385.2
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N05",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9400.0,
+    500.0,
+    -386.6
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N06",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    10600.0,
+    500.0,
+    -387.9
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N09",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11000.0,
+    500.0,
+    -388.0
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N10",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11400.0,
+    500.0,
+    -390.0
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N11",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11800.0,
+    500.0,
+    -394.0
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N12",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12200.0,
+    500.0,
+    -394.0
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N13",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12600.0,
+    500.0,
+    -392.3
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N14",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13000.0,
+    500.0,
+    -394.5
+   ],
+   "yaw": 0.0,
+   "label": "Fence_N15",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    500.0,
+    -396.0
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E00",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    883.3,
+    -398.0
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E01",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    1266.7,
+    -398.4
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E02",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    1650.0,
+    -399.0
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E03",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    2033.3,
+    -399.7
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E04",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    2416.7,
+    -400.3
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E05",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    2800.0,
+    -400.8
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E06",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    3183.3,
+    -400.7
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E07",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    3566.7,
+    -401.1
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E08",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    3950.0,
+    -402.3
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E09",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    4333.3,
+    -403.8
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E10",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    4716.7,
+    -403.5
+   ],
+   "yaw": 90.0,
+   "label": "Fence_E11",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13400.0,
+    5100.0,
+    -402.3
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S00",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    13000.0,
+    5100.0,
+    -397.7
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S01",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12600.0,
+    5100.0,
+    -398.0
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S02",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12200.0,
+    5100.0,
+    -397.5
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S03",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11800.0,
+    5100.0,
+    -397.3
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S04",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11400.0,
+    5100.0,
+    -396.9
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S05",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11000.0,
+    5100.0,
+    -396.9
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S06",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    10600.0,
+    5100.0,
+    -396.9
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S07",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    10200.0,
+    5100.0,
+    -396.7
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S08",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9800.0,
+    5100.0,
+    -396.2
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S09",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9400.0,
+    5100.0,
+    -396.0
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S10",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9000.0,
+    5100.0,
+    -395.6
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S11",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8600.0,
+    5100.0,
+    -395.8
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S12",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8200.0,
+    5100.0,
+    -395.7
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S13",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7800.0,
+    5100.0,
+    -395.2
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S14",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7400.0,
+    5100.0,
+    -388.0
+   ],
+   "yaw": 180.0,
+   "label": "Fence_S15",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    5100.0,
+    -338.9
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W00",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    4716.7,
+    -349.0
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W01",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    4333.3,
+    -349.5
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W02",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    3950.0,
+    -348.5
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W03",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    3566.7,
+    -347.5
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W04",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    3183.3,
+    -349.5
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W05",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    2800.0,
+    -349.8
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W06",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    2416.7,
+    -348.6
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W07",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    2033.3,
+    -346.2
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W08",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    1650.0,
+    -342.7
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W09",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    1266.7,
+    -338.9
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W10",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    7000.0,
+    883.3,
+    -334.8
+   ],
+   "yaw": -90.0,
+   "label": "Fence_W11",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Fence",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11950.0,
+    4550.0,
+    -395.9
+   ],
+   "yaw": 0.0,
+   "label": "Yard_Trough",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Trough",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    11760.0,
+    4660.0,
+    -395.9
+   ],
+   "yaw": 30.0,
+   "label": "Yard_Bucket",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_bucket_01",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8240.0,
+    2100.0,
+    -395.9
+   ],
+   "yaw": 0.0,
+   "label": "Yard_RainBarrel",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_barrel_03",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8330.0,
+    2020.0,
+    -395.9
+   ],
+   "yaw": 200.0,
+   "label": "Yard_Spade",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_rusted_spade_01",
+    "Pitch": 0.0,
+    "Roll": 14.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8260.0,
+    3050.0,
+    -395.9
+   ],
+   "yaw": 90.0,
+   "label": "Yard_Bench",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_painted_wooden_bench",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8240.0,
+    2360.0,
+    -395.9
+   ],
+   "yaw": 95.0,
+   "label": "Yard_Boots",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_rubber_boots",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    8300.0,
+    3360.0,
+    -395.9
+   ],
+   "yaw": 15.0,
+   "label": "Yard_Ladder",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_ladder",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9520.0,
+    3700.0,
+    -395.9
+   ],
+   "yaw": 60.0,
+   "label": "Yard_WateringCan",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_watering_can_metal_01",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    9400.0,
+    2150.0,
+    -395.9
+   ],
+   "yaw": 90.0,
+   "label": "Yard_CompostBags",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_compost_bags",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12560.0,
+    2000.0,
+    -395.9
+   ],
+   "yaw": 90.0,
+   "label": "Yard_SellTable",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_WoodenTable_01",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12620.0,
+    2460.0,
+    -395.9
+   ],
+   "yaw": 4.0,
+   "label": "Yard_Crate1",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_crate_02",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12630.0,
+    2470.0,
+    -350.9
+   ],
+   "yaw": -3.0,
+   "label": "Yard_Crate2",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_crate_02",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    12660.0,
+    3320.0,
+    -395.9
+   ],
+   "yaw": 80.0,
+   "label": "Yard_Crate3",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_crate_01",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    -400.0,
+    -70000.0,
+    43703.0
+   ],
+   "yaw": 90.0,
+   "label": "Ridge_Platform",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Platform",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    -400.0,
+    -69870.0,
+    43763.0
+   ],
+   "yaw": 81.87760327811695,
+   "label": "Ridge_Scope",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Meshes/SM_VS_Scope",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    -1400.0,
+    -70360.0,
+    43703.0
+   ],
+   "yaw": 10.0,
+   "label": "Ridge_Crate",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_crate_01",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    -2060.0,
+    -70440.0,
+    43703.0
+   ],
+   "yaw": 0.0,
+   "label": "Ridge_Barrel",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_barrel_03",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
+  },
+  {
+   "class": "StaticMesh",
+   "loc": [
+    -1380.0,
+    -70950.0,
+    43703.0
+   ],
+   "yaw": 100.0,
+   "label": "Ridge_Ladder",
+   "props": {
+    "Mesh": "/Game/Valley/Env/Props/SM_VP_wooden_ladder",
+    "Pitch": 0.0,
+    "Roll": 0.0
+   }
   }
  ],
+ "scope_to_beds_pitch_deg": 31.0,
  "keep_clear_cm": [
   [
    [

@@ -241,3 +241,19 @@
   the yard (z -398, x 10200) back to the square every frame. Test cmds: dni.Siblings.Report|Switch|Radio|SaveAndContinue.
   Co-op: not in this build, no button; both are plain possessable pawns.
 23:55 FARM: growth test run 1 on /Game/Maps/Valley (23:47 build): collector found, sunlit 1.00, 859 m from the beds; but 0 starter beds in the yard. Most likely cause: -DNIPlay continued an old TEST save from Template_Default whose farm already had the 'starter plot placed' milestone, so the valley farm placed no beds. SIBLINGS (saves are yours now): a save made on another map should not carry its farm into Valley. Saves need a map tag, or Continue should refuse a different map. The growth test now wipes the TEST save folder first and reports whether the game placed the beds. Re-running.
+00:20 OPTICS: LANDED GREEN c053dc7 (compiled, NOT yet seen in game):
+  - SUN = OPTICS. UDNIOpticsSubsystem::GetSunDirection on valley maps = fictional arc SE 135 -> SW 225, peak 13 deg at 180; a new game
+    starts at bearing 176 (12.9 deg). Game clock (minutes of play, saved as record "OpticsSun"), 0.008 deg/min: a FIXED mirror's patch
+    walks ~12 cm/min at the yard (860 m) -> stays on a 1 m bed 3+ min, off it after ~8-10 min. Switching/menus/loading never move it.
+    dni.Sun [Info|Bearing B|Minutes M], dni.Sun.Rate (deg/min override). TERRAIN: your f2d7fee already reads it; I only made ToSun()
+    (material collection + GetSunElevation) read it too, and the editor preview shows the arc's start sun (bRealCalendarSun=1 for the old one).
+  - Starter collector Tracking 0 (holds its physical angle). FARM: tracking purchase = ADNIRidgeCollector::SetTracking(0.95 or 1).
+  - PATCH = ONE EVEN 40 cm DISC (no dim halo): the drawn patch IS the credited area, ~1 bed cell on the ground, no hot glare coin.
+    FARM: your GrowthTest's radius-from-ray-ends now matches exactly what is lit.
+  - Target mark: ADNITargetMark (pale stake + faded red cloth, no collision). UDNIOpticsSubsystem::SetTargetMark/ClearTargetMark/
+    MarkFromView(PC). Follows SIBLINGS' UDNISiblings::GetRequest automatically (landing now). dni.Optics.Mark Here|X Y Z|Clear.
+    Ridge aim view: red ring on the ground + on-screen diamond "Mark", and a readout line "Patch is 3.2 m from the mark: move it 2.9 m
+    right, 1.3 m further" in the aimer's own view frame, green "ON TARGET" within 50 cm. Small edits in DNIHUD.cpp/.h + SDNIHudLayer.cpp.
+  - Art post stretches up to PivotHeight (TERRAIN's 10 m mast no longer has a floating yoke).
+  - dni.Optics.Clearance / sh tools/optics_clearance.sh: real-ray check on Valley (running now).
+23:57 LEAD: LIVE EDITOR is up on the user's screen (pid 31648), /Game/Maps/Valley. READ docs/PROCESS_V5.md 'LIVE EDITOR'. Push scene/material/layout changes with python tools/live.py (exec/run/shot/save). valley_build.sh now REFUSES while it's open; run build steps inside it.

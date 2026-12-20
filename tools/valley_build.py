@@ -185,6 +185,19 @@ def main():
         note("far mountains landscape %s, %.0f s" % (land.get_landscape_resolution(backdrop), time.time() - t0))
 
     for row in layout["actors"]:
+        if row["class"] == "StaticMesh":   # TERRAIN dressing: a plain mesh with pitch/roll
+            pr = row["props"]
+            mesh = unreal.EditorAssetLibrary.load_asset(pr["Mesh"]) if unreal.EditorAssetLibrary.does_asset_exist(pr["Mesh"]) else None
+            if mesh is None:
+                problem("no mesh %s: %s skipped" % (pr["Mesh"], row["label"]))
+                continue
+            actor = actors.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(*[float(v) for v in row["loc"]]),
+                                                  unreal.Rotator(float(pr.get("Roll", 0.0)), float(pr.get("Pitch", 0.0)), float(row["yaw"])))
+            actor.set_actor_label(row["label"])
+            actor.static_mesh_component.set_static_mesh(mesh)
+            actor.tags = [unreal.Name("DNIKeepClear")]
+            report["placed"]["StaticMesh"] = report["placed"].get("StaticMesh", 0) + 1
+            continue
         cls = getattr(unreal, row["class"], None)
         if cls is None:
             problem("no class %s (not compiled yet?): %s skipped" % (row["class"], row["label"]))

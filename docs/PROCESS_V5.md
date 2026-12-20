@@ -41,3 +41,20 @@ through a merge train cycle of 1-4 min, and all five agents queued for one lane.
 - `tools/lock.sh`: exclusive work (level build, land, package, perf) takes `take_lock`; game runs that only read take `take_run_slot`
   (2 at once). Everything that renders waits while the user plays. Never close a game or editor you didn't start.
 - Honest reporting. "Scripted player with real input" is not "a person played it".
+
+## LIVE EDITOR (lead, 21 Dec 00:05, at the user's request): changes go INTO the open editor, not through rebuilds
+- ONE Unreal Editor is open on /Game/Maps/Valley on the user's screen (tools/live_editor.ps1, `Builds\Open Valley live editor.bat`,
+  pid in Saved/LiveEditor/pid). It runs from a run copy; Live Coding is OFF there so it never blocks land.sh compiles.
+- Push changes with `python tools/live.py`:
+  - `exec "<python>"` / `run <script.py> [args]` runs inside the editor; the user sees the change in seconds.
+  - `shot <name> X Y Z PITCH YAW [W H FOV]` takes a picture from a camera WITHOUT moving the user's viewport (Saved/Live/shots).
+  - `save` saves the level.
+- One command at a time (Saved/.live_lock), each a few seconds.
+- NEVER close/restart the editor, move the user's viewport camera, open another map, or run a long blocking job in it.
+- `tools/valley_build.sh` REFUSES while the live editor is open, because it would overwrite the map under it.
+  Split build steps into functions you can `live.py run` (re-place actors, re-paint layers, swap materials) and save with `live.py save`.
+- Material/asset scripts (env_mats etc.) also run inside the live editor (`live.py run`), not as a separate headless editor, so the open
+  editor never holds stale assets.
+- New C++ appears in the live editor only after a restart: tell the lead. The lead asks the user before restarting it.
+  Gameplay checks of C++ still use playtest/selftest/shots (their own run copies).
+- `snap.sh`/`shots.sh` still work for in-game pictures; for scene/art checks prefer `live.py shot` (2-5 s).
