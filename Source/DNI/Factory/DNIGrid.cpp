@@ -67,11 +67,11 @@ namespace DNIGrid
 		return true;
 	}
 
-	int32 GroundLevelAt(const FIntPoint& Cell)
+	int32 GroundLevelAt(const FIntPoint& At)
 	{
 		double Z = 0.0;
 		int32 Ground = 0;
-		return PlotAt((Cell.X + 0.5) * DNIGrid::Cell, (Cell.Y + 0.5) * DNIGrid::Cell, Z, &Ground) ? Ground : 0;
+		return PlotAt((At.X + 0.5) * Cell, (At.Y + 0.5) * Cell, Z, &Ground) ? Ground : 0;
 	}
 
 	double BaseZ(double X, double Y)
