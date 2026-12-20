@@ -35,3 +35,15 @@ Files: Player/ (not DNIHUD), Story/DNIFarmer*, Story/DNIAppearance, Optics/DNIHa
   - Avatar Tint is ×0.82 (skin ×0.9), with Grime at 0.85 (skin 0.6).
 - Held tools restyled for the style gate in Art/tools/tools.py: the watering can is galvanised; the mirror has a steel rim and a timber back. The SM_Tool_Hammer is new. Exported, waiting on CAVE's level build. Preview: Screenshots/_agents/BODY/tools_blender_preview.png.
 - Round-2 pictures (r2) are queued behind the lock.
+
+## 01:25 update
+- r2 pictures (main f2c3b4a, after CAVE's level build), all looked at: Screenshots/_agents/BODY/r2/.
+  - The hammer is in hand in build mode (b09, b10). The can is galvanised (b05, b06). The mirror has a steel rim and a timber back (b01, b03).
+  - Looking down shows the chest, belt and hands. No eyes. The boots still can't be seen straight down.
+- CRITIC 028 marked 001, 007 and 018 fixed from their own run. 030 praised the hammer and can.
+- #103 (c898bfa) fixes CRITIC 028 j9 (looking down while pouring):
+  - The first-person upper arm is hidden past -38° pitch.
+  - The body's forearm and hand are hidden from the owner while a first-person arm stands in (no third hand).
+  - Not yet seen in a picture; r3 is queued.
+- The movement re-run on the final code is queued. The first attempt ran on the wrong map (Cavern, not Hollow_Try): the pawn fell forever there because that map has no floor at the start. That result is void, and the run is being redone with DNI_MAP=Hollow_Try.
+- Open: avatar glare on the customise screen comes mostly from the menu Key light (FLOW's file); a cooler, lower Key was requested in the LOG.
