@@ -22,7 +22,7 @@ namespace
 			D.HarvestDry = 0.30f; D.SecondsToDry = 360.f;
 			D.Height = 86.f; D.HalfWidth = 22.f; D.FruitScale = 1.f;
 			D.Unripe = FLinearColor(0.16f, 0.36f, 0.04f, 1.f);
-			D.FruitPoints = { FVector(-19.f, -8.f, 62.f), FVector(-22.f, 9.f, 47.f), FVector(16.f, -17.f, 55.f) };
+			D.FruitPoints = { FVector(-17.f, -9.f, 46.f), FVector(-15.f, 13.f, 34.f), FVector(15.f, -14.f, 40.f) };	// hang inside the outer leaves, mid-height
 		}
 		{
 			FDNICropDef& D = Add();

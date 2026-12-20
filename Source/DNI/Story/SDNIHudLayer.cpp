@@ -472,7 +472,8 @@ TSharedRef<SWidget> SDNIHudLayer::BuildHints()
 			.BorderImage(Round())
 			.BorderBackgroundColor(Fade(SteelDark, 0.84f))
 			.Padding(FMargin(10.f, 6.f, 14.f, 6.f))
-			.Visibility_Lambda([this, Index] { return HintAt(Index).Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
+			// Beta 3 (FLOW, critic 024): aim mode has its own key bar in the same place; two bars printed over each other were unreadable.
+			.Visibility_Lambda([this, Index] { return IsAiming() || HintAt(Index).Text.IsEmpty() ? EVisibility::Collapsed : EVisibility::HitTestInvisible; })
 			[
 				SNew(SHorizontalBox)
 				+ SHorizontalBox::Slot().AutoWidth().VAlign(VAlign_Center).Padding(0.f, 0.f, 10.f, 0.f)
