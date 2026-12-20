@@ -7,6 +7,10 @@
 #include "Core/DNITypes.h"
 #include "Factory/DNIPlacementComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Optics/DNIRidgeCollector.h"
@@ -576,6 +580,112 @@ void UDNISiblings::ApplyLoaded()
 	bLoaded = false;
 	UE_LOG(LogDNI, Display, TEXT("Siblings: continued as %s; Ingrid at %s, Tor at %s"), *GetName(Active).ToString(),
 		*LoadedPlace[0].ToCompactString(), *LoadedPlace[1].ToCompactString());
+}
+
+// ---------------------------------------------------------------- test commands (scripted proofs; say so in any report)
+
+namespace
+{
+	FString DescribeSiblings(UWorld* World)
+	{
+		UDNISiblings* Siblings = UDNISiblings::Get(World);
+		if (!Siblings)
+		{
+			return TEXT("no siblings in this world (not a valley map)");
+		}
+		const APlayerController* Player = World->GetFirstPlayerController();
+		FString Out = FString::Printf(TEXT("map %s, playing %s, switching %d"), *World->GetMapName(),
+			*UDNISiblings::GetName(Siblings->GetActive()).ToString(), Siblings->IsSwitching() ? 1 : 0);
+		for (const EDNISibling Who : { EDNISibling::Ingrid, EDNISibling::Tor })
+		{
+			const ADNICharacter* Body = Siblings->GetCharacter(Who);
+			if (!Body)
+			{
+				Out += FString::Printf(TEXT("\n  %s: missing"), *UDNISiblings::GetName(Who).ToString());
+				continue;
+			}
+			const bool bPlayed = Player && Player->GetPawn() == Body;
+			const FRotator View = bPlayed ? Player->GetControlRotation() : Body->GetActorRotation();
+			FString Bag;
+			for (int32 i = 0; i < UDNIInventoryComponent::TotalSlots; ++i)
+			{
+				const FDNIStack& Stack = Body->GetInventory()->GetSlot(i);
+				if (!Stack.IsEmpty())
+				{
+					Bag += FString::Printf(TEXT("%s x%d, "), *Stack.Item.ToString(), Stack.Count);
+				}
+			}
+			Out += FString::Printf(TEXT("\n  %s: %s at %s yaw %.1f pitch %.1f, move mode %d, held '%s' (slot %d), bag [%s]"),
+				*UDNISiblings::GetName(Who).ToString(), bPlayed ? TEXT("PLAYED") : TEXT("idle"), *Body->GetActorLocation().ToCompactString(),
+				View.Yaw, View.Pitch, static_cast<int32>(Body->GetCharacterMovement()->MovementMode),
+				*Body->GetInventory()->GetHeld().Item.ToString(), Body->GetInventory()->GetSelected(), *Bag);
+		}
+		FVector Request;
+		if (Siblings->GetRequest(Request))
+		{
+			Out += FString::Printf(TEXT("\n  light request at %s"), *Request.ToCompactString());
+		}
+		for (TActorIterator<ADNIRidgeCollector> It(World); It; ++It)
+		{
+			Out += FString::Printf(TEXT("\n  collector %s goal %s"), *It->GetName(), *It->GetCurrentTarget().ToCompactString());
+		}
+		if (const UDNIFarmState* Farm = World->GetSubsystem<UDNIFarmState>())
+		{
+			Out += FString::Printf(TEXT("\n  wallet %d"), Farm->GetMoney());
+		}
+		if (const UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(World))
+		{
+			Out += FString::Printf(TEXT("\n  save slot %d in %s"), Save->GetActiveSlot(), *Save->GetFolder());
+		}
+		return Out;
+	}
+
+	void Report(UWorld* World, const FString& Label)
+	{
+		const FString Text = FString::Printf(TEXT("[Siblings] %s %s: %s\n"), *FDateTime::Now().ToString(TEXT("%H:%M:%S")), *Label, *DescribeSiblings(World));
+		UE_LOG(LogDNI, Display, TEXT("%s"), *Text);
+		FFileHelper::SaveStringToFile(Text, *(FPaths::ProjectSavedDir() / TEXT("siblings_report.txt")),
+			FFileHelper::EEncodingOptions::AutoDetect, &IFileManager::Get(), FILEWRITE_Append);
+	}
+
+	FAutoConsoleCommandWithWorldAndArgs GCmdReport(TEXT("dni.Siblings.Report"),
+		TEXT("dni.Siblings.Report [label]: both siblings' places, views, bags, the collector goal and wallet, to the log and Saved/siblings_report.txt."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			Report(World, Args.Num() > 0 ? Args[0] : FString(TEXT("report")));
+		}));
+	FAutoConsoleCommandWithWorld GCmdSwitch(TEXT("dni.Siblings.Switch"), TEXT("Same as G: switch to the other sibling."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			if (UDNISiblings* Siblings = UDNISiblings::Get(World))
+			{
+				Siblings->Switch(World->GetFirstPlayerController());
+			}
+		}));
+	FAutoConsoleCommandWithWorld GCmdRadio(TEXT("dni.Siblings.Radio"), TEXT("Same as T: radio the other sibling."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			if (UDNISiblings* Siblings = UDNISiblings::Get(World))
+			{
+				Siblings->Radio(World->GetFirstPlayerController());
+			}
+		}));
+	FAutoConsoleCommandWithWorld GCmdContinue(TEXT("dni.Siblings.SaveAndContinue"),
+		TEXT("Saves the farm now, then loads that slot again, as Continue would after a restart (save/continue proof)."),
+		FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
+		{
+			UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(World);
+			if (!Save || Save->GetActiveSlot() == INDEX_NONE)
+			{
+				UE_LOG(LogDNI, Error, TEXT("[Siblings] no farm is being played: nothing to save and continue"));
+				return;
+			}
+			Report(World, TEXT("before-save"));
+			const bool bSaved = Save->SaveNow();
+			const int32 Slot = Save->GetActiveSlot();
+			UE_LOG(LogDNI, Display, TEXT("[Siblings] saved slot %d: %d; continuing it"), Slot, bSaved ? 1 : 0);
+			Save->LoadGame(Slot);
+		}));
 }
 
 #undef LOCTEXT_NAMESPACE
