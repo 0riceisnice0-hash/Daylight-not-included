@@ -25,6 +25,8 @@ public:
 	void SetIdle(FName Clip);
 	/** Plays a clip once (a loop for one round), then goes back to the idle loop. False if there is no such clip. */
 	bool Play(FName Clip);
+	/** Pictures: stops a clip at this many seconds in and keeps it there (None clears). */
+	bool Freeze(FName Clip, float AtSeconds);
 	/** The one-shot playing, or None. */
 	FName GetPlaying() const { return Shot ? Shot->Name : NAME_None; }
 	/** Head and eyes turn towards this point in the world. Weight 0 leaves the head to the clip. */
@@ -67,6 +69,7 @@ private:
 	float IdleTime = 0.f;
 	float ShotTime = 0.f;
 	float ShotWeight = 0.f;
+	bool bShotFrozen = false;
 	TArray<FTransform> Local;
 	TArray<FTransform> Other;
 	TArray<FTransform> Placed;

@@ -6,6 +6,8 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Story/DNIFarmerBody.h"
 #include "Story/DNIFarmerMotion.h"
+#include "Core/DNITypes.h"
+#include "UObject/UObjectIterator.h"
 
 UStaticMesh* DNIPuppet::Mesh(const FString& Name)
 {
@@ -150,3 +152,34 @@ void ADNIFarmer::Tick(float DeltaTime)
 		Body->SetLookTarget(LookTarget, Playing == TEXT("LookAround") || Playing == TEXT("Stretch") ? 0.f : 1.f);
 	}
 }
+
+#if !UE_BUILD_SHIPPING
+#include "EngineUtils.h"
+#include "HAL/IConsoleManager.h"
+namespace
+{
+	// Pictures: "DNI.Farmer.Play Stretch" plays a clip on every farmer body in the world (menu farmer and the player's own).
+	FAutoConsoleCommandWithWorldAndArgs CmdFarmerPlay(TEXT("DNI.Farmer.Play"), TEXT("DNI.Farmer.Play <Clip> [freeze seconds]: plays a clip once on every farmer body, or holds it at that time (Play None frees)."),
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World)
+		{
+			if (!World || Args.Num() < 1)
+			{
+				return;
+			}
+			int32 Count = 0;
+			for (TObjectIterator<UDNIFarmerBody> It; It; ++It)
+			{
+				if (It->GetWorld() != World)
+				{
+					continue;
+				}
+				const bool bOk = Args.Num() > 1 ? It->Freeze(FName(*Args[0]), FCString::Atof(*Args[1])) : (It->Freeze(NAME_None, 0.f), It->Play(FName(*Args[0])));
+				if (bOk)
+				{
+					++Count;
+				}
+			}
+			UE_LOG(LogDNI, Display, TEXT("[Farmer] %s on %d bodies"), *Args[0], Count);
+		}));
+}
+#endif

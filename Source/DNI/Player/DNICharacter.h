@@ -132,6 +132,16 @@ private:
 	void UpdateBody();
 	void UpdateCanWater();
 
+	/** Build mode (B menu open, or placing): a claw hammer in the right hand. Head along the pivot's +X, handle down its -Z. */
+	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<USceneComponent> HammerPivot;
+	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> HammerHandle;
+	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> HammerHead;
+	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> HammerClaw;
+	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<USceneComponent> HammerGrip;
+	void UpdateHammer(float DeltaSeconds);
+	bool IsInBuildMode() const;
+	float HammerSwing = 0.f;        // 1 just struck .. 0 at rest
+
 	/** Seed packet or tomato, in the palm. */
 	UPROPERTY(VisibleAnywhere, Category = "DNI|Tools") TObjectPtr<UStaticMeshComponent> PalmMesh;
 

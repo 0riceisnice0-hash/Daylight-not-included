@@ -179,6 +179,18 @@ bool UDNIFarmerBody::Play(FName Clip)
 	return true;
 }
 
+bool UDNIFarmerBody::Freeze(FName Clip, float AtSeconds)
+{
+	bShotFrozen = false;
+	if (Clip.IsNone() || !Play(Clip))
+	{
+		return false;
+	}
+	ShotTime = FMath::Clamp(AtSeconds, 0.f, Motion->Duration(*Shot));
+	bShotFrozen = true;
+	return true;
+}
+
 void UDNIFarmerBody::SetLookTarget(const FVector& World, float Weight)
 {
 	LookTarget = World;
@@ -220,10 +232,10 @@ void UDNIFarmerBody::Pose(float DeltaTime)
 	DNIFarmerMotion::Sample(*Motion, *Idle, IdleTime, Local, &Switches);
 	if (Shot)
 	{
-		ShotTime += DeltaTime;
 		const float Length = Motion->Duration(*Shot);
+		ShotTime += bShotFrozen ? 0.f : DeltaTime;
 		// In over the first quarter second, out over the last.
-		ShotWeight = FMath::Clamp(FMath::Min(ShotTime, Length - ShotTime) / BlendSeconds, 0.f, 1.f);
+		ShotWeight = bShotFrozen ? 1.f : FMath::Clamp(FMath::Min(ShotTime, Length - ShotTime) / BlendSeconds, 0.f, 1.f);
 		DNIFarmerMotion::FSwitches ShotHands;
 		DNIFarmerMotion::Sample(*Motion, *Shot, ShotTime, Other, &ShotHands);
 		DNIFarmerMotion::Blend(Local, Other, FMath::SmoothStep(0.f, 1.f, ShotWeight));
@@ -231,7 +243,7 @@ void UDNIFarmerBody::Pose(float DeltaTime)
 		{
 			Switches = ShotHands;
 		}
-		if (ShotTime >= Length)
+		if (ShotTime >= Length && !bShotFrozen)
 		{
 			Shot = nullptr;
 		}
