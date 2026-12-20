@@ -10,6 +10,6 @@ public class DNI : ModuleRules
 		bUseUnity = false;
 		PublicIncludePaths.Add(ModuleDirectory);
 		PublicDependencyModuleNames.AddRange(new string[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput" });
-		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "RenderCore", "RHI", "Json", "JsonUtilities", "ImageWrapper", "EngineSettings" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Slate", "SlateCore", "RenderCore", "RHI", "Json", "JsonUtilities", "ImageWrapper", "EngineSettings", "Landscape" });
 	}
 }
