@@ -183,6 +183,32 @@ def f(m):
         m.add(V, [[0, 1, 4, 5], [1, 2, 3, 4], [11, 10, 7, 6], [10, 9, 8, 7]] + [[(i + 1) % n, i, i + n, (i + 1) % n + n] for i in range(n)], "M_Marker_Leaf")
 
 
+# ---------------- build hammer (BODY, Beta 3 style gate: weathered timber, dark steel; no kit colours) ----------------
+@asset("SM_Tool_Hammer", "middle of the head; handle runs down -Z, striking face towards +X", "none", .2)
+def f(m):
+    # ash handle: oval, slim at the neck, swelling to the grip, a knob at the end; grain runs along it
+    prof = [(1.05, -34.5), (1.45, -33.8), (1.55, -32.5), (1.45, -29), (1.35, -22), (1.15, -12), (1.0, -5), (1.05, -2.2), (.9, 1.4)]
+    V, F, U = [], [], []; n = 14
+    for i, (r, z) in enumerate(prof):
+        for j in range(n):
+            a = 2 * math.pi * j / n; V.append([r * 1.18 * math.cos(a), r * .86 * math.sin(a), z])
+    for i in range(len(prof) - 1):
+        for j in range(n):
+            F.append([i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j])
+            U.append([(j / n * .3, prof[i][1] / 60), ((j + 1) / n * .3, prof[i][1] / 60), ((j + 1) / n * .3, prof[i + 1][1] / 60), (j / n * .3, prof[i + 1][1] / 60)])
+    F += [list(range(n))[::-1], list(range((len(prof) - 1) * n, len(prof) * n))]; U += [[(.5 + .02 * math.cos(2 * math.pi * j / n), .5 + .02 * math.sin(2 * math.pi * j / n)) for j in range(n)]] * 2
+    m.add(V, F, W, U, True)
+    # head: octagonal neck, round striking face with a chamfer, cheek block with the eye, split claw curving down behind
+    lathe(m, [(1.25, 0), (1.45, 1.0), (1.75, 2.4), (1.75, 3.25), (1.5, 3.6), (.02, 3.62)], M, 16, (3.0, 0, 0), Y)
+    box(m, np.array([.6, 0, 0]), (5.2, 2.5, 2.7), M, None, None, .96)
+    for s in (-1, 1):
+        pts = [(-1.8, .55 * s, .5), (-4.2, .62 * s, .2), (-6.6, .75 * s, -.9), (-8.4, .85 * s, -2.6), (-9.3, .9 * s, -4.1)]
+        tube(m, pts, [1.05, .9, .72, .5, .22], M, 8)
+    # wedge in the top of the eye, end grain showing, and a dark steel pin across it
+    box(m, np.array([.6, 0, 1.45]), (2.2, .35, .5), W, None, "grain")
+    cyl(m, (.6, -1.0, 1.5), (.6, 1.0, 1.5), .18, M, 6)
+
+
 _up = common.update_manifest
 
 

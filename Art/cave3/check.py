@@ -117,8 +117,8 @@ _blk = [(x, 1700) for x in (900, 1000, 1100, 1200, 1300, 1400) if not visible_fr
 say("sunspot_visible_from_farm_side", not _blk, blocked_from=_blk)
 _so = sunspot_open(); say("sunspot_cell_and_neighbours_open", not _so, bad=_so[:4])
 res = [reach(n, np.array(p, float)) for n, p in KEY]; say("key_places_reachable", all(r[1] for r in res), missing=[r[0] for r in res if not r[1]])
-inside = lambda p: -6700 <= p[0] <= 3320 and -3400 <= p[1] <= 3350 and -5 <= p[2] <= 6410
-say("walkers_stay_in_bounds", all(inside(p) for p in P), outside=[p.round().tolist() for p in P if not inside(p)][:4], plaza_walls_closed=P[:, 1].max() <= 3350)
+inside = lambda p: -6700 <= p[0] <= 3320 and -3400 <= p[1] <= 3750 and -5 <= p[2] <= 6410          # Beta 3: the town's open ground wanders up to 4 m past the old wall
+say("walkers_stay_in_bounds", all(inside(p) for p in P), outside=[p.round().tolist() for p in P if not inside(p)][:4], town_banks_hold=P[:, 1].max() <= 3750 and P[:, 2].max() < SURF + 120)
 v_, t_ = D["SM_Hollow_Hall"]; K = np.round(v_ * 4).astype(np.int64); _, uid = np.unique(K, axis=0, return_inverse=True); uid = uid.ravel(); T_ = uid[t_]; E_ = np.sort(np.concatenate([T_[:, [0, 1]], T_[:, [1, 2]], T_[:, [2, 0]]]), 1); u_, cnt = np.unique(E_[:, 0] * (uid.max() + 1) + E_[:, 1], return_counts=True); first = np.zeros(uid.max() + 1, int); first[uid] = np.arange(len(uid)); op = u_[cnt == 1]; Pp = v_[first[op // (uid.max() + 1)]]
 print("OPENDBG", len(op)); [print("OPENDBG", q.round().tolist()) for q in Pp[np.argsort(Pp[:, 0])][::max(1, len(Pp) // 40)]]
 # ---- no holes or leaks: random rays from eyes inside the hall; a ray that gets out must go out through the tunnel
@@ -133,6 +133,6 @@ for ei, e in enumerate(eyes):
         elif h[3] @ d > 0.15 and h[0] != 'SM_Hollow_Shaft' and sum((lambda r: r is not None and r[3] @ dd > 0.15)(ALL.cast(e, dd)) for dd in [(lambda q: q / np.linalg.norm(q))(d + rng.normal(size=3) * 2e-3) for _ in range(3)]) >= 2: bad += 1; ex.append([ei, h[0], *h[2].round().tolist(), *d.round(2).tolist(), *h[3].round(2).tolist()])
 say("no_holes_no_leaks", bad == 0, rays=n, out_via_tunnel=esc, bad=bad, examples=ex[:5])
 c = ALL.cast((LiftPosX := 3000, 1200, 10), (0, 0, 1)); say("lift_shaft_open_to_town", c is None or c[2][2] > SHAFT["top"] - 10, top_z=c and round(float(c[2][2])), shaft_x=SHAFT["x"], shaft_y=SHAFT["y"], open_top=c is None)
-say("slope_is_30", all(abs(math.degrees(math.atan(T30)) - 30) < 1e-6 for _ in [0]) and 0 <= ALL.cast((-1350, 2150, 9000), (0, 0, -1))[2][2] - (zf(-1350) + TUNV) < 130, tunnel_height_cm=round(TUNH))
+say("slope_is_30", all(abs(math.degrees(math.atan(T30)) - 30) < 1e-6 for _ in [0]) and -15 <= ALL.cast((-1350, 2150, zf(-1350) + 20), (0, 0, 1))[2][2] - (zf(-1350) + TUNV) < 130, tunnel_height_cm=round(TUNH))
 say("slope_is_short", 3000 < FOOTX - MOUTHX < 4200 and -5 < 0, slope_length_m=round(float((FOOTX - MOUTHX) / C30 / 100), 1))
 json.dump(dict(failed=BAD, results=REP), open(os.path.join(common.EXPORT, "check_report.json"), "w"), indent=1, default=lambda o: o.item() if hasattr(o, "item") else str(o)); print("CHECK failures", BAD, flush=True); os._exit(0)

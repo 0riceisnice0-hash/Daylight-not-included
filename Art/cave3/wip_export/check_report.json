@@ -6,7 +6,7 @@
   "bounds": {
    "ok": true,
    "worst_cm": 0.049,
-   "assets": 8
+   "assets": 9
   },
   "header_matches": {
    "ok": true,
@@ -108,18 +108,18 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23852,
+   "cells": 24464,
    "x": [
     -6593,
     3257
    ],
    "y": [
     -3394,
-    3306
+    3706
    ],
    "z": [
     0,
-    2200
+    2245
    ]
   },
   "walk_headroom_190": {
@@ -153,12 +153,12 @@
   "walkers_stay_in_bounds": {
    "ok": true,
    "outside": [],
-   "plaza_walls_closed": true
+   "town_banks_hold": true
   },
   "no_holes_no_leaks": {
    "ok": true,
    "rays": 27000,
-   "out_via_tunnel": 100,
+   "out_via_tunnel": 99,
    "bad": 0,
    "examples": []
   },

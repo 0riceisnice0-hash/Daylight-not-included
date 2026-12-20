@@ -256,6 +256,29 @@
    "nanite": false
   },
   {
+   "name": "SM_Tool_Hammer",
+   "file": "SM_Tool_Hammer.fbx",
+   "kind": "prop",
+   "pivot": "middle of the head; handle runs down -Z, striking face towards +X",
+   "materials": [
+    "M_Wood",
+    "M_Metal"
+   ],
+   "collision": "none",
+   "tris": 1120,
+   "bounds_min": [
+    -9.4,
+    -1.8,
+    -34.5
+   ],
+   "bounds_max": [
+    6.6,
+    1.8,
+    1.8
+   ],
+   "nanite": false
+  },
+  {
    "name": "SM_Tool_HandMirror",
    "file": "SM_Tool_HandMirror.fbx",
    "kind": "prop",
