@@ -108,7 +108,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 24464,
+   "cells": 24120,
    "x": [
     -6593,
     3257
@@ -119,7 +119,7 @@
    ],
    "z": [
     0,
-    2245
+    2235
    ]
   },
   "walk_headroom_190": {
@@ -158,7 +158,7 @@
   "no_holes_no_leaks": {
    "ok": true,
    "rays": 27000,
-   "out_via_tunnel": 99,
+   "out_via_tunnel": 91,
    "bad": 0,
    "examples": []
   },
