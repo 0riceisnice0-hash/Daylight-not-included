@@ -46,10 +46,11 @@ def floor():
     for x0, x1, y0, y1 in ((X0, PORTALX, Y0, YW), (PORTALX, FOOTX, Y0, RAMPY[0]), (FOOTX, X1, Y0, Y1)):          # cut into long strips so no triangle is huge
         xs = np.unique(np.r_[np.arange(x0, x1, 50.), x0, x1]); ys = np.unique(np.r_[np.arange(y0, y1, 50.), y0, y1])
         if x0 == FOOTX: xs = np.unique(np.r_[xs, np.arange(1400, 1701, 25.)]); ys = np.unique(np.r_[ys, np.arange(2000, 2301, 25.)])        # fine cells round the Sunspot for its worn ring
+        if x0 == PORTALX: xs = np.unique(np.r_[xs, np.arange(SLICE[0], SLICE[1] + .1, 12.5)]); ys = np.unique(np.r_[ys, np.arange(SLICE[2], SLICE[3] + .1, 12.5)])     # Beta 3 style-gate slice: fine enough for broken rock faces
         for a, b in zip(xs[:-1], xs[1:]):
             for c, d in zip(ys[:-1], ys[1:]):
                 r = math.hypot((.5 * (a + b) - SUNSPOT[0]) / 2., .5 * (c + d) - SUNSPOT[1]); ring = math.exp(-((r - 62) / 14.) ** 2); inside = float(r < 56)      # oval 90 x 180 (wear ring at its rim, bleached stone inside)
-                rect_xy(P, a, b, c, d, 0., (1, min(1, ring + .6 * inside), 0, ring))
+                rect_xy(P, a, b, c, d, 0., (1, min(1, ring + .6 * inside), 0, 0))
     return P
 
 
@@ -88,7 +89,67 @@ def floor_sculpt(V, T, col, pinned):
     """The floor stays dead flat on the buildable rectangles and the home zone; the margin round them is a low rubble slope up to the walls."""
     h, d, n2 = margin_h(V); D = V.copy(); D[:, 2] += h; c = col.copy(); m = d > 0
     c[m, 0] = np.clip(.8 - .35 * sstep(d[m], 0, 300), .3, 1); c[m, 1] = np.clip(.75 - .2 * n2[m], 0, 1); c[m, 2] = np.clip(.2 + .75 * np.clip(vnoise(V[m], 500, 66) * 1.4 + .2, 0, 1) * sstep(d[m], 40, 300), 0, 1); c[m, 0] = c[m, 0] * (1 - .25 * np.clip(vnoise(V[m], 500, 66), 0, 1)); c[m, 3] = 0
+    D, c = slice_floor(V, D, c, d)
     return D, c, vertex_normals(D, T)
+
+
+# ---------------------------------------------------------------- Beta 3 STYLE GATE slice: one wall-and-floor junction done properly
+# The rubble strip at the foot of the ramp's retaining rock face, x SLICE[0]..SLICE[1], y SLICE[2]..SLICE[3] (the face is at y 1850).
+# Rocks are part of the floor mesh itself: each is a convex block of flat broken faces (the lowest of several tilted planes), so it has
+# hard-won facets and an uneven outline, and soil banks up round its foot. Stalagmites are tall narrow blocks on a flowstone skirt.
+# The puddle is a real dip in the ground; the water surface (SM_Hollow_SliceWater) sits below the rim and tucks under the bank.
+SLICE = (-100., 900., 1500., 1850.)
+_rng = np.random.default_rng(77)
+def _block(cx, cy, H, slope, n=6, stretch=(1., 1.), tilt=0.):
+    a0 = _rng.uniform(0, 2 * math.pi); dirs = []
+    for k in range(n):
+        a = a0 + 2 * math.pi * k / n + _rng.uniform(-.35, .35); dirs.append((math.cos(a) / stretch[0], math.sin(a) / stretch[1], slope * _rng.uniform(.6, 1.6)))
+    return dict(c=(cx, cy), H=H, dirs=dirs, tilt=tilt, cap=H * _rng.uniform(.78, .95))
+FEATURES = [
+    _block(330., 1790., 175., 1.6, 7, (1.7, 1.), .10),   # outcrop shoved against the face
+    _block(520., 1805., 120., 2.2, 6, (1.3, 1.)),
+    _block(150., 1760., 85., 1.3, 6, (1.4, 1.)),
+    _block(420., 1640., 34., .9, 5, (1.6, 1.)),          # a slab half buried in the soil
+    _block(250., 1600., 22., .7, 5),
+    _block(690., 1725., 245., 6.5, 5, (1., 1.), .06),    # stalagmite, leaning a little
+    _block(690., 1725., 55., 1.1, 7),                    # ... on its flowstone skirt
+    _block(770., 1770., 150., 5.0, 5),                   # a shorter one beside it
+    _block(615., 1785., 95., 4.2, 5),
+]
+PUDDLE = dict(c=(530., 1620.), r=(78., 46.), depth=10.)
+def slice_soil(x, y):
+    return 2 + .30 * np.clip(y - 1530, 0, None) + 6 * vnoise(np.c_[x, y, 0 * x], 90, 71)
+def slice_rock(x, y):
+    """Height of the rock blocks above z 0 (or -inf where none)."""
+    out = np.full(len(x), -1e9)
+    for f in FEATURES:
+        cx, cy = f["c"]; dx, dy = x - cx, y - cy; z = np.full(len(x), f["H"])
+        for ux, uy, sl in f["dirs"]: z = np.minimum(z, f["H"] - sl * np.maximum(ux * dx + uy * dy, 0) * 1.0 - 0 * dx)
+        z = np.minimum(z, f["cap"] + f["tilt"] * dx) + slice_soil(np.array([cx]), np.array([cy]))[0] - 6
+        out = np.maximum(out, z)
+    return out
+def puddle_dip(x, y):
+    cx, cy = PUDDLE["c"]; rx, ry = PUDDLE["r"]; a = np.arctan2(y - cy, x - cx)
+    rr = np.hypot((x - cx) / rx, (y - cy) / ry) / (1 + .18 * np.sin(3 * a + 1) + .1 * np.sin(5 * a + 2))
+    return PUDDLE["depth"] * (1 - sstep(rr, .45, 1.15)), rr
+def slice_floor(V, D, c, d):
+    x, y = V[:, 0], V[:, 1]
+    m = sstep(x, SLICE[0], SLICE[0] + 150) * (1 - sstep(x, SLICE[1] - 150, SLICE[1])) * (y >= SLICE[2])
+    if not m.any(): return D, c
+    soil = slice_soil(x, y) * sstep(y, SLICE[2], SLICE[2] + 40)
+    cxp, cyp = PUDDLE["c"]; flat = 1 - sstep(np.hypot((x - cxp) / 1.5, y - cyp), 60, 140); soil = soil * (1 - flat) + float(slice_soil(np.array([cxp]), np.array([cyp]))[0]) * flat
+    dip, rr = puddle_dip(x, y); soil = soil - dip
+    rock = slice_rock(x, y)
+    k = 14.; bank = np.where(rock > soil - k, soil + np.maximum(rock - soil + k, 0) ** 2 / (4 * k), soil)          # soil banks up round each rock's foot
+    z = np.maximum(bank, rock)
+    D = D.copy(); D[:, 2] = D[:, 2] * (1 - m) + z * m
+    rockness = sstep(rock - bank, -2, 8)
+    cc = c.copy()
+    cc[:, 3] = cc[:, 3] * (1 - m) + rockness * m                                                                          # A: bare broken rock
+    cc[:, 2] = cc[:, 2] * (1 - m) + np.clip(.25 + .5 * sstep(rr, 1.6, .9) + .35 * (rockness * (1 - sstep(rock - bank, 0, 60))), 0, 1) * m   # B: damp round the puddle and at rock feet
+    cc[:, 0] = cc[:, 0] * (1 - m) + np.clip(.95 - .45 * sstep(rock - bank, 30, -2) * (1 - rockness) - .35 * dip / 10, .35, 1) * m        # R: dark in the contact creases
+    cc[:, 1] = cc[:, 1] * (1 - m) + (1 - rockness) * .8 * m
+    return D, cc
 
 
 def margin_props():

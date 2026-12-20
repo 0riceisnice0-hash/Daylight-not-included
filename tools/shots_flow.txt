@@ -1,0 +1,37 @@
+# FLOW (Beta 3) pictures: menu, Village Trade, tutorial cards, the hand-mirror green box and the light rings.
+# Run: sh tools/shots.sh tools/shots_flow.txt   -> Saved/Shots, copy to Screenshots/_agents/FLOW/
+wait 3
+exec DNI.Screen menu
+wait 5
+shot flow_menu
+exec DNI.Screen none
+wait 1
+exec DNI.Screen shop
+wait 1.5
+shot flow_village_trade
+exec DNI.Screen none
+wait 1
+exec dni.Story Skip
+exec dni.Story Skip
+exec dni.Story Skip
+wait 1
+shot flow_t04_card_can_full
+exec dni.Story Skip
+wait 1
+stand 1500 1900 0 1330 2190 0
+wait 1
+shot flow_t05_box_from_outside
+exec DNI.Crop.Bed Tomato 1250 1450 0 0.45 0.06 1
+exec DNI.Crop.Bed Tomato 1250 1550 0 0.45 0.03 1
+exec DNI.Crop.Bed Tomato 1250 1650 0 0.45 0 1
+stand 1322 2195 0 1250 1550 40
+press One
+release One
+wait 2.5
+shot flow_t05_rings_holding_mirror
+exec DNI.Crop.Clear
+exec DNI.Crop.Bed Tomato 1250 1450 0 0.45 0.06 1
+exec DNI.Crop.Bed Tomato 1250 1550 0 0.45 0.06 1
+exec DNI.Crop.Bed Tomato 1250 1650 0 0.45 0.06 1
+wait 2
+shot flow_t05_all_three_full

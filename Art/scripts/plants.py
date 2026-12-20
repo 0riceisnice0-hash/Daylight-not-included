@@ -92,20 +92,60 @@ def s3(m, rng):
     grow(m, 86, 17, 9, 25, 17, 2, rng, FRUIT); truss(m, FRUIT, 85, "fruit")
 
 
+def tomato_body(seed=3, scale=1.0, z0=-10.2):
+    """CRAFT (Beta 3): a tomato you'd pick. Slightly squat, five soft lobes strongest at the shoulders, a dimple round the stem,
+    a little lopsided. Returns verts, faces, uvs (Unreal cm). Stem end at the top (z = z0 + 8.3 * scale)."""
+    g = np.random.default_rng(seed); n = 36
+    prof = [(.02, 0), (1.6, .1), (3.4, .7), (4.8, 2.1), (5.55, 3.9), (5.6, 5.4), (5.0, 6.9), (3.9, 7.9), (2.4, 8.35), (1.3, 8.05), (.6, 7.6), (.02, 7.4)]
+    ph, lop, lean = g.uniform(0, 6.3), g.uniform(.03, .06), g.uniform(0, 6.3)
+    V, UV = [], []
+    for r, z in prof:
+        sh = min(1.0, (z / 7.0) ** 2)                                       # lobes show at the shoulders, fade toward the blossom end
+        for j in range(n + 1):
+            a = 2 * np.pi * j / n
+            k = 1 + .075 * sh * math.cos(5 * a + ph) + .02 * math.cos(3 * a + 2 * ph) + lop * math.cos(a - lean)
+            zz = z - .35 * sh * max(0, math.cos(5 * a + ph)) * (z > 7.2)        # grooves run into the stem dimple
+            V.append([r * k * math.cos(a) * scale, r * k * math.sin(a) * scale, (zz + z0 / scale) * scale]); UV.append((j / n, z / 8.35))
+    F = [[i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1] for i in range(len(prof) - 1) for j in range(n)]
+    return V, F, [[UV[i] for i in f] for f in F]
+
+
+_UP = [(.02, 7.4), (.6, 7.6), (1.3, 8.05), (2.4, 8.35), (3.9, 7.9), (5.0, 6.9), (5.6, 5.4)]
+
+
+def _shoulder(rho):
+    """Height of the tomato's upper surface at distance rho from the axis (profile units)."""
+    return float(np.interp(rho, [r for r, _ in _UP], [z for _, z in _UP]))
+
+
+def calyx(m, top, scale=1.0, seed=3, mat_="M_Stem", col=None):
+    """Five thin, pointed sepals that curl down over the shoulders, and a short knuckled stem. top = the stem dimple (Unreal cm)."""
+    g = np.random.default_rng(seed + 11); top = np.array(top, float)
+    kw = {} if col is None else {"colour": col}
+    for k in range(5):
+        a = 2 * np.pi * k / 5 + g.uniform(-.2, .2); d = np.array([math.cos(a), math.sin(a), 0]); sd = np.array([-math.sin(a), math.cos(a), 0])
+        L = g.uniform(3.6, 4.9); curl = g.uniform(-.3, .9); Q = []
+        for t, w in ((0, .7), (.25, 1.0), (.55, .75), (.8, .4), (1, .06)):
+            rho = L * t                                                   # hug the shoulder, tips lift or droop a little
+            p = top + d * rho * scale + np.array([0, 0, (_shoulder(rho) - 7.4 + .35 + curl * max(0, t - .6) * 1.2) * scale]) + sd * g.uniform(-.15, .15) * scale
+            Q += [p - sd * w * scale, p + np.array([0, 0, .22 * scale]), p + sd * w * scale]
+        F = [[3 * i + j, 3 * i + 3 + j, 3 * i + 4 + j, 3 * i + 1 + j] for i in range(4) for j in (0, 1)]; U = [[(.1 * (q % 3), q / 15) for q in f] for f in F]
+        if col is None:
+            m.add(Q, F, mat_, U, True); m.add(np.array(Q) - [0, 0, .14 * scale], [f[::-1] for f in F], mat_, [u[::-1] for u in U], True)
+        else:
+            m.add(Q, F, mat_, U, True, col); m.add(np.array(Q) - [0, 0, .14 * scale], [f[::-1] for f in F], mat_, [u[::-1] for u in U], True, col)
+    bend = np.array([g.uniform(-.5, .5), g.uniform(-.5, .5), 0]) * scale
+    pts = [top - [0, 0, .3 * scale], top + [0, 0, .9 * scale], top + [0, 0, 1.7 * scale] + bend * .5, top + [0, 0, 2.6 * scale] + bend]
+    return pts
+
+
 def fruit(m, rng):
     """Origin at the stem tip, fruit hangs to -Z."""
-    n = 24; prof = [(.02, 0), (1.8, .12), (3.6, .9), (4.9, 2.5), (5.35, 4.4), (5.1, 6.2), (4.1, 7.7), (2.6, 8.35), (1.2, 8.2), (.02, 7.7)]; V, UV = [], []
-    for r, z in prof:
-        for j in range(n + 1):
-            a = 2 * np.pi * j / n; k = 1 + .045 * math.cos(6 * a) * (z / 8) ** 1.5; V.append([r * k * math.cos(a), r * k * math.sin(a), z - 10.2]); UV.append((j / n, z / 8.35 if r > 2.7 or z < 5 else 1))
-    F = [[i * (n + 1) + j, (i + 1) * (n + 1) + j, (i + 1) * (n + 1) + j + 1, i * (n + 1) + j + 1] for i in range(len(prof) - 1) for j in range(n)]
-    m.add(V, F, "M_Tomato", [[UV[i] for i in f] for f in F], True)
-    tube(m, [(0, 0, -2.6), (0, 0, -1.2), (0, 0, 0)], [.75, .55, .62], "M_Stem", 8, vscale=8)
-    for k in range(6):
-        a = 2 * np.pi * k / 6 + .2; d = np.array([math.cos(a), math.sin(a), 0]); s = np.array([-math.sin(a), math.cos(a), 0]); Q = []
-        for t, w, z in ((0, .5, -1.95), (.35, .95, -1.55), (.7, .65, -1.75), (1, .05, -.9 - .9 * (k % 2))): Q += [d * 4.6 * t - s * w + [0, 0, z], d * 4.6 * t + [0, 0, z + .28], d * 4.6 * t + s * w + [0, 0, z]]
-        F = [[3 * i + j, 3 * i + 3 + j, 3 * i + 4 + j, 3 * i + 1 + j] for i in range(3) for j in (0, 1)]; U = [[(.1 * (q % 3), q / 12) for q in f] for f in F]
-        m.add(Q, F, "M_Stem", U, True); m.add(np.array(Q) - [0, 0, .15], [f[::-1] for f in F], "M_Stem", [u[::-1] for u in U], True)
+    V, F, U = tomato_body(3, 1.0, -10.2)
+    m.add(V, F, "M_Tomato", U, True)
+    top = np.array([0, 0, -10.2 + 7.5])
+    pts = calyx(m, top, 1.0, 3)
+    tube(m, pts, [.7, .62, .55, .6], "M_Stem", 8, vscale=8)
 
 
 def main():

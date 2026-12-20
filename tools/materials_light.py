@@ -467,6 +467,16 @@ WorldNormal = normalize(lerp(float3(0, 0, 1), N, 0.5));
 return saturate(Stone);
 """
 
+# Beta 3: CAVE owns the rock and ground surfaces; the bodies above are the fallback if tools/cave_surfaces.py cannot load.
+try:
+    import importlib, sys as _sys
+    _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import cave_surfaces
+    importlib.reload(cave_surfaces)
+    HOLLOW_ROCK_HLSL, HOLLOW_FLOOR_HLSL = cave_surfaces.HOLLOW_ROCK_HLSL, cave_surfaces.HOLLOW_FLOOR_HLSL
+except Exception as _exc:  # keep the old surfaces rather than fail the whole level build
+    print("materials_light: cave_surfaces.py not used:", _exc)
+
 # Crystal veins in the wall: cool and a little glassy all the time, and a rain of glints when the sunbeam is near.
 # Facets come from cells of a hashed grid; each cell flashes when the view hits its mirror angle.
 CRYSTAL_HLSL = r"""

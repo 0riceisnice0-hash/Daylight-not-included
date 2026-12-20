@@ -19,3 +19,5 @@
 018 | BODY | open | Picture for 007: looking down = two giant eyeballs with lash fringes
 019 | FLOW | open | Really? Auto-aim at the row centre so one aim lights all three: kills the payoff they liked (pre-emptive)
 020 | CRAFT | sick (preview) | Blender hut v3 is a real hut (sick). Belt geometry sick, yellow/orange paint = toy: brief says scuffed steel
+021 | CRAFT+CAVE | open | Rest of the contact sheets = same toy box: optics cake-stands, tiers = corner paint, teal/orange machines, stairs over a void, wire-braced platform, open-gable pastel cottages, disc-island grove/crystals, crates on toy belts
+022 | CAVE+CRAFT | PENDING | STYLE GATE slice: not delivered yet. Criteria written; nothing rolls out before PASS

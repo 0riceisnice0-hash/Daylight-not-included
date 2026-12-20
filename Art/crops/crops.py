@@ -374,15 +374,13 @@ def glow_belt(m, rng):
 
 # ------------------------------------------------------------------------------------------------ tomato belt and marker
 def tomato_belt(m, rng):
-    s = 1.55; n = 24; prof = [(.02, 0), (1.8, .12), (3.6, .9), (4.9, 2.5), (5.35, 4.4), (5.1, 6.2), (4.1, 7.7), (2.6, 8.35), (1.2, 8.2), (.02, 7.7)]
-    prof = [(r * s, z * s) for r, z in prof]
-    m.col = lin(.72, .025, .012, 1); lathe(m, prof, CROP, n)
-    m.col = lin(.1, .4, .05, 0)
-    for k in range(6):
-        a = 2 * np.pi * k / 6 + .2; d = np.array([math.cos(a), math.sin(a), 0]); sd = np.array([-math.sin(a), math.cos(a), 0]); zt = 7.9 * s
-        Q = [d * 0 + [0, 0, zt], d * 1.5 * s + sd * 1. * s + [0, 0, zt + .4], d * 4.4 * s + [0, 0, zt - .3 * s], d * 1.5 * s - sd * 1. * s + [0, 0, zt + .4]]
-        m.add(Q, [[0, 1, 2, 3], [3, 2, 1, 0]], LEAF, [[(.5, 0), (0, .4), (.5, 1), (1, .4)]] * 2, False)
-    stem_curve(m, [np.array([0, 0, 7.8 * s]), np.array([0, 0, 8.9 * s]), np.array([.6, 0, 9.8 * s])], .6, .45, 5)
+    """CRAFT (Beta 3): the same pickable tomato as on the plant (plants.tomato_body / calyx), sitting on its blossom end."""
+    from plants import tomato_body, calyx
+    s = 1.55
+    V, F, U = tomato_body(5, s, 0.0)
+    m.add(V, F, CROP, U, True, lin(.72, .025, .012, 1))
+    pts = calyx(m, np.array([0, 0, 7.4 * s]), s, 5, LEAF, lin(.1, .4, .05, 0))
+    m.col = lin(.1, .4, .05, 0); stem_curve(m, pts, .6, .45, 5)
 
 
 def marker_shade(m, rng):
