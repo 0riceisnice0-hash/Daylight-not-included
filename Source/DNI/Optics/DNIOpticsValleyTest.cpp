@@ -205,7 +205,7 @@ namespace
 			T.Ridge = T.Block(FVector(0.0, -20000.0, 22500.0), FVector(30000.0, 20000.0, 22500.0), true);
 			T.Block(FVector(0.0, 60000.0, -500.0), FVector(50000.0, 60000.0, 500.0), true);
 			T.Block(FVector(0.0, 160000.0, -500.0), FVector(50000.0, 40000.0, 500.0), true);
-			T.Collector = T.Spawn<ADNIRidgeCollector>(FVector(0.0, -1200.0, 45000.0), 90.0);
+			T.Collector = T.Spawn<ADNIRidgeCollector>(FVector(0.0, -300.0, 45000.0), 90.0);   // 3 m from the lip: set further back, a beam going down 22 deg hits the terrace itself
 			T.Collector->Tracking = 1.f;
 			T.TargetA = Base + FVector(0.0, 110000.0, 50.0);
 			// 4 x 8 m: the whole patch, core and halo, at its slant.
