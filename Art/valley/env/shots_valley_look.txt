@@ -1,0 +1,15 @@
+# ENVART on /Game/Maps/Valley: the same street and ridge views in both looks (natural n_, calm c_), same sun. Beam-off views.
+wait 6
+view n_square_up     3000 3000 203        0 -69900 44148
+view n_street        -2000 700 200        15000 -1500 400
+view n_house         5400 -600 200        4000 -1932 420
+view n_yard          10200 5400 -230      9600 2200 -398
+view n_ridge_down    600 -69100 44320     3000 3000 0
+view n_ridge_wide    -7500 -70400 43200   30000 10000 -2000
+exec dni.Look.Style 1
+wait 3
+view c_square_up     3000 3000 203        0 -69900 44148
+view c_street        -2000 700 200        15000 -1500 400
+view c_house         5400 -600 200        4000 -1932 420
+view c_ridge_down    600 -69100 44320     3000 3000 0
+exec dni.Look.Style 0
