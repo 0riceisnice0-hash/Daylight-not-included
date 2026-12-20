@@ -1,0 +1,11 @@
+# CAVE style-gate slice (wall/floor junction by the first beds). DNI_MAP=/Game/Maps/Hollow_Try sh tools/shots.sh Art/cave3/shots_cave_slice.txt
+wait 6
+view g01_slice_playing_distance_high 1500 950 165 650 1800 80
+view g02_slice_closeup_high 760 1440 150 470 1760 40
+view g03_slice_puddle_high 600 1480 130 560 1630 10
+view g04_slice_side_high 1150 1500 165 300 1800 150
+exec scalability 1
+wait 8
+view g01_slice_playing_distance_medium 1500 950 165 650 1800 80
+view g02_slice_closeup_medium 760 1440 150 470 1760 40
+exec scalability 2
