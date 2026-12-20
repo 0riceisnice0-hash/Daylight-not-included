@@ -791,7 +791,7 @@ void ADNIHUD::DrawLightMeters()
 
 	// Lines under the screen centre: how much sun the glass holds, then how many beds are in full light.
 	FVector2D Under(Canvas->ClipX * 0.5f, Canvas->ClipY * 0.5f + 90.f * Scale);	// readable at a glance (pictures: 1.1x was ~11 px)
-	if (bHandMirror && !Aim.bActive)
+	if (bHandMirror && !Aim.bActive && Near.Num() > 0)	// nothing planted in view: say nothing (it nagged on the first view)
 	{
 		const float Caught = Body->GetHandMirrorLight();
 		const bool bCaught = Caught > 0.2f;
@@ -821,6 +821,7 @@ void ADNIHUD::DrawHUD()
 {
 	Super::DrawHUD();
 	DrawLightMeters();
+	DrawPlantLabel();
 	if (Canvas && Aim.bActive && ShowsPlayLayer())
 	{
 		// Aim reticle: a ring that tightens in precision mode, a dot in the middle, and a ring on everything the beam feeds.
@@ -877,6 +878,35 @@ void ADNIHUD::DrawHUD()
 		const float Size = FMath::RoundToFloat((bCrosshairHot ? 7.f : 4.f) * Scale);
 		DrawDot(*Canvas, Size + 2.f * FMath::Max(1.f, FMath::RoundToFloat(Scale)), FLinearColor(0.01f, 0.01f, 0.01f, 0.55f));
 		DrawDot(*Canvas, Size, FLinearColor(1.f, 0.93f, 0.80f, bCrosshairHot ? 1.f : 0.8f));
+	}
+}
+
+void ADNIHUD::DrawPlantLabel()
+{
+	const ADNIPlayerController* PC = Cast<ADNIPlayerController>(PlayerOwner);
+	const ADNICropPlant* Plant = PC ? PC->GetFocusedPlant() : nullptr;
+	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
+	if (!Plant || !Font || !Canvas || !ShowsPlayLayer())
+	{
+		return;
+	}
+	FVector2D Pos;
+	if (!PC->ProjectWorldLocationToScreen(Plant->GetActorLocation() + FVector(0.0, 0.0, 30.0), Pos, false))
+	{
+		return;
+	}
+	const float Scale = FMath::Max(Canvas->ClipY / 1080.f, 0.5f);
+	// Beside the crosshair side of the plant, so the light ring above it stays clear.
+	TArray<FString> Lines;
+	Plant->GetStatusText().ToString().ParseIntoArrayLines(Lines);
+	FVector2D At(Pos.X + 40.f * Scale, Pos.Y - 10.f * Scale * Lines.Num());
+	for (const FString& L : Lines)
+	{
+		FCanvasTextItem Item(At, FText::FromString(L), Font, FLinearColor(1.f, 0.95f, 0.85f, 0.95f));
+		Item.EnableShadow(FLinearColor(0.f, 0.f, 0.f, 0.9f));
+		Item.Scale = FVector2D(1.5f * Scale, 1.5f * Scale);
+		Canvas->DrawItem(Item);
+		At.Y += 24.f * Scale;
 	}
 }
 

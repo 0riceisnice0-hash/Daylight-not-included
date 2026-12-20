@@ -48,7 +48,7 @@ bool ADNICropBed::CanPickUp(FText& Why) const
 {
 	if (Plant && Plant->IsPlanted())
 	{
-		Why = NSLOCTEXT("DNICropBed", "GrowingHere", "Something is growing here. Pick it (E), or hold E to dig it up, then pick up the bed.");
+		Why = NSLOCTEXT("DNICropBed", "GrowingHere", "Growing: pick or dig up the plant first");
 		return false;
 	}
 	return Super::CanPickUp(Why);
