@@ -1,5 +1,6 @@
 # CAVE v5 views (same spots for before/after)
 wait 2
+view v00_spawn -2350 2330 2217 -1350 2330 2041
 view v01_top_of_slope -2450 2200 2274 900 1700 300
 view v02_mid_slope -1000 2150 1437 -1500 -1200 600
 view v03_reveal_home -250 2200 1004 2900 1300 150

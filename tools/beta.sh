@@ -15,7 +15,7 @@ if [ "$2" = release ]; then
 	du -sh "$out"; ls "$out"; exit 0
 fi
 rm -f "$passed"
-( . tools/lock.sh; take_lock package
+( . tools/lock.sh; DNI_STOP_GAMES=1 take_lock package
   rm -rf "$stage"
   cmd //c "start /belownormal /b /wait cmd /c tools\\package.bat Development" > Saved/package.log 2>&1 )
 grep -E "error |Error:|BUILD (SUCCESSFUL|FAILED)|ExitCode" Saved/package.log | sort -u | cut -c1-260 | tail -20

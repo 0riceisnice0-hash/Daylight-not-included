@@ -39,6 +39,7 @@ fi
 alive || start_server
 rmdir "$S/.client" 2>/dev/null
 name=$(date +%H%M%S)_$$_$(basename "$list" .txt)
+trap 'rm -f "$S/inbox/$name.txt"' EXIT INT TERM
 cp "$list" "$S/inbox/$name.tmp" && mv "$S/inbox/$name.tmp" "$S/inbox/$name.txt"
 t=0
 until [ -f "$S/out/$name/DONE" ]; do

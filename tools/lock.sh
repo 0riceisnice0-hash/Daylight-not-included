@@ -30,6 +30,10 @@ take_lock() {
 	echo "$1 since $(date +%H:%M:%S)" > Saved/.ue_lock/who
 	echo $$ > Saved/.ue_lock/pid
 	trap 'rm -rf Saved/.ue_lock' EXIT INT TERM
+	# (lead, 20 Dec, later) Level builds and material scripts open the run copy and only need each other out of the way: they no
+	# longer stop test games. Only work that needs the whole machine quiet (perf benches, packaging) sets DNI_STOP_GAMES=1.
+	[ -n "$DNI_STOP_GAMES" ] || return 0
+	: > Saved/.ue_lock/stop_games
 	# (lead, 20 Dec) Exclusive work (level build, DLL copy, package, perf) also waits for picture runs already going to finish.
 	_w=0
 	# The picture server (tools/snap.sh) holds a slot for hours: ask it to close; snap.sh starts it again when next needed.
@@ -53,7 +57,7 @@ take_run_slot() {
 	mkdir -p Saved/.ue_run
 	_slots=${DNI_RUN_SLOTS:-3}; _w=0
 	while true; do
-		if [ ! -d Saved/.ue_lock ] && [ -z "$(ls Saved/.ue_queue 2>/dev/null)" ]; then
+		if [ ! -f Saved/.ue_lock/stop_games ]; then
 			_i=1
 			while [ $_i -le $_slots ]; do
 				_slot=Saved/.ue_run/slot$_i
@@ -61,7 +65,7 @@ take_run_slot() {
 				if mkdir "$_slot" 2>/dev/null; then
 					echo $$ > "$_slot/pid"; echo "$1 since $(date +%H:%M:%S)" > "$_slot/who"
 					# An exclusive holder that got in at the same moment goes first.
-					if [ -d Saved/.ue_lock ]; then rm -rf "$_slot"; break; fi
+					if [ -f Saved/.ue_lock/stop_games ]; then rm -rf "$_slot"; break; fi
 					trap "rm -rf '$_slot'" EXIT INT TERM
 					DNI_RUN_SLOT=$_i; return 0
 				fi

@@ -15,14 +15,14 @@ cd "$MAIN" || exit 1
 . tools/lock.sh
 # (lead, 20 Dec) Test games run from a copy (D:/DNI_run), so they no longer block compiles: land does NOT close the picture
 # server or wait for playtests. It only waits for other lands and for work that loads this project's DLL itself
-# (level build, packaging), which still holds the exclusive lock.
+# (packaging). Level builds open the run copy now.
 until mkdir Saved/.land_lock 2>/dev/null; do
 	_lp=$(cat Saved/.land_lock/pid 2>/dev/null); [ -n "$_lp" ] && ! kill -0 "$_lp" 2>/dev/null && rm -rf Saved/.land_lock
 	sleep 1
 done
 echo $$ > Saved/.land_lock/pid; trap 'rm -rf Saved/.land_lock' EXIT INT TERM
 _w=0
-while [ -d Saved/.ue_lock ] && grep -qE "level|package|rebuild|combined|green_build" Saved/.ue_lock/who 2>/dev/null; do
+while [ -d Saved/.ue_lock ] && grep -qE "package" Saved/.ue_lock/who 2>/dev/null; do
 	[ $((_w % 60)) -eq 0 ] && echo "waiting for: $(cat Saved/.ue_lock/who)"; sleep 2; _w=$((_w+2))
 done
 # Main-folder edits (tools, docs, art scripts) go in first so nobody's work is lost in a merge.

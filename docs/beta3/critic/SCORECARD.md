@@ -30,3 +30,16 @@
 | Movement | 2 → 8 | Jump-and-let-go 0.7 s everywhere, the user's 46 s spot included. No eyeballs. Hammer + steel can in hand (BODY pics). |
 | First minutes | 3 → 5 | Faster and clearer (Village Trade explains sell/build/buy), but fences, empty cave, F-deletes-crops (003) and the full-can prompt (002) not seen fixed. |
 Style gate: NOT delivered. Nothing may roll out.
+
+## 22:10 V5 BASELINE: main 1ecb592 on Hollow_Try, fresh launch (tools/shots.sh), High + Medium. Screenshots/_agents/CRITIC/v5_baseline
+Before any of tonight's scanned assets are in. This is the line to beat.
+| Area | Score | Line |
+|---|---|---|
+| Entrance reveal | 3 | Up 1: the hut glowing at the end of the tunnel pulls you in and the sunbeam down the tunnel with motes is nice. But walls are leopard camo on flat slabs, the hall beyond is a black void, and you still spawn at the bottom. |
+| Hut | 4 | The SHAPE is finally a hut (porch, gable, door, window). Every wall is a grey checkerboard (broken material) and inside is a rainbow quilt + cheese-wheel shelf. Minecraft. |
+| First beds | 6 | Not re-run yet tonight (last: 31 s to ripen, sale 1:52). Sunspot is a clean pool of light on a bare floor. |
+| First machine | 2 | Still never paid out. Lone red machine on a black disc ringed by fences in the middle of the hall. |
+| Movement | 8 | Unchanged from night 1 (not re-run). |
+| Cave look (new row) | 2 | Empty dark car park, hex-patio floor with grout, fences still standing, lamp spots turn the rock into crumpled foil, spring = pancake stack. |
+| Town | 3 | Walls gone (good), toy houses on flat dark ground under real-ish hills; blinding white sun beside the Perfect Mirror. |
+Style gate: still not delivered. Scanned assets: none visible in game yet.

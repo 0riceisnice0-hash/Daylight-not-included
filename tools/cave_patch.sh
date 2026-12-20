@@ -7,7 +7,7 @@ take_lock cave_patch
 rm -f Saved/cave_patch.json
 UE="$USERPROFILE/Epic Games/UE_5.9"
 SCRIPT="$(cygpath -m "$PWD/Art/cave3/scan_patch.py")"
-"$UE/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(cygpath -w "$PWD/DaylightNotIncluded.uproject")" -run=pythonscript -script="$SCRIPT" \
+"$UE/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$(powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools/run_copy.ps1 | tail -1 | tr -d '\r')" -run=pythonscript -script="$SCRIPT" \
 	-AllowCommandletRendering -unattended -nosplash -stdout -FullStdOutLogOutput > Saved/cave_patch.log 2>&1
 [ -f Saved/cave_patch.json ] || { echo "PATCH DIED"; grep -E "Error|appError" Saved/cave_patch.log | head -20 | cut -c1-300; exit 1; }
 cat Saved/cave_patch.json | cut -c1-400
