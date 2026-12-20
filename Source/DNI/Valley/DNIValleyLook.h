@@ -57,8 +57,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun") FLinearColor SunColour = FLinearColor(1.f, 0.93f, 0.84f);
 
 	// ---- Sky ----
-	/** World Z of sea level (cm). The atmosphere starts there, so the square (real ~290 m) gets the right thinner air. */
-	UPROPERTY(EditAnywhere, Category = "Valley|Sky") float SeaLevelZ = -29000.f;
+	/** World Z of sea level (cm). The atmosphere starts there, so the square (296.6 m, Kartverket) gets the right thinner air. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky") float SeaLevelZ = -29660.f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float SkyLightIntensity = 1.0f;
 	/** Cold bounce off the snow below the horizon. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky") FLinearColor GroundBounce = FLinearColor(0.10f, 0.12f, 0.15f);
@@ -87,6 +87,12 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Camera") float Bloom = 0.25f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Camera") float Vignette = 0.2f;
 
+	// ---- The beam outdoors (the beam visuals were tuned in the cave). ----
+	/** Brightness of the lit patch where a beam lands. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Beam", meta = (ClampMin = 0)) float BeamPatchScale = 1.f;
+	/** Dusty shaft along the beam. Clear winter air: faint, so aim reads as a thread, never a glowing cone. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Beam", meta = (ClampMin = 0)) float BeamShaftScale = 0.35f;
+
 	// ---- Glare when looking into the sun or a beam (same feel as the cave). ----
 	UPROPERTY(EditAnywhere, Category = "Valley|Glare", meta = (ClampMin = 0.05)) float GlareRise = 0.10f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Glare", meta = (ClampMin = 0.05)) float GlareFall = 0.07f;
@@ -111,7 +117,7 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Valley") TObjectPtr<UPostProcessComponent> Post;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlareMaterial;
 
-	TWeakObjectPtr<const ADNIBeamVisuals> Beams;
+	TWeakObjectPtr<ADNIBeamVisuals> Beams;
 	FVector GlareSource = FVector::UpVector;
 	float Flash = 0.f;
 	float Used = 0.f;

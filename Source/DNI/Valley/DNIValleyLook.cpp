@@ -170,6 +170,10 @@ void ADNIValleyLook::Tick(float DeltaTime)
 		UpdateSun();
 	}
 	UpdateGlare(Step);
+	if (Beams.IsValid())
+	{
+		Beams->SetOutdoorScales(BeamPatchScale, BeamShaftScale);
+	}
 }
 
 void ADNIValleyLook::UpdateSun()

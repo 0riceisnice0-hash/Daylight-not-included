@@ -56,6 +56,9 @@ public:
 	 */
 	float GetGlare(const FVector& Eye, const FVector& Look, FVector& OutSource) const;
 
+	/** Outdoor maps (ADNIValleyLook) rescale the cave-tuned beam: lit patch brightness and dusty shaft. 1 = the cave's. */
+	void SetOutdoorScales(float InPatch, float InShaft) { OutdoorPatch = InPatch; OutdoorShaft = InShaft; }
+
 	/** True when Point is inside a drawn beam with light in it. */
 	bool IsInBeam(const FVector& Point) const;
 
@@ -166,6 +169,8 @@ private:
 	TArray<FSprite> GlowSprites;
 	uint32 LastHash = 0;
 	float Clock = 0.f;
+	float OutdoorPatch = 1.f;
+	float OutdoorShaft = 1.f;
 	int32 MotesUsed = 0;
 	int32 GlowsUsed = 0;
 };

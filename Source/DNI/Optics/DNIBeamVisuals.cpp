@@ -579,7 +579,7 @@ void ADNIBeamVisuals::DrawLeg(int32 Index, TConstArrayView<FDNIBeamSegment> Segm
 	{
 		SetShared(Slot.ShaftMaterial);
 		Slot.ShaftMaterial->SetVectorParameterValue(TEXT("BeamColour"), Colour);
-		Slot.ShaftMaterial->SetScalarParameterValue(TEXT("Brightness"), ShaftBrightness * CVarShaftScale.GetValueOnGameThread()
+		Slot.ShaftMaterial->SetScalarParameterValue(TEXT("Brightness"), ShaftBrightness * OutdoorShaft * CVarShaftScale.GetValueOnGameThread()
 			* (DNIBeam::IsVolumetricFogOn() ? 1.f : ShaftBoostWithoutFog));
 		Slot.ShaftMaterial->SetScalarParameterValue(TEXT("Steps"), static_cast<float>(FMath::Clamp(CVarShaftSteps.GetValueOnGameThread(), 6, 32)));
 		// Sunlight fades in outside, where the rock hides it: at the opening it is already at full strength.
@@ -637,7 +637,7 @@ void ADNIBeamVisuals::DrawLeg(int32 Index, TConstArrayView<FDNIBeamSegment> Segm
 	Slot.Light->SetInnerConeAngle(Cone * (bTrimmed ? 0.97f : 0.7f));
 	Slot.Light->SetAttenuationRadius((Leg.Length + 120.f) / FMath::Cos(FMath::DegreesToRadians(Cone)));
 	Slot.Light->SetLightColor(Colour, false);
-	Slot.Light->SetIntensity(SurfaceIntensity * (Leg.bAimed ? AimedBoost : 1.f) * (bTrimmed ? 2.f : FMath::Min(1.f, FMath::Sqrt(FMath::Max(Luminance, 0.f)))));
+	Slot.Light->SetIntensity(SurfaceIntensity * OutdoorPatch * (Leg.bAimed ? AimedBoost : 1.f) * (bTrimmed ? 2.f : FMath::Min(1.f, FMath::Sqrt(FMath::Max(Luminance, 0.f)))));
 	Slot.Light->SetIndirectLightingIntensity(BounceBoost);
 	// Fog ignores light functions, so a cone opened wide for a close obstacle would show as a wedge: fade it out.
 	const float FogFit = FMath::Clamp(0.15f / static_cast<float>(FMath::Max(Tangent, 0.01)), 0.f, 1.f);
