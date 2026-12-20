@@ -57,6 +57,8 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Valley|Sun") FLinearColor SunColour = FLinearColor(1.f, 0.93f, 0.84f);
 
 	// ---- Sky ----
+	/** World Z of sea level (cm). The atmosphere starts there, so the square (real ~290 m) gets the right thinner air. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky") float SeaLevelZ = -29000.f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float SkyLightIntensity = 1.0f;
 	/** Cold bounce off the snow below the horizon. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky") FLinearColor GroundBounce = FLinearColor(0.10f, 0.12f, 0.15f);

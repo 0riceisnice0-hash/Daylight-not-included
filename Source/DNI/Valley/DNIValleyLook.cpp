@@ -55,6 +55,7 @@ ADNIValleyLook::ADNIValleyLook()
 
 	Atmosphere = CreateDefaultSubobject<USkyAtmosphereComponent>(TEXT("Atmosphere"));
 	Atmosphere->SetupAttachment(RootComponent);
+	Atmosphere->TransformMode = ESkyAtmosphereTransformMode::PlanetTopAtComponentTransform;
 
 	Sky = CreateDefaultSubobject<USkyLightComponent>(TEXT("Sky"));
 	Sky->SetupAttachment(RootComponent);
@@ -243,7 +244,7 @@ void ADNIValleyLook::ApplyLook()
 
 	Atmosphere->SetMieScatteringScale(0.003996f * MieScale);
 	Atmosphere->SetAerialPespectiveViewDistanceScale(AerialPerspective);
-	// The valley floor is ~300 m up; the planet top is at world z = 0 by default, so altitude is just world height.
+	Atmosphere->SetWorldLocation(FVector(GetActorLocation().X, GetActorLocation().Y, SeaLevelZ));
 
 	Sky->SetIntensity(SkyLightIntensity);
 	Sky->SetLowerHemisphereColor(GroundBounce);
