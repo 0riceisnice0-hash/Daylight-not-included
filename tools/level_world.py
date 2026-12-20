@@ -75,7 +75,8 @@ def place(ctx):
     if ctx.meshes.get("SM_Home_ChuteBin"):
         ctx.place_mesh("SM_Home_ChuteBin", (2250, 1250, 0), ctx.turn(0), 1.0, "ChuteBin")  # centre of the last belt cell before the mouth
     _village(ctx)
-    _margin_props(ctx)
+    # STYLE GATE (user, 20 Dec): the prefab margin rocks, stalagmites and puddles are 'little prefab islands'. Parked until the slice passes.
+    # _margin_props(ctx)
     ctx.note("level_world: Hollow actors placed (sun, PlayerStart, lift, board, home, spring, chute, village)")
 
 
