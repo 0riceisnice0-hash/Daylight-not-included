@@ -74,7 +74,10 @@ void ADNIWallDresser::BeginPlay()
 		return P.X > 2650.f && P.Y > 1550.f && P.Y < 2350.f;
 	};
 
-	for (const FDressSpot& Spot : WallSpots)
+	// Beta 3 (CAVE): the moss blobs floated off the rock and the glowcaps grew sideways out of the walls (user: "mushrooms are growing
+	// sideways"). Parked: the rock material carries the moss now, and upright mushroom clusters stand on the ground in the margin.
+	// Only the two wall lanterns by home stay (CRITIC liked the lantern pools).
+	for (const FDressSpot& Spot : TArrayView<const FDressSpot>())
 	{
 		++Index;
 		const FVector N(FMath::Cos(FMath::DegreesToRadians(Spot.Yaw)), FMath::Sin(FMath::DegreesToRadians(Spot.Yaw)), 0.f);

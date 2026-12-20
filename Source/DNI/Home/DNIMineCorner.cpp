@@ -90,8 +90,9 @@ void ADNIMineCorner::BeginPlay()
 		Light(P + FVector(0, 0, 45), Violet, 60.f, 300.f);
 	}
 
-	// A small pool tucked into the south-west corner.
-	const FVector Pool(DNIHollow::HallMin.X + 100.f, DNIHollow::HallMin.Y + 100.f, 0.f);
+	// A small pool in a levelled hollow of the west margin (Art/cave3/build.py POOL_SITE flattens the rubble there, so no gap shows
+	// under the rim). It used to sit on the rubble in the south-west corner.
+	const FVector Pool(-6300.f, -2200.f, 0.f);
 	FVector PoolP = Pool;
 	PoolP.Z = FloorAt(Pool);
 	Put(TEXT("SM_Biome_PoolRim"), PoolP, 0.f);
