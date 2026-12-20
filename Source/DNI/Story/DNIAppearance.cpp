@@ -21,15 +21,16 @@ namespace
 			Shape(LOCTEXT("Sturdy", "Sturdy"), TEXT("Sturdy")),
 			Shape(LOCTEXT("Wide", "Well fed"), TEXT("Wide")),
 			Shape(LOCTEXT("Lean", "Lean"), TEXT("Lean")) };
+		// Beta 3: 28% less saturated than before (the user: hot, "AI-looking" skin). Clay under warm cave light adds the warmth back.
 		static const TArray<FDNILookOption> Skin = {
-			Colour(LOCTEXT("Skin0", "Porcelain"), TEXT("F3CDB5")),
-			Colour(LOCTEXT("Skin1", "Rosy"), TEXT("E9B193")),
-			Colour(LOCTEXT("Skin2", "Sand"), TEXT("D78C60")),
-			Colour(LOCTEXT("Skin3", "Honey"), TEXT("C98A5C")),
-			Colour(LOCTEXT("Skin4", "Olive"), TEXT("B07F52")),
-			Colour(LOCTEXT("Skin5", "Chestnut"), TEXT("8F5B3A")),
-			Colour(LOCTEXT("Skin6", "Umber"), TEXT("6B3F28")),
-			Colour(LOCTEXT("Skin7", "Ebony"), TEXT("47291C")) };
+			Colour(LOCTEXT("Skin0", "Porcelain"), TEXT("ECD1C0")),
+			Colour(LOCTEXT("Skin1", "Rosy"), TEXT("E2BBA6")),
+			Colour(LOCTEXT("Skin2", "Sand"), TEXT("D19C7D")),
+			Colour(LOCTEXT("Skin3", "Honey"), TEXT("C39777")),
+			Colour(LOCTEXT("Skin4", "Olive"), TEXT("AB8869")),
+			Colour(LOCTEXT("Skin5", "Chestnut"), TEXT("8B664F")),
+			Colour(LOCTEXT("Skin6", "Umber"), TEXT("684939")),
+			Colour(LOCTEXT("Skin7", "Ebony"), TEXT("453027")) };
 		static const TArray<FDNILookOption> Face = {
 			Shape(LOCTEXT("FaceRound", "Round"), TEXT("Round")),
 			Shape(LOCTEXT("FaceSquare", "Square"), TEXT("Square")),

@@ -15,13 +15,15 @@ namespace
 	const FVector HoldPoint[] = { FVector(7.f, 0.f, -2.4f), FVector(7.4f, 0.f, -3.6f), FVector(7.5f, 0.f, -2.3f), FVector(12.2f, -2.8f, -4.6f), FVector(16.f, -2.6f, -0.4f) };
 
 	// The sculpts are the farmer's own, a little bigger because the camera sits where the head is.
-	constexpr float ArmScale = 1.12f;
+	constexpr float ArmScale = 1.0f;
 	constexpr float UpperLength = 26.f;
 	constexpr float ForeLength = 17.4f * ArmScale;
 	/** Shoulder to elbow on the sculpt. */
 	constexpr float SleeveLength = 18.4f;
-	/** Below and behind the camera, out of sight. */
-	const FVector ShoulderRest(-8.f, 21.f, -26.f);
+	/** A viewmodel shoulder: forward, out and well below the lens, so the upper arm and elbow are always under the bottom edge
+	 *  of the screen and the forearm comes up from the corner to the tool (Beta 3: the real shoulder spot could not reach a tool
+	 *  58 cm out, got dragged forward and put a giant sleeve in front of the camera). Only the owner sees these arms. */
+	const FVector ShoulderRest(18.f, 30.f, -46.f);
 	const FRotator RestTurn(8.f, -14.f, 12.f);
 	const FVector RestAt(40.f, 18.f, -20.f);
 	constexpr float HiddenDrop = 34.f;

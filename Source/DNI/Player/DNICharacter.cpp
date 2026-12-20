@@ -76,7 +76,7 @@ namespace DNIBody
 	const FVector CanRoseAt(34.0, 0.0, 31.0);
 	constexpr double LoweredBy = 46.0;
 	/** Hammer: pivot is the middle of the head; the hand holds the handle this far below it. */
-	const FVector HammerAt(56.0, 26.0, -12.0);
+	const FVector HammerAt(54.0, 22.0, -5.0);
 	constexpr double HammerGripDown = 24.0;
 	constexpr double HammerHandleLength = 32.0;
 
