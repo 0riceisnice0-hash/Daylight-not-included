@@ -173,6 +173,15 @@ void ADNIHome::BeginPlay()
 {
 	Super::BeginPlay();
 	LoadMeshes();
+	// A map saved before the light set changed can carry stale (null) entries: drop them instead of crashing (CAVE, 20 Dec).
+	for (int32 i = Lights.Num() - 1; i >= 0; --i)
+	{
+		if (!Lights[i])
+		{
+			Lights.RemoveAt(i);
+			if (LightBase.IsValidIndex(i)) LightBase.RemoveAt(i);
+		}
+	}
 	for (UPointLightComponent* L : Lights)
 	{
 		L->SetVisibility(bOwnLights);
