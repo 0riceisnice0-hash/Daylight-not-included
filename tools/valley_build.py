@@ -113,7 +113,9 @@ def main():
     t0 = time.time()
     info = json.load(open(os.path.join(TERRAIN, "valley_terrain.json"), encoding="utf-8"))
     layout = json.load(open(os.path.join(TERRAIN, "valley_layout.json"), encoding="utf-8"))
-    material = placeholder_material()
+    # ENVART's layered landscape material when it exists, else my slope/height stand-in.
+    material = assets.load_asset("/Game/Valley/Env/M_V_Landscape") if assets.does_asset_exist("/Game/Valley/Env/M_V_Landscape") else placeholder_material()
+    note("landscape material " + material.get_path_name())
 
     if assets.does_asset_exist(MAP):
         assets.delete_asset(MAP)
