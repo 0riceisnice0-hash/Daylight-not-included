@@ -109,15 +109,16 @@ def import_trees():
             mesh = assets.load_asset(asset)
             if not isinstance(mesh, unreal.StaticMesh):
                 notes.append(f"{name}: did not import"); continue
-            nanite = mesh.get_editor_property("nanite_settings")
-            nanite.set_editor_property("enabled", True)
-            try:
-                nanite.set_editor_property("preserve_area", True)
-            except Exception:
-                pass
-            mesh.set_editor_property("nanite_settings", nanite)
             stamps[name] = stamp
             notes.append(f"imported {name} ({entry['tris']} tris)")
+        # Foliage thins to sticks in the distance unless Nanite voxelises it (CRITIC 23:30: "bare sticks").
+        nanite = mesh.get_editor_property("nanite_settings")
+        want = unreal.NaniteShapePreservation.VOXELIZE
+        if not nanite.get_editor_property("enabled") or nanite.get_editor_property("shape_preservation") != want:
+            nanite.set_editor_property("enabled", True)
+            nanite.set_editor_property("shape_preservation", want)
+            mesh.set_editor_property("nanite_settings", nanite)
+            notes.append(f"{name}: Nanite voxelize")
         for i, slot in enumerate(mesh.static_materials):
             want = "M_VT_Twig" if "Twig" in str(slot.material_slot_name) else "M_VT_Bark"
             mat = assets.load_asset(f"{MATS}/{want}")

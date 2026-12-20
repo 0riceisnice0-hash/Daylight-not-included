@@ -52,9 +52,18 @@ def main():
     rel = h - z0
     # Sink inside the detailed box: 0 at the box edge, -6 m from 60 m inside.
     inside = np.minimum.reduce([E - west, east - E, north - N, N - south])
-    rel -= 6.0 * np.clip(inside / 60.0, 0, 1) * (inside > 0)
+    # Deep: a 30 m surface sunk only a few metres pokes through every concave gully of the 1.5 m one (CRITIC 09: blocky patches).
+    rel -= (2.0 + 200.0 * np.clip(inside / 200.0, 0, 1)) * (inside > 0)
     stored = np.clip(np.round(32768.0 + (rel * 100.0 - LOC_Z_CM) * 128.0 / SCALE_Z), 0, 65535).astype(np.uint16)
     Image.fromarray(stored).save(os.path.join(OUT, "valley_far_height.png"))
+    # Paint weights (same layer names as the detailed landscape): rock on steep ground, dead grass low on the valley floor, snow elsewhere.
+    gy, gx = np.gradient(rel, QUAD)
+    slope = np.degrees(np.arctan(np.hypot(gx, gy)))
+    rock = np.clip((slope - 30.0) / 8.0, 0, 1)
+    grass = (1 - rock) * np.clip((25.0 - rel) / 15.0, 0, 1) * 0.5
+    snow = 1 - rock - grass
+    for name, w in {"Snow": snow, "Rock": rock, "Grass": grass, "Road": 0 * snow, "Gravel": 0 * snow}.items():
+        Image.fromarray(np.clip(np.round(w * 255), 0, 255).astype(np.uint8)).save(os.path.join(OUT, "far_weight_%s.png" % name))
     far = {"vertices": [nx, ny], "components": list(COMPS), "sections_per_component": 1, "quads_per_section": 63,
            "scale": [QUAD * 100, QUAD * 100, SCALE_Z],
            "center_ue_cm": [round((fw - e0) * 100 + QUAD * 100 * (nx - 1) / 2), round(-(fn - n0) * 100 + QUAD * 100 * (ny - 1) / 2), LOC_Z_CM],

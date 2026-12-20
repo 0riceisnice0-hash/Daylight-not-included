@@ -153,7 +153,8 @@ def main():
 
     # ---- OPTICS: the first (rusty) ridge collector on the terrace, and its control post in the yard ------------------------------
     # InitialTarget: an open spot on the square that the yard can see (not in the yard: the first beat is steering it in).
-    put("DNIRidgeCollector", 6.0, -695.5, ridge_z, 90.0, "RidgeCollector_1", InitialTarget=cm(60.0, 36.0, ground(60.0, 36.0)))
+    # On a 10 m lattice mast: the real slope below the terrace is ~31 deg, the same as the beam's drop to town, so a 3.8 m post grazes it.
+    put("DNIRidgeCollector", 6.0, -695.5, ridge_z, 90.0, "RidgeCollector_1", InitialTarget=cm(60.0, 36.0, ground(60.0, 36.0)), PivotHeight=1000.0)
     put("DNICollectorControl", 86.0, 42.0, yard_z, 0.0, "CollectorControl_Yard")
 
     # ---- Cable car: bottom station at the slope foot, top station beside the ridge terrace -------------------------------------
@@ -166,12 +167,13 @@ def main():
         [cm(-200.0, -60.0, -40.0), cm(250.0, 80.0, 60.0)],
     ]
     # Line of sight from the collector glass (3.8 m up) to its first target, on the final terrain: lowest clearance along the ray.
-    gx, gy, gz = 6.0, -695.5, ridge_z + 3.8
-    tx, ty = 60.0, 36.0
-    tz = ground(tx, ty) + 0.5
-    clear = min((gz + (tz - gz) * k / 400.0) - ground(gx + (tx - gx) * k / 400.0, gy + (ty - gy) * k / 400.0) for k in range(4, 397))
-    layout["collector_beam_clearance_m"] = round(clear, 2)
-    print("collector -> square beam: lowest clearance over the terrain %.2f m" % clear)
+    gx, gy, gz = 6.0, -695.5, ridge_z + 10.0
+    layout["collector_beam_clearance_m"] = {}
+    for name, (tx, ty) in {"square": (60.0, 36.0), "yard": (100.0, 38.0), "street_w": (-120.0, 20.0), "greenhouses": (150.0, 222.0)}.items():
+        tz = ground(tx, ty) + 0.5
+        clear = min((gz + (tz - gz) * k / 400.0) - ground(gx + (tx - gx) * k / 400.0, gy + (ty - gy) * k / 400.0) for k in range(4, 397))
+        layout["collector_beam_clearance_m"][name] = round(clear, 2)
+        print("collector (10 m mast) -> %s: lowest clearance over the terrain %.2f m" % (name, clear))
     layout["edits"] = edits
     layout["ridge_terrace_z_m"] = round(ridge_z, 1)
     layout["start_to_ridge"] = {"distance_m": round(math.hypot(sx, 703 + sy), 1), "rise_m": round(ridge_z - ground(sx, sy), 1),

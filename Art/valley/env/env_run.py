@@ -12,6 +12,9 @@ steps = [s.strip() for s in os.environ.get("DNI_ENV_STEPS", "mats,meshes").split
 result = {"status": "ok", "steps": steps, "notes": []}
 try:
     import env_mats
+    if "foliage" in steps:
+        env_mats.build_all(only=["twig", "bark"])
+        result["notes"] += env_mats.NOTES
     if "mats" in steps or "landscape" in steps:
         env_mats.build_all(only_landscape="mats" not in steps)
         result["notes"] += env_mats.NOTES

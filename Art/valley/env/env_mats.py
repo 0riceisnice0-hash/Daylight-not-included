@@ -574,18 +574,25 @@ def twig(t):
     green = g.mul(g.rgb(c), g.colour(0.62, 0.72, 0.78))
     up = g.ch(g.node(E.MaterialExpressionVertexNormalWS), "b")
     snow = g.sat(g.mul(g.add(up, g.const(-0.45)), g.const(2.2)))
-    snow = g.mul(snow, g.const(0.85))
-    g.out(g.mix(green, g.colour(0.78, 0.80, 0.84), snow), P.MP_BASE_COLOR)
+    snow = g.mul(snow, g.const(0.6))
+    green = g.mul(green, g.const(0.7))                      # spruce is dark: the scan is a sunny summer fir
+    g.out(g.mix(green, g.colour(0.62, 0.65, 0.70), snow), P.MP_BASE_COLOR)
     g.out(n, P.MP_NORMAL)
-    g.out(g.ch(a, "r"), P.MP_OPACITY_MASK)
+    # alpha averages away in the small mips and the needles vanish: push it up so cards keep their coverage
+    g.out(g.sat(g.mul(g.ch(a, "r"), g.const(1.8))), P.MP_OPACITY_MASK)
     g.out(g.sat(g.add(g.mul(g.ch(r, "r"), g.const(0.3)), g.const(0.55))), P.MP_ROUGHNESS)
-    g.out(g.mul(g.mul(green, g.const(0.5)), g.sub(g.const(1.0), snow)), P.MP_SUBSURFACE_COLOR)
+    g.out(g.mul(g.mul(green, g.const(0.15)), g.sub(g.const(1.0), snow)), P.MP_SUBSURFACE_COLOR)   # faint: lit needles must not glow
     g.finish()
 
 
-def build_all(only_landscape=False):
+def build_all(only_landscape=False, only=None):
     t = textures()
     t["_mpc"] = collection()
+    if only:
+        for fn in only:
+            globals()[fn](t)
+        unreal.log("env_mats: " + "; ".join(NOTES))
+        return
     if only_landscape:
         landscape(t)
         unreal.log("env_mats: " + "; ".join(NOTES))

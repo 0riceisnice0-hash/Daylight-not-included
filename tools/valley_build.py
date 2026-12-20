@@ -109,6 +109,32 @@ def apply_props(actor, props):
             problem("%s.%s: %s" % (actor.get_actor_label(), prop, error))
 
 
+LAYER_INFOS = {}
+
+
+def paint(land, landscape, prefix):
+    """Imports Art/valley/terrain/<prefix><Layer>.png into every target layer the material has (Snow, Rock, Grass, Road, Gravel)."""
+    names = [str(n) for n in landscape.get_target_layer_names()]
+    done = []
+    for name in names:
+        path = os.path.join(TERRAIN, "%s%s.png" % (prefix, name))
+        if not os.path.exists(path):
+            continue
+        try:
+            info = LAYER_INFOS.get(name)
+            if info is None:
+                folder = MAT_DIR + "/Layers"
+                existing = folder + "/LI_" + name
+                info = assets.load_asset(existing) if assets.does_asset_exist(existing) else land.create_target_layer_info(unreal.Name(name), folder)
+                LAYER_INFOS[name] = info
+            landscape.set_target_layer_info(unreal.Name(name), info)
+            land.import_weightmap_from_file(landscape, unreal.Name("Layer"), unreal.Name(name), path.replace("\\", "/"))
+            done.append(name)
+        except Exception as error:  # noqa: BLE001
+            problem("paint %s %s: %s" % (prefix, name, error))
+    note("%s painted %s (material layers %s)" % (landscape.get_actor_label(), done, names))
+
+
 def main():
     t0 = time.time()
     info = json.load(open(os.path.join(TERRAIN, "valley_terrain.json"), encoding="utf-8"))
@@ -117,9 +143,15 @@ def main():
     material = assets.load_asset("/Game/Valley/Env/M_V_Landscape") if assets.does_asset_exist("/Game/Valley/Env/M_V_Landscape") else placeholder_material()
     note("landscape material " + material.get_path_name())
 
+    # Rebuild in place: open the existing map and clear it (deleting the asset fails while it is referenced), else make it.
     if assets.does_asset_exist(MAP):
-        assets.delete_asset(MAP)
-    if not levels.new_level(MAP, False):
+        if not levels.load_level(MAP):
+            problem("load_level failed")
+            return
+        doomed = [a for a in actors.get_all_level_actors() if not isinstance(a, (unreal.WorldSettings, unreal.Brush))]
+        actors.destroy_actors(doomed)
+        note("cleared %d actors from the existing map" % len(doomed))
+    elif not levels.new_level(MAP, False):
         problem("new_level failed")
         return
 
@@ -134,6 +166,9 @@ def main():
     note("landscape resolution %s after %.0f s" % (land.get_landscape_resolution(landscape), time.time() - t0))
     land.import_heightmap_from_file(landscape, unreal.Name("Layer"), os.path.join(TERRAIN, "valley_height.png").replace("\\", "/"))
     flushed = unreal.DNITerrainTools.flush_landscape(landscape) if hasattr(unreal, "DNITerrainTools") else "no DNITerrainTools"
+    paint(land, landscape, "weight_")
+    if hasattr(unreal, "DNITerrainTools"):
+        unreal.DNITerrainTools.flush_landscape(landscape)
     note("heightmap imported, flushed=%s, %.0f s" % (flushed, time.time() - t0))
 
     far_json = os.path.join(TERRAIN, "valley_far.json")
@@ -144,6 +179,7 @@ def main():
                                          unreal.IntPoint(fk[0], fk[1]), far["sections_per_component"], far["quads_per_section"], material)
         backdrop.set_actor_label("Valley_FarMountains_Kartverket_DTM10")
         land.import_heightmap_from_file(backdrop, unreal.Name("Layer"), os.path.join(TERRAIN, "valley_far_height.png").replace("\\", "/"))
+        paint(land, backdrop, "far_weight_")
         if hasattr(unreal, "DNITerrainTools"):
             unreal.DNITerrainTools.flush_landscape(backdrop)
         note("far mountains landscape %s, %.0f s" % (land.get_landscape_resolution(backdrop), time.time() - t0))

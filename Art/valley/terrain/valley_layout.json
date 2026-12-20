@@ -544,7 +544,8 @@
      6000.0,
      3600.0,
      -81.3
-    ]
+    ],
+    "PivotHeight": 1000.0
    }
   },
   {
@@ -614,7 +615,12 @@
    ]
   ]
  ],
- "collector_beam_clearance_m": -1.0,
+ "collector_beam_clearance_m": {
+  "square": 4.9,
+  "yard": 5.0,
+  "street_w": 4.98,
+  "greenhouses": 5.05
+ },
  "edits": [
   {
    "name": "Ridge terrace",
