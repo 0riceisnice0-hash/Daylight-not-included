@@ -473,7 +473,7 @@ def ground(rect, holes=(), margin=2500., step=60., seed=80, flat_mouth=None):
     e = d - warp
     if flat_mouth is not None:                                                                                              # the ground rises on both sides of the slot as it goes east: a cutting into the hill, so the tunnel mouth sits in the hillside
         mx, my0, my1 = flat_mouth; ds = np.maximum(my0 - y, y - my1); cut = x - (MOUTHX + 450)
-        e = np.where(ds > 0, np.maximum(e, np.minimum(cut, 1500) - 1.3 * ds + 40 * vnoise(P3, 300, seed + 7)), e)
+        e = np.where(ds > 0, np.maximum(e, np.minimum(cut, 1500) - .6 * np.maximum(ds - 450, 0) + 40 * vnoise(P3, 300, seed + 7)), e)
     t = np.clip(e / 230, 0, 1); bankH = (430 + 170 * vnoise(P3, 900, seed + 2))
     ridge = 1 - np.abs(vnoise(P3, 380, seed + 3)); brk = 70 * ridge ** 3 * sstep(e, 20, 120) + 25 * vnoise(P3, 140, seed + 4) * sstep(e, 10, 60)
     hill = (650 + 600 * (vnoise(P3, 2600, seed + 5) * .5 + .5)) * sstep(e, 230, margin - 200) + 140 * vnoise(P3, 1100, seed + 6) * sstep(e, 400, 1200)
