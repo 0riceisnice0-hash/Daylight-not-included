@@ -112,7 +112,7 @@ FVector2D FDNIPlaytestRunner::B2StandBeside(int32 Index, double Distance) const
 	const FVector2D Cell(B2CellFloor(Index));
 	const FVector2D Row = B2Cells.Num() > 1 ? FVector2D(B2Cells.Last() - B2Cells[0]).GetSafeNormal() : FVector2D(1.0, 0.0);
 	FVector2D Side(-Row.Y, Row.X);
-	if (FVector2D::DotProduct(Side, FVector2D(DNIHollow::PlayerStart) - Cell) < 0.0)
+	if (FVector2D::DotProduct(Side, FVector2D(1700.0, 1950.0) - Cell) < 0.0)
 	{
 		Side = -Side;
 	}

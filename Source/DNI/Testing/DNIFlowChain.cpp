@@ -79,6 +79,12 @@ namespace DNIFlowChain
 				Log += FString::Printf(TEXT("  %s built at (%d,%d) rot %d\n"), *Item.ToString(), Cell.X, Cell.Y, Rot);
 				return Made;
 			}
+			FText Why;
+			const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(World);
+			const bool bFits = Grid && Grid->Fits(UDNIBuildSubsystem::FootprintOf(Class), P.Transform.GetLocation(), P.Rot, nullptr, Why);
+			const UDNIFarmState* Farm = World->GetSubsystem<UDNIFarmState>();
+			Log += FString::Printf(TEXT("  %s at (%d,%d): evaluated fine but Place failed: fits %d (%s), cost %d, from bag %d, money %d\n"), *Item.ToString(), Cell.X, Cell.Y,
+				bFits ? 1 : 0, *Why.ToString(), P.Cost, P.bFromBag ? 1 : 0, Farm ? Farm->GetMoney() : -1);
 		}
 		return nullptr;
 	}

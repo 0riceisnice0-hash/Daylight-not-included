@@ -1237,11 +1237,11 @@ void FDNIPlaytestRunner::BuildGrid()
 		FHitResult Ground;
 		bool bGround = World->LineTraceSingleByChannel(Ground, FVector(At.X, At.Y, GridTop), FVector(At.X, At.Y, -120.0), ECC_Pawn, Params)
 			&& !Ground.bStartPenetrating && Ground.ImpactNormal.Z > 0.65;
-		if (bGround && bBeta2 && Ground.ImpactPoint.Z > DNIHollow::PlayerStart.Z + 1500.0)
+		if (bGround && bBeta2 && Ground.ImpactPoint.Z > 1500.0)	// (FLOW) the farm floor is z 0; PlayerStart is now up the slope
 		{
 			// A deck far above a lower floor (the Hollow's lift yard at the surface, 22 m over the farm by the lift):
 			// the player walks the floor underneath. Step down through the deck (at most 10 m thick) and look for that floor.
-			for (double Z = Ground.ImpactPoint.Z - 30.0; Z > Ground.ImpactPoint.Z - 1000.0; Z -= 50.0)
+			for (double Z = Ground.ImpactPoint.Z - 30.0; Z > 150.0; Z -= 50.0)	// down to just above the farm floor (yard and hills can be thick)
 			{
 				FHitResult Floor;
 				if (!World->LineTraceSingleByChannel(Floor, FVector(At.X, At.Y, Z), FVector(At.X, At.Y, -120.0), ECC_Pawn, Params))
@@ -1252,7 +1252,7 @@ void FDNIPlaytestRunner::BuildGrid()
 				{
 					continue;	// still inside the deck
 				}
-				if (Floor.ImpactNormal.Z > 0.65 && Floor.Distance > 250.0 && FMath::Abs(Floor.ImpactPoint.Z - DNIHollow::PlayerStart.Z) < 300.0)	// the farm floor's level
+				if (Floor.ImpactNormal.Z > 0.65 && Floor.Distance > 250.0 && FMath::Abs(Floor.ImpactPoint.Z) < 300.0)	// the farm floor's level
 				{
 					Ground = Floor;	// a floor with standing headroom under the deck
 				}
