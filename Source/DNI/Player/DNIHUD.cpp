@@ -155,6 +155,11 @@ void ADNIHUD::BeginPlay()
 		Settings->ApplySunGlare();
 	}
 	Layer = SNew(SDNIHudLayer).HUD(this);
+	{
+		// CRAFT (V5): the engine's "showhud" also hides this layer, for clean pictures (style gate). Same visibility as before otherwise.
+		const EVisibility Was = Layer->GetVisibility();
+		Layer->SetVisibility(TAttribute<EVisibility>::CreateWeakLambda(this, [this, Was]() { return bShowHUD ? Was : EVisibility::Collapsed; }));
+	}
 	Viewport->AddViewportWidgetContent(Layer.ToSharedRef(), LayerZ);
 
 	if (UDNISaveSubsystem* Save = UDNISaveSubsystem::Get(this))

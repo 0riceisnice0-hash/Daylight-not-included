@@ -1,6 +1,6 @@
 // CRAFT (Beta 3 style gate): a short working belt for pictures and a clip.
 // dni.Craft.Gate [cellX cellY]: two flat belts, a ramp up, three raised belts (with their supports), running +X from the cell,
-// and a tomato put on the first belt every 2.5 s eight times. dni.Craft.Gate clear removes it.
+// and a tomato put on the first belt every 2.5 s, 40 times. dni.Craft.Gate clear removes it.
 #include "CoreMinimal.h"
 #include "Core/DNIGame.h"
 #include "Core/DNITypes.h"
@@ -82,7 +82,7 @@ namespace DNICraftGate
 		Fed = 0;
 		World->GetTimerManager().SetTimer(Feeder, FTimerDelegate::CreateLambda([]()
 		{
-			if (First.IsValid() && Fed < 8)
+			if (First.IsValid() && Fed < 40)
 			{
 				First->Enter(DNIItems::Tomato, 0, First->LengthFor(0) - 5.0, static_cast<uint16>(FMath::Rand()), 0.f);
 				++Fed;
