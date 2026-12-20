@@ -1,0 +1,5 @@
+wait 1
+exec viewmode unlit
+view f1 -500 500 400 -3000 -600 0
+view f2 -1500 100 400 -3000 -600 0
+exec viewmode lit

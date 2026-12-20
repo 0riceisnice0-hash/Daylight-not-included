@@ -1,0 +1,168 @@
+# CRAFT style gate (V5): tomato bed + working belt flat->ramp->flat in the Sunspot, under the real light.
+exec scalability 3
+exec r.ScreenPercentage 100
+exec DisableAllScreenMessages
+exec dni.Machines.Clear
+exec DNI.Crop.Bed Tomato 1250 1650 0 1.00 1 1
+exec DNI.Crop.Bed Tomato 1250 1550 0 0.85 1 1
+exec dni.Craft.Gate 13 21
+wait 1.5
+view gate_clip_000 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_001 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_002 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_003 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_004 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_005 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_006 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_007 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_008 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_009 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_010 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_011 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_012 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_013 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_014 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_015 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_016 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_017 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_018 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_019 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_020 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_021 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_022 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_023 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_024 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_025 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_026 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_027 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_028 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_029 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_030 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_031 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_032 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_033 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_034 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_035 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_036 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_037 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_038 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_039 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_040 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_041 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_042 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_043 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_044 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_045 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_046 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_047 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_048 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_049 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_050 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_051 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_052 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_053 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_054 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_055 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_056 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_057 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_058 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_059 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_060 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_061 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_062 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_063 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_064 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_065 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_066 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_067 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_068 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_069 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_070 1600 1760 150   1640 2150 80
+wait 0.2
+view gate_clip_071 1600 1760 150   1640 2150 80
+wait 0.2
+exec showhud
+stand 2050 1450 0   1450 2050 60
+wait 1
+shot gate_H_fp
+view gate_H_close 1560 1985 165   1690 2150 115
+view gate_H_ramp_side 1600 1820 120   1600 2150 75
+view gate_H_bed 1600 1500 160   1250 1620 40
+exec scalability 1
+wait 3
+shot gate_M_fp
+view gate_M_close 1560 1985 165   1690 2150 115
+view gate_M_bed 1600 1500 160   1250 1620 40
+exec scalability 3
+exec showhud
+player

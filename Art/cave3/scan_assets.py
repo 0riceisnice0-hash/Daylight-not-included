@@ -194,7 +194,7 @@ def _rock_material(name, texs, prop):
     joined = _node(m, unreal.MaterialExpressionAppendVector, -1100, -660)
     _link(paint, "", joined, "A"); _link(paint, "A", joined, "B")
     if prop:
-        white = _node(m, unreal.MaterialExpressionConstant4Vector, -1300, -660, constant=unreal.LinearColor(1, 1, 1, 0))
+        white = _node(m, unreal.MaterialExpressionConstant4Vector, -1300, -660, constant=unreal.LinearColor(1, 0, 0, 0))
         pins.append(("Paint", white, ""))
     else:
         pins.append(("Paint", joined, ""))

@@ -139,9 +139,16 @@ def main():
             continue
         proud = M["front"] * 100 * s
         sink_out = random.uniform(-0.15, 0.35) * 100          # how far the face stands out from the shell (m -> cm)
-        org = (p[0] - n.x * (proud - sink_out), p[1] - n.y * (proud - sink_out))
-        tip = (org[0] + n.x * proud * 1.1, org[1] + n.y * proud * 1.1)
-        if inside(tip[0], tip[1], BUILD, 40) or inside(tip[0], tip[1], [k[:4] for k in KEEP], 60):
+        back = M["back"] * 100 * s
+        push = back * random.uniform(0.35, 0.55) + sink_out
+        ok = False
+        while push > -back * 0.2:       # pull back into the wall until the front stays off the buildable floor
+            org = (p[0] + n.x * push, p[1] + n.y * push)
+            tip = (org[0] + n.x * proud * 1.1, org[1] + n.y * proud * 1.1)
+            if not (inside(tip[0], tip[1], BUILD, 30) or inside(tip[0], tip[1], [k[:4] for k in KEEP], 60)):
+                ok = True; break
+            push -= 40
+        if not ok:
             continue
         if kind == "tunnel":
             # beam clearance: stay > 175 cm from the axis (y 2150)
@@ -154,14 +161,15 @@ def main():
                           pitch=round(random.uniform(-4, 4), 1), roll=round(random.uniform(-3, 3), 1), scale=round(s, 2), why=kind))
         taken.append((p[0], p[1], half * 0.75))
         # a second, higher layer (ledge / overhang) on tall hall walls now and then
-        if kind == "hall" and random.random() < 0.45:
-            up = zf + random.uniform(350, 650)
+        if kind == "hall" and random.random() < 0.75:
+            up = zf + random.uniform(380, 900)
             q, qn = ray((p[0] + n.x * 400, p[1] + n.y * 400, up), (-n.x, -n.y, 0), 1500)
             if q is not None and abs(qn[2]) < 0.7:
                 a2 = random.choice(["rock_face_01", "namaqualand_cliff_01"])
                 s2 = random.uniform(0.7, 1.1)
                 pr2 = MODELS[a2]["front"] * 100 * s2
-                o2 = (q[0] - n.x * (pr2 - 20), q[1] - n.y * (pr2 - 20))
+                pb2 = MODELS[a2]["back"] * 100 * s2 * 0.45
+                o2 = (q[0] + n.x * pb2, q[1] + n.y * pb2)
                 rocks.append(dict(id=a2, at=[round(o2[0]), round(o2[1]), round(q[2] - 120)], yaw=round(yaw + random.uniform(-20, 20), 1),
                                   pitch=round(random.uniform(-10, 6), 1), roll=round(random.uniform(-8, 8), 1), scale=round(s2, 2), why="ledge"))
         # boulders half-buried at the wall foot
@@ -185,7 +193,7 @@ def main():
         M = MODELS[aid]
         s = min(random.uniform(0.75, 1.05), (zr * 0.8) / (M["h"] * 100))   # stays below the lip top (lanterns)
         proud = M["front"] * 100 * s
-        org = (p[0] - 0, p[1] + proud - random.uniform(10, 40))
+        org = (p[0], p[1] - M["back"] * 100 * s * random.uniform(0.3, 0.45))
         yaw = math.degrees(math.atan2(0.0, -1.0)) + random.uniform(-10, 10) + FLIP
         rocks.append(dict(id=aid, at=[round(org[0]), round(org[1]), round(-random.uniform(40, 90))], yaw=round(yaw, 1),
                           pitch=round(random.uniform(-4, 4), 1), roll=round(random.uniform(-3, 3), 1), scale=round(s, 2), why="lip"))
@@ -196,6 +204,7 @@ def main():
                 continue
             rocks.append(dict(id=b, at=[round(bx), round(by), round(-0.35 * 100 * bs)], yaw=round(random.uniform(0, 360), 1),
                               pitch=round(random.uniform(-12, 12), 1), roll=round(random.uniform(-12, 12), 1), scale=round(bs, 2), why="boulder"))
+    rocks.append(dict(id="namaqualand_cliff_01", at=[-1500, 1700, -60], yaw=180.0 + FLIP, pitch=0, roll=2, scale=0.9, why="seam"))
     json.dump({"note": "written by Art/cave3/scan_place.py (Blender); Unreal cm; ids = Poly Haven models in Art/sourced/polyhaven", "rocks": rocks},
               open(OUT, "w"), indent=0)
     from collections import Counter
