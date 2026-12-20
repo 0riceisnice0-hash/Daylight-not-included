@@ -12,7 +12,7 @@ try:
     for row in lay["actors"]:
         if row["class"] in ("PlayerStart", "DNIValleyMarker", "DNICableCar", "DNIRidgeCollector"):
             x, y, z = row["loc"]
-            ok, gz = unreal.DNITerrainTools.ground_z(world, x, y)
+            r = unreal.DNITerrainTools.ground_z(world, x, y); ok, gz = (r if isinstance(r, tuple) else (None, r))
             out[row["label"]] = {"expected_z": z, "hit": ok, "ground_z": round(gz, 1)}
     land = unreal.get_editor_subsystem(unreal.LandscapeEditorSubsystem)
     out["landscapes"] = [str(l.get_actor_label()) + " " + str(l.get_actor_location()) + " " + str(l.get_actor_scale3d()) for l in land.get_landscapes()]
