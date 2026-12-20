@@ -162,6 +162,8 @@ private:
 	 * "N of M in full light", how much sun the hand glass catches, and a cheer the moment every nearby bed is in full light (Beta 3, FLOW).
 	 */
 	void DrawLightMeters();
+	/** The looked-at plant's state (light, water) as screen text: the world-space label was cut up by fog and bed edges. */
+	void DrawPlantLabel();
 	double LastAllLitCheer = -1000.0;
 	double AllLitSince = -1.0;
 	void HideScreen();

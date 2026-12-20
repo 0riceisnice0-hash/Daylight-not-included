@@ -77,6 +77,7 @@ namespace
 	constexpr float CheerTime = 0.35f;
 	constexpr int32 SparkleCount = 9;
 	constexpr double LabelRange = 520.0;
+	constexpr bool bWorldLabel = false;	// Beta 3: drawn by the HUD instead (ADNIHUD::DrawPlantLabel)
 
 	constexpr float PickPopTime = 0.12f;
 	constexpr float PickFlyTime = 0.34f;
@@ -1170,7 +1171,8 @@ void ADNICropPlant::UpdateLabel()
 {
 	const ADNIPlayerController* Controller = Cast<ADNIPlayerController>(GetWorld()->GetFirstPlayerController());
 	const APlayerCameraManager* Camera = Controller ? Controller->PlayerCameraManager.Get() : nullptr;
-	const bool bShow = Camera && Controller->GetFocusedPlant() == this && FVector::Dist(Camera->GetCameraLocation(), GetActorLocation()) < LabelRange;
+	// Beta 3 (FLOW): the HUD draws this as screen text now (ADNIHUD::DrawPlantLabel); the world label was cut up by fog and bed edges.
+	const bool bShow = bWorldLabel && Camera && Controller->GetFocusedPlant() == this && FVector::Dist(Camera->GetCameraLocation(), GetActorLocation()) < LabelRange;
 	if (bShow)
 	{
 		EnsureLabel();
