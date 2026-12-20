@@ -16,7 +16,7 @@ MAT = "/Game/Materials/HollowScan"
 MPC = "/Game/Materials/Light/MPC_DNI_Light"
 PLACEMENTS = os.path.join(HERE, "scan_placements.json")
 STAMPS = os.path.join(ROOT, "Saved", "cave_scan_stamps.json")
-MAT_VERSION = "v5.3"
+MAT_VERSION = "v5.4"
 
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -210,7 +210,7 @@ def _rock_material(name, texs, prop):
         pins.append(("Prop", _const(m, 0.0, -540), ""))
         pins.append(("PropN", _node(m, unreal.MaterialExpressionVertexNormalWS, -900, -420), ""))
         pins.append(("PropD", _node(m, unreal.MaterialExpressionConstant3Vector, -900, -300, constant=unreal.LinearColor(0.5, 0.5, 0.5, 1)), ""))
-    pins.append(("Bright", _scalar(m, "Bright", 0.62, -180), ""))
+    pins.append(("Bright", _scalar(m, "Bright", 1.0, -180), ""))
     pins.append(("FloorZ", _scalar(m, "FloorZ", 0.0, -60), ""))
     y = 60
     for pin in scan_hlsl.ROCK_TEX:

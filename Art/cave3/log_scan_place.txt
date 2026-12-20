@@ -4,8 +4,8 @@ FBX version: 7400
 FBX version: 7400
 FBX version: 7400
 [place] 5 objects, 57277 verts, x -69.7..35.9, unit 100.0
-[place] 103 wall hits
-[place] EXPORT 50 {'tunnel': 6, 'hall': 20, 'boulder': 14, 'ledge': 10} {'namaqualand_cliff_01': 12, 'rock_face_02': 9, 'namaqualand_cliff_02': 3, 'namaqualand_boulder_02': 7, 'rock_face_01': 12, 'namaqualand_boulder_04': 7}
+[place] 103 wall hits, 3 lip hits
+[place] EXPORT 58 {'tunnel': 6, 'hall': 20, 'boulder': 19, 'ledge': 10, 'lip': 3} {'namaqualand_cliff_01': 14, 'rock_face_02': 10, 'namaqualand_cliff_02': 3, 'namaqualand_boulder_02': 10, 'rock_face_01': 12, 'namaqualand_boulder_04': 7, 'namaqualand_boulder_05': 2}
 Blender 4.1.1 (hash e1743a0317bc built 2024-04-15 23:33:30)
 
 Blender quit

@@ -650,6 +650,110 @@
 "roll": -1.9,
 "scale": 0.87,
 "why": "boulder"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-1150,
+1914,
+-60
+],
+"yaw": 189.0,
+"pitch": 3.9,
+"roll": 0.5,
+"scale": 0.81,
+"why": "lip"
+},
+{
+"id": "namaqualand_boulder_05",
+"at": [
+-1272,
+1738,
+-25
+],
+"yaw": 318.8,
+"pitch": 2.7,
+"roll": -3.1,
+"scale": 0.73,
+"why": "boulder"
+},
+{
+"id": "rock_face_02",
+"at": [
+-850,
+1854,
+-45
+],
+"yaw": 172.6,
+"pitch": -3.0,
+"roll": -0.1,
+"scale": 0.76,
+"why": "lip"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-767,
+1734,
+-31
+],
+"yaw": 66.9,
+"pitch": -8.7,
+"roll": 9.1,
+"scale": 0.89,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-845,
+1734,
+-19
+],
+"yaw": 169.0,
+"pitch": 7.6,
+"roll": 8.6,
+"scale": 0.56,
+"why": "boulder"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-550,
+1912,
+-84
+],
+"yaw": 187.9,
+"pitch": 3.4,
+"roll": 2.7,
+"scale": 0.85,
+"why": "lip"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-542,
+1739,
+-19
+],
+"yaw": 45.7,
+"pitch": -4.4,
+"roll": 5.9,
+"scale": 0.53,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_05",
+"at": [
+-644,
+1706,
+-25
+],
+"yaw": 58.8,
+"pitch": -10.9,
+"roll": 4.4,
+"scale": 0.71,
+"why": "boulder"
 }
 ]
 }

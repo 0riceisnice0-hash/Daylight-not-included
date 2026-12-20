@@ -9,3 +9,7 @@ view v05_farm_from_hut 2250 1500 165 -3000 -600 300
 view v06_slice_junction 1500 950 165 650 1800 80
 view v07_beds 1300 600 200 1700 1700 60
 view v08_hut_floor 2400 1300 170 2900 1900 0
+view v09_south_wall 0 -1500 165 -500 -4000 400
+view v10_west_far -3000 -500 165 -7000 -500 500
+view v11_hut_wall_corner 1800 1300 165 3300 2600 300
+view v12_lip_from_hall -600 800 165 -600 1900 300

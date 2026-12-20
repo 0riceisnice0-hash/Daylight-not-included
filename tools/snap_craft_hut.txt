@@ -2,6 +2,7 @@
 exec scalability 3
 exec r.ScreenPercentage 100
 exec DisableAllScreenMessages
+exec showhud
 exec dni.Machines.Clear
 stand 2150 1950 0   2950 1950 150
 wait 3
@@ -18,11 +19,11 @@ shot H_hut_from_farm
 stand 2560 1760 0   2580 1640 60
 wait 1
 shot H_hut_boards_close
-exec dni.Craft.Gate 13 19
-stand 1650 1600 0   1650 1950 70
+exec dni.Craft.Gate 13 21
+stand 1650 1700 0   1650 2150 70
 wait 3
 shot H_belt_fp
-stand 1750 1820 0   1900 1960 40
+stand 1720 1980 0   1580 2160 40
 wait 1
 shot H_belt_close
 exec scalability 1
@@ -33,8 +34,9 @@ shot M_hut_outside
 stand 2820 2060 0   3150 1780 90
 wait 1
 shot M_hut_inside
-stand 1650 1600 0   1650 1950 70
+stand 1650 1700 0   1650 2150 70
 wait 2
 shot M_belt_fp
 exec scalability 3
+exec showhud
 player

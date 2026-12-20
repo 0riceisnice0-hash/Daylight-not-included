@@ -105,7 +105,14 @@ def main():
             if p is None or abs(n[2]) > 0.6:
                 continue
             walls.append((p, Vector((n[0], n[1])).normalized(), "tunnel"))
-    print(f"[place] {len(walls)} wall hits")
+    # -------- the ramp's retaining lip, hall side (x -1150..-250; the style-gate slice owns -200..830): cast +Y from the hall floor
+    lips = []
+    for x in range(-1150, -250, 300):
+        zr = (1203.6 - x) * 0.57735
+        p, n = ray((x, 1300, min(zr * 0.45, 300)), (0, 1, 0), 900)
+        if p is not None and abs(n[2]) < 0.7:
+            lips.append((p, x, zr))
+    print(f"[place] {len(walls)} wall hits, {len(lips)} lip hits")
 
     # -------- lay rock faces along the walls, spacing by model width
     taken = []   # (x, y, radius)
@@ -173,6 +180,22 @@ def main():
                 bs = random.uniform(0.6, 1.4)
                 rocks.append(dict(id=b, at=[round(bx), round(by), round(bz - random.uniform(0.25, 0.45) * 100 * bs)], yaw=round(random.uniform(0, 360), 1),
                                   pitch=round(random.uniform(-12, 12), 1), roll=round(random.uniform(-12, 12), 1), scale=round(bs, 2), why="boulder"))
+    for p, x, zr in lips:
+        aid = random.choice(["rock_face_02", "namaqualand_cliff_01"])
+        M = MODELS[aid]
+        s = min(random.uniform(0.75, 1.05), (zr * 0.8) / (M["h"] * 100))   # stays below the lip top (lanterns)
+        proud = M["front"] * 100 * s
+        org = (p[0] - 0, p[1] + proud - random.uniform(10, 40))
+        yaw = math.degrees(math.atan2(0.0, -1.0)) + random.uniform(-10, 10) + FLIP
+        rocks.append(dict(id=aid, at=[round(org[0]), round(org[1]), round(-random.uniform(40, 90))], yaw=round(yaw, 1),
+                          pitch=round(random.uniform(-4, 4), 1), roll=round(random.uniform(-3, 3), 1), scale=round(s, 2), why="lip"))
+        for _ in range(random.randint(1, 2)):
+            b = random.choice(BOULDERS); bs = random.uniform(0.5, 1.0)
+            bx = x + random.uniform(-150, 150); by = p[1] - random.uniform(90, 200)
+            if inside(bx, by, BUILD, 0):
+                continue
+            rocks.append(dict(id=b, at=[round(bx), round(by), round(-0.35 * 100 * bs)], yaw=round(random.uniform(0, 360), 1),
+                              pitch=round(random.uniform(-12, 12), 1), roll=round(random.uniform(-12, 12), 1), scale=round(bs, 2), why="boulder"))
     json.dump({"note": "written by Art/cave3/scan_place.py (Blender); Unreal cm; ids = Poly Haven models in Art/sourced/polyhaven", "rocks": rocks},
               open(OUT, "w"), indent=0)
     from collections import Counter
