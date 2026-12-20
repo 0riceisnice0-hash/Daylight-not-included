@@ -280,6 +280,11 @@ void ADNICharacter::BeginPlay()
 	{
 		Body->SetAppearance(Story->GetAppearance());
 	}
+	if (bOwnLook)
+	{
+		Body->SetAppearance(OwnLook);
+		Arms->SetAppearance(OwnLook);
+	}
 	Body->SetHeadHiddenFromOwner(true);
 	Body->SetBodyHiddenFromOwner(true);
 	DNIArt::SetMesh(Stream, DNIArt::Shape(TEXT("Sphere")));
@@ -303,7 +308,25 @@ void ADNICharacter::BeginPlay()
 		AimMode = Made;
 	}
 #endif
-	GiveStartingKit();
+	bValley = DNIValley::IsValley(this);
+	if (bGiveStartingKit)
+	{
+		GiveStartingKit();
+	}
+}
+
+void ADNICharacter::SetLook(const FDNIAppearance& Look)
+{
+	bOwnLook = true;
+	OwnLook = Look;
+	if (Body)
+	{
+		Body->SetAppearance(Look);
+	}
+	if (Arms && HasActorBegunPlay())
+	{
+		Arms->SetAppearance(Look);
+	}
 }
 
 void ADNICharacter::GiveStartingKit()
@@ -343,9 +366,22 @@ void ADNICharacter::GetRespawn(FVector& OutFeet, FRotator& OutFacing) const
 {
 	// The hut bed once slept in (HOME's subsystem), else the start by the Sunspot looking up the slope.
 	float Yaw = 0.f;
+	// A second character (Tor) always goes back to his own place: the hut bed is the farmer's.
+	if (bHasHome && SaveId != TEXT("PlayerTools"))
+	{
+		OutFeet = HomeFeet;
+		OutFacing = HomeFacing;
+		return;
+	}
 	if (const UDNIHomeSubsystem* Home = UDNIHomeSubsystem::Get(this); Home && Home->GetRespawn(OutFeet, Yaw))
 	{
 		OutFacing = FRotator(0.0, Yaw, 0.0);
+		return;
+	}
+	if (bHasHome)
+	{
+		OutFeet = HomeFeet;
+		OutFacing = HomeFacing;
 		return;
 	}
 	if (DNIValley::IsValley(this))
@@ -428,7 +464,7 @@ void ADNICharacter::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 
 	const double Feet = GetActorLocation().Z - DNIBody::CapsuleHalfHeight;
-	if (Feet < LowestFeet || GetActorLocation().X > FurthestX)
+	if (!bValley && (Feet < LowestFeet || GetActorLocation().X > FurthestX))
 	{
 		ReturnToTerrace();
 	}

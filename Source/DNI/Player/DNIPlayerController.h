@@ -113,6 +113,9 @@ private:
 	void HandleBag();
 	void HandleBack();
 	void HandleMenu();
+	/** SIBLINGS (valley): G swaps to the other sibling, T radios them. */
+	void HandleSwitch();
+	void HandleRadio();
 
 	ADNICharacter* GetFarmer() const;
 	/** A screen or menu has the keyboard and mouse. */

@@ -34,6 +34,7 @@
 #include "Player/DNICharacter.h"
 #include "Player/DNIHUD.h"
 #include "Settings/DNIGameUserSettings.h"
+#include "Siblings/DNISiblings.h"
 #include "Settings/DNISettingsSubsystem.h"
 #include "Sound/SoundBase.h"
 
@@ -218,6 +219,8 @@ void ADNIPlayerController::SetupInputComponent()
 	Button(TEXT("IA_Back"), EKeys::Escape, &ADNIPlayerController::HandleBack);
 	// Escape stops play-in-editor before the game sees it.
 	Button(TEXT("IA_Menu"), EKeys::F10, &ADNIPlayerController::HandleMenu);
+	Button(TEXT("IA_Switch"), EKeys::G, &ADNIPlayerController::HandleSwitch);
+	Button(TEXT("IA_Radio"), EKeys::T, &ADNIPlayerController::HandleRadio);
 	Subsystem->AddMappingContext(Mapping, 0);
 }
 
@@ -354,7 +357,31 @@ void ADNIPlayerController::GetBindings(TArray<TPair<FText, FText>>& Out)
 	Add(LOCTEXT("BSnap", "While aiming: snap to the cell"), LOCTEXT("KSnap", "Q"));
 	Add(LOCTEXT("BZoom", "While aiming: zoom"), LOCTEXT("KZoom", "Mouse wheel"));
 	Add(LOCTEXT("BDone", "While aiming: done"), LOCTEXT("KDone", "E, Esc or left click"));
+	Add(LOCTEXT("BSwitch", "Valley: switch between Ingrid (yard) and Tor (mirror station)"), LOCTEXT("KSwitch", "G"));
+	Add(LOCTEXT("BRadio", "Valley: radio the other one (Ingrid marks where she wants light)"), LOCTEXT("KRadio", "T"));
 	Add(LOCTEXT("BPause", "Pause"), LOCTEXT("KPause", "Esc"));
+}
+
+void ADNIPlayerController::HandleSwitch()
+{
+	UDNISiblings* Siblings = UDNISiblings::Get(this);
+	if (!Siblings || (IsBlocked() && !Siblings->IsSwitching()))
+	{
+		return;
+	}
+	if (IsAdjusting())
+	{
+		EndAdjust();
+	}
+	Siblings->Switch(this);
+}
+
+void ADNIPlayerController::HandleRadio()
+{
+	if (UDNISiblings* Siblings = UDNISiblings::Get(this); Siblings && !IsBlocked())
+	{
+		Siblings->Radio(this);
+	}
 }
 
 ADNICharacter* ADNIPlayerController::GetFarmer() const

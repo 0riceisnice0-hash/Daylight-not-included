@@ -73,8 +73,21 @@ public:
 	void RestAtBed(const FVector& BedFeet, float BedYaw);
 
 	// IDNISaveable. Only what the save system does not already keep for the player.
-	virtual FName GetSaveId() const override { return TEXT("PlayerTools"); }
+	virtual FName GetSaveId() const override { return SaveId; }
 	virtual void SaveState(FArchive& Ar) override;
+
+	// SIBLINGS (valley): two authored characters share this class, Ingrid in the yard and Tor at the mirror station (Siblings/DNISiblings).
+	/** Where a fall or the start puts this one (unless a bed is set; for a second character, always): overrides the map's PlayerStart. */
+	void SetHome(const FVector& Feet, const FRotator& Facing) { bHasHome = true; HomeFeet = Feet; HomeFacing = Facing; }
+	bool HasHome() const { return bHasHome; }
+	/** Already standing where they belong: their first possession must not move them to the start. */
+	void SkipStartPlacement() { bStartPlaced = true; }
+	/** A second character needs its own save id for its tools (water, bed). Default "PlayerTools". */
+	void SetSaveId(FName Id) { SaveId = Id; }
+	/** Their own face and clothes instead of the customised farmer's. Before or after BeginPlay. */
+	void SetLook(const FDNIAppearance& Look);
+	/** Set before BeginPlay (deferred spawn): false = starts with an empty bag. */
+	bool bGiveStartingKit = true;
 
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float JogSpeed = 450.f;
 	UPROPERTY(EditAnywhere, Category = "DNI|Walk") float EyeHeight = 158.f;
@@ -192,4 +205,13 @@ private:
 	float BedYaw = 0.f;
 	float DistanceSinceStep = 0.f;
 	float BobClock = 0.f;
+
+	FName SaveId = TEXT("PlayerTools");
+	bool bHasHome = false;
+	FVector HomeFeet = FVector::ZeroVector;
+	FRotator HomeFacing = FRotator::ZeroRotator;
+	bool bOwnLook = false;
+	FDNIAppearance OwnLook;
+	/** The valley has no cave bounds (LowestFeet, FurthestX): only the world's kill height. */
+	bool bValley = false;
 };
