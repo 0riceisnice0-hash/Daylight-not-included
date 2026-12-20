@@ -1,16 +1,18 @@
 // dni.Optics.ValleyTest: the valley-scale optics checks, in code, on any map (no Valley map needed). Builds a stand-in valley far from
-// everything (a 450 m ridge, a town floor 0.6-1.6 km away, all real size), runs the checks, removes it, and writes
+// everything (a 450 m ridge, a town floor 0.6-2 km away, all real size), runs the checks, removes it, and writes
 // Saved/optics_valley_selftest.txt (one PASS/FAIL line per check, with the numbers). Run: sh tools/optics_selftest.sh
-//   1 ridge beam -> receiver in town (credit, patch size, ray end = beam report = credit, visible beam along the same rays)
+// The steps run a few frames apart: new or moved collision is only seen by traces after the physics scene has updated.
+//   1 ridge beam -> receiver in town (credit; ray ends = beam report = credit; the visible beam along the same rays; 8 m off = nothing)
 //   2 a placed mirror in town redirects it precisely onto a second receiver; 2b the hand mirror does the same
 //   3 an obstacle (a house wall) cuts it off; removed, the light comes back
-//   4 streaming: the heightfield does not block a clear route; a spur blocks; the spur streamed out (collision off) STILL blocks;
-//     the ridge under the collector streamed out: the beam still arrives; the collector is never spatially unloaded
+//   4 streaming (SIMULATED: our Valley map has no World Partition): the heightfield does not block a clear route; a spur blocks; the
+//     spur streamed out (collision off) STILL blocks; the ridge under the collector streamed out: the beam still arrives
 //   5 sun moves 2 degrees: perfect drive holds the patch, rusty drive creeps a little, fixed glass loses it
 //   6 ridge in shadow: no light, and it says so
 //   7 splitter: a limited beam split between two receivers
 //   8 time per solve at valley scale
 #include "Components/StaticMeshComponent.h"
+#include "Containers/Ticker.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -33,14 +35,32 @@ namespace
 	/** Far from any map's own content (the cave sits within ~1 km of zero). Sun is to the south (+Y), so its rays leave the world. */
 	const FVector Base(-600000.0, 400000.0, -300000.0);
 
-	struct FValleyTest
+	struct FValleyTest : public TSharedFromThis<FValleyTest>
 	{
+		TWeakObjectPtr<UWorld> WorldPtr;
 		UWorld* World = nullptr;
 		UDNIOpticsSubsystem* Optics = nullptr;
-		TArray<AActor*> Made;
+		TArray<TWeakObjectPtr<AActor>> Made;
 		TArray<FString> Lines;
 		int32 Passed = 0;
 		int32 Failed = 0;
+		TArray<TFunction<void()>> Steps;
+		int32 Next = 0;
+		int32 Wait = 0;
+
+		// The stand-in valley and what the steps share.
+		bool bHadExternalSun = false;
+		FDNIValleyHeightfield SavedField;
+		AStaticMeshActor* Ridge = nullptr;
+		ADNIRidgeCollector* Collector = nullptr;
+		AActor* RecA = nullptr;
+		FVector TargetA = FVector::ZeroVector;
+		AActor* Temp = nullptr;
+		AActor* Temp2 = nullptr;
+		UDNIHandMirrorComponent* Hand = nullptr;
+		float Numbers[8] = {};
+		FVector Sun0 = FVector::ZeroVector;
+		double Moved[3] = {};
 
 		void Check(const TCHAR* Name, bool bOk, const FString& Detail)
 		{
@@ -59,10 +79,10 @@ namespace
 		{
 			FActorSpawnParameters Params;
 			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			AStaticMeshActor* Actor = World->SpawnActor<AStaticMeshActor>(Base + Centre, FRotator::ZeroRotator, Params);
+			const FTransform At(FRotator::ZeroRotator, Base + Centre, Extent / 50.0);
+			AStaticMeshActor* Actor = World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(), At, Params);
 			Actor->GetStaticMeshComponent()->SetMobility(EComponentMobility::Movable);
 			DNIArt::SetMesh(Actor->GetStaticMeshComponent(), DNIArt::Shape(TEXT("Cube")));
-			Actor->SetActorScale3D(Extent / 50.0);
 			Actor->Tags.Add(TestTag);
 			if (bTerrain)
 			{
@@ -75,8 +95,7 @@ namespace
 		/** A receiver: an opaque light box with no collision, credited to an empty actor. */
 		AActor* Receiver(const FVector& Centre, const FVector& Extent)
 		{
-			FActorSpawnParameters Params;
-			AActor* Owner = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(Base + Centre), Params);
+			AActor* Owner = World->SpawnActor<AActor>(AActor::StaticClass(), FTransform(Base + Centre));
 			Owner->Tags.Add(TestTag);
 			FDNILightVolume Volume;
 			Volume.Transform = FTransform(Base + Centre);
@@ -101,117 +120,146 @@ namespace
 			return Actor;
 		}
 
-		void Solve()
-		{
-			Optics->SolveNow();
-		}
+		void Solve() { Optics->SolveNow(); }
+		float Credit(const UObject* Owner) const { return Optics->GetCredit(Owner); }
 
-		void Remove(AActor* Actor)
+		void Remove(AActor*& Actor)
 		{
 			if (Actor)
 			{
 				Optics->UnregisterOwner(Actor);
 				Made.Remove(Actor);
 				Actor->Destroy();
+				Actor = nullptr;
 			}
 		}
 
-		void Clear()
+		void BakeField()
 		{
-			for (AActor* Actor : Made)
+			FDNIValleyHeightfield& Field = Optics->GetMutableHeightfield();
+			Field.Allocate(FBox2D(FVector2D(Base.X - 30000.0, Base.Y - 30000.0), FVector2D(Base.X + 30000.0, Base.Y + 200000.0)), 1000.0);
+			int32 Cursor = 0;
+			Field.SampleLoaded(World, 10000000, Cursor);
+			Field.Source = TEXT("test");
+		}
+
+		void Finish()
+		{
+			for (const TWeakObjectPtr<AActor>& Actor : Made)
 			{
-				if (IsValid(Actor))
+				if (AActor* Live = Actor.Get())
 				{
-					Optics->UnregisterOwner(Actor);
-					Actor->Destroy();
+					Optics->UnregisterOwner(Live);
+					Live->Destroy();
 				}
 			}
 			Made.Reset();
+			Optics->GetMutableHeightfield() = SavedField;
+			if (!bHadExternalSun)
+			{
+				Optics->ClearSunDirection();
+			}
+			Optics->SolveNow();
+			Lines.Add(FString::Printf(TEXT("RESULT %d passed, %d failed"), Passed, Failed));
+			UE_LOG(LogDNI, Display, TEXT("ValleyTest RESULT %d passed, %d failed"), Passed, Failed);
+			FFileHelper::SaveStringToFile(FString::Join(Lines, TEXT("\n")) + TEXT("\n"), *(FPaths::ProjectSavedDir() / TEXT("optics_valley_selftest.txt")));
 		}
+
+		/** One step per few frames. */
+		bool Tick()
+		{
+			if (!WorldPtr.IsValid())
+			{
+				return false;
+			}
+			if (Wait-- > 0)
+			{
+				return true;
+			}
+			if (Next >= Steps.Num())
+			{
+				Finish();
+				return false;
+			}
+			Steps[Next++]();
+			Wait = 3;
+			return true;
+		}
+
+		void Build();
 	};
 
-	/** Furthest ray end of Optic's beam from Point, and how many ends are within Radius. */
-	void Spread(const UDNIOpticsSubsystem* Optics, const AActor* Optic, const FVector& Point, double Radius, double& OutMax, int32& OutInside, int32& OutAll)
+	void FValleyTest::Build()
 	{
-		const FDNIBeamReport Report = Optics->ReportBeam(Optic, 0);
-		OutMax = 0.0;
-		OutInside = 0;
-		OutAll = Report.Ends.Num();
-		for (const FVector& End : Report.Ends)
-		{
-			const double D = FVector::Dist2D(End, Point);
-			OutMax = FMath::Max(OutMax, D);
-			OutInside += D <= Radius ? 1 : 0;
-		}
-	}
-
-	void Run(UWorld* World)
-	{
-		FValleyTest T;
-		T.World = World;
-		T.Optics = UDNIOpticsSubsystem::Get(World);
-		if (!World || !T.Optics)
-		{
-			UE_LOG(LogDNI, Warning, TEXT("dni.Optics.ValleyTest: no game world"));
-			return;
-		}
-		UDNIOpticsSubsystem* Optics = T.Optics;
-		const bool bHadExternalSun = Optics->HasExternalSun();
-		const FDNIValleyHeightfield SavedField = Optics->GetHeightfield();
-		Optics->GetMutableHeightfield().Reset();
-		Optics->ClearSunDirection();
-		T.Lines.Add(FString::Printf(TEXT("dni.Optics.ValleyTest %s  map %s"), *FDateTime::Now().ToString(), *World->GetMapName()));
+		FValleyTest& T = *this;
 
 		// ---------------------------------------------------------------- the stand-in valley (Y = south, the sun is south and 7 deg up)
-		// Ridge: 450 m high, its south face at Y = 0. Town floor: z 0, from 600 m to 1.6 km south of the ridge.
-		AStaticMeshActor* Ridge = T.Block(FVector(0.0, -20000.0, 22500.0), FVector(30000.0, 20000.0, 22500.0), true);
-		T.Block(FVector(0.0, 60000.0, -500.0), FVector(50000.0, 60000.0, 500.0), true);
-		T.Block(FVector(0.0, 160000.0, -500.0), FVector(50000.0, 40000.0, 500.0), true);
-		ADNIRidgeCollector* Collector = T.Spawn<ADNIRidgeCollector>(FVector(0.0, -1200.0, 45000.0), 90.0);
-		Collector->Tracking = 1.f;
-		const FVector TargetA = Base + FVector(0.0, 110000.0, 50.0);
-		AActor* RecA = T.Receiver(FVector(0.0, 110000.0, 50.0), FVector(100.0, 100.0, 50.0));
-		Collector->SetTarget(TargetA, true);
-		T.Solve();
-		T.Solve();
-		T.Note(FString::Printf(TEXT("collector glass at %s, %.0f m from the target, sun %s, valley scale %d"),
-			*(Collector->GetPivotLocation() - Base).ToCompactString(), FVector::Dist(Collector->GetPivotLocation(), TargetA) / 100.0,
-			*Optics->GetSunDirection().ToCompactString(), Optics->IsValleyScale()));
+		Steps.Add([&T]()
+		{
+			T.bHadExternalSun = T.Optics->HasExternalSun();
+			T.SavedField = T.Optics->GetHeightfield();
+			T.Optics->GetMutableHeightfield().Reset();
+			T.Optics->ClearSunDirection();
+			T.Lines.Add(FString::Printf(TEXT("dni.Optics.ValleyTest %s  map %s"), *FDateTime::Now().ToString(), *T.World->GetMapName()));
+			// Ridge: 450 m high, its south face at Y = 0. Town floor: z 0, from the ridge's foot to 2 km south.
+			T.Ridge = T.Block(FVector(0.0, -20000.0, 22500.0), FVector(30000.0, 20000.0, 22500.0), true);
+			T.Block(FVector(0.0, 60000.0, -500.0), FVector(50000.0, 60000.0, 500.0), true);
+			T.Block(FVector(0.0, 160000.0, -500.0), FVector(50000.0, 40000.0, 500.0), true);
+			T.Collector = T.Spawn<ADNIRidgeCollector>(FVector(0.0, -1200.0, 45000.0), 90.0);
+			T.Collector->Tracking = 1.f;
+			T.TargetA = Base + FVector(0.0, 110000.0, 50.0);
+			// 4 x 8 m: the whole patch, core and halo, at its slant.
+			T.RecA = T.Receiver(FVector(0.0, 110000.0, 50.0), FVector(200.0, 400.0, 50.0));
+			T.Collector->SetTarget(T.TargetA, true);
+		});
 
 		// ---------------------------------------------------------------- 1 ridge -> town
-		const float CreditA = Optics->GetCredit(RecA);
-		const FDNIBeamReport ReportA = Optics->ReportBeam(Collector, 0);
-		double MaxOff;
-		int32 Inside, All;
-		Spread(Optics, Collector, TargetA, 100.0, MaxOff, Inside, All);
-		float FedA = 0.f;
-		for (const TPair<TWeakObjectPtr<UObject>, float>& Fed : ReportA.Fed)
+		Steps.Add([&T]()
 		{
-			FedA += Fed.Key.Get() == RecA ? Fed.Value : 0.f;
-		}
-		T.Check(TEXT("1 ridge beam reaches a receiver in town"), CreditA > 0.6f && Inside == All && All > 0,
-			FString::Printf(TEXT("credit %.3f (beam leaving %.3f, %.0f m), %d of %d rays inside the 2 x 2 m receiver, furthest ray end %.0f cm off"),
-				CreditA, ReportA.Leaving, FVector::Dist(ReportA.Origin, ReportA.Landing) / 100.0, Inside, All, MaxOff));
-		T.Check(TEXT("1b ray ends, beam report and credit agree"),
-			FVector::Dist(ReportA.Landing, TargetA) < 60.0 && FMath::Abs(FedA - CreditA) < 0.001f && FMath::Abs(ReportA.Arriving - CreditA) < 0.01f,
-			FString::Printf(TEXT("report lands %.0f cm from the aim point; report arriving %.3f, report feeds the receiver %.3f, receiver credited %.3f"),
-				FVector::Dist(ReportA.Landing, TargetA), ReportA.Arriving, FedA, CreditA));
-		{
-			// The drawn beam is built from the same segments: inside along its axis, not 5 m beside it.
+			T.Solve();
+			T.Solve();
+			UDNIOpticsSubsystem* Optics = T.Optics;
+			T.Note(FString::Printf(TEXT("collector glass at %s (rel.), %.0f m from the target, sun %s, valley scale %d, sunlit %.2f"),
+				*(T.Collector->GetPivotLocation() - Base).ToCompactString(), FVector::Dist(T.Collector->GetPivotLocation(), T.TargetA) / 100.0,
+				*Optics->GetSunDirection().ToCompactString(), Optics->IsValleyScale(), T.Collector->GetSunlit()));
+			const float CreditA = T.Credit(T.RecA);
+			const FDNIBeamReport Report = Optics->ReportBeam(T.Collector, 0);
+			float FedA = 0.f;
+			for (const TPair<TWeakObjectPtr<UObject>, float>& Fed : Report.Fed)
+			{
+				FedA += Fed.Key.Get() == T.RecA ? Fed.Value : 0.f;
+			}
+			// Patch size on the ground: how far the ray ends spread, and the core (the nearest 60% of the rays).
+			TArray<double> Off;
+			for (const FVector& End : Report.Ends)
+			{
+				Off.Add(FVector::Dist2D(End, T.TargetA));
+			}
+			Off.Sort();
+			const double Core = Off.Num() ? Off[FMath::Min(Off.Num() - 1, Off.Num() * 6 / 10)] : -1.0;
+			const double Outer = Off.Num() ? Off.Last() : -1.0;
+			T.Check(TEXT("1 ridge beam reaches a receiver in town"), CreditA > 0.6f,
+				FString::Printf(TEXT("credit %.3f of a leaving %.3f over %.0f m; on the ground 60%% of the rays land within %.0f cm of the aim point, all within %.0f cm"),
+					CreditA, Report.Leaving, FVector::Dist(Report.Origin, Report.Landing) / 100.0, Core, Outer));
+			T.Check(TEXT("1b ray ends, beam report and credit agree"),
+				FVector::Dist(Report.Landing, T.TargetA) < 60.0 && FMath::Abs(FedA - CreditA) < 0.001f && FMath::Abs(Report.Arriving - CreditA) < 0.01f,
+				FString::Printf(TEXT("report lands %.0f cm from the aim point; report arriving %.3f, report feeds the receiver %.3f, receiver credited %.3f"),
+					FVector::Dist(Report.Landing, T.TargetA), Report.Arriving, FedA, CreditA));
 			const ADNIBeamVisuals* Visuals = nullptr;
-			for (TActorIterator<ADNIBeamVisuals> It(World); It; ++It)
+			for (TActorIterator<ADNIBeamVisuals> It(T.World); It; ++It)
 			{
 				Visuals = *It;
 			}
 			if (Visuals)
 			{
+				// The drawn beam is built from the same segments: inside along its axis, not 5 m beside it.
 				int32 In = 0;
 				for (double F : { 0.25, 0.5, 0.75, 0.97 })
 				{
-					In += Visuals->IsInBeam(FMath::Lerp(ReportA.Origin, ReportA.Landing, F)) ? 1 : 0;
+					In += Visuals->IsInBeam(FMath::Lerp(Report.Origin, Report.Landing, F)) ? 1 : 0;
 				}
-				const FVector Side = FVector::CrossProduct(ReportA.Direction, FVector::UpVector).GetSafeNormal() * 500.0;
-				const bool bBeside = Visuals->IsInBeam(FMath::Lerp(ReportA.Origin, ReportA.Landing, 0.5) + Side);
+				const FVector Side = FVector::CrossProduct(Report.Direction, FVector::UpVector).GetSafeNormal() * 500.0;
+				const bool bBeside = Visuals->IsInBeam(FMath::Lerp(Report.Origin, Report.Landing, 0.5) + Side);
 				T.Check(TEXT("1c the visible beam follows the same rays"), In == 4 && !bBeside,
 					FString::Printf(TEXT("%d of 4 points on the ray axis are inside the drawn beam; 5 m beside it: %s"), In, bBeside ? TEXT("inside (wrong)") : TEXT("outside")));
 			}
@@ -219,187 +267,209 @@ namespace
 			{
 				T.Note(TEXT("1c skipped: no ADNIBeamVisuals in this world"));
 			}
-		}
-		Collector->SetTarget(TargetA + FVector(300.0, 0.0, 0.0), true);
-		T.Solve();
-		const float Off3m = Optics->GetCredit(RecA);
-		Collector->SetTarget(TargetA, true);
-		T.Solve();
-		T.Check(TEXT("1d aimed 3 m beside the receiver, it gets nothing"), Off3m < 0.01f, FString::Printf(TEXT("credit %.4f"), Off3m));
+			T.Collector->SetTarget(T.TargetA + FVector(800.0, 0.0, 0.0), true);
+			T.Solve();
+			const float Off8m = T.Credit(T.RecA);
+			T.Collector->SetTarget(T.TargetA, true);
+			T.Solve();
+			T.Check(TEXT("1d aimed 8 m beside the receiver, it gets nothing"), Off8m < 0.01f, FString::Printf(TEXT("credit %.4f"), Off8m));
+
+			// Next: a house-sized wall 40 m before the target, across the beam.
+			const FVector Along = (T.TargetA - T.Collector->GetPivotLocation()).GetSafeNormal();
+			T.Temp = T.Block(T.TargetA - Along * 4000.0 - Base, FVector(500.0, 50.0, 800.0), false);
+		});
 
 		// ---------------------------------------------------------------- 3 obstacle
+		Steps.Add([&T]()
 		{
-			// A house-sized wall 40 m before the target, across the beam.
-			const FVector Along = (TargetA - Collector->GetPivotLocation()).GetSafeNormal();
-			const FVector At = TargetA - Along * 4000.0;
-			AStaticMeshActor* Wall = T.Block(At - Base, FVector(500.0, 50.0, 800.0), false);
 			T.Solve();
-			const float Blocked = Optics->GetCredit(RecA);
-			T.Remove(Wall);
+			T.Numbers[0] = T.Credit(T.RecA);
+			T.Remove(T.Temp);
+		});
+		Steps.Add([&T]()
+		{
 			T.Solve();
-			const float Back = Optics->GetCredit(RecA);
-			T.Check(TEXT("3 an obstacle cuts the beam off"), Blocked < 0.01f && Back > 0.6f,
-				FString::Printf(TEXT("wall in the way: %.4f; wall gone: %.3f"), Blocked, Back));
-		}
+			const float Back = T.Credit(T.RecA);
+			T.Check(TEXT("3 an obstacle cuts the beam off"), T.Numbers[0] < 0.01f && Back > 0.6f,
+				FString::Printf(TEXT("wall in the way: %.4f; wall gone: %.3f"), T.Numbers[0], Back));
+			// Next: a placed mirror in town (tin tier, 1.15 m glass) and a 1 x 1 m receiver 8 m to the east of it.
+			T.Temp = T.Spawn<ADNIMirror>(FVector(0.0, 109600.0, 0.0), 0.0);
+			T.Temp2 = T.Receiver(FVector(800.0, 109600.0, 25.0), FVector(50.0, 50.0, 25.0));
+		});
 
 		// ---------------------------------------------------------------- 2 a placed mirror redirects precisely
+		Steps.Add([&T]()
 		{
-			ADNIMirror* Mirror = T.Spawn<ADNIMirror>(FVector(0.0, 110000.0 - 400.0, 0.0), 0.0);
+			ADNIMirror* Mirror = Cast<ADNIMirror>(T.Temp);
 			const FVector Glass = Mirror->GetPivotLocation();
-			Collector->SetTarget(Glass, true);
-			AActor* RecB = T.Receiver(FVector(800.0, 110000.0 - 400.0, 25.0), FVector(50.0, 50.0, 25.0));
-			const FVector TargetB = Base + FVector(800.0, 110000.0 - 400.0, 25.0);
+			const FVector TargetB = Base + FVector(800.0, 109600.0, 25.0);
+			T.Collector->SetTarget(Glass, true);
 			for (int32 Pass = 0; Pass < 4; ++Pass)
 			{
 				T.Solve();
-				const FDNIBeamReport R = Optics->ReportBeam(Mirror, 0);
+				const FDNIBeamReport R = T.Optics->ReportBeam(Mirror, 0);
 				Mirror->AimBeam(0, TargetB - (R.bValid ? R.Origin : Glass));
 			}
 			T.Solve();
-			const FDNIBeamReport R = Optics->ReportBeam(Mirror, 0);
-			const float CreditB = Optics->GetCredit(RecB);
-			T.Check(TEXT("2 a mirror in town redirects the ridge beam precisely"), CreditB > 0.45f && FVector::Dist2D(R.Landing, TargetB) < 30.0,
-				FString::Printf(TEXT("caught %.3f of the beam, sent %.3f; lands %.0f cm from the aim point 8 m away; the 1 x 1 m receiver gets %.3f"),
-					Optics->ReportBeam(Collector, 0).Arriving, R.Leaving, FVector::Dist2D(R.Landing, TargetB), CreditB));
-			T.Remove(Mirror);
-			T.Remove(RecB);
-		}
+			const FDNIBeamReport R = T.Optics->ReportBeam(Mirror, 0);
+			const float CreditB = T.Credit(T.Temp2);
+			T.Check(TEXT("2 a mirror in town redirects the ridge beam precisely"), CreditB > 0.4f && FVector::Dist2D(R.Landing, TargetB) < 30.0,
+				FString::Printf(TEXT("ridge beam arriving %.3f; the mirror sends %.3f; lands %.0f cm from the aim point 8 m away; the 1 x 1 m receiver gets %.3f"),
+					T.Optics->ReportBeam(T.Collector, 0).Arriving, R.Leaving, FVector::Dist2D(R.Landing, TargetB), CreditB));
+			T.Remove(T.Temp);
+			T.Remove(T.Temp2);
+			// Next: the hand mirror, 1.5 m up, and a 1 x 1 m bed 5 m to the west of it.
+			T.Temp = T.Spawn<AActor>(FVector(0.0, 109400.0, 150.0));
+			T.Hand = NewObject<UDNIHandMirrorComponent>(T.Temp, TEXT("TestHandMirror"));
+			T.Temp->SetRootComponent(T.Hand);
+			T.Hand->RegisterComponent();
+			T.Temp2 = T.Receiver(FVector(-500.0, 109400.0, 25.0), FVector(50.0, 50.0, 25.0));
+		});
 
 		// ---------------------------------------------------------------- 2b the hand mirror
+		Steps.Add([&T]()
 		{
-			AActor* Holder = T.Spawn<AActor>(FVector(0.0, 110000.0 - 600.0, 150.0));
-			UDNIHandMirrorComponent* Hand = NewObject<UDNIHandMirrorComponent>(Holder, TEXT("TestHandMirror"));
-			Holder->SetRootComponent(Hand);
-			Hand->RegisterComponent();
-			const FVector HandAt = Base + FVector(0.0, 110000.0 - 600.0, 150.0);
-			const FVector TargetC = Base + FVector(-500.0, 110000.0 - 600.0, 25.0);
-			AActor* RecC = T.Receiver(FVector(-500.0, 110000.0 - 600.0, 25.0), FVector(50.0, 50.0, 25.0));
-			Collector->SetTarget(HandAt, true);
-			Hand->SetRaised(true);
+			const FVector HandAt = Base + FVector(0.0, 109400.0, 150.0);
+			const FVector TargetC = Base + FVector(-500.0, 109400.0, 25.0);
+			T.Collector->SetTarget(HandAt, true);
+			T.Hand->SetRaised(true);
 			for (int32 Pass = 0; Pass < 60; ++Pass)
 			{
-				Hand->Hold(HandAt, TargetC, FVector::UpVector);
+				T.Hand->Hold(HandAt, TargetC, FVector::UpVector);
 				T.Solve();
 			}
-			const FDNIBeamReport R = Optics->ReportBeam(Holder, 0);
-			const float CreditC = Optics->GetCredit(RecC);
+			const FDNIBeamReport R = T.Optics->ReportBeam(T.Temp, 0);
+			const float CreditC = T.Credit(T.Temp2);
+			const float In = T.Optics->ReportBeam(T.Collector, 0).Leaving;
 			T.Check(TEXT("2b the hand mirror puts the ridge patch on a bed 5 m away"), CreditC > 0.25f && R.bValid && FVector::Dist2D(R.Landing, TargetC) < 35.0,
-				FString::Printf(TEXT("glass catches %.3f; sends %.3f; patch centre %.0f cm from the aim point; the 1 x 1 m bed gets %.3f"),
-					Hand->GetReceivedPower(), R.Leaving, R.bValid ? FVector::Dist2D(R.Landing, TargetC) : -1.0, CreditC));
-			Hand->SetRaised(false);
-			T.Remove(Holder);
-			T.Remove(RecC);
-		}
-		Collector->SetTarget(TargetA, true);
-		T.Solve();
+				FString::Printf(TEXT("the hand glass catches %.3f of %.3f; sends %.3f; patch centre %.0f cm from the aim point; the 1 x 1 m bed gets %.3f"),
+					T.Hand->GetReceivedPower(), In, R.Leaving, R.bValid ? FVector::Dist2D(R.Landing, TargetC) : -1.0, CreditC));
+			T.Hand->SetRaised(false);
+			T.Hand = nullptr;
+			T.Remove(T.Temp);
+			T.Remove(T.Temp2);
+			T.Collector->SetTarget(T.TargetA, true);
+			// Next: a splitter in town.
+			T.Temp = T.Spawn<ADNIBeamSplitter>(FVector(0.0, 109000.0, 0.0), 90.0);
+		});
 
 		// ---------------------------------------------------------------- 7 splitter
+		Steps.Add([&T]()
 		{
-			ADNIBeamSplitter* Splitter = T.Spawn<ADNIBeamSplitter>(FVector(0.0, 110000.0 - 1000.0, 0.0), 90.0);
-			T.Solve();
-			const FVector Head = Splitter->GetHeadLocation(0);
-			Collector->SetTarget(Head, true);
+			ADNIBeamSplitter* Splitter = Cast<ADNIBeamSplitter>(T.Temp);
+			T.Collector->SetTarget(Splitter->GetHeadLocation(0), true);
 			T.Solve();
 			T.Solve();
-			const FDNIBeamReport Pass = Optics->ReportBeam(Splitter, 0);
-			const FDNIBeamReport Turn = Optics->ReportBeam(Splitter, 1);
-			const float In = Optics->ReportBeam(Collector, 0).Arriving;
-			T.Check(TEXT("7 a splitter shares a limited beam in two"), Pass.Leaving > 0.3f * In && Turn.Leaving > 0.3f * In && Pass.Leaving + Turn.Leaving <= In + 0.001f,
-				FString::Printf(TEXT("arrives %.3f; straight on %.3f (lands %.0f m away), turned %.3f (lands %.0f m away)"),
+			const FDNIBeamReport Pass = T.Optics->ReportBeam(Splitter, 0);
+			const FDNIBeamReport Turn = T.Optics->ReportBeam(Splitter, 1);
+			const float In = T.Optics->ReportBeam(T.Collector, 0).Arriving;
+			T.Check(TEXT("7 a splitter shares a limited beam in two"), Pass.Leaving > 0.25f * In && Turn.Leaving > 0.25f * In && Pass.Leaving + Turn.Leaving <= In + 0.001f,
+				FString::Printf(TEXT("ridge beam arriving %.3f; straight on %.3f (lands %.0f m away), turned %.3f (lands %.0f m away)"),
 					In, Pass.Leaving, FVector::Dist(Pass.Origin, Pass.Landing) / 100.0, Turn.Leaving, FVector::Dist(Turn.Origin, Turn.Landing) / 100.0));
-			T.Remove(Splitter);
-			Collector->SetTarget(TargetA, true);
-			T.Solve();
-		}
+			T.Remove(T.Temp);
+			T.Collector->SetTarget(T.TargetA, true);
+		});
 
-		// ---------------------------------------------------------------- 4 streaming
+		// ---------------------------------------------------------------- 4 streaming (simulated)
+		Steps.Add([&T]()
 		{
-			FDNIValleyHeightfield& Field = Optics->GetMutableHeightfield();
-			const auto Bake = [&]()
-			{
-				Field.Allocate(FBox2D(FVector2D(Base.X - 30000.0, Base.Y - 30000.0), FVector2D(Base.X + 30000.0, Base.Y + 200000.0)), 1000.0);
-				int32 Cursor = 0;
-				Field.SampleLoaded(World, 10000000, Cursor);
-				Field.Source = TEXT("test");
-			};
-			Bake();
+			T.BakeField();
 			T.Solve();
-			const float Clear = Optics->GetCredit(RecA);
+			const FDNIValleyHeightfield& Field = T.Optics->GetHeightfield();
+			const float Clear = T.Credit(T.RecA);
 			T.Check(TEXT("4a the heightfield does not block a clear route"), Clear > 0.6f,
 				FString::Printf(TEXT("%d x %d samples at 10 m; credit %.3f"), Field.SizeX, Field.SizeY, Clear));
-
-			// A spur 30 m high across the valley halfway down (the beam passes it ~100 m up? no: put it where the beam is low).
-			const FVector Along = (TargetA - Collector->GetPivotLocation()).GetSafeNormal();
-			const FVector Mid = TargetA - Along * 30000.0;     // 300 m before the target, the beam is ~120 m up
-			const double SpurTop = Mid.Z - Base.Z + 2000.0;
-			AStaticMeshActor* Spur = T.Block(FVector(Mid.X - Base.X, Mid.Y - Base.Y, SpurTop * 0.5), FVector(20000.0, 3000.0, SpurTop * 0.5), true);
-			Bake();
+			// A spur across the valley 300 m before the target, its top 20 m above the beam there.
+			const FVector Along = (T.TargetA - T.Collector->GetPivotLocation()).GetSafeNormal();
+			const FVector Mid = T.TargetA - Along * 30000.0;
+			const double Top = Mid.Z - Base.Z + 2000.0;
+			T.Temp = T.Block(FVector(Mid.X - Base.X, Mid.Y - Base.Y, Top * 0.5), FVector(20000.0, 3000.0, Top * 0.5), true);
+		});
+		Steps.Add([&T]()
+		{
+			T.BakeField();
 			T.Solve();
-			const float Loaded = Optics->GetCredit(RecA);
-			Spur->SetActorEnableCollision(false);
+			T.Numbers[1] = T.Credit(T.RecA);
+			T.Temp->SetActorEnableCollision(false);
+		});
+		Steps.Add([&T]()
+		{
 			T.Solve();
-			const float Unloaded = Optics->GetCredit(RecA);
-			Field.Reset();
+			T.Numbers[2] = T.Credit(T.RecA);
+			T.Optics->GetMutableHeightfield().Reset();
 			T.Solve();
-			const float NoField = Optics->GetCredit(RecA);
-			T.Check(TEXT("4b terrain streamed out still blocks the beam"), Loaded < 0.01f && Unloaded < 0.01f,
-				FString::Printf(TEXT("spur loaded: %.4f; spur's collision gone (streamed out): %.4f; and without the heightfield it would wrongly be %.3f"), Loaded, Unloaded, NoField));
-			T.Remove(Spur);
-			Bake();
-
-			// The ridge under the collector streams out: the collector and its beam stay.
-			Ridge->SetActorEnableCollision(false);
+			const float NoField = T.Credit(T.RecA);
+			T.Check(TEXT("4b terrain streamed out still blocks the beam"), T.Numbers[1] < 0.01f && T.Numbers[2] < 0.01f && NoField > 0.6f,
+				FString::Printf(TEXT("spur loaded: %.4f; spur's collision gone (as if streamed out): %.4f; the same without the heightfield: %.3f (would shine through)"),
+					T.Numbers[1], T.Numbers[2], NoField));
+			T.Remove(T.Temp);
+		});
+		Steps.Add([&T]()
+		{
+			T.BakeField();
+			T.Ridge->SetActorEnableCollision(false);
+		});
+		Steps.Add([&T]()
+		{
 			T.Solve();
-			const float RidgeGone = Optics->GetCredit(RecA);
-			Ridge->SetActorEnableCollision(true);
-			T.Check(TEXT("4c the ridge streamed out: the beam still arrives"), RidgeGone > 0.6f && !Collector->GetIsSpatiallyLoaded(),
-				FString::Printf(TEXT("credit %.3f; collector spatially loaded: %s (must be no); it is also a streaming source"),
-					RidgeGone, Collector->GetIsSpatiallyLoaded() ? TEXT("yes") : TEXT("no")));
-			Field.Reset();
-		}
+			const float RidgeGone = T.Credit(T.RecA);
+			T.Ridge->SetActorEnableCollision(true);
+			T.Check(TEXT("4c the ridge streamed out: the beam still arrives"), RidgeGone > 0.6f && !T.Collector->GetIsSpatiallyLoaded(),
+				FString::Printf(TEXT("credit %.3f; collector spatially loaded: %s (must be no; it is also a streaming source)"),
+					RidgeGone, T.Collector->GetIsSpatiallyLoaded() ? TEXT("yes") : TEXT("no")));
+			T.Optics->GetMutableHeightfield().Reset();
+		});
 
 		// ---------------------------------------------------------------- 5 the sun moves
+		Steps.Add([&T]()
 		{
-			const FVector Sun0 = Optics->GetSunDirection();
-			const FVector Sun2 = FQuat(FVector::UpVector, FMath::DegreesToRadians(2.0)).RotateVector(Sun0);
-			double Moved[3];
+			T.Sun0 = T.Optics->GetSunDirection();
+			const FVector Sun2 = FQuat(FVector::UpVector, FMath::DegreesToRadians(2.0)).RotateVector(T.Sun0);
 			const float Drives[3] = { 1.f, 0.95f, 0.f };
 			for (int32 Index = 0; Index < 3; ++Index)
 			{
-				Collector->Tracking = Drives[Index];
-				Optics->SetSunDirection(Sun0);
-				Collector->SetTarget(TargetA, true);
+				T.Collector->Tracking = Drives[Index];
+				T.Optics->SetSunDirection(T.Sun0);
+				T.Collector->SetTarget(T.TargetA, true);
 				T.Solve();
-				const FVector Before = Optics->ReportBeam(Collector, 0).Landing;
-				Optics->SetSunDirection(Sun2);
-				Collector->Tick(0.f);
+				const FVector Before = T.Optics->ReportBeam(T.Collector, 0).Landing;
+				T.Optics->SetSunDirection(Sun2);
+				T.Collector->Tick(0.f);
 				T.Solve();
-				Moved[Index] = FVector::Dist2D(Optics->ReportBeam(Collector, 0).Landing, Before);
+				T.Moved[Index] = FVector::Dist2D(T.Optics->ReportBeam(T.Collector, 0).Landing, Before);
 			}
-			Optics->ClearSunDirection();
-			Collector->Tracking = 1.f;
-			Collector->SetTarget(TargetA, true);
+			T.Optics->ClearSunDirection();
+			T.Collector->Tracking = 1.f;
+			T.Collector->SetTarget(T.TargetA, true);
 			T.Solve();
-			T.Check(TEXT("5 the sun moves 2 degrees"), Moved[0] < 20.0 && Moved[1] > Moved[0] && Moved[1] < 0.2 * Moved[2] && Moved[2] > 1000.0,
-				FString::Printf(TEXT("patch moved: perfect drive %.0f cm, rusty drive (0.95) %.0f cm, fixed glass %.0f cm (real sun: 2 degrees = 8 minutes)"),
-					Moved[0], Moved[1], Moved[2]));
-		}
+			// A fixed mirror turns the beam by the sun's own turn; on the slanted ground the patch moves a little more than D x angle.
+			const double Expect = FVector::Dist(T.Collector->GetPivotLocation(), T.TargetA) * FMath::DegreesToRadians(2.0);
+			T.Check(TEXT("5 the sun moves 2 degrees"), T.Moved[0] < 20.0 && T.Moved[1] > T.Moved[0] && T.Moved[1] < 0.2 * T.Moved[2] && T.Moved[2] > 0.6 * Expect,
+				FString::Printf(TEXT("patch moved: perfect drive %.0f cm, rusty drive (0.95) %.0f cm, fixed glass %.0f cm (D x angle = %.0f cm; real sun: 2 degrees = 8 minutes)"),
+					T.Moved[0], T.Moved[1], T.Moved[2], Expect));
+			// Next: a peak to the south between the ridge and the sun, well above the beam.
+			T.Temp = T.Block(FVector(0.0, 250000.0, 100000.0), FVector(40000.0, 5000.0, 30000.0), false);
+		});
 
 		// ---------------------------------------------------------------- 6 shadow
+		Steps.Add([&T]()
 		{
-			// A peak to the south, between the ridge and the sun, well above the beam.
-			AStaticMeshActor* Peak = T.Block(FVector(0.0, 250000.0, 100000.0), FVector(40000.0, 5000.0, 30000.0), false);
 			T.Solve();
-			const float Shaded = Optics->GetCredit(RecA);
-			const float Lit = Collector->GetSunlit();
-			const FString Title = Collector->GetAimTitle().ToString();
-			T.Remove(Peak);
+			T.Numbers[3] = T.Credit(T.RecA);
+			T.Numbers[4] = T.Collector->GetSunlit();
+			T.Lines.Add(TEXT("  aim title in shadow: ") + T.Collector->GetAimTitle().ToString());
+			T.Remove(T.Temp);
+		});
+		Steps.Add([&T]()
+		{
 			T.Solve();
-			T.Check(TEXT("6 the ridge in shadow sends nothing and says so"), Shaded < 0.001f && Lit == 0.f && Title.Contains(TEXT("shadow")),
-				FString::Printf(TEXT("credit %.4f, sunlit %.2f, aim title \"%s\"; sun back: %.3f"), Shaded, Lit, *Title, Optics->GetCredit(RecA)));
-		}
+			const FString& Title = T.Lines.Last();
+			T.Check(TEXT("6 the ridge in shadow sends nothing and says so"), T.Numbers[3] < 0.001f && T.Numbers[4] == 0.f && Title.Contains(TEXT("shadow")),
+				FString::Printf(TEXT("credit %.4f, sunlit %.2f; sun back: %.3f"), T.Numbers[3], T.Numbers[4], T.Credit(T.RecA)));
+		});
 
 		// ---------------------------------------------------------------- 8 cost
+		Steps.Add([&T]()
 		{
 			const double Start = FPlatformTime::Seconds();
 			for (int32 Index = 0; Index < 20; ++Index)
@@ -407,22 +477,28 @@ namespace
 				T.Solve();
 			}
 			const double Ms = (FPlatformTime::Seconds() - Start) * 1000.0 / 20.0;
-			T.Check(TEXT("8 one valley solve is cheap"), Ms < 4.0, FString::Printf(TEXT("%.2f ms per solve (%d segments) with the map's own light as well"), Ms, Optics->GetLastSegments().Num()));
-		}
+			T.Check(TEXT("8 one valley solve is cheap"), Ms < 4.0, FString::Printf(TEXT("%.2f ms per solve (%d segments, the map's own light included)"), Ms, T.Optics->GetLastSegments().Num()));
+		});
+	}
 
-		T.Clear();
-		Optics->GetMutableHeightfield() = SavedField;
-		if (!bHadExternalSun)
+	void Start(UWorld* World)
+	{
+		UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(World);
+		if (!World || !Optics)
 		{
-			Optics->ClearSunDirection();
+			UE_LOG(LogDNI, Warning, TEXT("dni.Optics.ValleyTest: no game world"));
+			return;
 		}
-		Optics->SolveNow();
-		T.Lines.Add(FString::Printf(TEXT("RESULT %d passed, %d failed"), T.Passed, T.Failed));
-		UE_LOG(LogDNI, Display, TEXT("ValleyTest RESULT %d passed, %d failed"), T.Passed, T.Failed);
-		FFileHelper::SaveStringToFile(FString::Join(T.Lines, TEXT("\n")) + TEXT("\n"), *(FPaths::ProjectSavedDir() / TEXT("optics_valley_selftest.txt")));
+		TSharedRef<FValleyTest> Test = MakeShared<FValleyTest>();
+		Test->World = World;
+		Test->WorldPtr = World;
+		Test->Optics = Optics;
+		Test->Build();
+		FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Test](float) { return Test->Tick(); }));
+		UE_LOG(LogDNI, Display, TEXT("dni.Optics.ValleyTest: %d steps, a few frames apart"), Test->Steps.Num());
 	}
 
 	FAutoConsoleCommandWithWorldAndArgs ValleyTest(TEXT("dni.Optics.ValleyTest"),
 		TEXT("Valley-scale optics checks on a stand-in valley built far away; writes Saved/optics_valley_selftest.txt."),
-		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { Run(World); }));
+		FConsoleCommandWithWorldAndArgsDelegate::CreateLambda([](const TArray<FString>& Args, UWorld* World) { Start(World); }));
 }

@@ -47,6 +47,9 @@ ADNIRidgeCollector::ADNIRidgeCollector()
 	YawPivot->SetupAttachment(RootComponent);
 	PitchPivot = CreateDefaultSubobject<USceneComponent>(TEXT("PitchPivot"));
 	PitchPivot->SetupAttachment(YawPivot);
+	Yoke = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Yoke"));
+	Yoke->SetupAttachment(YawPivot);
+	Visible(Yoke);
 	Frame = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Frame"));
 	Frame->SetupAttachment(PitchPivot);
 	Visible(Frame);
@@ -77,19 +80,52 @@ void ADNIRidgeCollector::OnConstruction(const FTransform& Transform)
 
 void ADNIRidgeCollector::BeginPlay()
 {
-	// Stand-in shapes until ENVART dresses it: a steel post, a dark frame, the glass. Scaled from the engine's 100 cm shapes.
-	DNIArt::SetMesh(Post, DNIArt::Shape(TEXT("Cylinder")));
-	Post->SetRelativeScale3D(FVector(0.35, 0.35, PivotHeight / 100.0));
-	Post->SetRelativeLocation(FVector(0.0, 0.0, PivotHeight * 0.5));
-	DNIArt::SetMesh(Frame, DNIArt::Shape(TEXT("Cube")));
-	Frame->SetRelativeScale3D(FVector(0.12, (GlassHalfSize.X * 2.0 + 24.0) / 100.0, (GlassHalfSize.Y * 2.0 + 24.0) / 100.0));
-	Frame->SetRelativeLocation(FVector(-8.0, 0.0, 0.0));
-	DNIArt::SetMesh(GlassMesh, DNIArt::Shape(TEXT("Cube")));
-	GlassMesh->SetRelativeScale3D(FVector(0.02, GlassHalfSize.X * 2.0 / 100.0, GlassHalfSize.Y * 2.0 / 100.0));
-	GlassMesh->SetRelativeLocation(FVector(0.0, 0.0, 0.0));
-	if (UMaterialInterface* Glass = DNIArt::Material(TEXT("M_DNI_Mirror"), TEXT("Light/")))
+	// ENVART's collector (Art/valley/env/collector.py, CC0 scans, materials on the meshes): full paths, unscaled. Engine shapes stand in
+	// for any part that is not imported yet.
+	const auto Art = [](const TCHAR* Name) -> UStaticMesh*
 	{
-		GlassMesh->SetMaterial(0, Glass);
+		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Valley/Env/Meshes/%s.%s"), Name, Name), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	};
+	if (UStaticMesh* Mesh = Art(TEXT("SM_VR_CollPost")))
+	{
+		DNIArt::SetMesh(Post, Mesh);
+		Post->SetRelativeTransform(FTransform::Identity);
+	}
+	else
+	{
+		DNIArt::SetMesh(Post, DNIArt::Shape(TEXT("Cylinder")));
+		Post->SetRelativeScale3D(FVector(0.35, 0.35, PivotHeight / 100.0));
+		Post->SetRelativeLocation(FVector(0.0, 0.0, PivotHeight * 0.5));
+	}
+	if (UStaticMesh* Mesh = Art(TEXT("SM_VR_CollYoke")))
+	{
+		DNIArt::SetMesh(Yoke, Mesh);
+	}
+	if (UStaticMesh* Mesh = Art(TEXT("SM_VR_CollFrame")))
+	{
+		DNIArt::SetMesh(Frame, Mesh);
+		Frame->SetRelativeTransform(FTransform::Identity);
+	}
+	else
+	{
+		DNIArt::SetMesh(Frame, DNIArt::Shape(TEXT("Cube")));
+		Frame->SetRelativeScale3D(FVector(0.12, (GlassHalfSize.X * 2.0 + 24.0) / 100.0, (GlassHalfSize.Y * 2.0 + 24.0) / 100.0));
+		Frame->SetRelativeLocation(FVector(-8.0, 0.0, 0.0));
+	}
+	if (UStaticMesh* Mesh = Art(TEXT("SM_VR_CollGlass")))
+	{
+		DNIArt::SetMesh(GlassMesh, Mesh);
+		GlassMesh->SetRelativeTransform(FTransform::Identity);
+	}
+	else
+	{
+		DNIArt::SetMesh(GlassMesh, DNIArt::Shape(TEXT("Cube")));
+		GlassMesh->SetRelativeScale3D(FVector(0.02, GlassHalfSize.X * 2.0 / 100.0, GlassHalfSize.Y * 2.0 / 100.0));
+		GlassMesh->SetRelativeLocation(FVector::ZeroVector);
+		if (UMaterialInterface* Glass = DNIArt::Material(TEXT("M_DNI_Mirror"), TEXT("Light/")))
+		{
+			GlassMesh->SetMaterial(0, Glass);
+		}
 	}
 	OnConstruction(GetActorTransform());
 
@@ -282,27 +318,42 @@ void ADNIRidgeCollector::EmitRays(TArray<FDNILightRay>& Out) const
 	const FVector Pivot = GetPivotLocation();
 	const FVector Right = PitchPivot->GetRightVector();
 	const FVector Up = PitchPivot->GetUpVector();
-	// Concave: rays from the rim tilt inwards so the bundle shrinks from the glass to SpotRadius at the aim distance.
 	const double Distance = FMath::Max(1000.0, FVector::Dist(Pivot, Current));
 	const double Half = FMath::Max(GlassHalfSize.X, GlassHalfSize.Y);
-	const double Shrink = FMath::Clamp(static_cast<double>(SpotRadius) / Half, 0.02, 1.0);
-	// Focal length f with (1 - D / f) = Shrink; radius of curvature 2f. Normal at offset p leans by -p / (2f).
-	const double Focal = Distance / FMath::Max(1.0 - Shrink, 1.e-3);
-	const double Curvature = 2.0 * Focal;
+	// Where the glass would send the light if the drive followed the sun perfectly, and where it really goes now: the difference is
+	// the clock drive's creep, applied to the whole bundle.
+	const FVector Nominal = (Current - Pivot).GetSafeNormal();
+	const FVector Actual = DNIOptics::Reflect(Sun, Normal);
+	const FQuat Creep = FQuat::FindBetweenNormals(Nominal, Actual);
+	// The patch is laid out across the beam at the aim point: a hot core (CoreShare of the light, even, SpotRadius) inside a soft halo
+	// (the rest, even, out to HaloRadius). The glass is shaped for it (a slightly concave, faceted heliostat).
+	FVector AcrossU = FVector::CrossProduct(FVector::UpVector, Nominal).GetSafeNormal();
+	if (AcrossU.IsZero())
+	{
+		AcrossU = Right;
+	}
+	const FVector AcrossV = FVector::CrossProduct(Nominal, AcrossU).GetSafeNormal();
+	const double Core = FMath::Max(1.0, static_cast<double>(SpotRadius));
+	const double Halo = FMath::Max(Core, static_cast<double>(HaloRadius));
+	const double Share = FMath::Clamp(static_cast<double>(CoreShare), 0.05, 1.0);
 	const int32 Count = FMath::Clamp(RayCount, 16, 1024);
 	const FLinearColor Each = Power * static_cast<float>(Reflectivity * Cos * Sunlit / Count);
 	Out.Reserve(Out.Num() + Count);
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		const FVector2D Disc = DNIOptics::SunflowerPoint(Index, Count);
+		const double R2 = Disc.SizeSquared();
+		const double Land = R2 <= Share ? Core * FMath::Sqrt(R2 / Share)
+			: FMath::Sqrt(Core * Core + (Halo * Halo - Core * Core) * (R2 - Share) / FMath::Max(1.0 - Share, 1.e-6));
+		const FVector2D Unit = R2 > 1.e-12 ? Disc / FMath::Sqrt(R2) : FVector2D::ZeroVector;
 		const FVector Offset = Right * (Disc.X * GlassHalfSize.X) + Up * (Disc.Y * GlassHalfSize.Y);
-		const FVector Local = (Normal - Offset / Curvature).GetSafeNormal();
 		FDNILightRay& Ray = Out.AddDefaulted_GetRef();
 		Ray.Origin = Pivot + Offset + Normal * 2.0;
-		Ray.Direction = DNIOptics::Reflect(Sun, Local);
+		const FVector Aim = Current + AcrossU * (Unit.X * Land) + AcrossV * (Unit.Y * Land);
+		Ray.Direction = Creep.RotateVector((Aim - Ray.Origin).GetSafeNormal());
 		Ray.Power = Each;
 		Ray.BundleRadius = static_cast<float>(Half);
-		Ray.Spread = -static_cast<float>((Half - SpotRadius) / Distance);
+		Ray.Spread = static_cast<float>((Halo - Half) / Distance);
 		Ray.Emitter = const_cast<ADNIRidgeCollector*>(this);
 	}
 }
@@ -312,6 +363,19 @@ FText ADNIRidgeCollector::GetAimTitle() const
 	if (Sunlit <= 0.f)
 	{
 		return LOCTEXT("TitleShade", "Ridge collector: the ridge is in shadow");
+	}
+	if (!bSlewing)
+	{
+		// The crosshair is where you want it; if a roof or a wall is in the way the light lands short. Say so.
+		if (const UDNIOpticsSubsystem* Optics = UDNIOpticsSubsystem::Get(this))
+		{
+			const FDNIBeamReport Report = Optics->ReportBeam(this, 0);
+			if (Report.bValid && FVector::Dist(Report.Landing, Goal) > 300.0)
+			{
+				return FText::Format(LOCTEXT("TitleShort", "Ridge collector: something {0} m short of the mark is in the way"),
+					FText::AsNumber(FMath::RoundToInt(FVector::Dist(Report.Landing, Goal) / 100.0)));
+			}
+		}
 	}
 	return FText::Format(LOCTEXT("Title", "Ridge collector, {0} m away"), FText::AsNumber(FMath::RoundToInt(FVector::Dist(GetPivotLocation(), Goal) / 100.0)));
 }

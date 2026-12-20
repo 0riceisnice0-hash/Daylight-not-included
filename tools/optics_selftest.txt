@@ -1,4 +1,4 @@
 # OPTICS: valley-scale optics checks on a stand-in valley (any map). Result: Saved/optics_valley_selftest.txt
 wait 4
 exec dni.Optics.ValleyTest
-wait 3
+wait 12

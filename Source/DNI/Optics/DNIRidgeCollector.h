@@ -70,8 +70,11 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Collector") FVector2D GlassHalfSize = FVector2D(200.0, 150.0);
 	/** Glass centre above the actor's origin (the foot on the rock), cm. */
 	UPROPERTY(EditAnywhere, Category = "Collector") float PivotHeight = 380.f;
-	/** Radius of the patch at the target, across the beam, cm. 35 = about the hand mirror. */
+	/** The patch at the target, across the beam: a hot core of this radius (cm; 35 = about the hand mirror) holding CoreShare of the
+	 * light, inside a soft halo out to HaloRadius, so it reads from the yard as a patch of daylight, not a coin. */
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float SpotRadius = 35.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 5)) float HaloRadius = 110.f;
+	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0.05, ClampMax = 1)) float CoreShare = 0.6f;
 	/** Share of the sunlight on the glass that leaves it (rusty, dusty glass). */
 	UPROPERTY(EditAnywhere, Category = "Collector", meta = (ClampMin = 0, ClampMax = 1)) float Reflectivity = 0.9f;
 	/**
@@ -101,6 +104,8 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Collector") TObjectPtr<UStaticMeshComponent> Post;
 	UPROPERTY(VisibleAnywhere, Category = "Collector") TObjectPtr<USceneComponent> YawPivot;
 	UPROPERTY(VisibleAnywhere, Category = "Collector") TObjectPtr<USceneComponent> PitchPivot;
+	/** Turntable and elevation gearbox: turns with yaw, not pitch. */
+	UPROPERTY(VisibleAnywhere, Category = "Collector") TObjectPtr<UStaticMeshComponent> Yoke;
 	UPROPERTY(VisibleAnywhere, Category = "Collector") TObjectPtr<UStaticMeshComponent> Frame;
 	UPROPERTY(VisibleAnywhere, Category = "Collector") TObjectPtr<UStaticMeshComponent> GlassMesh;
 	/** What the player looks at to press E, and walks into. Light ignores it. */
