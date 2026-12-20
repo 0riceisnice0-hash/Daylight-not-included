@@ -83,8 +83,9 @@ namespace DNIFlowChain
 			const UDNIGridSubsystem* Grid = UDNIGridSubsystem::Get(World);
 			const bool bFits = Grid && Grid->Fits(UDNIBuildSubsystem::FootprintOf(Class), P.Transform.GetLocation(), P.Rot, nullptr, Why);
 			const UDNIFarmState* Farm = World->GetSubsystem<UDNIFarmState>();
-			Log += FString::Printf(TEXT("  %s at (%d,%d): evaluated fine but Place failed: fits %d (%s), cost %d, from bag %d, money %d\n"), *Item.ToString(), Cell.X, Cell.Y,
-				bFits ? 1 : 0, *Why.ToString(), P.Cost, P.bFromBag ? 1 : 0, Farm ? Farm->GetMoney() : -1);
+			const FDNIBuildOffer Offer = Builds->GetOffer(Item, Pawn);
+			Log += FString::Printf(TEXT("  %s at (%d,%d): evaluated fine but Place failed: fits %d (%s), offer state %d price %d why '%s', class %s, money %d\n"), *Item.ToString(), Cell.X, Cell.Y,
+				bFits ? 1 : 0, *Why.ToString(), static_cast<int32>(Offer.State), Offer.Price, *Offer.Why.ToString(), P.Class ? *P.Class->GetName() : TEXT("none"), Farm ? Farm->GetMoney() : -1);
 		}
 		return nullptr;
 	}
