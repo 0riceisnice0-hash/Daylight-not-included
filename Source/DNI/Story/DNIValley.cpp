@@ -9,6 +9,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Factory/DNIBuildPlot.h"
+#include "Factory/DNIConveyor.h"
 #include "Factory/DNIGrid.h"
 #include "Factory/DNISellChute.h"
 #include "GameFramework/GameModeBase.h"
@@ -194,13 +195,41 @@ void UDNIValleyFarm::Activate()
 		}
 	}
 
-	// The market's sell chute, on a whole cell facing a quarter turn.
+	// The market's sell chute on its loading dock, on a whole cell, facing a quarter turn (the way the belt runs into it).
 	if (!ADNISellChute::Get(World))
 	{
 		const FTransform Market = GetSpot(DNIValley::Market);
-		const FIntVector Cell = DNIGrid::ToGrid(Market.GetLocation() + FVector(0.0, 0.0, 5.0));
-		const double Yaw = DNIGrid::YawOf(DNIGrid::RotOf(Market.Rotator().Yaw));
-		SpawnAt<ADNISellChute>(*World, FTransform(FRotator(0.0, Yaw, 0.0), DNIGrid::Floor(FIntVector(Cell.X, Cell.Y, 0))));
+		const ADNIValleyMarker* MarketMarker = ADNIValleyMarker::Find(World, DNIValley::Market);
+		const int32 Rot = DNIGrid::RotOf(Market.Rotator().Yaw);
+		const FIntPoint F = DNIGrid::Step(Rot);
+		FIntVector Cell = DNIGrid::ToGrid(Market.GetLocation() + FVector(0.0, 0.0, 5.0));
+		int32 Dock = DNIGrid::GroundLevelAt(DNIGrid::Flat(Cell));
+		if (Dock == 0 && (MarketMarker ? MarketMarker->DockLevel : 1) > 0)
+		{
+			// Two cells deep (the chute and the belt cell behind it), three wide.
+			Dock = MarketMarker ? MarketMarker->DockLevel : 1;
+			const FIntVector Yard(Cell.X, Cell.Y, DNIGrid::GroundLevelAt(DNIGrid::Flat(Cell)));
+			const FVector Front = DNIGrid::Floor(Yard);
+			const FVector Centre = Front - FVector(F.X, F.Y, 0.0) * (DNIGrid::Cell * 0.5) + FVector(0.0, 0.0, Dock * DNIGrid::Level);
+			FActorSpawnParameters Params;
+			Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+			Params.bDeferConstruction = true;
+			if (ADNIMarketDock* Made = World->SpawnActor<ADNIMarketDock>(ADNIMarketDock::StaticClass(), FTransform(Centre), Params))
+			{
+				Made->GroundLevel = Dock;
+				Made->PlotExtent = F.X != 0 ? FVector2D(100.0, 150.0) : FVector2D(150.0, 100.0);
+				Made->Shape();
+				Made->FinishSpawning(FTransform(Centre));
+				Made->Register();
+			}
+		}
+		Cell.Z = Dock;
+		SpawnAt<ADNISellChute>(*World, FTransform(FRotator(0.0, DNIGrid::YawOf(Rot), 0.0), DNIGrid::Floor(Cell)));
+		MarketCell = Cell;
+	}
+	else
+	{
+		MarketCell = ADNISellChute::Get(World)->GetGrid();
 	}
 
 	// Somewhere to fill the can.
@@ -240,15 +269,21 @@ void UDNIValleyFarm::FindSpots()
 		{ DNIValley::Yard, Centre, Facing },
 		{ DNIValley::Beds, Centre - Fwd * 100.0 - Right * 150.0, Facing },
 		{ DNIValley::Water, Centre - Fwd * 300.0 - Right * 450.0, Facing },
-		{ DNIValley::Market, Centre + Fwd * 400.0 + Right * 700.0, Facing + 180.0 },
+		{ DNIValley::Market, Centre + Fwd * 400.0 + Right * 700.0, Facing + 90.0 },      // a belt from the yard runs +Right into it
 		{ DNIValley::Ridge, Centre + Fwd * 60000.0 + FVector(0.0, 0.0, 45000.0), Facing },
 	};
+	const bool bValleyMap = World->GetMapName().Contains(TEXT("Valley"));
 	for (const FDefault& D : Defaults)
 	{
 		if (const ADNIValleyMarker* Marker = ADNIValleyMarker::Find(World, D.Kind))
 		{
 			Spots.Add(D.Kind, FTransform(FRotator(0.0, Marker->GetActorRotation().Yaw, 0.0), Marker->GetActorLocation()));
 			continue;
+		}
+		if (bValleyMap)
+		{
+			// CRITIC 23:03: on real terrain a guessed yard lands on a slope or a road. Say so loudly; the default is for test maps.
+			UE_LOG(LogDNIValley, Error, TEXT("Valley map %s has no ADNIValleyMarker Kind=%s: using a GUESSED spot near the PlayerStart (TERRAIN: place one)"), *World->GetMapName(), *D.Kind.ToString());
 		}
 		FVector At = D.At;
 		if (D.Kind != DNIValley::Ridge)

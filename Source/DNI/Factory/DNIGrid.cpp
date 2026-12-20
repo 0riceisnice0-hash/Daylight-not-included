@@ -18,7 +18,8 @@ namespace DNIGrid
 		{
 			const UObject* Owner = nullptr;
 			FBox2D Area;
-			double FloorZ = 0.0;
+			double BaseZ = 0.0;
+			int32 GroundLevel = 0;
 		};
 		/** Game thread only. A handful of plots, so a linear scan. */
 		TArray<FPlot>& Plots()
@@ -28,10 +29,10 @@ namespace DNIGrid
 		}
 	}
 
-	void AddPlot(const UObject* Owner, const FBox2D& Area, double FloorZ)
+	void AddPlot(const UObject* Owner, const FBox2D& Area, double FloorZ, int32 GroundLevel)
 	{
 		RemovePlot(Owner);
-		Plots().Add({ Owner, Area, FloorZ });
+		Plots().Add({ Owner, Area, FloorZ - GroundLevel * Level, GroundLevel });
 	}
 
 	void RemovePlot(const UObject* Owner)
@@ -44,17 +45,33 @@ namespace DNIGrid
 		return Plots().Num() > 0;
 	}
 
-	bool PlotAt(double X, double Y, double& OutFloorZ)
+	bool PlotAt(double X, double Y, double& OutBaseZ, int32* OutGroundLevel)
 	{
+		const FPlot* Best = nullptr;
 		for (const FPlot& P : Plots())
 		{
-			if (X >= P.Area.Min.X && X < P.Area.Max.X && Y >= P.Area.Min.Y && Y < P.Area.Max.Y)
+			if (X >= P.Area.Min.X && X < P.Area.Max.X && Y >= P.Area.Min.Y && Y < P.Area.Max.Y && (!Best || P.Area.GetArea() < Best->Area.GetArea()))
 			{
-				OutFloorZ = P.FloorZ;
-				return true;
+				Best = &P;      // a dock inside a yard wins over the yard
 			}
 		}
-		return false;
+		if (!Best)
+		{
+			return false;
+		}
+		OutBaseZ = Best->BaseZ;
+		if (OutGroundLevel)
+		{
+			*OutGroundLevel = Best->GroundLevel;
+		}
+		return true;
+	}
+
+	int32 GroundLevelAt(const FIntPoint& Cell)
+	{
+		double Z = 0.0;
+		int32 Ground = 0;
+		return PlotAt((Cell.X + 0.5) * DNIGrid::Cell, (Cell.Y + 0.5) * DNIGrid::Cell, Z, &Ground) ? Ground : 0;
 	}
 
 	double BaseZ(double X, double Y)
@@ -76,7 +93,7 @@ namespace DNIGrid
 			if (D < Best)
 			{
 				Best = D;
-				Z = P.FloorZ;
+				Z = P.BaseZ;
 			}
 		}
 		return Z;
@@ -250,9 +267,14 @@ bool UDNIGridSubsystem::IsFloor(const FIntVector& Grid) const
 	{
 		return false;
 	}
-	if (Grid.Z == 0)
+	const int32 Ground = DNIGrid::GroundLevelAt(DNIGrid::Flat(Grid));
+	if (Grid.Z == Ground)
 	{
 		return IsBuildableGround(DNIGrid::Flat(Grid));
+	}
+	if (Grid.Z < Ground)
+	{
+		return false;      // inside a dock or terrace
 	}
 	const ADNIBuildable* Below = FindAt<ADNIBuildable>(Grid - FIntVector(0, 0, 1));
 	return Below && Below->GetFootprint().bDeck && Below->GetTopLevel() == Grid.Z;
@@ -297,6 +319,11 @@ bool UDNIGridSubsystem::Fits(const FDNIFootprint& Footprint, const FVector& Orig
 			Why = LOCTEXT("Ground", "You can only build on the farm floor");
 			return false;
 		}
+		if (Grid.Z < DNIGrid::GroundLevelAt(Flat))
+		{
+			Why = LOCTEXT("Inside", "That is inside the ground");
+			return false;
+		}
 		const AActor* There = GetAt(Grid);
 		if (There && There != Ignore)
 		{
@@ -313,7 +340,7 @@ bool UDNIGridSubsystem::Fits(const FDNIFootprint& Footprint, const FVector& Orig
 			{
 				continue;
 			}
-			if (Footprint.bGroundOnly && Base > 0)
+			if (Footprint.bGroundOnly && Base > DNIGrid::GroundLevelAt(DNIGrid::Flat(Grid)))
 			{
 				Why = LOCTEXT("GroundOnly", "This goes on the cave floor");
 				return false;

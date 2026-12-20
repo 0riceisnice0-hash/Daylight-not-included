@@ -15,11 +15,14 @@ namespace DNIGrid
 	inline constexpr double BeltSurface = 30.0;
 
 	// VALLEY plots (Factory/DNIBuildPlot.h). With none registered (the cave) the base is Z = 0 everywhere and nothing below changes.
-	DNI_API void AddPlot(const UObject* Owner, const FBox2D& Area, double FloorZ);
+	/** GroundLevel: the grid level of this plot's floor. Terraces beside each other share level numbers: a dock 1 m above the yard says 1. */
+	DNI_API void AddPlot(const UObject* Owner, const FBox2D& Area, double FloorZ, int32 GroundLevel = 0);
 	DNI_API void RemovePlot(const UObject* Owner);
 	DNI_API bool HasPlots();
-	/** The plot containing this point; false if none. */
-	DNI_API bool PlotAt(double X, double Y, double& OutFloorZ);
+	/** The smallest plot containing this point; false if none. OutBaseZ is the world Z of ITS level 0 (FloorZ - GroundLevel * Level). */
+	DNI_API bool PlotAt(double X, double Y, double& OutBaseZ, int32* OutGroundLevel = nullptr);
+	/** Grid level of the ground here: the plot's GroundLevel, 0 without one. */
+	DNI_API int32 GroundLevelAt(const FIntPoint& Cell);
 	/** World Z of grid level 0 under this point: its plot's floor, else the nearest plot's (within 60 m), else 0. */
 	DNI_API double BaseZ(double X, double Y);
 	/** World Z of the floor of Grid's level. */

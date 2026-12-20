@@ -47,8 +47,12 @@ public:
 
 	/** Yard (centre of the starter build plot), Beds (back-left corner cell of the starter beds), Market (the sell chute), Water (trough), Ridge. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Valley") FName Kind = DNIValley::Yard;
-	/** Yard only: half size of the build plot made there, cm. */
+	/** Yard only: half size of the build plot made there, cm (unless the map has its own ADNIBuildPlots). */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Valley") FVector2D PlotExtent = FVector2D(1200.0, 900.0);
+	/** Market only: the sell chute stands on a loading dock this many levels (metres) above the yard, so the belt goes flat, up a ramp,
+	 *  flat, into it. 0 = chute on the yard floor. If a plot with GroundLevel > 0 is already under the marker, it is used as the dock.
+	 *  The marker's yaw is the way a belt travels INTO the chute (from the yard side). */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Valley") int32 DockLevel = 1;
 
 	static ADNIValleyMarker* Find(const UObject* WorldContext, FName Kind);
 
@@ -85,6 +89,8 @@ public:
 	bool IsActive() const { return bActive; }
 	/** Where things go (world space, on the ground). Valid once active. */
 	FTransform GetSpot(FName Kind) const { return Spots.FindRef(Kind); }
+	/** The chute's cell (its level is the dock's). */
+	FIntVector GetMarketCell() const { return MarketCell; }
 	/** Grid cells of the starter beds. */
 	const TArray<FIntPoint>& GetStarterCells() const { return StarterCells; }
 
@@ -102,5 +108,6 @@ private:
 	bool bActive = false;
 	TMap<FName, FTransform> Spots;
 	TArray<FIntPoint> StarterCells;
+	FIntVector MarketCell = FIntVector::ZeroValue;
 	FDelegateHandle StartedHandle;
 };
