@@ -673,9 +673,24 @@ def main():
     skip_light = os.environ.get("DNI_SKIP_LIGHT") == "1"
     if skip_light:
         note("materials_light.py main() skipped (DNI_SKIP_LIGHT=1): existing light materials kept")
-    light = run_script(os.path.join(ROOT, "tools", "materials_light.py"), call_main=not skip_light)
-    for failure in getattr(light, "FAILURES", []) or []:
+    # (lead, 20 Dec) Rebuilding every light material took ~90 s of every level build. Skip it when the script, the textures it
+    # reads and this script's MATERIAL_VERSION are unchanged since the last clean run. DNI_FORCE_LIGHT=1 rebuilds anyway.
+    light_path = os.path.join(ROOT, "tools", "materials_light.py")
+    light_inputs = [light_path]
+    for folder in (TEXTURES, os.path.join(EXPORT, "home", "textures")):
+        if os.path.isdir(folder):
+            light_inputs += sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".png"))
+    light_stamp = digest(MATERIAL_VERSION, *light_inputs)
+    if not skip_light and os.environ.get("DNI_FORCE_LIGHT") != "1" and cache.known.get("__materials_light__") == light_stamp \
+            and assets.does_asset_exist("/Game/Materials/Light/M_DNI_Mirror"):
+        skip_light = True
+        note("materials_light.py main() skipped: unchanged since the last clean run (DNI_FORCE_LIGHT=1 to rebuild)")
+    light = run_script(light_path, call_main=not skip_light)
+    light_failures = (getattr(light, "FAILURES", None) or []) if light else []
+    for failure in light_failures:
         problem(f"materials_light: {failure}")
+    if light and not skip_light and not light_failures:
+        cache.done("__materials_light__", light_stamp)
     given = {"M_Glass_Mirror": "/Game/Materials/Light/M_DNI_Mirror"}
     given.update(getattr(light, "ROCK_SLOTS", {}))
     for script in (("character", "ue_character.py"), ("tools", "materials_tools.py"), ("factory", "import_factory.py")):

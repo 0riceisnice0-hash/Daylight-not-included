@@ -43,6 +43,16 @@ fences and prefab margin props parked; Perfect Mirror at 0.45 scale, sky cloud d
 - `tools/compile.bat` compiles nothing (prints the train's last result). Packaging: `tools\package.bat Development` builds the game exe itself.
 - Any UnrealEditor (the user's, or our -game test runs) holds Live Coding: the train now passes `-NoHotReloadFromIDE` (safe: builds the D:/DNI_train copy) and waits instead of going red if blocked.
 
+## Fixed 20 Dec evening (lead, measured)
+- Picture runs no longer take the exclusive lock: `take_run_slot` in tools/lock.sh lets 2 go at once (DNI_RUN_SLOTS); level builds,
+  the DLL copy and packaging still go alone and wait for running pictures. Measured: two runs 83 s together vs 106 s one after another.
+- Each picture run writes to its own folder (`-DNIShotsOut=`; shots.sh prints `Saved/Shots_runs/...` as its last line). The
+  shots.sh race is gone. shots_round.sh and craft_shots.sh use it too.
+- run_game.ps1 defaults to Hollow_Try. Level build skips materials_light.py (~90 s) when it and its textures are unchanged
+  (DNI_FORCE_LIGHT=1 to force).
+- Still slow by design: every look needs a fresh game launch (~50 s, mostly start-up) and every art change a full level rebuild
+  (~3-5 min). The real fix is a running editor that takes changes live, and placing real assets instead of script-made ones.
+
 ## Next session, first moves
 1. Start the merge train: `nohup bash tools/merge_train.sh >> Saved/train/train.log 2>&1 &`. Fix the run_game.ps1 default map and the shots.sh race.
 2. Fresh agents with the same five roles (BETA3_PLAN.md), each given its status file. CRITIC first re-shoots its route on the current level.

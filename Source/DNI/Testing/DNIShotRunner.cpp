@@ -16,9 +16,22 @@
 #include "InputKeyEventArgs.h"
 #include "HAL/PlatformMisc.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "UnrealClient.h"
+
+// -DNIShotsOut=<folder> lets several picture runs go at once (tools/shots.sh gives each its own folder). Default Saved/Shots.
+static FString DNIShotsDir()
+{
+	FString Dir;
+	if (!FParse::Value(FCommandLine::Get(), TEXT("DNIShotsOut="), Dir) || Dir.IsEmpty())
+	{
+		Dir = FPaths::ProjectSavedDir() / TEXT("Shots");
+	}
+	return FPaths::ConvertRelativePathToFull(Dir);
+}
 
 FDNIShotRunner::FDNIShotRunner(UGameInstance& InGame, const FString& File)
 	: Game(&InGame)
@@ -28,7 +41,7 @@ FDNIShotRunner::FDNIShotRunner(UGameInstance& InGame, const FString& File)
 		UE_LOG(LogDNI, Error, TEXT("[Shots] cannot read %s"), *File);
 	}
 	Lines.RemoveAll([](const FString& Line) { return Line.TrimStart().IsEmpty() || Line.TrimStart().StartsWith(TEXT("#")); });
-	IFileManager::Get().MakeDirectory(*(FPaths::ProjectSavedDir() / TEXT("Shots")), true);
+	IFileManager::Get().MakeDirectory(*DNIShotsDir(), true);
 	WaitUntil = FPlatformTime::Seconds() + 600.0;
 	TickHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateRaw(this, &FDNIShotRunner::Tick));
 }
@@ -67,7 +80,7 @@ bool FDNIShotRunner::Tick(float)
 	}
 	if (!PendingShot.IsEmpty())
 	{
-		const FString File = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir() / TEXT("Shots") / PendingShot + TEXT(".png"));
+		const FString File = DNIShotsDir() / PendingShot + TEXT(".png");
 		FScreenshotRequest::RequestScreenshot(File, bPendingUI, false);
 		UE_LOG(LogDNI, Display, TEXT("[Shots] %s"), *File);
 		PendingShot.Reset();

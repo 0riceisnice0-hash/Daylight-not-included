@@ -30,4 +30,42 @@ take_lock() {
 	echo "$1 since $(date +%H:%M:%S)" > Saved/.ue_lock/who
 	echo $$ > Saved/.ue_lock/pid
 	trap 'rm -rf Saved/.ue_lock' EXIT INT TERM
+	# (lead, 20 Dec) Exclusive work (level build, DLL copy, package, perf) also waits for picture runs already going to finish.
+	_w=0
+	while ls -d Saved/.ue_run/slot* >/dev/null 2>&1; do
+		for s in Saved/.ue_run/slot*; do
+			[ -d "$s" ] || continue
+			_sp=$(cat "$s/pid" 2>/dev/null); if [ -n "$_sp" ] && ! kill -0 "$_sp" 2>/dev/null; then rm -rf "$s"; fi
+			[ -n "$(find "$s" -maxdepth 0 -mmin +40 2>/dev/null)" ] && rm -rf "$s"
+		done
+		[ $((_w % 60)) -eq 0 ] && echo "waiting for picture runs to finish: $(cat Saved/.ue_run/slot*/who 2>/dev/null | tr '\n' ' ')"
+		sleep 2; _w=$((_w + 2))
+	done
+}
+
+# (lead, 20 Dec) Game runs that only READ the project (pictures, playtests) share it: up to DNI_RUN_SLOTS (default 2) at once.
+# They still wait for any exclusive holder or waiter (level build, train DLL copy, package). Released when the script exits.
+take_run_slot() {
+	[ -n "$DNI_LOCK_HELD" ] && [ -d Saved/.ue_lock ] && return 0
+	mkdir -p Saved/.ue_run
+	_slots=${DNI_RUN_SLOTS:-2}; _w=0
+	while true; do
+		if [ ! -d Saved/.ue_lock ] && [ -z "$(ls Saved/.ue_queue 2>/dev/null)" ]; then
+			_i=1
+			while [ $_i -le $_slots ]; do
+				_slot=Saved/.ue_run/slot$_i
+				_sp=$(cat "$_slot/pid" 2>/dev/null); if [ -n "$_sp" ] && ! kill -0 "$_sp" 2>/dev/null; then rm -rf "$_slot"; fi
+				if mkdir "$_slot" 2>/dev/null; then
+					echo $$ > "$_slot/pid"; echo "$1 since $(date +%H:%M:%S)" > "$_slot/who"
+					# An exclusive holder that got in at the same moment goes first.
+					if [ -d Saved/.ue_lock ]; then rm -rf "$_slot"; break; fi
+					trap "rm -rf '$_slot'" EXIT INT TERM
+					DNI_RUN_SLOT=$_i; return 0
+				fi
+				_i=$((_i + 1))
+			done
+		fi
+		[ $((_w % 60)) -eq 0 ] && echo "waiting for a run slot: $(cat Saved/.ue_lock/who Saved/.ue_run/slot*/who 2>/dev/null | tr '\n' ' ')"
+		sleep 2; _w=$((_w + 2))
+	done
 }
