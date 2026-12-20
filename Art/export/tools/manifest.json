@@ -330,11 +330,11 @@
    "kind": "prop",
    "pivot": "base centre, spout along +X, top handle at z=35, rose at (34,0,31)",
    "materials": [
-    "M_MetalPainted",
-    "M_Metal"
+    "M_Metal",
+    "M_MetalPainted"
    ],
    "collision": "none",
-   "tris": 4128,
+   "tris": 3848,
    "bounds_min": [
     -20.9,
     -13.0,

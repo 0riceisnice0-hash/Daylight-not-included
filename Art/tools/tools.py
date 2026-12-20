@@ -32,31 +32,32 @@ def oval_rim(m, a, b, x, r, col, n=40, s=10):
 
 @asset("SM_Tool_HandMirror", "centre of the glass, which is the plane x=0 facing +X", "none", .25)
 def f(m):
+    # Beta 3 style gate: dark steel rim, a weathered timber back, steel straps; no kit colours.
     g = oval(27.4, 35.4, 48); m.add(np.column_stack([np.zeros(48), g]), [list(range(48))], "M_Glass_Mirror", [((g / [56, 72]) + .5).tolist()], False)
-    oval_rim(m, 28.4, 36.4, -.9, 1.9, TEAL)
-    oval_loft(m, [(-1.2, 28, 36), (-2.6, 26.5, 34.5), (-3.2, 22, 30)], 40, P, CREAM)
-    pb(m, (-3.75, 4, -4), (1.6, 5, 48), TEAL); pb(m, (-4, 0, 17), (1.6, 42, 5), TEAL); pb(m, (-4, 0, -17), (1.6, 42, 5), TEAL)
+    P_ = oval(28.4, 36.4, 40); N = np.column_stack([P_[:, 0] / 28.4 ** 2, P_[:, 1] / 36.4 ** 2]); N /= np.linalg.norm(N, axis=1)[:, None]
+    ring = [[-.9, *(P_[i] + N[i] * 1.0)] for i in range(40)] + [[-.9, *(P_[0] + N[0] * 1.0)]]
+    tube(m, ring, 1.9, M, 10, caps=False)
+    V = np.concatenate([np.column_stack([np.full(40, x), oval(a_, b_, 40)]) for x, a_, b_ in [(-1.2, 28, 36), (-2.6, 26.5, 34.5), (-3.2, 22, 30)]])
+    F = [[i * 40 + j, i * 40 + (j + 1) % 40, (i + 1) * 40 + (j + 1) % 40, (i + 1) * 40 + j] for i in range(2) for j in range(40)] + [list(range(80, 120))]
+    m.add(V, F, W, [[(V[k][1] / 60, V[k][2] / 120) for k in f] for f in F], True)
+    mbx(m, (-3.75, 4, -4), (1.6, 5, 48)); mbx(m, (-4, 0, 17), (1.6, 42, 5)); mbx(m, (-4, 0, -17), (1.6, 42, 5))
     for y, z in ((-18, 17), (18, 17), (-18, -17), (18, -17)): bolt(m, (-4.7, y, z), (-1, 0, 0), 1.3, .8)
     # the bar your hand goes round
-    for z in (-15, 11): lathe(m, [(2.6, 0), (2.8, .6), (2.4, 2)], P, 12, (-4.6, -13, z), rot(0, -90, 0), ("cell", ORANGE))
-    mt(m, [(-5, -13, 11), (-8.4, -13, 10.6), (-9.6, -13, 8.6), (-9.6, -13, -12.6), (-8.4, -13, -14.6), (-5, -13, -15)], 1.0, 8)
-    pt(m, [(-9.6, -13, 7.4), (-9.6, -13, 6.6), (-9.6, -13, -10.6), (-9.6, -13, -11.4)], [1.5, 1.75, 1.75, 1.5], RUBBER, 12)
-    pb(m, (-3.5, 4, 27.4), (.8, 15, 5), ORANGE); text(m, "SUN", (-3.95, 4, 27.4), 3.1, tf((0, 1, 0)), P, CREAM, .25)
 
 
 @asset("SM_Tool_WateringCan", "base centre, spout along +X, top handle at z=35, rose at (34,0,31)", "none", .35)
 def f(m):
-    lathe(m, [(12, 0), (13, .8), (13, 2.6), (12.3, 3.4), (11.9, 11), (12.5, 11.6), (12.5, 12.8), (11.8, 13.4), (11.3, 22), (12.2, 23), (12.2, 24.4), (11.2, 25), (9.6, 25.2), (9.4, 24)], P, 28, uv=("cell", TEAL))
+    # Beta 3 style gate: galvanised steel can, dark steel straps, a black rubber grip; no kit colours.
+    lathe(m, [(12, 0), (13, .8), (13, 2.6), (12.3, 3.4), (11.9, 11), (12.5, 11.6), (12.5, 12.8), (11.8, 13.4), (11.3, 22), (12.2, 23), (12.2, 24.4), (11.2, 25), (9.6, 25.2), (9.4, 24)], M, 28)
     V = [[11.2 * math.cos(a), 11.2 * math.sin(a), 25 + k] for k in (0, 2.4) for a in np.radians(np.linspace(-90, 90, 13))]
-    m.add(V, [[i, i + 1, i + 14, i + 13] for i in range(12)] + [list(range(13, 26)), list(range(13))[::-1], [0, 13, 25, 12]], P, [cell(TEAL, 4)] * 12 + [cell(TEAL, 13)] * 2 + [cell(TEAL, 4)], True)
-    pt(m, [(9, 0, 6), (13, 0, 7), (19, 0, 12), (26, 0, 21.5), (30.4, 0, 27)], [3.8, 3.4, 2.7, 2.1, 1.9], TEAL, 12)
-    d = np.array([.62, 0, .785]); c = np.array([30.4, 0, 26.6]); pt(m, [c - d, c + d * .6, c + d * 4.4, c + d * 5.2], [2.4, 2.5, 5.2, 5.2], YELLOW, 18)
+    m.add(V, [[i, i + 1, i + 14, i + 13] for i in range(12)] + [list(range(13, 26)), list(range(13))[::-1], [0, 13, 25, 12]], M, None, True)
+    mt(m, [(9, 0, 6), (13, 0, 7), (19, 0, 12), (26, 0, 21.5), (30.4, 0, 27)], [3.8, 3.4, 2.7, 2.1, 1.9], 12)
+    d = np.array([.62, 0, .785]); c = np.array([30.4, 0, 26.6]); mt(m, [c - d, c + d * .6, c + d * 4.4, c + d * 5.2], [2.4, 2.5, 5.2, 5.2], 18)
     for k in range(6): a = k * math.pi / 3; q = c + d * 5.2 + 3.1 * (math.cos(a) * np.array([0, 1, 0]) + math.sin(a) * np.array([-.785, 0, .62])); pt(m, [q - d * .1, q + d * .25], .55, CHAR, 6)
     mt(m, [(11, 0, 20), (21.8, 0, 16.6)], .7, 6)
-    pt(m, arc((0, 0, 24), (1, 0, 0), (0, 0, 1), 10.6, 6, 174, 13), 1.0, YELLOW, 10); pt(m, arc((0, 0, 24), (1, 0, 0), (0, 0, 1), 10.6, 62, 118, 7), 1.65, RUBBER, 12)
-    pt(m, arc((-11, 0, 14.5), (0, 0, 1), (-1, 0, 0), 8.8, -15, 170, 11), 1.2, YELLOW, 10)
+    mt(m, arc((0, 0, 24), (1, 0, 0), (0, 0, 1), 10.6, 6, 174, 13), 1.0, 10); pt(m, arc((0, 0, 24), (1, 0, 0), (0, 0, 1), 10.6, 62, 118, 7), 1.65, RUBBER, 12)
+    mt(m, arc((-11, 0, 14.5), (0, 0, 1), (-1, 0, 0), 8.8, -15, 170, 11), 1.2, 10)
     for z in (6, 23): bolt(m, (-12, 0, z), (-1, 0, 0), 1.4, .8)
-    pb(m, (0, -12.2, 18), (9, .5, 4.6), CREAM); text(m, "FULL-ISH", (0, -12.5, 18), 1.5, tf((-1, 0, 0)), P, NAVY, .12)
 
 
 @asset("SM_Tool_SeedPacket", "bottom centre, front reads from -X", "none", .12)
