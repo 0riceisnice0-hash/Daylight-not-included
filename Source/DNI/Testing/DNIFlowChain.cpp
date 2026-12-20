@@ -169,6 +169,19 @@ namespace DNIFlowChain
 		{
 			Farm->AddMoney(1500 - Farm->GetMoney());
 		}
+		// What a player would have unlocked by now (the tutorial's sale unlocks the Mirror, and so on).
+		if (UDNIFarmState* Farm = World->GetSubsystem<UDNIFarmState>())
+		{
+			for (const FName Item : { DNIItems::CropBed, DNIItems::MirrorMount, DNIItems::Splitter, DNIItems::SolarGenerator, DNIItems::Harvester, DNIItems::PowerPylon, DNIItems::Conveyor })
+			{
+				const FDNIItemDef* Def = DNIItems::Find(Item);
+				if (Def && !Def->Requires.IsNone() && !Farm->Has(Def->Requires))
+				{
+					Farm->Reach(Def->Requires);
+					Log += FString::Printf(TEXT("  unlocked %s (milestone %s)\n"), *Item.ToString(), *Def->Requires.ToString());
+				}
+			}
+		}
 		// Beds: the tutorial's three, planted and soaked.
 		TArray<FIntPoint> BedCells;
 		UDNITutorial::GetBedCells(BedCells);
