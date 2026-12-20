@@ -120,28 +120,56 @@ def puddle_dip(x, y):
     rr = np.hypot((x - cx) / rx, (y - cy) / ry) / (1 + .18 * np.sin(3 * a + 1) + .1 * np.sin(5 * a + 2))
     return PUDDLE["depth"] * (1 - sstep(rr, .45, 1.15)), rr
 def slice_rocks():
-    """Builds the clump meshes (Unreal cm arrays), and a 12.5 cm grid of how high rock stands at each point, for the soil banks."""
+    """The retaining face over the slice becomes bedded rock: layers 50-130 cm thick that dip the same way, each split into blocks by
+    joints, each block a convex hull with broken faces. The bottom layer steps out into the floor as a ledge and goes under the soil;
+    a few blocks that fell off it lie half buried. Flat shaded. Also a 12.5 cm grid of how high rock stands, for the soil banks."""
     global _SLICE_TOP
     import bmesh
     from mathutils.bvhtree import BVHTree
     from mathutils import Euler
     rng = np.random.default_rng(31); Vs, Ts, Cs = [], [], []; o = 0
-    for cx, cy, cz, sx, sy, sz, yaw, pitch, roll, n in ROCKS:
-        base = float(slice_soil(np.array([cx]), np.array([cy]))[0]) if cy < 1850 else 0.
-        P = rng.uniform(-.5, .5, (n * 3, 3)); P = P[np.linalg.norm(P * [1, 1, 1.2], axis=1) < .62][:n]                       # inside a rounded box
-        P = np.r_[P, [[0, 0, -.9], [.3, .2, -.9], [-.3, -.2, -.9]]] * [sx, sy, sz]                                         # keel deep in the ground
-        R = np.array(Euler((math.radians(roll), math.radians(pitch), math.radians(yaw)), "XYZ").to_matrix()); P = P @ R.T + [cx, cy, cz + base]
+    def hull(P, wet_top=True):
+        nonlocal o
         bm = bmesh.new()
         for p in P: bm.verts.new(p)
-        bmesh.ops.convex_hull(bm, input=bm.verts[:]); bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(4), verts=bm.verts[:], edges=bm.edges[:])
+        bmesh.ops.convex_hull(bm, input=bm.verts[:]); bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(3), verts=bm.verts[:], edges=bm.edges[:])
         bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.verts.index_update()
         V = np.array([v.co[:] for v in bm.verts]); T = np.array([[v.index for v in f.verts] for f in bm.faces]); bm.free()
         c0 = V.mean(0); FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); flip = (FN * (V[T].mean(1) - c0)).sum(1) < 0; T[flip] = T[flip][:, ::-1]
-        V = V[T].reshape(-1, 3); T = np.arange(len(V)).reshape(-1, 3)                                                       # flat shaded: no shared vertices
-        FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); FN /= np.linalg.norm(FN, axis=1, keepdims=True) + 1e-9; up = np.repeat(FN[:, 2], 3)
+        V = V[T].reshape(-1, 3); T = np.arange(len(V)).reshape(-1, 3)
+        FN = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); FN /= np.linalg.norm(FN, axis=1, keepdims=True) + 1e-9; up = np.repeat(FN[:, 2], 3); down = up < -.5
         zt = np.clip((V[:, 2] - V[:, 2].min()) / max(1., np.ptp(V[:, 2])), 0, 1)
-        C = np.c_[.45 + .5 * zt, .05 + 0 * zt, np.clip(.15 + .55 * (up > .55) * (zt < .7), 0, 1), .15 + .5 * (up < .2)]
+        C = np.c_[np.where(down, .35, .55 + .4 * zt), .05 + 0 * zt, np.clip(.2 + .5 * (up > .6) * wet_top, 0, 1), np.where(np.abs(up) < .3, .35, .05)]
         Vs.append(V); Ts.append(T + o); Cs.append(C); o += len(V)
+    def block(x0, x1, z0, z1, yf, yb=1985., chip=10.):
+        """A jointed block: front face near y yf, back hidden in the wall, bedding planes top and bottom dipping with the strata."""
+        dip = lambda x: .10 * (x - 400.)
+        pts = []
+        for x in np.linspace(x0, x1, 4):
+            for z, yy in ((z0, yf + rng.uniform(-6, 10)), (z1, yf + rng.uniform(0, 24)), (.5 * (z0 + z1), yf - rng.uniform(0, chip))):
+                pts.append((x + rng.uniform(-chip, chip), yy, z + dip(x) + rng.uniform(-chip * .4, chip * .4)))
+            pts += [(x, yb, z0 + dip(x)), (x, yb, z1 + dip(x))]
+        for _ in range(4): pts.append((rng.uniform(x0, x1), yf - rng.uniform(-4, chip * 1.5), rng.uniform(z0, z1) + dip(.5 * (x0 + x1))))
+        hull(np.array(pts))
+    # layers up the face
+    z = -60.; k = 0
+    while z < 820:
+        t = rng.uniform(55, 130) if k else 95.; x = SLICE[0] - rng.uniform(0, 80)
+        out = (rng.uniform(90, 170) if k == 0 else rng.uniform(5, 55) if k % 2 else rng.uniform(25, 85))
+        while x < SLICE[1] + 40:
+            w = rng.uniform(90, 230); x1 = min(x + w, SLICE[1] + 60)
+            top = z + t
+            if top + .10 * (x1 - 400.) < zf(x1) - 15 and top + .10 * (x - 400.) < zf(x) - 15:
+                block(x + rng.uniform(2, 5), x1 - rng.uniform(2, 5), z - 2, top, 1850. - out - rng.uniform(-10, 18), chip=6 + .06 * w)
+            x = x1
+        z += t; k += 1
+    # blocks that fell off the bottom ledge and lie in the soil
+    for cx, cy, sx, sy, sz, yaw, tilt in ((60., 1650., 120., 70., 45., 20., 14.), (300., 1610., 90., 60., 40., -35., 22.), (470., 1690., 150., 90., 55., 8., -10.),
+                                          (760., 1690., 80., 55., 50., 50., 25.), (640., 1660., 50., 40., 28., 0., 30.)):
+        base = float(slice_soil(np.array([cx]), np.array([cy]))[0])
+        P = np.c_[rng.uniform(-.5, .5, 16), rng.uniform(-.5, .5, 16), rng.choice([-.5, .5], 16) + rng.uniform(-.08, .08, 16)] * [sx, sy, sz]
+        R = np.array(Euler((math.radians(tilt), math.radians(rng.uniform(-8, 8)), math.radians(yaw)), "XYZ").to_matrix())
+        hull(P @ R.T + [cx, cy, base + sz * .1])
     V, T, C = np.concatenate(Vs), np.concatenate(Ts), np.concatenate(Cs)
     tree = BVHTree.FromPolygons(V.tolist(), T.tolist())
     xs = np.arange(SLICE[0] - 100, SLICE[1] + 100.1, 12.5); ys = np.arange(SLICE[2] - 50, 1950.1, 12.5); top = np.full((len(xs), len(ys)), -1e9)
@@ -149,7 +177,7 @@ def slice_rocks():
         for j, y in enumerate(ys):
             h = tree.ray_cast(Vector((x, y, 2000.)), Vector((0, 0, -1)), 4000)
             if h[0] is not None: top[i, j] = h[0][2]
-    _SLICE_TOP = (xs, ys, top); print("CHECK slice rocks", len(ROCKS), "tris", len(T))
+    _SLICE_TOP = (xs, ys, top); print("CHECK slice rocks tris", len(T))
     return V, T, C
 def _bank(x, y, soil):
     """Soil heaps up against the rocks: up to half the rock's height above the soil at its foot, falling away over about 70 cm."""
