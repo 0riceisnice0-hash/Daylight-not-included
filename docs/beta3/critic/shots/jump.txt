@@ -65,3 +65,20 @@ wait 0.4
 release W
 wait 6
 shot j7_parapet_after_6s
+# 8. look straight down (verdict 007/018), then raise the can (2) and look down again
+stand 1600 1500 0   1615 1500 -600
+wait 2
+shot j8_look_down
+press Two
+release Two
+wait 1
+press LeftMouseButton
+wait 1
+shot j9_look_down_pouring
+release LeftMouseButton
+press B
+release B
+wait 1
+shot j10_build_mode_hands
+press Escape
+release Escape

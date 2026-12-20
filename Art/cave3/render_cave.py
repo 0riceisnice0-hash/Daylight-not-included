@@ -8,7 +8,7 @@ CAVE = os.path.join(ART, "export", "cave3"); A = sys.argv[sys.argv.index("--") +
 def opt(k, d): return type(d)(A[A.index(k) + 1]) if k in A else d
 def ue(c): return Vector((c[0] / 100, -c[1] / 100, c[2] / 100))
 up = lambda p: (-math.cos(math.radians(p)), 0, math.sin(math.radians(p)))
-VIEWS = {'c03_mouth_down': ((-2450, 2320, 2274), (900, 1700, 300), 80), 'c05_reveal': ((-1000, 2320, 1437), (-1500, -1200, 600), 80), 'c06_reveal_home': ((-250, 2320, 1004), (2900, 1300, 150), 80), 'c07_ramp_foot_hut': ((1350, 2050, 165), (2950, 1950, 150), 80), 'c08_farm_from_hut': ((2250, 1500, 165), (-3000, -600, 300), 80), 'c10_far_end_back': ((-5400, -1200, 165), (2000, 1500, 500), 80), 'c11_roof': ((-1500, -800, 165), (-2500, 0, 3200), 80), 'c12_overview': ((2900, -3000, 500), (-4000, 800, 900), 95), 'c13_shaft': ((2300, 600, 165), (3000, 1200, 1100), 80)}
+VIEWS = {'s01_slice_fp': ((1400, 1050, 165), (450, 1800, 60), 80), 's02_slice_close': ((720, 1420, 140), (450, 1760, 40), 80), 'c03_mouth_down': ((-2450, 2320, 2274), (900, 1700, 300), 80), 'c05_reveal': ((-1000, 2320, 1437), (-1500, -1200, 600), 80), 'c06_reveal_home': ((-250, 2320, 1004), (2900, 1300, 150), 80), 'c07_ramp_foot_hut': ((1350, 2050, 165), (2950, 1950, 150), 80), 'c08_farm_from_hut': ((2250, 1500, 165), (-3000, -600, 300), 80), 'c10_far_end_back': ((-5400, -1200, 165), (2000, 1500, 500), 80), 'c11_roof': ((-1500, -800, 165), (-2500, 0, 3200), 80), 'c12_overview': ((2900, -3000, 500), (-4000, 800, 900), 95), 'c13_shaft': ((2300, 600, 165), (3000, 1200, 1100), 80)}
 
 
 def rockmat(name, base):
@@ -20,11 +20,11 @@ def rockmat(name, base):
 
 def main():
     reset(); sc = bpy.context.scene; sc.render.threads_mode = "FIXED"; sc.render.threads = 8
-    mats = {"M_Hollow_Rock": rockmat("r", (.34, .31, .27)), "M_Hollow_Floor": rockmat("f", (.40, .33, .25))}
+    mats = {"M_Hollow_Rock": rockmat("r", (.34, .31, .27)), "M_Hollow_Floor": rockmat("f", (.40, .33, .25)), "M_Water": rockmat("w", (.05, .09, .12))}
     for a in json.load(open(os.path.join(CAVE, "manifest.json")))["assets"]:
         before = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=os.path.join(CAVE, a["file"]), axis_forward="Y", axis_up="Z", colors_type="LINEAR"); o = (set(bpy.data.objects) - before).pop(); me = o.data; me.transform(o.matrix_world); o.matrix_world = Matrix()
         if me.color_attributes: me.color_attributes[0].name = "Col"
-        for i, m in enumerate(me.materials): me.materials[i] = mats["M_Hollow_Floor" if "Floor" in m.name else "M_Hollow_Rock"]
+        for i, m in enumerate(me.materials): me.materials[i] = mats["M_Hollow_Floor" if "Floor" in m.name else "M_Water" if "Water" in m.name else "M_Hollow_Rock"]
     sc.render.engine = "CYCLES"; p = bpy.context.preferences.addons["cycles"].preferences; p.compute_device_type = "OPTIX"; p.get_devices()
     for d in p.devices: d.use = d.type == "OPTIX"
     cy = sc.cycles; cy.device = "GPU"; cy.samples = opt("--s", 48); cy.use_denoising = True; cy.max_bounces = 6; w = opt("--w", 960); sc.render.resolution_x = w; sc.render.resolution_y = w * 9 // 16

@@ -1,29 +1,6 @@
 {
  "assets": [
   {
-   "name": "SM_Hollow_Columns",
-   "file": "SM_Hollow_Columns.fbx",
-   "kind": "room",
-   "pivot": "world origin",
-   "materials": [
-    "M_Hollow_Rock"
-   ],
-   "collision": "complex",
-   "tris": 6720,
-   "bounds_min": [
-    -6888.8,
-    -3674.2,
-    -40.0
-   ],
-   "bounds_max": [
-    1922.0,
-    1156.7,
-    1588.9
-   ],
-   "note": "Beta 3: rock columns, floor to roof, in the rubble margin.",
-   "nanite": false
-  },
-  {
    "name": "SM_Hollow_Floor",
    "file": "SM_Hollow_Floor.fbx",
    "kind": "room",
@@ -32,16 +9,16 @@
     "M_Hollow_Floor"
    ],
    "collision": "complex",
-   "tris": 45852,
+   "tris": 63030,
    "bounds_min": [
     -6600.0,
     -3400.0,
-    0.0
+    -1.2
    ],
    "bounds_max": [
     3300.0,
     2450.0,
-    176.6
+    862.3
    ],
    "note": "Dead flat z=0. The buildable floor.",
    "nanite": false
@@ -55,7 +32,7 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 33374,
+   "tris": 42494,
    "bounds_min": [
     -6971.9,
     -3636.0,
@@ -67,29 +44,6 @@
     2904.0
    ],
    "note": "Hall walls, roof, portal face, ramp retaining face and parapet.",
-   "nanite": false
-  },
-  {
-   "name": "SM_Hollow_LipRocks",
-   "file": "SM_Hollow_LipRocks.fbx",
-   "kind": "room",
-   "pivot": "world origin",
-   "materials": [
-    "M_Hollow_Rock"
-   ],
-   "collision": "complex",
-   "tris": 3780,
-   "bounds_min": [
-    -1214.2,
-    1832.6,
-    40.6
-   ],
-   "bounds_max": [
-    1112.3,
-    1942.0,
-    1464.7
-   ],
-   "note": "Beta 3: boulders along the ramp's open edge.",
    "nanite": false
   },
   {
@@ -124,7 +78,7 @@
     "M_Hollow_Rock"
    ],
    "collision": "complex",
-   "tris": 2390,
+   "tris": 2630,
    "bounds_min": [
     -2606.9,
     1850.0,
@@ -162,6 +116,29 @@
    "nanite": false
   },
   {
+   "name": "SM_Hollow_SliceWater",
+   "file": "SM_Hollow_SliceWater.fbx",
+   "kind": "room",
+   "pivot": "world origin",
+   "materials": [
+    "M_Water"
+   ],
+   "collision": "none",
+   "tris": 48,
+   "bounds_min": [
+    482.4,
+    1573.0,
+    18.0
+   ],
+   "bounds_max": [
+    613.0,
+    1661.6,
+    18.0
+   ],
+   "note": "Beta 3 style gate: the puddle's water, level, in a real dip.",
+   "nanite": false
+  },
+  {
    "name": "SM_Hollow_Slope",
    "file": "SM_Hollow_Slope.fbx",
    "kind": "room",
@@ -182,29 +159,6 @@
     2200.0
    ],
    "note": "Ramp and 30 degree tunnel, one floor plane up to the plaza.",
-   "nanite": false
-  },
-  {
-   "name": "SM_Hollow_Stalactites",
-   "file": "SM_Hollow_Stalactites.fbx",
-   "kind": "room",
-   "pivot": "world origin",
-   "materials": [
-    "M_Hollow_Rock"
-   ],
-   "collision": "none",
-   "tris": 16352,
-   "bounds_min": [
-    -6424.2,
-    -3247.1,
-    891.9
-   ],
-   "bounds_max": [
-    3081.6,
-    1750.8,
-    2925.0
-   ],
-   "note": "Beta 3: stalactites from the high roof. No collision.",
    "nanite": false
   }
  ]

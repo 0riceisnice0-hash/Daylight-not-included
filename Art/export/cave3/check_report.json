@@ -1,10 +1,13 @@
 {
- "failed": [],
+ "failed": [
+  "floor_flat",
+  "walk_no_ledges"
+ ],
  "results": {
   "bounds": {
    "ok": true,
-   "worst_cm": 0.05,
-   "assets": 9
+   "worst_cm": 0.049,
+   "assets": 7
   },
   "header_matches": {
    "ok": true,
@@ -25,10 +28,10 @@
    ]
   },
   "floor_flat": {
-   "ok": true,
+   "ok": false,
    "samples": 17108,
-   "max_abs_z_cm": 0.002,
-   "clear_3m": 17108,
+   "max_abs_z_cm": 0.099,
+   "clear_3m": 17104,
    "area_m2": 4277.0
   },
   "farm_floor_size": {
@@ -106,7 +109,7 @@
   },
   "walk_area": {
    "ok": true,
-   "cells": 23702,
+   "cells": 23921,
    "x": [
     -6593,
     3257
@@ -126,9 +129,40 @@
    "examples": []
   },
   "walk_no_ledges": {
-   "ok": true,
-   "drop_cells": 0,
-   "examples": []
+   "ok": false,
+   "drop_cells": 10,
+   "examples": [
+    [
+     207,
+     1806,
+     644
+    ],
+    [
+     257,
+     1806,
+     617
+    ],
+    [
+     357,
+     1806,
+     577
+    ],
+    [
+     357,
+     1806,
+     484
+    ],
+    [
+     257,
+     1806,
+     484
+    ],
+    [
+     307,
+     1756,
+     484
+    ]
+   ]
   },
   "sunspot_visible_from_farm_side": {
    "ok": true,
