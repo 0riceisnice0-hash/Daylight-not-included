@@ -90,6 +90,7 @@ void ADNIMenuStage::ShowCavern(APlayerController* Player)
 	Turn = 0.f;
 	Camera->SetFieldOfView(WideFov);
 	Key->SetIntensity(110.f);
+	Key->SetLightColor(FLinearColor(1.f, 0.82f, 0.62f));
 	Rim->SetIntensity(90.f);
 	Key->SetVisibility(Farmer != nullptr);
 	Rim->SetVisibility(Farmer != nullptr);
@@ -106,8 +107,10 @@ void ADNIMenuStage::ShowFarmer(APlayerController* Player)
 	bOnFarmer = true;
 	Turn = 0.f;
 	Camera->SetFieldOfView(30.f);
-	Key->SetIntensity(170.f);
-	Rim->SetIntensity(120.f);
+	// BODY 01:06: a warm 300 lm key on a yellow shirt read hot. Softer and a little cooler, so the clothes keep their colour.
+	Key->SetIntensity(150.f);
+	Key->SetLightColor(FLinearColor(1.f, 0.88f, 0.74f));
+	Rim->SetIntensity(110.f);
 	Key->SetVisibility(true);
 	Rim->SetVisibility(true);
 	if (Farmer)
