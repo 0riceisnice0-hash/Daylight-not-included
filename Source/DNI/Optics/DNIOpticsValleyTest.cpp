@@ -224,6 +224,22 @@ namespace
 				*Optics->GetSunDirection().ToCompactString(), Optics->IsValleyScale(), T.Collector->GetSunlit()));
 			const float CreditA = T.Credit(T.RecA);
 			const FDNIBeamReport Report = Optics->ReportBeam(T.Collector, 0);
+			{
+				// Diagnostics: where the first few collector rays end and on what; the stand-in ridge's real bounds.
+				FVector Origin, Extent;
+				T.Ridge->GetActorBounds(false, Origin, Extent);
+				T.Note(FString::Printf(TEXT("ridge bounds centre %s extent %s (rel.)"), *(Origin - Base).ToCompactString(), *Extent.ToCompactString()));
+				int32 Shown = 0;
+				for (const FDNIBeamSegment& Segment : Optics->GetLastSegments())
+				{
+					if (Segment.Emitter.Get() == T.Collector && Shown < 4 && (Shown == 0 || Segment.Start.Z > 0.0))
+					{
+						++Shown;
+						T.Note(FString::Printf(TEXT("ray %s -> %s dir %s hit %s.%s"), *(Segment.Start - Base).ToCompactString(), *(Segment.End - Base).ToCompactString(),
+							*(Segment.End - Segment.Start).GetSafeNormal().ToCompactString(), *GetNameSafe(Segment.HitActor.Get()), *GetNameSafe(Segment.HitComponent.Get())));
+					}
+				}
+			}
 			float FedA = 0.f;
 			for (const TPair<TWeakObjectPtr<UObject>, float>& Fed : Report.Fed)
 			{
