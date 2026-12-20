@@ -14,6 +14,7 @@ class UMaterialInstanceDynamic;
 class UPostProcessComponent;
 class USkyAtmosphereComponent;
 class USkyLightComponent;
+class UVolumetricCloudComponent;
 
 UCLASS()
 class DNI_API ADNIValleyLook : public AActor
@@ -67,6 +68,10 @@ public:
 	/** How strongly the atmosphere tints distance (aerial perspective). 1 = physical. */
 	UPROPERTY(EditAnywhere, Category = "Valley|Sky", meta = (ClampMin = 0)) float AerialPerspective = 1.0f;
 
+	/** Cloud layer: bottom above sea level and thickness, km. */
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky") float CloudBottomKm = 2.6f;
+	UPROPERTY(EditAnywhere, Category = "Valley|Sky") float CloudThicknessKm = 3.5f;
+
 	// ---- Haze: thin, cold, low in the valley. Never a white wall. ----
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogDensity = 0.0018f;
 	UPROPERTY(EditAnywhere, Category = "Valley|Fog", meta = (ClampMin = 0)) float FogFalloff = 0.09f;
@@ -114,6 +119,8 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Valley") TObjectPtr<USkyAtmosphereComponent> Atmosphere;
 	UPROPERTY(VisibleAnywhere, Category = "Valley") TObjectPtr<USkyLightComponent> Sky;
 	UPROPERTY(VisibleAnywhere, Category = "Valley") TObjectPtr<UExponentialHeightFogComponent> Fog;
+	/** Winter cloud layer (engine's simple volumetric cloud), so the sky is not a flat blue card. dni.Look.Clouds 0 hides it. */
+	UPROPERTY(VisibleAnywhere, Category = "Valley") TObjectPtr<UVolumetricCloudComponent> Clouds;
 	UPROPERTY(VisibleAnywhere, Category = "Valley") TObjectPtr<UPostProcessComponent> Post;
 	UPROPERTY(Transient) TObjectPtr<UMaterialInstanceDynamic> GlareMaterial;
 

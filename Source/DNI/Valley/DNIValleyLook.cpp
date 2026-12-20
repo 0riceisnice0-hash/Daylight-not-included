@@ -5,6 +5,7 @@
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyAtmosphereComponent.h"
 #include "Components/SkyLightComponent.h"
+#include "Components/VolumetricCloudComponent.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
@@ -13,6 +14,7 @@
 #include "Materials/MaterialParameterCollectionInstance.h"
 #include "Optics/DNIBeamVisuals.h"
 #include "Optics/DNIOpticsSubsystem.h"
+#include "UObject/ConstructorHelpers.h"
 
 static TAutoConsoleVariable<int32> CVarLookStyle(
 	TEXT("dni.Look.Style"), -1, TEXT("Valley look: 0 = naturalistic, 1 = calm surfaces and simplified shapes. -1 = the map's own choice."));
@@ -20,6 +22,8 @@ static TAutoConsoleVariable<float> CVarValleyEV(
 	TEXT("dni.Look.ValleyEV"), -99.f, TEXT("Fixed valley exposure in EV100 (higher = darker). -99 = auto within the map's range."));
 static TAutoConsoleVariable<float> CVarSolarHour(
 	TEXT("dni.Sun.Hour"), -1.f, TEXT("Valley sun: local solar time in hours (12 = noon). -1 = the map's own."));
+static TAutoConsoleVariable<int32> CVarClouds(
+	TEXT("dni.Look.Clouds"), 1, TEXT("Valley: 1 = volumetric cloud layer, 0 = clear sky."), ECVF_Scalability);
 static TAutoConsoleVariable<float> CVarSunDay(
 	TEXT("dni.Sun.Day"), -1.f, TEXT("Valley sun: day of the year (1 = 1 Jan). -1 = the map's own."));
 
@@ -68,6 +72,14 @@ ADNIValleyLook::ADNIValleyLook()
 	Sky->OcclusionMaxDistance = 3000.f;
 	Sky->bLowerHemisphereIsBlack = false;
 	Sky->VolumetricScatteringIntensity = 0.f;
+
+	Clouds = CreateDefaultSubobject<UVolumetricCloudComponent>(TEXT("Clouds"));
+	Clouds->SetupAttachment(RootComponent);
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> CloudMaterial(TEXT("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst.m_SimpleVolumetricCloud_Inst"));
+	if (CloudMaterial.Succeeded())
+	{
+		Clouds->SetMaterial(CloudMaterial.Object);
+	}
 
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Fog"));
 	Fog->SetupAttachment(RootComponent);
@@ -256,6 +268,9 @@ void ADNIValleyLook::ApplyLook()
 	Atmosphere->SetAerialPespectiveViewDistanceScale(AerialPerspective);
 	Atmosphere->SetWorldLocation(FVector(GetActorLocation().X, GetActorLocation().Y, SeaLevelZ));
 
+	Clouds->SetLayerBottomAltitude(CloudBottomKm);
+	Clouds->SetLayerHeight(CloudThicknessKm);
+	Clouds->SetVisibility(CVarClouds.GetValueOnGameThread() > 0);
 	Sky->SetIntensity(SkyLightIntensity);
 	Sky->SetLowerHemisphereColor(GroundBounce);
 
