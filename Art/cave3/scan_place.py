@@ -89,7 +89,7 @@ def main():
     for y in range(-3000, 2300, 250):
         ring.append(((-6200, y), (-1, 0))); ring.append(((3000, y), (1, 0)))
     for (x, y), d in ring:
-        z0 = ground(x, y) or 0.0
+        z0 = ground(x, y, 400) or 0.0
         p, n = ray((x, y, z0 + 150), (d[0], d[1], 0), 2500)
         if p is None or abs(n[2]) > 0.6:
             continue
@@ -140,7 +140,7 @@ def main():
             # beam clearance: stay > 175 cm from the axis (y 2150)
             if abs(tip[1] - 2150) < 175:
                 continue
-        zf = ground(org[0] + n.x * 120, org[1] + n.y * 120, p[2] + 800) or p[2] - 150
+        zf = ground(org[0] + n.x * 120, org[1] + n.y * 120, p[2] + 250) or p[2] - 150
         z = zf - random.uniform(40, 110)
         yaw = math.degrees(math.atan2(-n.x, n.y)) + random.uniform(-14, 14) + FLIP
         rocks.append(dict(id=aid, at=[round(org[0]), round(org[1]), round(z)], yaw=round(yaw, 1),
@@ -166,7 +166,7 @@ def main():
                 by = p[1] + n.y * d + n.x * side
                 if inside(bx, by, BUILD, 120) or inside(bx, by, [k[:4] for k in KEEP], 120):
                     continue
-                bz = ground(bx, by, p[2] + 600)
+                bz = ground(bx, by, p[2] + 250)
                 if bz is None:
                     continue
                 b = random.choice(BOULDERS)

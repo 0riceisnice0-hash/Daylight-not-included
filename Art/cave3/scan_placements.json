@@ -2,82 +2,654 @@
 "note": "written by Art/cave3/scan_place.py (Blender); Unreal cm; ids = Poly Haven models in Art/sourced/polyhaven",
 "rocks": [
 {
-"id": "rock_face_02",
+"id": "namaqualand_cliff_01",
 "at": [
--1178,
-2436,
-2253
+1015,
+2530,
+45
 ],
-"yaw": -174.9,
-"pitch": 1.0,
-"roll": 1.8,
-"scale": 0.61,
-"why": "tunnel"
-},
-{
-"id": "rock_face_02",
-"at": [
--1613,
-2507,
-1595
-],
-"yaw": 151.5,
-"pitch": -3.3,
-"roll": -1.5,
-"scale": 0.63,
-"why": "tunnel"
-},
-{
-"id": "rock_face_02",
-"at": [
-799,
-2505,
-1097
-],
-"yaw": -163.8,
+"yaw": -186.6,
 "pitch": -1.9,
-"roll": -1.6,
-"scale": 0.61,
+"roll": -2.5,
+"scale": 0.62,
 "why": "tunnel"
 },
 {
-"id": "rock_face_02",
+"id": "namaqualand_cliff_01",
 "at": [
--2280,
-1823,
-1916
+-1607,
+2524,
+1552
 ],
-"yaw": 3.3,
-"pitch": -1.8,
+"yaw": 151.3,
+"pitch": 0.1,
 "roll": 1.2,
-"scale": 0.66,
+"scale": 0.71,
 "why": "tunnel"
 },
 {
 "id": "rock_face_02",
 "at": [
 -1400,
-1838,
-1973
+1852,
+1429
 ],
-"yaw": -14.0,
-"pitch": -3.0,
-"roll": 1.7,
-"scale": 0.58,
+"yaw": -13.6,
+"pitch": -1.5,
+"roll": -2.2,
+"scale": 0.55,
 "why": "tunnel"
 },
 {
 "id": "rock_face_02",
 "at": [
--1840,
-1832,
-1644
+-2060,
+1830,
+1829
 ],
-"yaw": 6.8,
-"pitch": -3.1,
+"yaw": -5.2,
+"pitch": 0.4,
 "roll": 2.3,
-"scale": 0.65,
+"scale": 0.59,
 "why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+-1841,
+1822,
+1670
+],
+"yaw": -5.4,
+"pitch": 2.8,
+"roll": 2.5,
+"scale": 0.55,
+"why": "tunnel"
+},
+{
+"id": "rock_face_02",
+"at": [
+-1180,
+2450,
+1334
+],
+"yaw": -166.6,
+"pitch": -4.0,
+"roll": -2.6,
+"scale": 0.59,
+"why": "tunnel"
+},
+{
+"id": "namaqualand_cliff_02",
+"at": [
+-6814,
+-2755,
+280
+],
+"yaw": -81.6,
+"pitch": -3.4,
+"roll": 1.5,
+"scale": 0.84,
+"why": "hall"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-6397,
+-3021,
+47
+],
+"yaw": 76.1,
+"pitch": -7.0,
+"roll": 10.8,
+"scale": 0.6,
+"why": "boulder"
+},
+{
+"id": "rock_face_01",
+"at": [
+-1299,
+-3468,
+35
+],
+"yaw": -0.9,
+"pitch": 2.5,
+"roll": -2.2,
+"scale": 0.84,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+1950,
+-3521,
+-64
+],
+"yaw": -1.0,
+"pitch": 0.7,
+"roll": -0.0,
+"scale": 0.98,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+1950,
+-3582,
+321
+],
+"yaw": -7.5,
+"pitch": -6.7,
+"roll": -7.2,
+"scale": 1.1,
+"why": "ledge"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-6703,
+-501,
+20
+],
+"yaw": -92.3,
+"pitch": 0.2,
+"roll": -2.9,
+"scale": 0.93,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-6822,
+-504,
+434
+],
+"yaw": -84.7,
+"pitch": 3.5,
+"roll": 6.5,
+"scale": 1.09,
+"why": "ledge"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-6407,
+-620,
+41
+],
+"yaw": 266.0,
+"pitch": -0.8,
+"roll": 5.7,
+"scale": 1.12,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+-6491,
+-725,
+13
+],
+"yaw": 202.1,
+"pitch": 3.3,
+"roll": 4.9,
+"scale": 1.39,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-6417,
+-470,
+39
+],
+"yaw": 190.5,
+"pitch": -3.1,
+"roll": -6.9,
+"scale": 1.2,
+"why": "boulder"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-6707,
+750,
+45
+],
+"yaw": -78.5,
+"pitch": -3.0,
+"roll": 2.3,
+"scale": 0.94,
+"why": "hall"
+},
+{
+"id": "rock_face_02",
+"at": [
+-5050,
+-3441,
+-33
+],
+"yaw": 5.2,
+"pitch": -3.3,
+"roll": -1.4,
+"scale": 0.88,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+-5048,
+-3625,
+398
+],
+"yaw": 5.3,
+"pitch": -2.4,
+"roll": -1.7,
+"scale": 0.9,
+"why": "ledge"
+},
+{
+"id": "rock_face_01",
+"at": [
+2701,
+-3479,
+-13
+],
+"yaw": -4.1,
+"pitch": 0.4,
+"roll": 2.6,
+"scale": 0.84,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+2704,
+-3638,
+448
+],
+"yaw": -17.0,
+"pitch": -6.8,
+"roll": -6.1,
+"scale": 1.03,
+"why": "ledge"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+2569,
+-3308,
+43
+],
+"yaw": 78.3,
+"pitch": 9.6,
+"roll": 9.0,
+"scale": 1.11,
+"why": "boulder"
+},
+{
+"id": "namaqualand_cliff_02",
+"at": [
+-301,
+-3565,
+-73
+],
+"yaw": -4.2,
+"pitch": -2.0,
+"roll": 1.9,
+"scale": 0.79,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-301,
+-3502,
+402
+],
+"yaw": -10.8,
+"pitch": -4.0,
+"roll": -3.4,
+"scale": 0.76,
+"why": "ledge"
+},
+{
+"id": "rock_face_02",
+"at": [
+-5800,
+-3454,
+44
+],
+"yaw": -9.5,
+"pitch": 2.7,
+"roll": 1.1,
+"scale": 1.19,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+-5802,
+-3592,
+601
+],
+"yaw": -22.4,
+"pitch": -7.2,
+"roll": 4.9,
+"scale": 0.99,
+"why": "ledge"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-5858,
+-3270,
+44
+],
+"yaw": 83.9,
+"pitch": -9.7,
+"roll": 4.6,
+"scale": 0.79,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-5765,
+-3266,
+38
+],
+"yaw": 20.2,
+"pitch": -9.9,
+"roll": -11.4,
+"scale": 1.03,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+-5684,
+-3368,
+74
+],
+"yaw": 192.0,
+"pitch": 3.2,
+"roll": 9.6,
+"scale": 0.81,
+"why": "boulder"
+},
+{
+"id": "namaqualand_cliff_02",
+"at": [
+3503,
+-249,
+270
+],
+"yaw": 99.8,
+"pitch": -4.0,
+"roll": 1.5,
+"scale": 0.77,
+"why": "hall"
+},
+{
+"id": "rock_face_02",
+"at": [
+3316,
+-1750,
+-86
+],
+"yaw": 101.2,
+"pitch": -1.6,
+"roll": -2.4,
+"scale": 1.01,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+3430,
+-1745,
+417
+],
+"yaw": 115.6,
+"pitch": -7.0,
+"roll": -4.8,
+"scale": 1.0,
+"why": "ledge"
+},
+{
+"id": "rock_face_01",
+"at": [
+941,
+-3526,
+9
+],
+"yaw": 4.7,
+"pitch": -3.9,
+"roll": -2.4,
+"scale": 1.04,
+"why": "hall"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+680,
+-3227,
+45
+],
+"yaw": 359.4,
+"pitch": -5.0,
+"roll": -9.6,
+"scale": 0.7,
+"why": "boulder"
+},
+{
+"id": "rock_face_01",
+"at": [
+-4300,
+-3499,
+-26
+],
+"yaw": 9.1,
+"pitch": -1.9,
+"roll": -2.8,
+"scale": 0.96,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+-4300,
+-3463,
+546
+],
+"yaw": 20.5,
+"pitch": -9.2,
+"roll": 7.8,
+"scale": 1.03,
+"why": "ledge"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+-4472,
+-3271,
+15
+],
+"yaw": 319.4,
+"pitch": 6.3,
+"roll": -5.8,
+"scale": 1.29,
+"why": "boulder"
+},
+{
+"id": "rock_face_01",
+"at": [
+-2549,
+-3516,
+41
+],
+"yaw": 1.0,
+"pitch": 1.9,
+"roll": 1.1,
+"scale": 1.12,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+-6713,
+-1500,
+39
+],
+"yaw": -94.2,
+"pitch": 0.5,
+"roll": 1.3,
+"scale": 0.82,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+-6753,
+1499,
+107
+],
+"yaw": -99.7,
+"pitch": -1.2,
+"roll": 0.5,
+"scale": 1.05,
+"why": "hall"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+3386,
+-2999,
+-32
+],
+"yaw": 97.8,
+"pitch": 2.8,
+"roll": 1.6,
+"scale": 0.8,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+3539,
+-2996,
+421
+],
+"yaw": 109.2,
+"pitch": -6.3,
+"roll": -5.1,
+"scale": 0.72,
+"why": "ledge"
+},
+{
+"id": "rock_face_02",
+"at": [
+-3800,
+-3423,
+1
+],
+"yaw": -2.0,
+"pitch": 0.3,
+"roll": -0.6,
+"scale": 1.02,
+"why": "hall"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+-3802,
+-3258,
+17
+],
+"yaw": 184.5,
+"pitch": -11.0,
+"roll": -9.2,
+"scale": 1.17,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-3603,
+-3224,
+-9
+],
+"yaw": 10.5,
+"pitch": -3.8,
+"roll": -5.8,
+"scale": 1.34,
+"why": "boulder"
+},
+{
+"id": "namaqualand_boulder_04",
+"at": [
+-3989,
+-3230,
+15
+],
+"yaw": 150.2,
+"pitch": -5.9,
+"roll": 3.7,
+"scale": 0.77,
+"why": "boulder"
+},
+{
+"id": "namaqualand_cliff_01",
+"at": [
+3398,
+-2250,
+-83
+],
+"yaw": 95.5,
+"pitch": -3.6,
+"roll": 1.5,
+"scale": 0.88,
+"why": "hall"
+},
+{
+"id": "rock_face_01",
+"at": [
+3506,
+-2249,
+537
+],
+"yaw": 85.1,
+"pitch": -2.2,
+"roll": 6.7,
+"scale": 0.74,
+"why": "ledge"
+},
+{
+"id": "rock_face_02",
+"at": [
+-3049,
+-3447,
+-13
+],
+"yaw": -4.9,
+"pitch": -3.2,
+"roll": 2.3,
+"scale": 1.09,
+"why": "hall"
+},
+{
+"id": "namaqualand_boulder_02",
+"at": [
+-3209,
+-3372,
+65
+],
+"yaw": 282.8,
+"pitch": 8.7,
+"roll": -1.9,
+"scale": 0.87,
+"why": "boulder"
 }
 ]
 }
