@@ -537,6 +537,31 @@ void ADNICharacter::GuardAgainstGlide(float DeltaSeconds)
 		return;
 	}
 	StuckFalling = 0.f;
+	// The Beta 2 glide itself (seen in the user's log and reproduced headless): the capsule ends up a few cm INSIDE the floor
+	// (feet at z -6 on a z 0 floor), every landing check then "starts penetrating" and is refused, so it stays falling and slides
+	// forever at whatever speed it had. Find the top of what is under us and stand on it.
+	{
+		const UCapsuleComponent* Capsule = GetCapsuleComponent();
+		const double Half = Capsule->GetScaledCapsuleHalfHeight();
+		const FVector Centre = Capsule->GetComponentLocation();
+		FCollisionQueryParams Query(SCENE_QUERY_STAT(DNIGlideGuard), false, this);
+		FCollisionResponseParams Response;
+		Capsule->InitSweepCollisionParams(Query, Response);
+		FHitResult Top;
+		if (GetWorld()->LineTraceSingleByChannel(Top, Centre + FVector(0.0, 0.0, Half * 0.5), Centre - FVector(0.0, 0.0, Half + 45.0),
+			Capsule->GetCollisionObjectType(), Query, Response) && !Top.bStartPenetrating)
+		{
+			const double Sunk = Top.ImpactPoint.Z - (Centre.Z - Half);
+			if (Sunk > 0.5 && Sunk < Half * 0.5 && Move->IsWalkable(Top))
+			{
+				UE_LOG(LogDNI, Display, TEXT("[Move] Guard: %.1f cm inside %s at %s, lifted onto it"), Sunk, *GetNameSafe(Top.GetActor()), *GetActorLocation().ToCompactString());
+				SetActorLocation(Centre + FVector(0.0, 0.0, Sunk + 1.0), false, nullptr, ETeleportType::TeleportPhysics);
+				Move->Velocity = FVector::ZeroVector;
+				Move->SetMovementMode(MOVE_Walking);
+				return;
+			}
+		}
+	}
 	FFindFloorResult Floor;
 	Move->FindFloor(GetCapsuleComponent()->GetComponentLocation(), Floor, false);
 	if (!Floor.bBlockingHit)
