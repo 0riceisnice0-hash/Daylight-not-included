@@ -78,6 +78,8 @@ private:
 	{
 		EDNISibling Who;
 		FText Text;
+		/** Not said on the radio: a hint to the player (no speaker name, no quotes). */
+		bool bHint = false;
 	};
 
 	FSibling& Of(EDNISibling Who) { return Siblings[static_cast<int32>(Who)]; }

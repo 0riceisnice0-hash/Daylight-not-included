@@ -283,7 +283,7 @@ void UDNISiblings::Tick(float DeltaTime)
 			Queue.RemoveAt(0);
 			if (ADNIHUD* HUD = ADNIHUD::Get(GetPlayer()))
 			{
-				HUD->Notify(FText::Format(LOCTEXT("RadioLine", "{0}: \u201C{1}\u201D"), GetName(Line.Who), Line.Text));
+				HUD->Notify(Line.bHint ? Line.Text : FText::Format(LOCTEXT("RadioLine", "{0}: \u201C{1}\u201D"), GetName(Line.Who), Line.Text));
 			}
 			NextLine = LineGap;
 		}
@@ -496,7 +496,13 @@ void UDNISiblings::Radio(APlayerController* Player)
 			  { T, LOCTEXT("I4b", "I'm standing in the only sunshine in the valley. Of course I'm awake.") } },
 			{ { I, LOCTEXT("I5a", "Bit to the right.") }, { T, LOCTEXT("I5b", "My right is your left. We've been through this.") } },
 		};
-		Say(Calls[RadioCount[0]++ % Calls.Num()]);
+		TArray<L> Lines = Calls[RadioCount[0]++ % Calls.Num()];
+		if (bFound)
+		{
+			// Asking does not move anything: Tor has to do it, and in solo Tor is the player. Say so.
+			Lines.Add({ T, LOCTEXT("SwitchHint", "Light asked for and marked. Press G to be Tor at the mirror station and aim it."), true });
+		}
+		Say(Lines);
 	}
 	else
 	{
