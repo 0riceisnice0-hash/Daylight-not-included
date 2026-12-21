@@ -1,4 +1,4 @@
-# TERRAIN (+ART since the siblings brief) status (updated ~01:00, 21 Dec: STOPPED for the night)
+# TERRAIN (+ART since the siblings brief) status (updated 00:08, 21 Dec: STOPPED for the night)
 
 Owns: terrain data and build (tools/valley_*.py, valley_build.sh), Terrain/ C++ (DNITerrainTools, DNICableCar), and since the siblings
 brief ENVART's files: Art/valley/env/*, Valley/DNIValleyLook/House/Forest, the M_V_* materials, tools/env_mats.sh.
@@ -34,7 +34,7 @@ Kartverket NHM DTM 1 m, CC BY 4.0 (commercial OK, credit "© Kartverket"); OSM r
   front rail aimed at the beds (built 30 deg down = the real sight line), crate, barrel, ladder.
 - Props are Poly Haven CC0 (docs/valley/ENV_ASSETS.md) or made here (Art/valley/env/sites.py).
 
-## Live editor state at the stop (21 Dec ~01:00)
+## Live editor state at the stop (21 Dec 00:08)
 - Pushed live and SAVE FAILED (python tools/live.py save printed "SAVE FAILED"; not investigated): the dressing actors (72: fence,
   yard props, platform, scope, ridge props), River_Mana, Marker_RidgeOperator moved to (-4,-703.6), summer weightmaps repainted on
   both landscapes (tools/valley_live_dress.py actors|paint). The map on disk is still the 23:48 build (snowy layers, no dressing).
@@ -42,14 +42,16 @@ Kartverket NHM DTM 1 m, CC BY 4.0 (commercial OK, credit "© Kartverket"); OSM r
 - Two live shots looked at (Saved/Live/shots/terrain_yard_to_ridge.png, terrain_ridge_to_yard.png): STILL WINTRY. Roofs still white,
   ground still pale grey/white, platform wood draws black. Cause found: the headless env_mats runs (23:4x-23:55) did not save
   M_V_* to disk (M_V_Snow.uasset 23:07, M_V_Landscape 23:29, SM_VH_HouseA_N 23:09: likely the user's running game held the files).
-  The props (/Game/Valley/Env/Props, 23:58) did save. A live in-editor `mats` rebuild (env_run.py, DNI_ENV_STEPS=mats) was started
-  at the stop; its result is in Saved/env_mats.json (check it first tomorrow).
+  The props (/Game/Valley/Env/Props, 23:58) did save. The in-editor `mats` rebuild at the stop FINISHED OK (Saved/env_mats.json 00:07,
+  20 materials incl. M_V_Water) and these DID save to disk (M_V_Landscape 00:07, M_V_Snow/M_V_Wood 00:05): materials are summer now.
+  Not looked at after that (no shot taken after the stop order). House meshes on disk still carry the snow geometry (SM_VH_* 23:09),
+  but their M_V_Snow slot now draws as dark roof metal. The MAP save still failed: dressing/river/repaint exist only in the open editor.
 - LEAD swapped M_V_Landscape's snow textures for leafy_grass/aerial_grass_rock live and saved it; env_mats.py's landscape() already
   uses leafy_grass near + aerial_grass_rock far with no snow (TERRAIN edit), so a rebuild keeps summer. Check they agree.
 
 ## Next (tomorrow, in order)
-1. Read Saved/env_mats.json; if M_V_* still old on disk, rerun `mats` then `meshes` (houses without snow) INSIDE the live editor
-   (live.py exec with DNI_ENV_STEPS, as at the stop), then `python tools/live.py save` and find out why save failed.
+1. Find out why `python tools/live.py save` fails and save the map (or redo: valley_live_dress.py actors + paint, then save).
+   Run `meshes` INSIDE the live editor (live.py exec with DNI_ENV_STEPS=meshes) so the houses lose the snow geometry.
 2. Platform/fence/trough black: sites.py meshes have no vertex colour; M_V_Wood reads vertex colour (R grime, G wear). Write
    vertex colours (R 1, G 0, B random) in sites.py like houses.py does, re-export, reimport live.
 3. Shots from the same two cameras to confirm summer; then CRITIC.
