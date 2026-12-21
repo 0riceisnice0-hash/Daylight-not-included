@@ -24,3 +24,8 @@
 /Art/previews/
 __pycache__/
 *.pyc
+/Art/valley/source_data/
+/Art/**/*.r16
+/Art/**/*.r32
+/Art/**/*.tif
+/Art/**/*.npy
