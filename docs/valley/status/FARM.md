@@ -1,32 +1,41 @@
-# FARM status (valley, siblings brief)
+# FARM status (valley, siblings brief). Stopped for the night 21 Dec ~00:15. Worktree clean; everything is landed (head e213d82).
 
 Only results on **/Game/Maps/Valley** count. Anything else is labelled TEST MAP.
 
-## Milestone 1 (blocker): growth on Valley with the real collector
-- `dni.Valley.GrowthTest` + `sh tools/valley_growthtest.sh` (landed c9f0754; default map /Game/Maps/Valley).
-  - Light is real (the ridge collector's rays).
-  - Beds are planted and soil set wet or dry by code. This is a test set-up, and the output says so.
-  - Checks: the ridge can see each bed; lit+wet grows; wet+unlit does not; lit+dry does not; moving the patch off stops credit
-    (measured after the 8 s of banked sun); moving it back makes the plant grow again; in every phase, a plant gets credit only if it
-    is inside the drawn patch; seconds of lit time to ripe (target 25–35 s).
-  - Result: `Saved/valley_growthtest.txt`. First run on the 23:47 Valley build: IN PROGRESS.
-- **"Needs water" after a passed watering step: found and fixed.** The route tapped the can once and stopped as soon as moisture passed
-  0.08. That is ~0.1 of water, which dries in ~30 s. The route now holds the pour until moisture ≥ 0.9 and checks ≥ 0.8.
-
-## Layout (TERRAIN)
-- Beds (100,30) are in the open yard and in sight of the collector. The sell point (124,29) is inside the yard.
-- Asked: turn Marker_Market to yaw 0 so a belt from the beds can enter the chute.
-
-## Scripted routes
-- Automation route (`DNI_PLAYTEST=valley`): CRITIC 003 holes fixed (4787c84):
-  - "Newly grown" is now a check: 0 ripe fruit when the harvester goes down.
+## Done, and how I know
+- **Growth rules on /Game/Maps/Valley with the REAL ridge collector's light** (`sh tools/valley_growthtest.sh`, run 2, 21 Dec 00:1x).
+  - Scripted console test, not a person.
+  - Test set-up: the test planted the beds by code and set the soil wet or dry by code. No light was faked.
+  - Collector: sunlit 1.00, 859 m from the beds, clear line of sight to all 3 beds.
+  - **PASS:** lit + wet grows (+0.32 in 8 s at light 0.74). Wet + unlit does not grow. Lit + dry does not grow.
+  - **PASS:** moving the patch 5 m off stops credit. Moving it to another bed makes that bed grow while the first one stops. Moving it
+    back makes the first grow again.
+  - **PASS:** in all 5 phases, the plant inside the drawn patch is the only one credited (neighbours 1 m away get 0).
+  - **PASS:** first ripe tomato after 19 s of lit + wet time.
+  - Full output: `Saved/valley_growthtest.txt`.
+- **"Needs water" after a passed watering step: fixed.** The route tapped the can once and stopped at moisture 0.08. A tap gives ~0.1 and
+  dries in ~30 s. The route now holds the pour until moisture ≥ 0.9.
+- **CRITIC 003 holes fixed in the automation route** (4787c84). These changes are code only and have not run on Valley:
+  - "Newly grown" is a check: 0 ripe when the harvester goes down.
   - "Harvesting stops" needs ripe fruit within reach.
   - TIME-SHARED light is red.
   - The generator is cut by a real board.
   - The map is a check.
-  - Not yet run on Valley.
-- **New first-run route** (farmer waters → mark → radio → switch → aim from the ridge → switch back → stand in the light → grow → pick →
-  sell): waiting for SIBLINGS' switch and OPTICS' target marker APIs (asked in LOG).
+- Earlier, TEST MAP only: the headless self-test passed harvester → belt flat/ramp/flat → chute → wallet, and the generator block.
+  The PlanBelt ramp-on-corner bug is fixed.
+
+## Not done / why
+- **The game did NOT place the starter beds on Valley** (`starter_beds_placed_by_the_game` FAIL, 0 of 3, even after wiping the test save
+  folder). The test spawned them itself so the rules could be checked. No cause is confirmed yet. My best guess: the starter plot is placed on
+  `OnGameStarted`, and that event may not fire, or may fire before `Activate()` on the big map with `-DNIPlay`; or the
+  `ValleyStarterPlot` milestone is already set.
+  - **First thing tomorrow:** add a log line in `UDNIValleyFarm::Activate` / `PlaceStarterPlot` and check the order. Or spawn the starter
+    beds in `Activate()` whenever none exists at the starter cells (simplest and robust).
+- New first-run route (water → mark → radio → switch → aim from the ridge → switch back → stand in the light → pick → sell): not written.
+  It needs SIBLINGS' switch and OPTICS' target marker APIs (asked in LOG).
+- Automation route not run on Valley.
+- Asked TERRAIN to turn Marker_Market to yaw 0 so a belt from the beds can enter the chute.
 
 ## Handed over
-- Saves → SIBLINGS (LOG 23:5x): the folder, `GetFolder()`, and the gaps in the playtest's save compare.
+- Saves → SIBLINGS (LOG): the folder, `GetFolder()`, the gaps in the save compare, and the warning that a save made on another map
+  carried its farm into Valley.

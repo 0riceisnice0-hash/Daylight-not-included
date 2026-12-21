@@ -34,6 +34,24 @@ Owns: Source/DNI/Siblings/*, the two characters, switch, radio, save/continue of
 - Run 2 (save/continue from Tor, then switch to Ingrid after continue): queued behind the user's game (tools/user_playing.sh stopped it).
   List: tools/siblings/proof.txt; results go to Saved/siblings_report.txt.
 
-## Not done / next
-- Run 2 result (save + continue from each, both positions, mirror angle via OPTICS' record).
-- Hands: judge in the yard picture; if the grip is not believable, hide (user's rule).
+## 21 Dec 00:00-00:15 (stopped for the night on the user's order; worktree clean, everything landed)
+- Landed 290850f: after Ingrid asks for light, the feed says "Light asked for and marked. Press G to be Tor at the mirror station and aim it."
+- Landed 5f9b0d9: first-person hands ON by default (dni.Hands 1). Arms keep their owner's look through grip changes (they used to repaint
+  with the customise-screen look). Ingrid's skin is now porcelain and her shirt beetroot (oatmeal sleeves looked like sacking).
+  Look-dev cvars: dni.Hands.CanShift "x y z" and dni.Hands.Shoulder "x y z".
+- Hands pictures (old code, dni.Hands 1): Saved/ShotServer/A/out/000211_5299_hands. Honest read:
+  - can (h02/h03): a fist on top of the top handle. Plausible, but the forearm is huge in the corner and crosses the back of the handle,
+    and the skin reads orange.
+  - mirror (h01): no hand in view at all, only the mirror rim.
+  NOT yet believable: needs a CanShift/Shoulder pass with pictures, then hardcode the values. If that fails, set dni.Hands 0 (the user's rule).
+- tools/user_playing.sh and tools/run_game.ps1 treated the LIVE EDITOR (-DNILiveEditor) as "the user is playing", which held every
+  test run. Both now exclude it.
+- Save/continue run 2: NOT RUN. It started 00:03 and was stopped by "the user started playing" (Saved/Shots_runs/1221_000346_proof_5728,
+  empty). Save/continue from each character is therefore STILL UNPROVEN.
+
+## Next (in order)
+1. Run `sh tools/shots.sh tools/siblings/proof.txt` (DNI_MAP=/Game/Maps/Valley) when the user isn't playing. It starts test farm 4 and saves
+   as Tor, continues, then switches to Ingrid. Read Saved/siblings_report.txt (places, views, held items, active sibling, request, collector goal).
+   Check pictures s04/s05 for Tor's new spot (should be beside the collector, looking down at the yard).
+2. Hands pass: tune can/mirror grip and shoulder with the cvars and pictures, keep the forearm small, check the skin under sky light.
+3. Ingrid's start: the beds were not in view in run 1 (no starter plot without a slot); recheck on a real new game.

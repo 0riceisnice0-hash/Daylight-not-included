@@ -1,3 +1,39 @@
+# NIGHT STOP 21 Dec 00:10 (siblings brief). READ THIS FIRST.
+
+User said "stop for tonight". All agents stopped. Nothing is running except the user's LIVE EDITOR (left open on their screen, all saved).
+Brief: docs/transcripts/2026-12-20/user_brief_siblings.md. Plan: docs/SIBLINGS_PLAN.md. Evidence: docs/valley/ACCEPTANCE.md. Log: docs/valley/LOG.md.
+
+## Safe state
+- Branch `valley`, head c2a3232. Lead compiled it at 00:10: Result: Succeeded. All four worktrees clean, nothing unlanded. No locks held.
+- Map /Game/Maps/Valley saved from the live editor at 00:08 (186 MB), with TERRAIN's live summer pass (ground repainted, river,
+  72 yard/ridge props) and all dirty assets saved (layer infos, M_V_* materials). Map/Content are not in git (by design).
+- Config/DefaultInput.ini (untracked) was written by the editor at 23:58: engine defaults, harmless, not committed.
+- Untouched: cave launcher, Builds Beta 1/2/Early Beta, old demo, saves (Farm1.dni 17 Dec), Art/character_astra, git history.
+
+## New tonight
+- LIVE EDITOR (user asked): `Builds\Open Valley live editor.bat` / tools/live_editor.ps1; agents push changes with tools/live.py
+  (exec ~1 s, shot ~9 s without moving the user's view, save). valley_build.sh refuses while it is open. Rules: docs/PROCESS_V5.md.
+- `Builds\Play Valley (team build).bat`: plays /Game/Maps/Valley (not launch-tested by the lead).
+- Picture pool (snap.sh) always runs Valley.
+
+## What works on /Game/Maps/Valley (none of it played by a person)
+- OPTICS clearance (headless trace): collector on a 10 m mast has sun on all of its glass and a clear line to the beds 859 m away.
+- FARM growth test (scripted console, test planted the beds and set soil itself, REAL ridge light): lit+wet grows, wet+dark and
+  lit+dry do not, credit follows the 40 cm patch exactly on/off/back, first tomato ripe after 19 s.
+- SIBLINGS: Ingrid (yard) / Tor (ridge), G switches (first switch ~4 s fly, then 0.25 s fade), idle sibling frozen, T radio,
+  "Press G to be Tor..." hint. Seen in one scripted run (23:55). Hands on by default but NOT believable yet.
+- OPTICS: low sun arc (0.008 deg/min, saved, only moves in play), target stake + "move it X m right" readout, starter collector holds angle.
+
+## Broken / not done (tomorrow, in order)
+1. Game places 0 starter beds on Valley (FARM: probably the game-started event order with -DNIPlay). Spawn missing beds when the valley farm activates.
+2. Look is NOT summer yet: ground reads pale grey-beige, roofs still white, platform/fence wood draws black (no vertex colour).
+   TERRAIN status has the steps; do them LIVE so the user watches.
+3. FARM's new first-run route (water, mark, radio, switch, aim, switch back, pick, sell) not written; automation route not run on Valley.
+4. SIBLINGS save/continue proof never ran (stopped twice). Hands: tune or hide (dni.Hands 0).
+5. Market marker yaw 0 for the belt into the chute (TERRAIN).
+6. Then CRITIC, lead acceptance run, clip, Builds\Valley Preview.
+Lesson from the user tonight: ~2 h produced almost nothing VISIBLE. Lead must put visible change on their screen first, early and often.
+
 # Handover: end of Beta 3 night 1 (20 Dec 2026, ~01:45)
 
 Written by the lead; this chat ends. Read in this order: `CLAUDE.md`, this file, `docs/BETA3_PLAN.md` (team, ownership, STYLE GATE),
