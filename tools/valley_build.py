@@ -124,7 +124,7 @@ def paint(land, landscape, prefix):
             info = LAYER_INFOS.get(name)
             if info is None:
                 folder = MAT_DIR + "/Layers"
-                existing = folder + "/LI_" + name
+                existing = folder + "/%s_LayerInfo" % name
                 info = assets.load_asset(existing) if assets.does_asset_exist(existing) else land.create_target_layer_info(unreal.Name(name), folder)
                 LAYER_INFOS[name] = info
             landscape.set_target_layer_info(unreal.Name(name), info)
