@@ -40,6 +40,8 @@ public:
 	USceneComponent* GetPalm(bool bRight) const { return bRight ? RightPalm : LeftPalm; }
 
 	void SetAppearance(const FDNIAppearance& Look);
+	/** Paints without taking the look over (the customised farmer's look, which can change). */
+	void PaintAll(const FDNIAppearance& Look);
 
 	virtual void BeginPlay() override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
@@ -61,6 +63,8 @@ private:
 	void BuildArm(FArm& Arm, bool bRight);
 	void PoseArm(FArm& Arm, bool bRight, float DeltaTime);
 	void SetPoseMesh(FArm& Arm, EDNIHandPose Pose);
+	bool bOwnLook = false;
+	FDNIAppearance OwnLook;
 
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMeshComponent>> Parts;
 	UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> Kept;

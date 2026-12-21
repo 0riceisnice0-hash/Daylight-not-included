@@ -45,8 +45,10 @@
 #include "Story/DNIValley.h"
 
 // The user (valley brief): "no weird dirty first-person hands. If the grip doesn't look believable, hide the hand for now."
-// 0 = tools are held with no arm in view (default); 1 = the first-person arms as before.
-static TAutoConsoleVariable<int32> CVarShowHands(TEXT("dni.Hands"), 0,
+// 1 = the first-person arms (default again from 21 Dec, SIBLINGS: the siblings brief wants to see the hands); 0 = tools with no arm.
+static TAutoConsoleVariable<FString> CVarCanShift(TEXT("dni.Hands.CanShift"), TEXT(""),
+	TEXT("Look-dev: \"x y z\" cm added to where the watering can (and the hand on it) is held, camera space."), ECVF_Default);
+static TAutoConsoleVariable<int32> CVarShowHands(TEXT("dni.Hands"), 1,
 	TEXT("1 = show the first-person arms holding tools. 0 = hide them (tools float in view where the hand would hold them)."), ECVF_Default);
 
 namespace DNIMoveDebug
@@ -1081,6 +1083,14 @@ void ADNICharacter::UpdatePouring(float DeltaSeconds)
 	{
 		const double Ease = Raised * Raised * (3.0 - 2.0 * Raised);
 		FVector At = FMath::Lerp(DNIBody::CanAt, DNIBody::CanAtPouring, static_cast<double>(Tip));
+		{
+			TArray<FString> Shift;
+			CVarCanShift.GetValueOnGameThread().ParseIntoArrayWS(Shift);
+			if (Shift.Num() == 3)
+			{
+				At += FVector(FCString::Atod(*Shift[0]), FCString::Atod(*Shift[1]), FCString::Atod(*Shift[2]));
+			}
+		}
 		At.Z -= DNIBody::LoweredBy * (1.0 - Ease);
 		At += HeldBob(1.0);
 		// A full can swings a little as you walk.

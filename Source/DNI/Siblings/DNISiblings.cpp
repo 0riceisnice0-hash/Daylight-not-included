@@ -30,7 +30,7 @@ namespace
 	{
 		// Build, Skin, Face, Hair, HairColour, Whiskers, Hat, Shirt, Overalls, Boots (indices into DNIAppearance.cpp's lists).
 		FDNIAppearance Look;
-		const int32 Ingrid[] = { 2, 1, 2, 4, 4, 0, 0, 2, 1, 0 };   // lean, long face, straw plaits, oatmeal shirt, denim, mud boots
+		const int32 Ingrid[] = { 2, 0, 2, 4, 4, 0, 0, 4, 1, 0 };   // lean, porcelain, long face, straw plaits, beetroot shirt, denim, mud boots
 		const int32 Tor[] = { 0, 1, 1, 1, 4, 2, 2, 1, 4, 2 };      // sturdy, square face, straw crop and beard, wool hat, red shirt, slate
 		const int32* Choice = Who == EDNISibling::Ingrid ? Ingrid : Tor;
 		for (int32 i = 0; i < static_cast<int32>(EDNILook::Count); ++i)

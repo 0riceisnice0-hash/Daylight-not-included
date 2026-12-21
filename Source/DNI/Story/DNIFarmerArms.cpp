@@ -1,5 +1,7 @@
 #include "Story/DNIFarmerArms.h"
 
+#include "HAL/IConsoleManager.h"
+
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Pawn.h"
@@ -23,7 +25,15 @@ namespace
 	/** A viewmodel shoulder: forward, out and well below the lens, so the upper arm and elbow are always under the bottom edge
 	 *  of the screen and the forearm comes up from the corner to the tool (Beta 3: the real shoulder spot could not reach a tool
 	 *  58 cm out, got dragged forward and put a giant sleeve in front of the camera). Only the owner sees these arms. */
-	const FVector ShoulderRest(18.f, 30.f, -46.f);
+	const FVector ShoulderRestDefault(18.f, 30.f, -46.f);
+	TAutoConsoleVariable<FString> CVarShoulder(TEXT("dni.Hands.Shoulder"), TEXT(""),
+		TEXT("Look-dev: \"x y z\" cm, the unseen first-person shoulder (right side; the left is mirrored). Empty = 18 30 -46."), ECVF_Default);
+	FVector ShoulderRest()
+	{
+		TArray<FString> V;
+		CVarShoulder.GetValueOnGameThread().ParseIntoArrayWS(V);
+		return V.Num() == 3 ? FVector(FCString::Atod(*V[0]), FCString::Atod(*V[1]), FCString::Atod(*V[2])) : ShoulderRestDefault;
+	}
 	const FRotator RestTurn(8.f, -14.f, 12.f);
 	const FVector RestAt(40.f, 18.f, -20.f);
 	constexpr float HiddenDrop = 34.f;
@@ -54,8 +64,11 @@ void UDNIFarmerArms::BeginPlay()
 	BuildArm(Left, false);
 	if (UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
 	{
-		LookHandle = Story->OnAppearance.AddWeakLambda(this, [this, Story] { SetAppearance(Story->GetAppearance()); });
-		SetAppearance(Story->GetAppearance());
+		LookHandle = Story->OnAppearance.AddWeakLambda(this, [this, Story] { if (!bOwnLook) { PaintAll(Story->GetAppearance()); } });
+		if (!bOwnLook)
+		{
+			PaintAll(Story->GetAppearance());
+		}
 	}
 }
 
@@ -107,7 +120,11 @@ void UDNIFarmerArms::SetPoseMesh(FArm& Arm, EDNIHandPose Pose)
 	if (Arm.Hand && DNIPuppet::HasFarmer())
 	{
 		DNIPuppet::SwapMesh(Arm.Hand, PoseMesh[static_cast<int32>(Pose)]);
-		if (const UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
+		if (bOwnLook)
+		{
+			DNIPuppet::Paint(Arm.Hand, OwnLook);
+		}
+		else if (const UDNIStorySubsystem* Story = UDNIStorySubsystem::Get(this))
 		{
 			DNIPuppet::Paint(Arm.Hand, Story->GetAppearance());
 		}
@@ -141,6 +158,14 @@ void UDNIFarmerArms::PlayMotion(EDNIHandMotion NewMotion)
 }
 
 void UDNIFarmerArms::SetAppearance(const FDNIAppearance& Look)
+{
+	// Someone's own look (SIBLINGS: Ingrid, Tor) from now on, whatever the customise screen says.
+	bOwnLook = true;
+	OwnLook = Look;
+	PaintAll(Look);
+}
+
+void UDNIFarmerArms::PaintAll(const FDNIAppearance& Look)
 {
 	for (UStaticMeshComponent* Part : Parts)
 	{
@@ -254,7 +279,7 @@ void UDNIFarmerArms::PoseArm(FArm& Arm, bool bRight, float DeltaTime)
 	Palm->SetRelativeLocationAndRotation(Wrist + HandTurn.RotateVector(Held), HandTurn * Offer);
 
 	// Two bones from an unseen shoulder. If the handle is out of reach the shoulder comes along; nobody sees it.
-	FVector Shoulder = Mirrored(ShoulderRest, Side);
+	FVector Shoulder = Mirrored(ShoulderRest(), Side);
 	FVector Span = Wrist - Shoulder;
 	const double Max = (UpperLength + ForeLength) * 0.97;
 	if (Span.Size() > Max)
