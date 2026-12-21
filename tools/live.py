@@ -112,20 +112,39 @@ import unreal, os
 w, h, fov = %(w)d, %(h)d, %(fov)f
 world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
 actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
-rt = unreal.RenderingLibrary.create_render_target2d(world, w, h, unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
-cap = actors.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(%(x)f, %(y)f, %(z)f), unreal.Rotator(0.0, %(pitch)f, %(yaw)f), True)
+import builtins
+cam = getattr(builtins, "_dni_livecam", None)
 try:
-    c = cap.capture_component2d
+    ok = cam is not None and cam.get_world() == world
+except Exception:
+    ok = False
+if not ok:
+    cam = actors.spawn_actor_from_class(unreal.SceneCapture2D, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0), True)  # transient: never saved
+    cam.set_actor_label("DNI_LiveCam")
+    builtins._dni_livecam = cam
+c = cam.capture_component2d
+rt = c.get_editor_property("texture_target")
+if rt is None or rt.size_x != w or rt.size_y != h:
+    rt = unreal.RenderingLibrary.create_render_target2d(world, w, h, unreal.TextureRenderTargetFormat.RTF_RGBA8_SRGB)
     c.set_editor_property("texture_target", rt)
-    c.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
-    c.set_editor_property("fov_angle", fov)
-    c.set_editor_property("capture_every_frame", False)
-    for _ in range(3):
-        c.capture_scene()
-    unreal.RenderingLibrary.export_render_target(world, rt, r"%(dir)s", "%(name)s")
-    print("shot", os.path.join(r"%(dir)s", "%(name)s"))
-finally:
-    actors.destroy_actor(cap)
+c.set_editor_property("capture_source", unreal.SceneCaptureSource.SCS_FINAL_COLOR_LDR)
+c.set_editor_property("always_persist_rendering_state", True)   # keeps Lumen/exposure history between frames
+c.set_editor_property("capture_every_frame", False)
+c.set_editor_property("fov_angle", fov)
+cam.set_actor_location_and_rotation(unreal.Vector(%(x)f, %(y)f, %(z)f), unreal.Rotator(0.0, %(pitch)f, %(yaw)f), False, False)
+c.capture_scene()
+print("aimed")
+'''
+
+EXPORT_CODE = r'''
+import unreal
+world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+import builtins
+cam = builtins._dni_livecam
+c = cam.capture_component2d
+unreal.RenderingLibrary.export_render_target(world, c.get_editor_property("texture_target"), r"%(dir)s", "%(name)s.png")
+print("shot", r"%(dir)s/%(name)s.png")
 '''
 
 
@@ -156,7 +175,13 @@ def main(argv):
         h = int(argv[8]) if len(argv) > 8 else 1080
         fov = float(argv[9]) if len(argv) > 9 else 90.0
         os.makedirs(SHOTS, exist_ok=True)
-        run(SHOT_CODE % dict(x=x, y=y, z=z, pitch=pitch, yaw=yaw, w=w, h=h, fov=fov, dir=SHOTS.replace("\\", "/"), name=name))
+        d = SHOTS.replace("\\", "/")
+        run(SHOT_CODE % dict(x=x, y=y, z=z, pitch=pitch, yaw=yaw, w=w, h=h, fov=fov))
+        grab = "import builtins\nbuiltins._dni_livecam.capture_component2d.capture_scene()"
+        for _ in range(int(os.environ.get("LIVE_SHOT_FRAMES", "6"))):   # separate frames: Lumen + exposure history build up
+            time.sleep(0.3)
+            run(grab)
+        run(EXPORT_CODE % dict(dir=d, name=name))
     elif cmd == "save":
         run("import unreal\nok = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()\nprint('saved' if ok else 'SAVE FAILED')")
     else:

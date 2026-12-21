@@ -1,26 +1,31 @@
-# OPTICS status (valley) — updated ~23:35
+# OPTICS status (valley, siblings brief) - updated 00:35, 21 Dec
 
-## Done and how I know
-- Valley solver (landed): 6 km rays, open-air loss 0.01%/m, volume lookups on 4 m tiles and clipped to where volumes are, valley idle
-  solve 4 Hz. External sun API SetSunDirection (ENVART's ADNIValleyLook calls it), fallback sun from Config.
-  Known: dni.Optics.ValleyTest (sh tools/optics_selftest.sh, Saved/optics_valley_selftest.txt), 11/14 PASS at 23:23 on a stand-in valley.
-- ADNIRidgeCollector (heliostat: aim the patch, motor slew, sun-shadow check, tracking drive 0.95, core 25 cm/70% + halo 1 m, not
-  spatially loaded + streaming source, saved by name) + ADNICollectorControl (yard post) + remote aim mode (camera stays at your eye).
-  Known: selftest 1 (0.77 arrives over 1.19 km), 3 (wall cuts it to 0), 5 (sun 2°: 0 / 2.6 m / 41 m for perfect / rusty / fixed), 6 (shadow).
-  Remote aim itself: NOT yet exercised by input or seen in a picture.
-- Hand mirror redirect of a ridge patch (2b PASS: 0.27 on a 1 m bed 5 m away, centre 16 cm off), splitter (7 PASS), heightfield (4a-c PASS,
-  streaming SIMULATED by switching collision off: the Valley map itself has no World Partition, so it is avoided there, not exercised).
-- ADNIRelayMirror (FARM lists it as "Relay"). dni.Hands 0 (default): first-person arms hidden. Valley start: map PlayerStart facing the
-  collector (was teleporting to the cave start). Not seen in a picture yet.
-- dni.Optics.Collector Spawn|Control|Aim|AimPlayer|Tracking|Info, dni.Optics.Bench.
+Everything below is COMPILED (landed green c053dc7 + f7edcf9). "Seen" only where it says so. Nothing has been played by a person.
 
-## Not working / not done
-- ON THE VALLEY MAP NO RIDGE LIGHT REACHES TOWN: RidgeCollector_1 sits ~7 m back on a flat terrace; its beam lands on the terrace
-  (seen, 23:26). Needs TERRAIN to move it to the lip. Asked in LOG.
-- Test 1c: ENVART's drawn beam reads "not in beam" on the collector beam's axis (IsInBeam). Asked ENVART (bounce/SplitByStart/threshold).
-- Test 2: placed mirror relays ~0.47 of 0.77 (glass 1.15 m catches the core and part of the halo); check on the latest run.
-- Collector reads as a ~3 px speck from the yard at 870 m.
-- Co-op: nothing. Sun drift: real speed only on the fallback sun; ENVART's TimeScale is 0.
+## Blocker (milestone 1): CLEARED ON /Game/Maps/Valley (scripted headless check, real map, real collision)
+- `sh tools/optics_clearance.sh` -> Saved/optics_clearance.txt. RidgeCollector (6.0,-695.5) m on TERRAIN's 10 m mast, glass centre Z 447.03 m,
+  beds (100,30,-3.76) m, 859 m away, beam drops 31.6 deg.
+- Incoming: 20/20 glass points in direct sun (bearing 176, 12.9 deg). Outgoing: 20/20 glass points see the bed. Lowest clearance under the
+  beam: 3.5 m (centre), 3.2 m (lowest glass edge). The old 3.8 m post went 2.6 m INTO the slope at that spot (the original bug).
+- Beams still hit terrain: no collision was changed; the check traces the LightBeam channel against the real landscape/houses.
+- Not yet: a tomato actually grown by that light on Valley (FARM's dni.Valley.GrowthTest; its last run failed at its own bed setup).
 
-## Next
-- When TERRAIN moves the collector: snap O1-O6 again (Saved/optics_valley_snap.txt), drive remote aim with real input in a shots list.
+## Sun path (OPTICS is the authority)
+- Arc SE 135 -> SW 225, peak 13 deg at 180, new game at 176 (12.9 deg). Saved game clock; 0.008 deg/min; switching never moves it.
+- Fixed mirror => patch walks ~12 cm/min at the yard: 3+ min on a 1 m bed, off after ~8-10 min. Starter Tracking 0; SetTracking for the purchase.
+- ADNIValleyLook (TERRAIN) reads it for light, sky, material collection. dni.Sun, dni.Sun.Rate.
+- Collector glass is in sun for bearings ~160-200.
+
+## Target mark + readout
+- ADNITargetMark (stake + cloth). Follows SIBLINGS' radio request (UDNISiblings::GetRequest); also SetTargetMark/MarkFromView, dni.Optics.Mark.
+- Ridge aim view: ring on the ground, on-screen diamond "Mark", readout "Patch is X m from the mark: move it A m right, B m further",
+  green ON TARGET within 50 cm. Never moves a mirror. NOT seen in game yet.
+
+## Patch = credit
+- Patch is one even 40 cm disc (no halo): drawn spot == credited area (~one 1 m bed cell on the ground). No glare coin.
+- The Valley test is FARM's dni.Valley.GrowthTest (on/off/on, drawn vs credited). Not passed yet (its setup).
+
+## Open / handed over
+- dni.Hands default 0 (DNICharacter.cpp): SIBLINGS owns hands now.
+- TEST MAP selftest (dni.Optics.ValleyTest) not re-run since the 40 cm disc: 2b (hand mirror catch > 0.25) will likely need a lower bar.
+- 1c drawn-beam IsInBeam on the collector beam: visuals owner (TERRAIN).

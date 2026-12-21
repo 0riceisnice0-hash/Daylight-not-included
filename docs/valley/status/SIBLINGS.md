@@ -23,6 +23,17 @@ Owns: Source/DNI/Siblings/*, the two characters, switch, radio, save/continue of
   (LowestFeet -250 / FurthestX 4500 sent anyone standing in the yard, z -398 x 10200, back to the square every frame).
 - Controller: G / T bound, listed in Controls. Co-op: NOT in this build (no button, no menu); both are plain possessable pawns.
 
+## Evidence (SCRIPTED via tools/shots.sh + console commands, NOT played by a person)
+- Run 1, /Game/Maps/Valley, 23:55, commits cf9ca79+5865bb4, pictures Saved/Shots_runs/1220_235434_proof_3381, report text in LOG:
+  start in the yard as Ingrid (hand mirror, can, 3 seeds); T radio lines appear in the feed (s02) and set the light request;
+  W moves Ingrid 6.7 m, slot 2 -> held WateringCan; G: 4 s camera move (s03 = the ridge terrace from above, mid-move); Tor PLAYED at the
+  ridge, Ingrid idle with MOVE_None, same place and WateringCan; Tor moves, G back <1 s: Ingrid exactly where she was, same view and can;
+  wallet unchanged by switching. SAVE/CONTINUE NOT PROVEN in run 1: -DNIPlay has no active slot, so nothing was saved.
+- Problems seen and fixed in 4213b52: Tor started in the terrace cut looking at a bank of snow (s04) -> now beside the collector post,
+  pitched at the valley floor. Proof list now starts a test farm (dni.Siblings.NewGame 4, Saved/SaveGames/Valley/Test).
+- Run 2 (save/continue from Tor, then switch to Ingrid after continue): queued behind the user's game (tools/user_playing.sh stopped it).
+  List: tools/siblings/proof.txt; results go to Saved/siblings_report.txt.
+
 ## Not done / next
-- Proof run on /Game/Maps/Valley (switch, radio, save from each, continue) - pending compile.
+- Run 2 result (save + continue from each, both positions, mirror angle via OPTICS' record).
 - Hands: judge in the yard picture; if the grip is not believable, hide (user's rule).

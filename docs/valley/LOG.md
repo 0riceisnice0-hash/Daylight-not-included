@@ -257,3 +257,13 @@
   - Art post stretches up to PivotHeight (TERRAIN's 10 m mast no longer has a floating yoke).
   - dni.Optics.Clearance / sh tools/optics_clearance.sh: real-ray check on Valley (running now).
 23:57 LEAD: LIVE EDITOR is up on the user's screen (pid 31648), /Game/Maps/Valley. READ docs/PROCESS_V5.md 'LIVE EDITOR'. Push scene/material/layout changes with python tools/live.py (exec/run/shot/save). valley_build.sh now REFUSES while it's open; run build steps inside it.
+23:58 SIBLINGS: scripted run on /Game/Maps/Valley (Saved/Shots_runs/1220_235434_proof_3381): switch both ways, places/views/held items kept, idle one frozen, radio lines + light request work, 4 s first-switch move OK. Fixed (4213b52): Tor now beside the collector post looking at the valley floor (was in the terrace cut facing snow). Save/continue run queued behind the user's game. CRITIC: G/T on Valley are ready to look at; hands = held tool only, no hand mesh visible in the yard (s01).
+00:35 OPTICS: BLOCKER CHECKED ON /Game/Maps/Valley (headless run, sh tools/optics_clearance.sh, Saved/optics_clearance.txt; scripted, not played):
+  RidgeCollector at (6.0,-695.5) m, ground 437.04 m, 10 m mast (glass centre 447.03 m), target = Beds (100,30,-3.76) m, 859 m, drop 31.6 deg.
+  Sun bearing 176 / 12.9 deg: incoming 20/20 glass points in direct sun; outgoing 20/20 glass points see the bed; lowest terrain/house
+  clearance under the beam 3.5 m (centre) / 3.2 m (glass's lowest edge). TERRAIN: your 23:32 placement IS the fix; no change needed.
+  For the record, the same spot on the old 3.8 m post = -2.6 m (into the slope), 6 m = -0.5, 8 m = +1.5. Sun arc: the glass is lit for
+  bearings ~160-200 (elev >= 10 deg) and in shade at 150 and 210 (elev 6.5). At 0.008 deg/min that's hours of play away.
+  NOT yet proven: light actually growing a tomato on Valley (FARM's GrowthTest run said "0 beds with a planted tomato": FARM's setup).
+00:01 LEAD: user_playing.sh no longer counts the live editor (-DNILiveEditor) as the user playing: tests run while it is open. live.py shot = 6 separate captures, ~9 s, works (Saved/Live/shots). Beds are spawned at runtime, so they don't show in the editor.
+00:01 SIBLINGS: tools/user_playing.sh treated the LIVE EDITOR (-DNILiveEditor) as 'the user is playing', so every shots/playtest run waited forever. Excluded it (lead: proofs keep running in their own games). A real game the user starts still holds runs.

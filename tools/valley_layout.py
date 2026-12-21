@@ -187,7 +187,7 @@ def main():
     prop(VS + "SM_VS_Trough", 119.5, 45.5, yard_z, 0.0, "Yard_Trough")
     prop(VP + "SM_VP_wooden_bucket_01", 117.6, 46.6, yard_z, 30.0, "Yard_Bucket")
     prop(VP + "SM_VP_barrel_03", 82.4, 21.0, yard_z, 0.0, "Yard_RainBarrel")
-    prop(VP + "SM_VP_rusted_spade_01", 83.3, 20.2, yard_z, 200.0, "Yard_Spade", roll=14.0)
+    prop(VP + "SM_VP_rusted_spade_01", 83.3, 20.2, yard_z + 0.5, 200.0, "Yard_Spade", roll=14.0)
     prop(VP + "SM_VP_painted_wooden_bench", 82.6, 30.5, yard_z, 90.0, "Yard_Bench")
     prop(VP + "SM_VP_rubber_boots", 82.4, 23.6, yard_z, 95.0, "Yard_Boots")
     prop(VP + "SM_VP_wooden_ladder", 83.0, 33.6, yard_z, 15.0, "Yard_Ladder")

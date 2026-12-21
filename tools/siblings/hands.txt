@@ -1,0 +1,16 @@
+# First-person hands look-dev on Valley (pictures only; stand teleports)
+exec dni.Hands 1
+stand 10100 3800 -396 10100 2000 -200
+press One
+release One
+shot h01_mirror
+press Two
+release Two
+shot h02_can
+stand 10100 3800 -396 10100 3300 -396
+shot h03_can_down
+press Three
+release Three
+shot h04_seeds
+exec dni.Hands 0
+shot h05_can_nohands
