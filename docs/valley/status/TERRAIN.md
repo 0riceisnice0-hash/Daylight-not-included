@@ -1,4 +1,4 @@
-# TERRAIN (+ART since the siblings brief) status (updated 00:00, 21 Dec)
+# TERRAIN (+ART since the siblings brief) status (updated ~01:00, 21 Dec: STOPPED for the night)
 
 Owns: terrain data and build (tools/valley_*.py, valley_build.sh), Terrain/ C++ (DNITerrainTools, DNICableCar), and since the siblings
 brief ENVART's files: Art/valley/env/*, Valley/DNIValleyLook/House/Forest, the M_V_* materials, tools/env_mats.sh.
@@ -33,6 +33,27 @@ Kartverket NHM DTM 1 m, CC BY 4.0 (commercial OK, credit "© Kartverket"); OSM r
 - Mirror station: the collector, the shed, an operator platform (4 x 3 m deck, railings, steps), a spotting scope on a tripod on its
   front rail aimed at the beds (built 30 deg down = the real sight line), crate, barrel, ladder.
 - Props are Poly Haven CC0 (docs/valley/ENV_ASSETS.md) or made here (Art/valley/env/sites.py).
+
+## Live editor state at the stop (21 Dec ~01:00)
+- Pushed live and SAVE FAILED (python tools/live.py save printed "SAVE FAILED"; not investigated): the dressing actors (72: fence,
+  yard props, platform, scope, ridge props), River_Mana, Marker_RidgeOperator moved to (-4,-703.6), summer weightmaps repainted on
+  both landscapes (tools/valley_live_dress.py actors|paint). The map on disk is still the 23:48 build (snowy layers, no dressing).
+  Layer infos are /Game/Valley/Terrain/Layers/<Name>_LayerInfo (made live; valley_build.py now loads them by that name).
+- Two live shots looked at (Saved/Live/shots/terrain_yard_to_ridge.png, terrain_ridge_to_yard.png): STILL WINTRY. Roofs still white,
+  ground still pale grey/white, platform wood draws black. Cause found: the headless env_mats runs (23:4x-23:55) did not save
+  M_V_* to disk (M_V_Snow.uasset 23:07, M_V_Landscape 23:29, SM_VH_HouseA_N 23:09: likely the user's running game held the files).
+  The props (/Game/Valley/Env/Props, 23:58) did save. A live in-editor `mats` rebuild (env_run.py, DNI_ENV_STEPS=mats) was started
+  at the stop; its result is in Saved/env_mats.json (check it first tomorrow).
+- LEAD swapped M_V_Landscape's snow textures for leafy_grass/aerial_grass_rock live and saved it; env_mats.py's landscape() already
+  uses leafy_grass near + aerial_grass_rock far with no snow (TERRAIN edit), so a rebuild keeps summer. Check they agree.
+
+## Next (tomorrow, in order)
+1. Read Saved/env_mats.json; if M_V_* still old on disk, rerun `mats` then `meshes` (houses without snow) INSIDE the live editor
+   (live.py exec with DNI_ENV_STEPS, as at the stop), then `python tools/live.py save` and find out why save failed.
+2. Platform/fence/trough black: sites.py meshes have no vertex colour; M_V_Wood reads vertex colour (R grime, G wear). Write
+   vertex colours (R 1, G 0, B random) in sites.py like houses.py does, re-export, reimport live.
+3. Shots from the same two cameras to confirm summer; then CRITIC.
+4. Not done: birch/broadleaf (tree_small_02 needs a foliage material), ground grass cards, ENV comparison naturalistic vs calm.
 
 ## Missing / not verified
 - Nobody has looked at any of this in the game yet. Fence/prop heights are from the layout's ground function, not traced in-editor.
